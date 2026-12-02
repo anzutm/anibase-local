@@ -17,7 +17,7 @@ Browse, press play, and pick up right where you left off.
 
 **[Preview](#preview) · [Features](#features) · [Get started](#get-started) · [Develop](#run-from-source) · [Build](#build-a-release)**
 
-<sub>Local media · Windows & Linux · Fansub ASS playback</sub>
+<sub>Local media · Windows & Linux (Arch Linux supported) · Fansub ASS playback</sub>
 
 </div>
 
