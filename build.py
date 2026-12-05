@@ -707,9 +707,13 @@ def make_desktop_entry(executable=True):
     )
 
 
-def create_source_release(release_dir):
+def create_platform_source_release(release_dir, target_os="all"):
+    """Create a runnable source release tailored for target_os ('windows', 'linux', or 'all')."""
     remove_path(release_dir)
     release_dir.mkdir(parents=True, exist_ok=True)
+
+    include_windows = target_os in ("windows", "all")
+    include_linux = target_os in ("linux", "all")
 
     for filename in SOURCE_RELEASE_FILES:
         source = PROJECT_ROOT / filename
@@ -734,17 +738,29 @@ def create_source_release(release_dir):
     tools_dir.mkdir(exist_ok=True)
     src_tools = PROJECT_ROOT / "tools"
     if src_tools.is_dir():
+        win_suffixes = {".exe", ".dll", ".bat", ".cmd", ".txt", ".md"}
         for tool_file in src_tools.iterdir():
-            if tool_file.is_file():
-                dest_file = tools_dir / tool_file.name
-                shutil.copy2(tool_file, dest_file)
-                if os.name != "nt":
-                    try:
-                        dest_file.chmod(0o755)
-                    except OSError:
-                        pass
+            if not tool_file.is_file():
+                continue
+            ext = tool_file.suffix.lower()
+            if target_os == "windows" and ext not in win_suffixes:
+                continue
+            if target_os == "linux" and ext in {".exe", ".dll", ".bat", ".cmd"}:
+                continue
+            dest_file = tools_dir / tool_file.name
+            shutil.copy2(tool_file, dest_file)
+            if include_linux and os.name != "nt" and ext not in {".txt", ".md"}:
+                try:
+                    dest_file.chmod(0o755)
+                except OSError:
+                    pass
 
-    for dev_script in ("setup_dev.sh", "setup_dev.ps1"):
+    dev_scripts = []
+    if include_linux:
+        dev_scripts.append("setup_dev.sh")
+    if include_windows:
+        dev_scripts.append("setup_dev.ps1")
+    for dev_script in dev_scripts:
         script_path = PROJECT_ROOT / dev_script
         if script_path.is_file():
             dest_script = release_dir / dev_script
@@ -759,76 +775,82 @@ def create_source_release(release_dir):
     cache_dir.mkdir(exist_ok=True)
     write_text(cache_dir / ".gitkeep", "")
 
-    # Windows launcher batch files
-    write_text(
-        release_dir / "run_server.bat",
-        "@echo off\r\n"
-        "setlocal\r\n"
-        "cd /d \"%~dp0\"\r\n"
-        "if not exist .venv (\r\n"
-        "  py -3.12 -m venv .venv 2>nul || python -m venv .venv\r\n"
-        "  if errorlevel 1 exit /b 1\r\n"
-        ")\r\n"
-        "call .venv\\Scripts\\activate.bat\r\n"
-        "if errorlevel 1 exit /b 1\r\n"
-        "python -m pip install -r requirements.txt\r\n"
-        "if errorlevel 1 exit /b 1\r\n"
-        "python main.py\r\n",
-        newline="\r\n",
-    )
+    if include_windows:
+        # Windows launcher batch files
+        write_text(
+            release_dir / "run_server.bat",
+            "@echo off\r\n"
+            "setlocal\r\n"
+            "cd /d \"%~dp0\"\r\n"
+            "if not exist .venv (\r\n"
+            "  py -3.12 -m venv .venv 2>nul || python -m venv .venv\r\n"
+            "  if errorlevel 1 exit /b 1\r\n"
+            ")\r\n"
+            "call .venv\\Scripts\\activate.bat\r\n"
+            "if errorlevel 1 exit /b 1\r\n"
+            "python -m pip install -r requirements.txt\r\n"
+            "if errorlevel 1 exit /b 1\r\n"
+            "python main.py\r\n",
+            newline="\r\n",
+        )
 
-    write_text(
-        release_dir / "run_tray.bat",
-        "@echo off\r\n"
-        "setlocal\r\n"
-        "cd /d \"%~dp0\"\r\n"
-        "if not exist .venv (\r\n"
-        "  py -3.12 -m venv .venv 2>nul || python -m venv .venv\r\n"
-        "  if errorlevel 1 exit /b 1\r\n"
-        ")\r\n"
-        "call .venv\\Scripts\\activate.bat\r\n"
-        "if errorlevel 1 exit /b 1\r\n"
-        "python -m pip install -r requirements.txt\r\n"
-        "if errorlevel 1 exit /b 1\r\n"
-        "pythonw tray_ui.py 2>nul || python tray_ui.py\r\n",
-        newline="\r\n",
-    )
+        write_text(
+            release_dir / "run_tray.bat",
+            "@echo off\r\n"
+            "setlocal\r\n"
+            "cd /d \"%~dp0\"\r\n"
+            "if not exist .venv (\r\n"
+            "  py -3.12 -m venv .venv 2>nul || python -m venv .venv\r\n"
+            "  if errorlevel 1 exit /b 1\r\n"
+            ")\r\n"
+            "call .venv\\Scripts\\activate.bat\r\n"
+            "if errorlevel 1 exit /b 1\r\n"
+            "python -m pip install -r requirements.txt\r\n"
+            "if errorlevel 1 exit /b 1\r\n"
+            "pythonw tray_ui.py 2>nul || python tray_ui.py\r\n",
+            newline="\r\n",
+        )
 
-    # Linux shell launcher scripts
-    server_sh = (
-        "#!/usr/bin/env bash\n"
-        "set -e\n"
-        'cd "$(dirname "$0")"\n'
-        'if [ ! -d ".venv" ]; then\n'
-        '  python3 -m venv .venv\n'
-        'fi\n'
-        'source .venv/bin/activate\n'
-        'pip install -r requirements.txt\n'
-        'python main.py\n'
-    )
-    tray_sh = (
-        "#!/usr/bin/env bash\n"
-        "set -e\n"
-        'cd "$(dirname "$0")"\n'
-        'if [ ! -d ".venv" ]; then\n'
-        '  python3 -m venv .venv\n'
-        'fi\n'
-        'source .venv/bin/activate\n'
-        'pip install -r requirements.txt\n'
-        'python tray_ui.py\n'
-    )
-    write_text(release_dir / "run_server.sh", server_sh, newline="\n")
-    write_text(release_dir / "run_tray.sh", tray_sh, newline="\n")
-    if os.name != "nt":
-        try:
-            os.chmod(release_dir / "run_server.sh", 0o755)
-            os.chmod(release_dir / "run_tray.sh", 0o755)
-        except OSError:
-            pass
+    if include_linux:
+        # Linux shell launcher scripts
+        server_sh = (
+            "#!/usr/bin/env bash\n"
+            "set -e\n"
+            'cd "$(dirname "$0")"\n'
+            'if [ ! -d ".venv" ]; then\n'
+            '  python3 -m venv .venv\n'
+            'fi\n'
+            'source .venv/bin/activate\n'
+            'pip install -r requirements.txt\n'
+            'python main.py\n'
+        )
+        tray_sh = (
+            "#!/usr/bin/env bash\n"
+            "set -e\n"
+            'cd "$(dirname "$0")"\n'
+            'if [ ! -d ".venv" ]; then\n'
+            '  python3 -m venv .venv\n'
+            'fi\n'
+            'source .venv/bin/activate\n'
+            'pip install -r requirements.txt\n'
+            'python tray_ui.py\n'
+        )
+        write_text(release_dir / "run_server.sh", server_sh, newline="\n")
+        write_text(release_dir / "run_tray.sh", tray_sh, newline="\n")
+        if os.name != "nt":
+            try:
+                os.chmod(release_dir / "run_server.sh", 0o755)
+                os.chmod(release_dir / "run_tray.sh", 0o755)
+            except OSError:
+                pass
 
-    # Linux desktop entry & application icon
-    write_text(release_dir / "anibase.desktop", make_desktop_entry(executable=False), newline="\n")
-    _write_release_desktop_icon(release_dir)
+        # Linux desktop entry & application icon
+        write_text(release_dir / "anibase.desktop", make_desktop_entry(executable=False), newline="\n")
+        _write_release_desktop_icon(release_dir)
+
+
+def create_source_release(release_dir):
+    create_platform_source_release(release_dir, target_os="all")
 
 
 def build_exe_release(release_dir, version="0.0.0"):
@@ -858,12 +880,51 @@ def validate_existing_build():
     find_media_tool('ffprobe')
 
 
+def is_arch_linux():
+    """Return True when building on an Arch-based Linux distribution (Arch, CachyOS, EndeavourOS, etc.)."""
+    if os.name == "nt":
+        return False
+    os_release = Path("/etc/os-release")
+    if os_release.is_file():
+        try:
+            text = os_release.read_text(encoding="utf-8", errors="ignore").lower()
+            if "id=arch" in text or "id_like=arch" in text or "cachyos" in text:
+                return True
+        except OSError:
+            pass
+    return shutil.which("pacman") is not None
+
+
+def linux_platform_tag():
+    machine = platform.machine().lower()
+    arch = "x86_64" if machine in {"amd64", "x86_64"} else machine
+    prefix = "arch-linux" if is_arch_linux() else "linux"
+    return f"{prefix}-{arch}"
+
+
 def platform_tag():
     machine = platform.machine().lower()
     arch = "x86_64" if machine in {"amd64", "x86_64"} else machine
-    return "win64" if os.name == "nt" and arch == "x86_64" else (
-        f"win-{arch}" if os.name == "nt" else f"linux-{arch}"
-    )
+    if os.name == "nt":
+        return "win64" if arch == "x86_64" else f"win-{arch}"
+    return linux_platform_tag()
+
+
+def build_local_companion_zip(version, target_os, platform_name):
+    """Build an offline companion source ZIP for another OS without leaving extra folders in releases/."""
+    staging = Path(tempfile.mkdtemp(prefix=f".anibase-{target_os}-staging-", dir=RELEASES_DIR))
+    staged_dir = staging / f"{APP_NAME} {version}"
+    try:
+        create_platform_source_release(staged_dir, target_os=target_os)
+        validate_packaged_assets(staged_dir, executable=False)
+        return create_release_archive(
+            staged_dir,
+            version,
+            archive_format="zip",
+            platform_name=platform_name,
+        )
+    finally:
+        cleanup_output(staging)
 
 
 def create_release_archive(release_dir, version, archive_format=None, platform_name=None):
@@ -1118,7 +1179,12 @@ def main():
     parser.add_argument(
         "--all-platforms",
         action="store_true",
-        help="Build .zip release packages for BOTH Linux and Windows (uses GitHub Actions via 'gh' for the remote OS EXE build unless --source-only is passed).",
+        help="Build .zip release packages for BOTH Arch Linux and Windows (with --exe-only, uses GitHub Actions via 'gh' for the remote OS EXE).",
+    )
+    parser.add_argument(
+        "--single-platform",
+        action="store_true",
+        help="Only build the archive for the current host OS instead of producing both Arch Linux and Windows ZIPs.",
     )
     parser.add_argument(
         "--force-remote",
@@ -1203,64 +1269,99 @@ def main():
     release_type = "executable" if built_exe else "source"
     print(f"{release_type.capitalize()} build complete: {release_dir}")
 
-    if args.all_platforms:
-        machine = platform.machine().lower()
-        arch = "x86_64" if machine in {"amd64", "x86_64"} else machine
-        if args.source_only or not built_exe:
-            linux_archive = create_release_archive(
-                release_dir, version, archive_format="zip", platform_name=f"linux-{arch}-source"
-            )
-            print(f"Linux Source Zip Archive complete: {linux_archive}")
-            if args.tar:
-                linux_tar = create_release_archive(
-                    release_dir, version, archive_format="gztar", platform_name=f"linux-{arch}-source"
-                )
-                print(f"Linux Source Tarball complete: {linux_tar}")
+    arch_linux_tag = linux_platform_tag()
+    win_tag = "win64"
+    outputs = [("Build Folder", release_dir)]
 
-            win_staging = Path(tempfile.mkdtemp(prefix='.anibase-win-staging-', dir=RELEASES_DIR))
-            win_release_dir = win_staging / f"{APP_NAME} {version}"
-            try:
-                create_source_release(win_release_dir)
-                validate_packaged_assets(win_release_dir, executable=False)
-                win_archive = create_release_archive(
-                    win_release_dir, version, archive_format="zip", platform_name="win64-source"
-                )
-                print(f"Windows Source Zip Archive complete: {win_archive}")
-            finally:
-                cleanup_output(win_staging)
-        else:
-            local_tag = platform_tag()
-            local_archive = create_release_archive(
-                release_dir, version, archive_format="zip", platform_name=local_tag
+    if args.all_platforms and args.exe_only and built_exe:
+        local_tag = platform_tag()
+        local_archive = create_release_archive(
+            release_dir, version, archive_format="zip", platform_name=local_tag
+        )
+        print(f"Local Zip Archive complete: {local_archive}")
+        outputs.append(("Local ZIP", local_archive))
+        if args.tar:
+            local_tar = create_release_archive(
+                release_dir, version, archive_format="gztar", platform_name=local_tag
             )
-            print(f"Local Zip Archive complete: {local_archive}")
-            if args.tar:
-                local_tar = create_release_archive(
-                    release_dir, version, archive_format="gztar", platform_name=local_tag
-                )
-                print(f"Local Tarball complete: {local_tar}")
+            print(f"Local Tarball complete: {local_tar}")
 
-            remote_tag = "win64" if os.name != "nt" else "linux-x86_64"
-            extract_dir = RELEASES_DIR / f"Windows-{APP_NAME}-{version}" if remote_tag == "win64" else None
-            remote_archive = build_remote_platform_zip(
-                version,
-                remote_tag,
-                force_remote=args.force_remote,
-                remote_ref=args.remote_ref.strip() or None,
-                extract_dir=extract_dir,
+        remote_tag = win_tag if os.name != "nt" else "linux-x86_64"
+        remote_archive = build_remote_platform_zip(
+            version,
+            remote_tag,
+            force_remote=args.force_remote,
+            remote_ref=args.remote_ref.strip() or None,
+            extract_dir=None,
+        )
+        print(f"Remote Zip Archive complete: {remote_archive}")
+        outputs.append(("Remote ZIP", remote_archive))
+    elif args.all_platforms and (args.source_only or not built_exe):
+        linux_archive = create_release_archive(
+            release_dir, version, archive_format="zip", platform_name=f"{arch_linux_tag}-source"
+        )
+        print(f"Arch Linux Source Zip Archive complete: {linux_archive}")
+        outputs.append(("Arch Linux ZIP", linux_archive))
+        if args.tar:
+            linux_tar = create_release_archive(
+                release_dir, version, archive_format="gztar", platform_name=f"{arch_linux_tag}-source"
             )
-            print(f"Remote Zip Archive complete: {remote_archive}")
-    else:
+            print(f"Arch Linux Source Tarball complete: {linux_tar}")
+
+        win_archive = build_local_companion_zip(version, target_os="windows", platform_name=f"{win_tag}-source")
+        print(f"Windows Source Zip Archive complete: {win_archive}")
+        outputs.append(("Windows ZIP", win_archive))
+    elif args.single_platform:
         should_archive = built_exe or args.tar or args.zip
         if should_archive:
             if args.zip and args.tar:
                 zip_path = create_release_archive(release_dir, version, archive_format="zip")
                 tar_path = create_release_archive(release_dir, version, archive_format="gztar")
                 print(f"Archive complete: {zip_path}, {tar_path}")
+                outputs.append(("Host ZIP", zip_path))
             else:
                 archive_format = "gztar" if args.tar else "zip"
                 archive_path = create_release_archive(release_dir, version, archive_format=archive_format)
                 print(f"Archive complete: {archive_path}")
+                outputs.append(("Host Archive", archive_path))
+    else:
+        # Default 3-output build:
+        # 1. Host build folder (releases/AniBase v<ver>/)
+        # 2. Arch Linux ZIP (compiled executable on Arch Linux host, or source package on Windows host)
+        # 3. Windows ZIP (compiled executable on Windows host, or offline Windows source package on Linux host)
+        if os.name == "nt":
+            win_archive = create_release_archive(
+                release_dir, version, archive_format="zip", platform_name=win_tag
+            )
+            print(f"Windows Zip Archive complete: {win_archive}")
+            outputs.append(("Windows ZIP", win_archive))
+
+            arch_archive = build_local_companion_zip(
+                version, target_os="linux", platform_name="arch-linux-x86_64"
+            )
+            print(f"Arch Linux Zip Archive complete: {arch_archive}")
+            outputs.append(("Arch Linux ZIP", arch_archive))
+        else:
+            arch_archive = create_release_archive(
+                release_dir, version, archive_format="zip", platform_name=arch_linux_tag
+            )
+            print(f"Arch Linux Zip Archive complete: {arch_archive}")
+            outputs.append(("Arch Linux ZIP", arch_archive))
+            if args.tar:
+                arch_tar = create_release_archive(
+                    release_dir, version, archive_format="gztar", platform_name=arch_linux_tag
+                )
+                print(f"Arch Linux Tarball complete: {arch_tar}")
+
+            win_archive = build_local_companion_zip(
+                version, target_os="windows", platform_name=win_tag
+            )
+            print(f"Windows Zip Archive complete: {win_archive}")
+            outputs.append(("Windows ZIP", win_archive))
+
+    print(f"\n=== Build Summary ({len(outputs)} outputs) ===")
+    for idx, (label, path) in enumerate(outputs, 1):
+        print(f"  {idx}. {label:<14}: {path}")
 
     if not args.keep_temp and not args.package_existing:
         cleanup_output(BUILD_DIR / APP_NAME)
