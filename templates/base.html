@@ -174,7 +174,7 @@
 
     <script>
         window.ANIBASE_ACTION_TOKEN = "{{ action_token }}";
-        window.ANIBASE_LENDRIVE_BASE_URL = {{ (lendrive_base_url or "https://lendrive.web.id") | tojson }};
+        window.ANIBASE_LENDRIVE_BASE_URL = JSON.parse('{{ (lendrive_base_url or "https://lendrive.web.id") | tojson }}');
 
         (function() {
             const bell = document.getElementById('notificationBell');
