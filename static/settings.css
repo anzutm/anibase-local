@@ -3128,6 +3128,586 @@
     display: none !important;
 }
 
+/* ============================================================================
+   2026 OBSIDIAN GLASS SETTINGS POLISH
+   Unified with Topbar, Home, Anime Detail, Schedule, MAL Profile & Setup
+   ============================================================================ */
+
+body.settings-body {
+    background: #06080d !important;
+    color: #f8fafc;
+}
+
+.settings-body .settings-page {
+    --settings-accent: var(--primary-hover, var(--cyan, #38bdf8));
+    --settings-accent-soft: color-mix(in srgb, var(--settings-accent) 14%, transparent);
+    --settings-accent-border: color-mix(in srgb, var(--settings-accent) 42%, rgba(255, 255, 255, 0.12));
+    --settings-surface: rgba(10, 14, 24, 0.92);
+    --settings-border: rgba(255, 255, 255, 0.085);
+    --settings-border-strong: rgba(255, 255, 255, 0.15);
+
+    position: relative;
+    max-width: 1380px;
+    width: min(1380px, calc(100% - 64px));
+    margin: 0 auto;
+    padding: 92px 0 112px;
+}
+
+.settings-page .collection-glow {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 440px;
+    background:
+        radial-gradient(ellipse 64% 56% at 16% 0%, color-mix(in srgb, var(--settings-accent) 16%, transparent) 0%, transparent 72%),
+        radial-gradient(ellipse 48% 42% at 86% 6%, rgba(56, 189, 248, 0.07) 0%, transparent 74%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.settings-page > *:not(.collection-glow) {
+    position: relative;
+    z-index: 1;
+}
+
+/* ---------- Page Header ---------- */
+
+.settings-page .settings-top {
+    margin: 0 0 28px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.settings-page .settings-eyebrow {
+    font-size: 11px;
+    font-weight: 780;
+    letter-spacing: 0.14em;
+    color: var(--settings-accent);
+    margin-bottom: 8px;
+}
+
+.settings-page .settings-eyebrow::before {
+    display: none;
+}
+
+.settings-page .section-heading {
+    font-size: clamp(32px, 3.8vw, 44px);
+    font-weight: 850;
+    letter-spacing: -0.04em;
+    color: #ffffff !important;
+}
+
+.settings-page .settings-heading-copy {
+    margin-top: 8px;
+    color: rgba(148, 163, 184, 0.88);
+    font-size: 14px;
+    opacity: 1;
+}
+
+/* ---------- Sticky Obsidian Sidebar Navigation ---------- */
+
+.settings-workspace {
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: clamp(22px, 2.8vw, 36px);
+}
+
+.settings-page .settings-nav {
+    position: sticky;
+    top: 86px;
+    gap: 4px;
+    padding: 12px;
+    border-radius: 20px;
+    background: linear-gradient(160deg, rgba(13, 19, 33, 0.94) 0%, rgba(9, 13, 23, 0.96) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    overflow: hidden;
+}
+
+.settings-page .settings-nav::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 18%;
+    right: 18%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--settings-accent) 62%, #ffffff), transparent);
+    opacity: 0.8;
+    pointer-events: none;
+}
+
+.settings-page .settings-nav-caption {
+    padding: 4px 10px 8px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: rgba(148, 163, 184, 0.72);
+    opacity: 1;
+}
+
+.settings-nav-filter {
+    margin: 0 0 8px;
+}
+
+.settings-nav-filter input {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid var(--settings-border);
+    background: rgba(6, 8, 13, 0.82);
+    color: #f8fafc;
+    font-size: 12px;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.settings-nav-filter input::placeholder {
+    color: rgba(148, 163, 184, 0.65);
+}
+
+.settings-nav-filter input:focus {
+    border-color: var(--settings-accent-border);
+    background: rgba(8, 12, 22, 0.96);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--settings-accent) 16%, transparent);
+}
+
+.settings-page .settings-nav a {
+    min-height: 38px;
+    padding: 8px 12px;
+    border-radius: 11px;
+    font-size: 12.5px;
+    font-weight: 660;
+    color: rgba(203, 213, 225, 0.78);
+    border: 1px solid transparent;
+}
+
+.settings-page .settings-nav a span {
+    font-size: 10.5px;
+    font-weight: 760;
+    font-variant-numeric: tabular-nums;
+    color: rgba(148, 163, 184, 0.62);
+    opacity: 1;
+}
+
+.settings-page .settings-nav a:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.055);
+    border-color: rgba(255, 255, 255, 0.08);
+    transform: translateX(2px);
+}
+
+.settings-page .settings-nav a[aria-current],
+.settings-page .settings-nav a.is-active {
+    color: #ffffff;
+    background: var(--settings-accent-soft);
+    border-color: var(--settings-accent-border);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--settings-accent) 14%, transparent);
+}
+
+.settings-page .settings-nav a[aria-current] span,
+.settings-page .settings-nav a.is-active span {
+    color: var(--settings-accent);
+    opacity: 1;
+}
+
+.settings-nav-show-all {
+    margin-top: 8px;
+    min-height: 34px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px dashed rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.025);
+    color: rgba(203, 213, 225, 0.78);
+    font-size: 11.5px;
+    font-weight: 680;
+    text-align: center;
+}
+
+.settings-nav-show-all:hover,
+.settings-nav-show-all.is-active {
+    color: #ffffff;
+    background: var(--settings-accent-soft);
+    border-style: solid;
+    border-color: var(--settings-accent-border);
+}
+
+.settings-page .settings-nav p {
+    margin: 12px 6px 4px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    color: rgba(148, 163, 184, 0.68);
+    font-size: 11.5px;
+    opacity: 1;
+}
+
+/* ---------- Alerts & Status Overview Cards ---------- */
+
+.settings-page .settings-success {
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: rgba(16, 185, 129, 0.13);
+    border: 1px solid rgba(52, 211, 153, 0.34);
+    color: #6ee7b7;
+    font-size: 13px;
+    font-weight: 620;
+}
+
+.settings-page .settings-error {
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: rgba(239, 68, 68, 0.13);
+    border: 1px solid rgba(248, 113, 113, 0.34);
+    color: #fecaca;
+    font-size: 13px;
+    font-weight: 620;
+}
+
+.settings-page .settings-status-grid {
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.settings-page .settings-status-card {
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: rgba(10, 14, 24, 0.9);
+    border: 1px solid var(--settings-border);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
+}
+
+.settings-page .settings-status-card:hover {
+    border-color: var(--settings-accent-border);
+    background: rgba(14, 20, 34, 0.96);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.36);
+}
+
+.settings-page .settings-status-card.is-valid {
+    border-color: color-mix(in srgb, var(--settings-accent) 26%, rgba(255, 255, 255, 0.08));
+    background: linear-gradient(145deg, color-mix(in srgb, var(--settings-accent) 7%, #0a0e18), #0a0e18);
+}
+
+.settings-page .settings-status-card.is-invalid {
+    border-color: rgba(248, 113, 113, 0.34);
+    background: linear-gradient(145deg, rgba(34, 14, 18, 0.88), rgba(10, 14, 24, 0.94));
+}
+
+.settings-page .settings-status-label {
+    font-size: 10.5px;
+    font-weight: 760;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(148, 163, 184, 0.82);
+    opacity: 1;
+}
+
+.settings-page .settings-status-card strong {
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 760;
+}
+
+.settings-page .settings-status-card small {
+    color: rgba(148, 163, 184, 0.8);
+    font-size: 11.5px;
+    opacity: 1;
+}
+
+/* ---------- Settings Section Cards ---------- */
+
+.settings-page .settings-card {
+    position: relative;
+    padding: 26px 28px;
+    border-radius: 20px;
+    background: linear-gradient(160deg, rgba(12, 18, 31, 0.94) 0%, rgba(9, 13, 23, 0.96) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.095);
+    box-shadow:
+        0 16px 38px rgba(0, 0, 0, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    overflow: hidden;
+    scroll-margin-top: 96px;
+}
+
+.settings-page .settings-card::before {
+    display: block;
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16%;
+    right: 16%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--settings-accent) 55%, rgba(255, 255, 255, 0.7)), transparent);
+    opacity: 0.65;
+    pointer-events: none;
+}
+
+.settings-page .settings-card--danger::before {
+    background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.62), transparent);
+}
+
+.settings-page .settings-card-head {
+    margin-bottom: 22px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+}
+
+.settings-page .settings-kicker {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--settings-accent);
+}
+
+.settings-page .settings-card-head h3 {
+    margin: 6px 0 4px;
+    font-size: 20px;
+    font-weight: 820;
+    letter-spacing: -0.025em;
+    color: #ffffff;
+}
+
+.settings-page .settings-card-head p,
+.settings-page .settings-helper {
+    color: rgba(148, 163, 184, 0.86);
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+
+/* ---------- Inputs, Selects & Unified Pill Buttons ---------- */
+
+.settings-page .settings-label {
+    font-size: 13px;
+    font-weight: 720;
+    color: #f1f5f9;
+}
+
+.settings-page .settings-input,
+.settings-page select.settings-input,
+.settings-page textarea.settings-input {
+    min-height: 42px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(6, 8, 13, 0.84);
+    color: #f8fafc;
+    font-size: 13px;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.settings-page .settings-input:focus,
+.settings-page select.settings-input:focus,
+.settings-page textarea.settings-input:focus {
+    border-color: var(--settings-accent);
+    background: rgba(8, 12, 22, 0.98);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--settings-accent) 18%, transparent);
+}
+
+.settings-page select.settings-input option {
+    background: #0a0e18;
+    color: #f8fafc;
+}
+
+/* Secondary / Utility Pill Buttons */
+.settings-page .settings-browse-btn,
+.settings-page .settings-add-path-btn,
+.settings-page .settings-cleanup-btn,
+.settings-page .settings-remove-path-btn,
+.settings-page .settings-discard-btn,
+.settings-page .action-btn-secondary,
+.settings-page .settings-secondary-btn,
+.settings-page .maintenance-refresh-btn,
+.settings-page .maintenance-btn,
+.settings-page .settings-backup-submit-btn {
+    border-radius: 999px;
+    font-weight: 700;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.16s ease;
+}
+
+.settings-page .settings-browse-btn,
+.settings-page .settings-add-path-btn,
+.settings-page .settings-discard-btn,
+.settings-page .action-btn-secondary,
+.settings-page .settings-secondary-btn {
+    background: rgba(15, 21, 36, 0.84);
+    border: 1px solid var(--settings-border-strong);
+    color: #f1f5f9;
+    padding: 0 15px;
+}
+
+.settings-page .settings-browse-btn:hover:not(:disabled),
+.settings-page .settings-add-path-btn:hover:not(:disabled),
+.settings-page .settings-discard-btn:hover:not(:disabled),
+.settings-page .action-btn-secondary:hover:not(:disabled),
+.settings-page .settings-secondary-btn:hover:not(:disabled) {
+    background: var(--settings-accent-soft);
+    border-color: var(--settings-accent-border);
+    color: #ffffff;
+    filter: none;
+}
+
+.settings-page .settings-remove-path-btn {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(248, 113, 113, 0.28);
+    color: #fca5a5;
+}
+
+.settings-page .settings-remove-path-btn:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: rgba(248, 113, 113, 0.5);
+    color: #ffffff;
+    filter: none;
+}
+
+/* Primary Solid Accent Pill Buttons */
+.settings-page .settings-save-btn,
+.settings-page .settings-mal-connect-btn {
+    min-height: 42px;
+    padding: 0 22px;
+    border-radius: 999px;
+    background: var(--settings-accent);
+    border: 1px solid transparent;
+    color: #080b12;
+    font-size: 13px;
+    font-weight: 800;
+    text-shadow: none;
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--settings-accent) 26%, transparent);
+    transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+.settings-page .settings-save-btn:hover:not(:disabled),
+.settings-page .settings-mal-connect-btn:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    color: #080b12;
+    box-shadow: 0 12px 26px color-mix(in srgb, var(--settings-accent) 34%, transparent);
+}
+
+/* ---------- Appearance Theme Swatch Cards ---------- */
+
+.settings-page .theme-preset-card {
+    padding: 12px;
+    border-radius: 16px;
+    background: rgba(6, 8, 13, 0.8);
+    border: 1px solid var(--settings-border);
+    transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.settings-page .theme-preset-card:hover {
+    border-color: rgba(255, 255, 255, 0.22);
+    transform: translateY(-2px);
+}
+
+.settings-page .theme-preset-card:has(input:checked) {
+    border-color: var(--settings-accent);
+    background: color-mix(in srgb, var(--settings-accent) 12%, rgba(8, 12, 22, 0.94));
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--settings-accent) 16%, transparent);
+}
+
+.settings-page .theme-preview {
+    height: 76px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.settings-page .theme-preview-blue {
+    background: radial-gradient(circle at 80% 15%, rgba(56, 189, 248, 0.45), transparent 62%), linear-gradient(145deg, #071321, #0d2a3d);
+}
+
+.settings-page .theme-preview-orange {
+    background: radial-gradient(circle at 80% 15%, rgba(251, 146, 60, 0.48), transparent 62%), linear-gradient(145deg, #1d1208, #4b2b10);
+}
+
+.settings-page .theme-preview-green {
+    background: radial-gradient(circle at 80% 15%, rgba(52, 211, 153, 0.45), transparent 62%), linear-gradient(145deg, #061b14, #12402d);
+}
+
+/* ---------- Inner Sub-Cards (Maintenance, Backup, Auto-Import, MAL) ---------- */
+
+.settings-page .maintenance-storage-item,
+.settings-page .maintenance-action-card,
+.settings-page .backup-panel,
+.settings-page .backup-option-item,
+.settings-page .settings-backup-dropzone,
+.settings-page .backup-inspect-card,
+.settings-page .auto-import-summary-card,
+.settings-page .mal-custom-client-box {
+    border-radius: 14px;
+    background: rgba(6, 8, 13, 0.72);
+    border-color: var(--settings-border);
+}
+
+.settings-page .maintenance-action-card:hover,
+.settings-page .backup-option-item:hover {
+    background: rgba(15, 21, 36, 0.82);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+.settings-page .maintenance-badge,
+.settings-page .backup-inspect-badge {
+    border-radius: 999px;
+    padding: 2px 9px;
+}
+
+/* ---------- Floating Obsidian Save Dock ---------- */
+
+.settings-page .settings-footer {
+    position: sticky;
+    bottom: 18px;
+    z-index: 30;
+    margin: 26px 0 18px;
+    padding: 12px 16px 12px 22px;
+    border-radius: 999px;
+    background: rgba(10, 14, 24, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+        0 20px 48px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+}
+
+.settings-page .settings-footer .settings-note {
+    color: rgba(203, 213, 225, 0.86);
+    font-size: 12.5px;
+    font-weight: 560;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1000px) {
+    .settings-body .settings-page {
+        width: calc(100% - 36px);
+        padding-top: 84px;
+    }
+
+    .settings-workspace {
+        grid-template-columns: 196px minmax(0, 1fr);
+        gap: 20px;
+    }
+}
+
+@media (max-width: 760px) {
+    .settings-body .settings-page {
+        width: calc(100% - 28px);
+        padding: 78px 0 88px;
+    }
+
+    .settings-page .settings-nav {
+        position: relative;
+        top: auto;
+        border-radius: 16px;
+        padding: 10px;
+    }
+
+    .settings-page .settings-footer {
+        border-radius: 20px;
+        padding: 14px 16px;
+    }
+}
+
 
 
 

@@ -2,93 +2,205 @@
 
 {% block title %}Setup - AniBase{% endblock %}
 {% block meta_description %}Set up and configure your local anime media library with AniBase.{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='setup.css', v='4') }}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='setup.css', v='5') }}">{% endblock %}
 {% block body_class %}setup-body setup-onboarding{% endblock %}
 {% block topbar %}{% endblock %}
 {% block footer %}{% endblock %}
 
 {% block content %}
 <section class="setup-page">
+    <div class="setup-ambient" aria-hidden="true"></div>
+
     <div class="setup-shell">
         <header class="setup-brand">
             <a href="{{ url_for('setup_page') }}" class="setup-brand-link" aria-label="AniBase setup">
-                <span class="setup-brand-mark">A</span>
-                <span>Ani<span>Base</span></span>
+                <span class="setup-wordmark">Ani<span>Base</span></span>
             </a>
-            <span class="setup-brand-status"><i></i> First-time setup</span>
+            <span class="setup-brand-status">
+                <span class="setup-status-dot" aria-hidden="true"></span>
+                First-time setup
+            </span>
         </header>
 
         <div class="setup-layout">
             <aside class="setup-intro">
                 <span class="setup-kicker">YOUR PRIVATE SCREENING ROOM</span>
                 <h1>Your collection.<br>Your own <em>cinema.</em></h1>
-                <p class="setup-intro-copy">Connect your local anime folders, pick a look, and AniBase will take care of the rest.</p>
+                <p class="setup-intro-copy">Connect your local anime folders, choose your atmosphere, and AniBase will index artwork, metadata, and episodes automatically.</p>
 
                 <div class="setup-art" aria-hidden="true">
                     <div class="setup-art-glow"></div>
-                    <div class="setup-art-screen"><span></span><span></span><span></span></div>
-                    <div class="setup-art-card setup-art-card-one"><b>01</b><span>YOUR LIBRARY</span></div>
-                    <div class="setup-art-card setup-art-card-two"><b>02</b><span>YOUR STORIES</span></div>
+                    <div class="setup-art-topbar">
+                        <span class="setup-art-dot"></span>
+                        <span class="setup-art-bar"></span>
+                        <span class="setup-art-pill"></span>
+                    </div>
+                    <div class="setup-art-stage">
+                        <div class="setup-art-hero">
+                            <span class="setup-art-tag"></span>
+                            <span class="setup-art-line lg"></span>
+                            <span class="setup-art-line sm"></span>
+                            <span class="setup-art-cta"></span>
+                        </div>
+                        <div class="setup-art-posters">
+                            <div class="setup-art-poster p1"><b>01</b><span>LIBRARY</span></div>
+                            <div class="setup-art-poster p2"><b>02</b><span>METADATA</span></div>
+                            <div class="setup-art-poster p3"><b>03</b><span>CINEMA</span></div>
+                        </div>
+                    </div>
                 </div>
 
                 <ul class="setup-benefits">
-                    <li><span class="setup-check">✓</span><div><strong>Local-first by design</strong><small>Your files stay on your device.</small></div></li>
-                    <li><span class="setup-check">✓</span><div><strong>Smart metadata</strong><small>Artwork and details are matched automatically.</small></div></li>
-                    <li><span class="setup-check">✓</span><div><strong>Change it anytime</strong><small>Every choice can be updated in Settings.</small></div></li>
+                    <li>
+                        <span class="setup-check" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        </span>
+                        <div>
+                            <strong>Local-first by design</strong>
+                            <small>Your video files stay untouched on your device.</small>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="setup-check" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        </span>
+                        <div>
+                            <strong>Smart metadata matching</strong>
+                            <small>Posters, synopses, studios, and cast load automatically.</small>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="setup-check" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        </span>
+                        <div>
+                            <strong>Flexible anytime</strong>
+                            <small>Update folders, themes, and integrations later in Settings.</small>
+                        </div>
+                    </li>
                 </ul>
             </aside>
 
             <div class="setup-form-wrap">
                 <div class="setup-form-heading">
-                    <div><span class="setup-kicker">LET'S GET STARTED</span><h2>Set up AniBase</h2></div>
-                    <span class="setup-step-count">2 steps</span>
+                    <div>
+                        <span class="setup-kicker">GETTING STARTED</span>
+                        <h2>Set up AniBase</h2>
+                    </div>
+                    <span class="setup-step-count">2 quick steps</span>
                 </div>
 
                 {% if error %}
-                <div class="setup-alert" role="alert"><span aria-hidden="true">!</span>{{ error }}</div>
+                <div class="setup-alert" role="alert">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    <span>{{ error }}</span>
+                </div>
                 {% endif %}
 
                 <form method="POST" action="{{ url_for('setup_page') }}" class="setup-card">
                     <input type="hidden" name="action_token" value="{{ action_token }}">
 
                     <section class="setup-step" aria-labelledby="setupLibraryTitle">
-                        <div class="setup-step-heading"><span class="setup-step-number">01</span><div><h3 id="setupLibraryTitle">Connect your library</h3><p>Tell AniBase where your anime folders live.</p></div></div>
+                        <div class="setup-step-heading">
+                            <span class="setup-step-number">01</span>
+                            <div>
+                                <h3 id="setupLibraryTitle">Connect your library</h3>
+                                <p>Point AniBase to one or more folders containing your anime collection.</p>
+                            </div>
+                        </div>
+
                         <div class="setup-step-content">
                             <label class="setup-field-label" for="setup_library_path_0">Anime library folders</label>
-                            <p class="setup-field-helper" id="setupFolderHelp">Choose a root folder containing your anime folders, for example D:/Anime.</p>
+                            <p class="setup-field-helper" id="setupFolderHelp">Choose a root folder containing your anime folders, for example <code>D:/Anime</code> or <code>/media/anime</code>.</p>
+
                             <div class="settings-path-list" id="setupLibraryPathList">
                                 {% set library_paths = settings.library_paths if settings.library_paths else [''] %}
                                 {% for path in library_paths %}
                                 <div class="settings-path-row">
-                                    <div class="setup-input-shell"><span aria-hidden="true">⌂</span><input class="settings-input settings-path-input" id="setup_library_path_{{ loop.index0 }}" type="text" name="library_paths" value="{{ path }}" autocomplete="off" placeholder="D:/Anime/Library"></div>
-                                    <button class="settings-browse-btn" type="button" data-picker="folder" data-target="setup_library_path_{{ loop.index0 }}"><span aria-hidden="true">＋</span> Browse</button>
-                                    <button class="settings-remove-path-btn" type="button" aria-label="Remove this folder">Remove</button>
+                                    <div class="setup-input-shell">
+                                        <span class="setup-input-icon" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                                        </span>
+                                        <input class="settings-input settings-path-input" id="setup_library_path_{{ loop.index0 }}" type="text" name="library_paths" value="{{ path }}" autocomplete="off" placeholder="D:/Anime/Library">
+                                    </div>
+                                    <button class="settings-browse-btn" type="button" data-picker="folder" data-target="setup_library_path_{{ loop.index0 }}">
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                                        <span>Browse</span>
+                                    </button>
+                                    <button class="settings-remove-path-btn" type="button" aria-label="Remove this folder" title="Remove folder">
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                    </button>
                                 </div>
                                 {% endfor %}
                             </div>
-                            <button class="settings-add-path-btn setup-add-path" type="button" id="setupAddLibraryPath"><span aria-hidden="true">+</span> Add another folder</button>
-                            <p class="setup-inline-note"><span aria-hidden="true">i</span> You can add more folders later from Settings.</p>
+
+                            <div class="setup-path-footer">
+                                <button class="settings-add-path-btn setup-add-path" type="button" id="setupAddLibraryPath">
+                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                    <span>Add another folder</span>
+                                </button>
+                                <p class="setup-inline-note">
+                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                                    <span>You can add or edit folders later in Settings.</span>
+                                </p>
+                            </div>
                         </div>
                     </section>
 
                     <section class="setup-step" aria-labelledby="setupThemeTitle">
-                        <div class="setup-step-heading"><span class="setup-step-number">02</span><div><h3 id="setupThemeTitle">Choose your atmosphere</h3><p>Pick the palette you want to start with.</p></div></div>
+                        <div class="setup-step-heading">
+                            <span class="setup-step-number">02</span>
+                            <div>
+                                <h3 id="setupThemeTitle">Choose your atmosphere</h3>
+                                <p>Select an obsidian accent palette to preview live across the interface.</p>
+                            </div>
+                        </div>
+
                         <div class="setup-step-content">
                             <div class="theme-preset-grid setup-theme-grid" role="radiogroup" aria-label="Theme Preset">
                                 <label class="theme-preset-card" data-theme-choice="dark-blue">
                                     <input type="radio" name="theme_preset" value="dark-blue" {% if settings.theme_preset == 'dark-blue' %}checked{% endif %}>
-                                    <span class="theme-preview theme-preview-blue"><i></i><i></i><i></i><b>BLUE HOUR</b></span>
-                                    <span class="theme-card-copy"><strong>Dark Blue</strong><small>Cool, calm, and cinematic.</small></span><span class="theme-radio" aria-hidden="true"></span>
+                                    <span class="theme-preview theme-preview-blue">
+                                        <i></i><i></i><i></i>
+                                        <b>BLUE HOUR</b>
+                                    </span>
+                                    <span class="theme-card-footer">
+                                        <span class="theme-card-copy">
+                                            <strong>Dark Blue</strong>
+                                            <small>Cool, calm, and cinematic.</small>
+                                        </span>
+                                        <span class="theme-radio" aria-hidden="true"></span>
+                                    </span>
                                 </label>
+
                                 <label class="theme-preset-card" data-theme-choice="dark-orange">
                                     <input type="radio" name="theme_preset" value="dark-orange" {% if settings.theme_preset == 'dark-orange' %}checked{% endif %}>
-                                    <span class="theme-preview theme-preview-orange"><i></i><i></i><i></i><b>GOLDEN HOUR</b></span>
-                                    <span class="theme-card-copy"><strong>Dark Orange</strong><small>Warm, vivid, and inviting.</small></span><span class="theme-radio" aria-hidden="true"></span>
+                                    <span class="theme-preview theme-preview-orange">
+                                        <i></i><i></i><i></i>
+                                        <b>GOLDEN HOUR</b>
+                                    </span>
+                                    <span class="theme-card-footer">
+                                        <span class="theme-card-copy">
+                                            <strong>Dark Orange</strong>
+                                            <small>Warm, vivid, and inviting.</small>
+                                        </span>
+                                        <span class="theme-radio" aria-hidden="true"></span>
+                                    </span>
                                 </label>
+
                                 <label class="theme-preset-card" data-theme-choice="dark-green">
                                     <input type="radio" name="theme_preset" value="dark-green" {% if settings.theme_preset == 'dark-green' %}checked{% endif %}>
-                                    <span class="theme-preview theme-preview-green"><i></i><i></i><i></i><b>FOREST NIGHT</b></span>
-                                    <span class="theme-card-copy"><strong>Dark Green</strong><small>Fresh and understated.</small></span><span class="theme-radio" aria-hidden="true"></span>
+                                    <span class="theme-preview theme-preview-green">
+                                        <i></i><i></i><i></i>
+                                        <b>FOREST NIGHT</b>
+                                    </span>
+                                    <span class="theme-card-footer">
+                                        <span class="theme-card-copy">
+                                            <strong>Dark Green</strong>
+                                            <small>Fresh and understated.</small>
+                                        </span>
+                                        <span class="theme-radio" aria-hidden="true"></span>
+                                    </span>
                                 </label>
                             </div>
                         </div>
@@ -96,10 +208,14 @@
 
                     <div class="setup-actions">
                         <div id="settingsPickerMessage" class="settings-picker-message" role="status"></div>
-                        <button class="settings-save-btn setup-start-btn" type="submit"><span>Enter AniBase</span><span aria-hidden="true">→</span></button>
+                        <button class="settings-save-btn setup-start-btn" type="submit">
+                            <span class="setup-start-label">Enter AniBase</span>
+                            <svg class="setup-start-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                        </button>
                     </div>
                 </form>
-                <p class="setup-footer-note">You can change your folders and theme anytime in <strong>Settings</strong>.</p>
+
+                <p class="setup-footer-note">You can change your library folders and theme anytime in <strong>Settings</strong>.</p>
             </div>
         </div>
     </div>
@@ -132,7 +248,10 @@ document.addEventListener('DOMContentLoaded', function() {
             input.setAttribute('aria-label', `Anime library folder ${Array.from(rows).indexOf(row) + 1}`);
             input.setAttribute('aria-describedby', 'setupFolderHelp');
         });
-        document.querySelector('.setup-field-label').htmlFor = rows[0].querySelector('input').id;
+        const label = document.querySelector('.setup-field-label');
+        if (label && rows[0]) {
+            label.htmlFor = rows[0].querySelector('input').id;
+        }
     }
 
     function addPathRow(value = '') {
@@ -144,20 +263,23 @@ document.addEventListener('DOMContentLoaded', function() {
         input.id = `setup_library_path_${index}`;
         input.value = value;
         const browse = row.querySelector('[data-target]');
-        browse.dataset.target = input.id;
-        browse.disabled = false;
-        browse.textContent = 'Browse';
+        if (browse) {
+            browse.dataset.target = input.id;
+            browse.disabled = false;
+        }
         list.appendChild(row);
         updateRemoveButtons();
         return row;
     }
 
     async function openPathPicker(button, target) {
-        const originalContent = Array.from(button.childNodes);
+        const labelSpan = button.querySelector('span');
+        const originalText = labelSpan ? labelSpan.textContent : button.textContent;
 
         showPickerMessage('', false);
         button.disabled = true;
-        button.textContent = 'Opening...';
+        if (labelSpan) labelSpan.textContent = 'Opening...';
+        else button.textContent = 'Opening...';
 
         const actionToken = window.ANIBASE_ACTION_TOKEN || document.querySelector('input[name="action_token"]')?.value || '';
 
@@ -183,14 +305,14 @@ document.addEventListener('DOMContentLoaded', function() {
             return '';
         } finally {
             button.disabled = false;
-            button.replaceChildren(...originalContent);
+            if (labelSpan) labelSpan.textContent = originalText;
+            else button.textContent = originalText;
         }
     }
 
     if (addButton) {
         addButton.addEventListener('click', function() {
             if (!list) return;
-
             const emptyInput = Array.from(list.querySelectorAll('input[name="library_paths"]'))
                 .find((input) => !input.value.trim());
             const input = emptyInput || addPathRow().querySelector('input');
@@ -229,6 +351,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     const selectedTheme = document.querySelector('input[name="theme_preset"]:checked');
     if (selectedTheme) document.documentElement.dataset.theme = selectedTheme.value;
+
     document.querySelector('.setup-card').addEventListener('submit', function(event) {
         const inputs = Array.from(list.querySelectorAll('input[name="library_paths"]'));
         if (!inputs.some(input => input.value.trim())) {
@@ -238,13 +361,16 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
         const submit = this.querySelector('[type="submit"]');
-        submit.disabled = true;
-        submit.textContent = 'Preparing your library...';
+        const submitLabel = submit ? submit.querySelector('.setup-start-label') : null;
+        if (submit) submit.disabled = true;
+        if (submitLabel) submitLabel.textContent = 'Preparing your library...';
     });
+
     window.addEventListener('pageshow', function() {
         const submit = document.querySelector('.setup-start-btn');
-        submit.disabled = false;
-        submit.textContent = 'Enter AniBase \u2192';
+        const submitLabel = submit ? submit.querySelector('.setup-start-label') : null;
+        if (submit) submit.disabled = false;
+        if (submitLabel) submitLabel.textContent = 'Enter AniBase';
     });
 });
 </script>

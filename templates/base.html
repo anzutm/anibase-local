@@ -38,15 +38,15 @@
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="preload" href="{{ url_for('static', filename='vendor/subtitles-octopus/InterVariable.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='15') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='6') }}">
     {% if request.endpoint in ['movies', 'studio_page', 'seiyuu_page', 'schedule', 'about', 'setup_loading', 'external_anime_detail'] %}
     <link rel="stylesheet" href="{{ url_for('static', filename='support-pages.css', v='7') }}">
     {% endif %}
     {% block extra_head %}{% endblock %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='footer.css', v='5') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='9') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='footer.css', v='6') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='14') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='spotlight.css', v='3') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='global-mini-player.css', v='3') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='global-mini-player.css', v='4') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='5') }}">
 </head>
 <body class="{% block body_class %}{% endblock %} {% if is_linux %}titlebar-macos{% else %}titlebar-windows{% endif %}">
@@ -55,17 +55,16 @@
     <header class="topbar" id="anibaseTopbar">
         <div class="nav-left">
             <a href="{{ url_for('index') }}" class="brand" aria-label="AniBase home">
-                <span class="brand-mark" aria-hidden="true">A</span>
                 <h1>Ani<span>Base</span></h1>
             </a>
         </div>
+        <span class="topbar-divider topbar-divider-brand" aria-hidden="true"></span>
         <nav class="nav-center">
             <ul class="nav-links">
                 <li><a href="{{ url_for('index') }}" class="nav-link {% if request.path == '/' %}active{% endif %}" {% if request.path == '/' %}aria-current="page"{% endif %}>Home</a></li>
                 <li><a href="{{ url_for('movies') }}" class="nav-link {% if request.path == '/movies' %}active{% endif %}" {% if request.path == '/movies' %}aria-current="page"{% endif %}>Movies</a></li>
                 <li><a href="{{ url_for('schedule') }}" class="nav-link {% if request.path == '/schedule' %}active{% endif %}" {% if request.path == '/schedule' %}aria-current="page"{% endif %}>Schedule</a></li>
                 <li><a href="{{ url_for('about') }}" class="nav-link {% if request.path == '/about' %}active{% endif %}" {% if request.path == '/about' %}aria-current="page"{% endif %}>About</a></li>
-                <li><button type="button" class="topbar-nav-download-btn nav-btn-samehadaku" data-samehadaku-trigger title="Download Anime">Download</button></li>
             </ul>
         </nav>
         <div class="nav-right">
@@ -73,6 +72,14 @@
                 <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 4 4"></path></svg></span>
                 <input type="text" id="animeSearch" placeholder="Search library..." aria-label="Search library">
             </div>
+            <span class="topbar-divider topbar-divider-utils" aria-hidden="true"></span>
+            <button type="button" class="topbar-nav-download-btn nav-btn-samehadaku" data-samehadaku-trigger aria-label="Download Anime" title="Download Anime">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+            </button>
             <div class="notification-shell">
                 <button
                     type="button"
@@ -603,9 +610,9 @@
     {% include "_spotlight.html" %}
     <script src="{{ url_for('static', filename='spotlight.js', v='3') }}"></script>
     {% include "_global_mini_player.html" %}
-    <script src="{{ url_for('static', filename='global-mini-player.js', v='3') }}"></script>
+    <script src="{{ url_for('static', filename='global-mini-player.js', v='4') }}"></script>
     <script src="{{ url_for('static', filename='desktop-titlebar.js', v='4') }}"></script>
-    <script src="{{ url_for('static', filename='samehadaku-downloader.js', v='2') }}" defer></script>
+    <script src="{{ url_for('static', filename='samehadaku-downloader.js', v='3') }}" defer></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

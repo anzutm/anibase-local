@@ -37,7 +37,7 @@
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="preload" href="{{ url_for('static', filename='vendor/subtitles-octopus/InterVariable.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='11') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='player-redesign.css', v='21') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='player-redesign.css', v='22') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='5') }}">
 </head>
 
@@ -53,15 +53,16 @@
 
     <header class="player-header">
         <div class="player-header-actions" aria-label="Player navigation">
-            <a href="{{ url_for('movies') if is_movie else url_for('index') }}" class="player-back player-home" title="{{ 'Back to Movies' if is_movie else 'Back to Home' }}">
-                <span class="player-home-icon" aria-hidden="true">&#8962;</span>
+            <a href="{{ url_for('movies') if is_movie else url_for('index') }}" class="player-back player-home" title="{{ 'Back to Movies' if is_movie else 'Back to Home' }}" aria-label="{{ 'Back to Movies' if is_movie else 'Back to Home' }}">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
             </a>
 
             <a
                 href="{{ back_url or url_for('anime_detail', anime_name=anime_name) }}"
                 class="player-back"
             >
-                &larr; Back to details
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                <span>Back to details</span>
             </a>
         </div>
         
@@ -161,7 +162,9 @@
 
                     <div class="player-subtitle-picker" id="playerSubtitlePicker" role="group" aria-label="Subtitle selection">
                         <button type="button" id="playerSubtitleBtn" class="player-sub-btn" aria-haspopup="true" aria-expanded="false" title="Subtitle tracks">
-                            <span class="sub-icon" aria-hidden="true">&#128172;</span>
+                            <span class="sub-icon" aria-hidden="true">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M7 15h4M15 15h2M7 11h2M13 11h4"></path></svg>
+                            </span>
                             <span class="sub-current-label" id="playerSubtitleLabel">Subtitle</span>
                             <span class="sub-arrow" aria-hidden="true">&#9662;</span>
                         </button>
@@ -171,7 +174,9 @@
                     </div>
 
                     <button type="button" id="playerAutoSkipBtn" class="player-sub-btn player-autoskip-btn" title="Toggle automatic skip for opening and ending (AniSkip)">
-                        <span class="sub-icon" aria-hidden="true">&#9197;</span>
+                        <span class="sub-icon" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg>
+                        </span>
                         <span id="playerAutoSkipLabel">Auto-Skip: OFF</span>
                     </button>
 
@@ -186,7 +191,9 @@
                     </button>
 
                     <button type="button" id="playerShortcutsBtn" class="player-sub-btn player-shortcuts-btn" title="Keyboard shortcuts ({{ player_shortcuts.shortcut_help }})">
-                        <span class="sub-icon" aria-hidden="true">&#9000;</span>
+                        <span class="sub-icon" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"></path></svg>
+                        </span>
                         <span>Shortcuts</span>
                     </button>
                 </div>
@@ -240,8 +247,12 @@
             <h2>{{ "More Movies" if is_movie else "Episodes" }}</h2>
         </div>
         <div class="episode-controls">
-            <button type="button" id="scrollLeft" aria-label="Previous {{ 'movies' if is_movie else 'episodes' }}">&larr;</button>
-            <button type="button" id="scrollRight" aria-label="Next {{ 'movies' if is_movie else 'episodes' }}">&rarr;</button>
+            <button type="button" id="scrollLeft" aria-label="Previous {{ 'movies' if is_movie else 'episodes' }}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <button type="button" id="scrollRight" aria-label="Next {{ 'movies' if is_movie else 'episodes' }}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
         </div>
     </div>
 
@@ -340,7 +351,9 @@
 </div>
 
 <div id="screenshotToast" class="toast player-screenshot-toast">
-    <span class="toast-icon">&#128247;</span>
+    <span class="toast-icon" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+    </span>
     <span id="screenshotToastMessage">Screenshot saved</span>
 </div>
 
@@ -407,8 +420,8 @@
     <div class="player-shortcuts-modal-card player-rating-modal-card">
         <div class="player-shortcuts-modal-header player-rating-modal-header">
             <div class="modal-title-stack">
-                <span class="modal-kicker rating-kicker">&#127881; Series Completed!</span>
-                <h3 id="completionRatingModalTitle">Quick Rating & Review</h3>
+                <span class="modal-kicker rating-kicker">Series Completed</span>
+                <h3 id="completionRatingModalTitle">Quick Rating &amp; Review</h3>
             </div>
             <button type="button" id="closeRatingModalBtn" class="modal-close-btn" aria-label="Close rating modal">&times;</button>
         </div>

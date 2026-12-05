@@ -316,3 +316,416 @@ body.movies-page .movie-card-play:focus-visible {
         transform: none !important;
     }
 }
+
+/* ==========================================================================
+   2026 Obsidian Glass Movies Page Polish
+   ========================================================================== */
+body.movies-page {
+    --movies-accent: var(--primary-hover, var(--cyan, #38bdf8));
+    --movies-accent-soft: color-mix(in srgb, var(--movies-accent) 14%, transparent);
+    --movies-accent-border: color-mix(in srgb, var(--movies-accent) 42%, rgba(255, 255, 255, .12));
+    background: #06080d;
+}
+
+body.movies-page > main {
+    padding: 74px 28px 0;
+}
+
+/* Page Heading */
+body.movies-page .movies-page-heading {
+    margin: 26px 0 20px;
+}
+
+body.movies-page .movies-kicker {
+    color: var(--movies-accent);
+    letter-spacing: .16em;
+    margin-bottom: 6px;
+}
+
+body.movies-page .movies-page-heading h1 {
+    font-size: clamp(26px, 3vw, 38px);
+    font-weight: 820;
+    letter-spacing: -.036em;
+    color: #f8fafc;
+}
+
+body.movies-page .movies-page-heading > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    background: rgba(255, 255, 255, .03);
+    color: rgba(226, 232, 240, .86);
+    font-size: 12px;
+    font-weight: 600;
+    transition: color .18s ease, border-color .18s ease, background .18s ease, transform .18s ease;
+}
+
+body.movies-page .movies-page-heading > a span {
+    margin-left: 0;
+    color: var(--movies-accent);
+}
+
+body.movies-page .movies-page-heading > a:hover {
+    color: #ffffff;
+    border-color: var(--movies-accent-border);
+    background: var(--movies-accent-soft);
+    transform: translateY(-1px);
+}
+
+/* Featured Movies Hero Carousel */
+body.movies-page .movies-hero {
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: #090d16;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .08),
+        0 24px 60px -18px rgba(0, 0, 0, .68);
+    overflow: hidden;
+}
+
+body.movies-page .movies-hero::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16%;
+    right: 16%;
+    height: 1px;
+    z-index: 6;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--movies-accent) 48%, rgba(255, 255, 255, .34)), transparent);
+    opacity: .68;
+    pointer-events: none;
+}
+
+body.movies-page .movies-hero-shade {
+    background:
+        linear-gradient(90deg, rgba(6, 8, 13, .94) 0%, rgba(6, 8, 13, .76) 48%, rgba(6, 8, 13, .22) 100%),
+        linear-gradient(180deg, rgba(6, 8, 13, .16) 0%, transparent 40%, rgba(6, 8, 13, .62) 100%);
+}
+
+body.movies-page .movies-hero .movies-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 26px;
+    padding: 0 11px;
+    margin-bottom: 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    background: rgba(6, 9, 16, .66);
+    backdrop-filter: blur(10px);
+    color: rgba(241, 245, 249, .90);
+    font-size: 10px;
+    font-weight: 720;
+    letter-spacing: .10em;
+}
+
+body.movies-page .movies-hero .movies-kicker span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--movies-accent);
+    box-shadow: 0 0 8px var(--movies-accent);
+}
+
+body.movies-page .movies-hero h2 {
+    margin: 0 0 12px;
+    color: #f8fafc;
+    font-weight: 840;
+    text-shadow: 0 6px 26px rgba(0, 0, 0, .52);
+}
+
+body.movies-page .movies-hero-meta {
+    gap: 6px 0;
+    color: rgba(203, 213, 225, .86);
+    font-size: 13px;
+}
+
+body.movies-page .movies-hero-meta span + span::before {
+    content: "·";
+    margin: 0 9px;
+    color: rgba(148, 163, 184, .45);
+    font-weight: 700;
+}
+
+body.movies-page .movies-hero-description {
+    margin: 14px 0 22px;
+    color: rgba(214, 223, 235, .82);
+    font-size: 13.5px;
+    line-height: 1.65;
+}
+
+body.movies-page .movies-hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+body.movies-page .movies-action {
+    height: 42px;
+    min-height: 42px;
+    padding: 0 20px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: transform .2s var(--ease), filter .2s ease, border-color .2s ease, background .2s ease;
+}
+
+body.movies-page .movies-action--primary {
+    border: 1px solid color-mix(in srgb, var(--movies-accent) 70%, #ffffff);
+    background: var(--movies-accent);
+    color: #080b12;
+    text-shadow: none;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .32),
+        0 12px 28px -8px color-mix(in srgb, var(--movies-accent) 60%, transparent);
+}
+
+body.movies-page .movies-action--primary:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+}
+
+body.movies-page .movies-action--secondary {
+    border: 1px solid rgba(255, 255, 255, .14);
+    background: rgba(8, 11, 18, .54);
+    backdrop-filter: blur(10px);
+    color: rgba(241, 245, 249, .92);
+}
+
+body.movies-page .movies-action--secondary:hover {
+    border-color: rgba(255, 255, 255, .26);
+    background: rgba(255, 255, 255, .10);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+body.movies-page .movies-hero-poster {
+    transform: none;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, .14);
+    box-shadow: 0 24px 56px rgba(0, 0, 0, .65);
+    overflow: hidden;
+    transition: transform .32s var(--ease), border-color .25s ease;
+}
+
+body.movies-page .movies-hero-poster:hover {
+    transform: translateY(-4px) scale(1.02);
+    border-color: var(--movies-accent-border);
+}
+
+body.movies-page .movies-hero-pause {
+    bottom: 24px;
+    right: 166px;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: rgba(6, 9, 16, .54);
+    backdrop-filter: blur(10px);
+    color: rgba(203, 213, 225, .80);
+    font-size: 10.5px;
+    font-weight: 600;
+    transition: color .18s ease, border-color .18s ease, background .18s ease;
+}
+
+body.movies-page .movies-hero-pause:hover {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, .22);
+    background: rgba(255, 255, 255, .09);
+}
+
+body.movies-page .movies-hero-index {
+    right: 26px;
+    bottom: 24px;
+    height: 28px;
+    padding: 0 12px;
+    align-items: center;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: rgba(6, 9, 16, .58);
+    backdrop-filter: blur(10px);
+    color: rgba(203, 213, 225, .78);
+    font-size: 10.5px;
+}
+
+body.movies-page .movies-hero-index strong {
+    color: var(--movies-accent);
+    font-size: 13px;
+    font-weight: 760;
+}
+
+/* Movies Library Header & Segmented Pill Toolbar */
+body.movies-page .movies-library {
+    padding: 40px 0 48px;
+}
+
+body.movies-page .movies-library-header {
+    margin-bottom: 18px;
+}
+
+body.movies-page .movies-result-count {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    background: rgba(255, 255, 255, .035);
+    color: rgba(203, 213, 225, .84);
+    font-size: 11px;
+    font-weight: 650;
+}
+
+body.movies-page .movies-toolbar {
+    align-items: center;
+    padding-bottom: 18px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+    gap: 12px;
+}
+
+body.movies-page .movies-filters {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 36px;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    background: rgba(0, 0, 0, .34);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .32);
+    box-sizing: border-box;
+}
+
+body.movies-page .movies-filters button {
+    min-height: 28px;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: rgba(203, 213, 225, .74);
+    font-size: 12px;
+    font-weight: 600;
+    transition: color .18s ease, background .18s ease, border-color .18s ease;
+}
+
+body.movies-page .movies-filters button:hover {
+    color: #f8fafc;
+    background: rgba(255, 255, 255, .06);
+}
+
+body.movies-page .movies-filters button[aria-pressed="true"] {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--movies-accent) 24%, rgba(255, 255, 255, .05)), color-mix(in srgb, var(--movies-accent) 12%, transparent));
+    border-color: var(--movies-accent-border);
+    color: color-mix(in srgb, var(--movies-accent) 45%, #ffffff);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+
+body.movies-page .movies-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+body.movies-page .movies-tools input,
+body.movies-page .movies-tools select {
+    min-height: 36px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    background: rgba(0, 0, 0, .34);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .32);
+    color: #f1f5f9;
+    font-size: 12px;
+    box-sizing: border-box;
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+body.movies-page .movies-tools input {
+    width: 205px;
+}
+
+body.movies-page .movies-tools input:focus,
+body.movies-page .movies-tools select:focus {
+    outline: none;
+    border-color: var(--movies-accent-border);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--movies-accent) 12%, transparent);
+}
+
+/* Movie Cards */
+body.movies-page .movie-poster-card {
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, .085);
+    background: #0a0e18;
+    box-shadow: 0 12px 28px -10px rgba(0, 0, 0, .55);
+}
+
+body.movies-page .movie-poster-card:hover,
+body.movies-page .movie-poster-card:focus-within {
+    border-color: var(--movies-accent-border);
+    box-shadow:
+        0 20px 38px -12px rgba(0, 0, 0, .72),
+        0 0 24px -12px color-mix(in srgb, var(--movies-accent) 45%, transparent);
+}
+
+body.movies-page .movie-card-status {
+    border-radius: 999px;
+    padding: 3px 9px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    background: rgba(7, 10, 18, .78);
+    font-size: 9px;
+    font-weight: 700;
+}
+
+body.movies-page .movie-card-actions a.movie-card-play {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--movies-accent-border);
+    background: var(--movies-accent-soft);
+    color: color-mix(in srgb, var(--movies-accent) 72%, #ffffff) !important;
+    font-size: 11px;
+    font-weight: 680;
+}
+
+body.movies-page .movie-card-actions a.movie-card-play:hover {
+    background: var(--movies-accent);
+    border-color: var(--movies-accent);
+    color: #080b12 !important;
+}
+
+body.movies-page #moviesReset {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--movies-accent-border);
+    background: var(--movies-accent-soft);
+    color: #ffffff;
+    font-weight: 650;
+}
+
+@media (max-width: 760px) {
+    body.movies-page > main {
+        padding: 46px 16px 0;
+    }
+
+    body.movies-page .movies-filters {
+        border-radius: 14px;
+        height: auto;
+        width: 100%;
+    }
+
+    body.movies-page .movies-tools input {
+        width: 100%;
+    }
+}

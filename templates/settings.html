@@ -3,7 +3,7 @@
 {% block title %}Settings - AniBase{% endblock %}
 {% block meta_description %}Manage library paths, playback, integrations, and automation on AniBase.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='settings.css', v='7') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='settings.css', v='8') }}">
 {% endblock %}
 {% block body_class %}settings-body{% endblock %}
 
@@ -102,7 +102,7 @@
         {% endif %}
 
         {% if mal_error %}
-        <div class="settings-error" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #fca5a5; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px;">
+        <div class="settings-error">
             MyAnimeList Error: {{ mal_error }}
         </div>
         {% endif %}

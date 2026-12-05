@@ -119,60 +119,61 @@
             <div class="samehadaku-backdrop" data-samehadaku-close></div>
             <div class="samehadaku-dialog" role="dialog" aria-modal="true" aria-labelledby="samehadakuModalTitle">
                 <header class="samehadaku-header">
-                    <div>
-                        <span class="samehadaku-eyebrow" id="samehadakuEyebrow">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                            Samehadaku Integration
-                        </span>
-                        <h2 id="samehadakuModalTitle">Download Anime Episodes</h2>
-                        <p id="samehadakuModalSubtitle">Unduh episode langsung dari Samehadaku ke library AniBase</p>
+                    <div class="samehadaku-header-brand">
+                        <div class="samehadaku-title-row">
+                            <h2 id="samehadakuModalTitle">Download Hub</h2>
+                            <span class="samehadaku-eyebrow" id="samehadakuEyebrow">Samehadaku</span>
+                        </div>
+                        <p id="samehadakuModalSubtitle">Unduh episode langsung ke library lokal AniBase</p>
                     </div>
                     <div class="samehadaku-header-actions">
-                        <button type="button" class="samehadaku-close-btn" data-samehadaku-close aria-label="Tutup">&times;</button>
+                        <div class="samehadaku-provider-tabs" id="samehadakuProviderTabs" role="tablist" aria-label="Sumber unduhan">
+                            <button type="button" class="samehadaku-provider-btn active" data-provider-val="samehadaku" title="Sumber Samehadaku (Sub Indo)">
+                                <span class="provider-pill-dot" aria-hidden="true"></span>
+                                <span class="provider-pill-label">Samehadaku</span>
+                                <span class="provider-pill-meta">Sub Indo</span>
+                            </button>
+                            <button type="button" class="samehadaku-provider-btn" data-provider-val="lendrive" title="Sumber Lendrive (x265 HEVC DualSubs)">
+                                <span class="provider-pill-dot" aria-hidden="true"></span>
+                                <span class="provider-pill-label">Lendrive</span>
+                                <span class="provider-pill-meta">HEVC</span>
+                            </button>
+                        </div>
+                        <button type="button" class="samehadaku-close-btn" data-samehadaku-close aria-label="Tutup">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
                     </div>
                 </header>
 
-                <div class="samehadaku-provider-tabs" id="samehadakuProviderTabs">
-                    <button type="button" class="samehadaku-provider-btn active" data-provider-val="samehadaku" title="Pilih sumber Samehadaku (Sub Indo)">
-                        <span class="provider-pill-icon">🐟</span>
-                        <div class="provider-pill-text">
-                            <strong>Samehadaku</strong>
-                            <small>Sub Indo</small>
-                        </div>
-                    </button>
-                    <button type="button" class="samehadaku-provider-btn" data-provider-val="lendrive" title="Pilih sumber Lendrive (x265 HEVC DualSubs)">
-                        <span class="provider-pill-icon">⚡</span>
-                        <div class="provider-pill-text">
-                            <strong>Lendrive</strong>
-                            <small>x265 HEVC · DualSubs</small>
-                        </div>
-                    </button>
-                </div>
+                <div class="samehadaku-toolbar">
+                    <div class="samehadaku-modal-tabs" role="tablist" aria-label="Navigasi Download Hub">
+                        <button type="button" class="samehadaku-modal-tab-btn active" id="modalTabLatest">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                            <span>Rilisan Terbaru</span>
+                        </button>
+                        <button type="button" class="samehadaku-modal-tab-btn" id="modalTabTracker">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            <span>Pantau Ongoing</span>
+                            <span class="samehadaku-modal-tab-badge" id="modalTrackerBadge" hidden>0</span>
+                        </button>
+                    </div>
 
-                <div class="samehadaku-search-row">
-                    <input type="search" id="samehadakuSearchInput" placeholder="Cari judul anime di Samehadaku..." autocomplete="off">
-                    <button type="button" id="samehadakuSearchBtn">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                        <span>Cari</span>
-                    </button>
-                </div>
+                    <div class="samehadaku-search-row">
+                        <svg class="samehadaku-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="search" id="samehadakuSearchInput" placeholder="Cari judul anime di Samehadaku..." autocomplete="off">
+                        <button type="button" id="samehadakuSearchBtn" aria-label="Cari">Cari</button>
+                    </div>
 
-                <div class="samehadaku-modal-tabs">
-                    <button type="button" class="samehadaku-modal-tab-btn active" id="modalTabLatest">
-                        <span>🔥 Rilisan Terbaru</span>
-                    </button>
-                    <button type="button" class="samehadaku-modal-tab-btn" id="modalTabTracker">
-                        <span>📡 Pantau Ongoing</span>
-                        <span class="samehadaku-modal-tab-badge" id="modalTrackerBadge" hidden>0</span>
-                    </button>
-                    <button type="button" class="samehadaku-modal-tab-btn samehadaku-refresh-tab-btn" id="modalTabRefreshBtn" onclick="window.__refreshCurrentView()" title="Segarkan rilis terbaru (bypass cache)">
-                        <svg class="samehadaku-refresh-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-                        <span>Segarkan</span>
-                    </button>
-                    <button type="button" class="samehadaku-modal-tab-btn samehadaku-cookie-tab-btn" id="modalTabCookieBtn" onclick="window.__setLendriveCookiePrompt()" title="Pengaturan Cookie Sesi Lendrive" style="display: none;">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-                        <span>⚙️ Cookie Lendrive</span>
-                    </button>
+                    <div class="samehadaku-toolbar-utils">
+                        <button type="button" class="samehadaku-util-btn samehadaku-refresh-tab-btn" id="modalTabRefreshBtn" onclick="window.__refreshCurrentView()" title="Segarkan rilis terbaru (bypass cache)">
+                            <svg class="samehadaku-refresh-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                            <span>Segarkan</span>
+                        </button>
+                        <button type="button" class="samehadaku-util-btn samehadaku-cookie-tab-btn" id="modalTabCookieBtn" onclick="window.__setLendriveCookiePrompt()" title="Pengaturan Cookie Sesi Lendrive" style="display: none;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                            <span>Cookie</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="samehadaku-body" id="samehadakuModalBody">
@@ -185,18 +186,18 @@
                 <div class="samehadaku-downloads-tray" id="samehadakuTray" hidden>
                     <div class="samehadaku-downloads-tray-header">
                         <div class="samehadaku-tray-header-left">
-                            <h4>Unduhan Aktif / Riwayat</h4>
+                            <h4>Antrean Unduhan</h4>
                             <span class="samehadaku-tray-queue-indicator" id="samehadakuQueueIndicator"></span>
                         </div>
                         <div class="samehadaku-tray-header-actions">
-                            <label class="samehadaku-tray-limit-label" for="samehadakuQueueLimitSelect">Batas Paralel:</label>
+                            <label class="samehadaku-tray-limit-label" for="samehadakuQueueLimitSelect">Paralel</label>
                             <select id="samehadakuQueueLimitSelect" class="samehadaku-tray-limit-select" title="Batas kuota unduhan bersamaan">
-                                <option value="1">1 Unduhan</option>
-                                <option value="2">2 Unduhan</option>
-                                <option value="3">3 Unduhan</option>
-                                <option value="5">5 Unduhan</option>
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="5">5</option>
                             </select>
-                            <button type="button" class="samehadaku-tray-clear-btn" id="samehadakuClearTrayBtn">Bersihkan yang selesai</button>
+                            <button type="button" class="samehadaku-tray-clear-btn" id="samehadakuClearTrayBtn">Bersihkan Selesai</button>
                         </div>
                     </div>
                     <div id="samehadakuTasksList"></div>
@@ -307,20 +308,19 @@
         if (cookieBtnTab) cookieBtnTab.style.display = isLendrive ? 'inline-flex' : 'none';
 
         if (eyebrow) {
-            eyebrow.innerHTML = isLendrive
-                ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg> Lendrive Integration (x265 HEVC)`
-                : `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L1 21h22L12 2zm0 3.99L19.53 19H4.47L12 5.99zM11 10h2v4h-2zm0 6h2v2h-2z"/></svg> Samehadaku Integration`;
+            eyebrow.textContent = isLendrive ? 'Lendrive · HEVC' : 'Samehadaku';
+            eyebrow.classList.toggle('is-lendrive', isLendrive);
         }
 
         if (subtitle) {
             subtitle.textContent = isLendrive
-                ? 'Unduh rilisan anime x265 / HEVC berkualitas tinggi dengan Dual Subtitle dari Lendrive'
-                : 'Unduh episode langsung dari Samehadaku ke library AniBase';
+                ? 'Rilisan anime x265 / HEVC dengan Dual Subtitle langsung ke library'
+                : 'Unduh episode langsung ke library lokal AniBase';
         }
 
         if (searchInput) {
             searchInput.placeholder = isLendrive
-                ? 'Cari judul anime di Lendrive (x265 / HEVC DualSubs)...'
+                ? 'Cari judul anime di Lendrive...'
                 : 'Cari judul anime di Samehadaku...';
         }
 
@@ -363,18 +363,17 @@
             const eyebrow = modal.querySelector('#samehadakuEyebrow');
             const subtitle = modal.querySelector('#samehadakuModalSubtitle');
             if (eyebrow) {
-                eyebrow.innerHTML = isLendrive
-                    ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg> Lendrive Integration (x265 HEVC)`
-                    : `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L1 21h22L12 2zm0 3.99L19.53 19H4.47L12 5.99zM11 10h2v4h-2zm0 6h2v2h-2z"/></svg> Samehadaku Integration`;
+                eyebrow.textContent = isLendrive ? 'Lendrive · HEVC' : 'Samehadaku';
+                eyebrow.classList.toggle('is-lendrive', isLendrive);
             }
             if (subtitle) {
                 subtitle.textContent = isLendrive
-                    ? 'Unduh rilisan anime x265 / HEVC berkualitas tinggi dengan Dual Subtitle dari Lendrive'
-                    : 'Unduh episode langsung dari Samehadaku ke library AniBase';
+                    ? 'Rilisan anime x265 / HEVC dengan Dual Subtitle langsung ke library'
+                    : 'Unduh episode langsung ke library lokal AniBase';
             }
             if (searchInput) {
                 searchInput.placeholder = isLendrive
-                    ? 'Cari judul anime di Lendrive (x265 / HEVC DualSubs)...'
+                    ? 'Cari judul anime di Lendrive...'
                     : 'Cari judul anime di Samehadaku...';
             }
         }
@@ -442,25 +441,24 @@
             lendriveHost = new URL(lendriveUrl).host || lendriveHost;
         } catch (_) {}
         body.innerHTML = `
-            <div class="samehadaku-status-box" style="padding: 24px 18px; max-width: 560px; margin: 0 auto; text-align: center;">
-                <div style="font-size: 36px; margin-bottom: 10px;">🛡️</div>
-                <h3 style="font-size: 16px; font-weight: 700; color: #fbbf24; margin: 0 0 10px;">
-                    Verifikasi Anti-Bot (WAF Protection) Aktif di Lendrive
-                </h3>
-                <p style="color: var(--text-secondary, #94a3b8); font-size: 13px; line-height: 1.6; margin: 0 0 18px;">
-                    Situs <strong>${escapeHtml(lendriveHost)}</strong> saat ini sedang memproteksi akses halamannya dengan gerbang verifikasi browser otomatis (<em>One moment, please... Please wait while your request is being verified</em>).<br><br>
-                    Karena AniBase backend tidak menjalankan eksekusi browser/JavaScript untuk membobol proteksi ini, Anda dapat membuka Lendrive langsung di browser atau menempelkan Cookie sesi browser di bawah.
+            <div class="samehadaku-status-box samehadaku-waf-box">
+                <div class="samehadaku-waf-icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                </div>
+                <h3 class="samehadaku-waf-title">Verifikasi Anti-Bot Aktif di Lendrive</h3>
+                <p class="samehadaku-waf-desc">
+                    Situs <strong>${escapeHtml(lendriveHost)}</strong> sedang mengaktifkan gerbang verifikasi browser. Buka Lendrive langsung di browser lalu tempelkan Cookie sesi di sini jika ingin mengaksesnya dari AniBase.
                 </p>
-                <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;">
-                    <a href="${escapeHtml(lendriveUrl)}" target="_blank" rel="noopener noreferrer" class="samehadaku-batch-btn-primary" style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; text-decoration: none;">
+                <div class="samehadaku-waf-actions">
+                    <a href="${escapeHtml(lendriveUrl)}" target="_blank" rel="noopener noreferrer" class="samehadaku-batch-btn-primary" style="text-decoration: none;">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-                        <span>Buka Lendrive di Browser</span>
+                        <span>Buka Lendrive</span>
                     </a>
-                    <button type="button" class="samehadaku-batch-btn-secondary" onclick="window.__setLendriveCookiePrompt()" style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px;">
-                        <span>⚙️ ${cookieConfigured ? 'Perbarui Cookie Sesi' : 'Masukkan Cookie Browser'}</span>
+                    <button type="button" class="samehadaku-batch-btn-secondary" onclick="window.__setLendriveCookiePrompt()">
+                        <span>${cookieConfigured ? 'Perbarui Cookie' : 'Masukkan Cookie'}</span>
                     </button>
-                    <button type="button" class="samehadaku-batch-btn-secondary" onclick="window.__retryLendrive()" style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px;">
-                        <span>🔄 Coba Lagi</span>
+                    <button type="button" class="samehadaku-batch-btn-secondary" onclick="window.__retryLendrive()">
+                        <span>Coba Lagi</span>
                     </button>
                 </div>
             </div>
@@ -569,24 +567,15 @@
         if (!body) return;
 
         const isLendrive = currentProvider === 'lendrive';
-        const subtitleText = isLendrive
-            ? 'Episode anime baru rilis dari Lendrive (x265 / HEVC DualSubs). Klik untuk memilih resolusi download atau melihat serial.'
-            : 'Episode anime baru rilis dari Samehadaku. Klik untuk memilih resolusi download atau melihat serial.';
 
         let html = `
             <div class="samehadaku-section-header">
                 <div class="samehadaku-section-title-wrap">
-                    <span class="samehadaku-section-title">
-                        <span>🔥</span> Rilisan Episode Terbaru (${isLendrive ? 'Lendrive HEVC' : 'Samehadaku'})
-                    </span>
-                    <span class="samehadaku-section-subtitle">
-                        ${subtitleText}
-                    </span>
+                    <span class="samehadaku-section-title">Rilisan Terbaru</span>
+                    <span class="samehadaku-section-subtitle">${isLendrive ? 'Lendrive HEVC · DualSubs' : 'Samehadaku · Sub Indo'}</span>
                 </div>
                 <div class="samehadaku-section-header-actions">
-                    <div class="samehadaku-section-badge">
-                        ${episodes.length} Episode Baru
-                    </div>
+                    <div class="samehadaku-section-badge">${episodes.length} Episode</div>
                 </div>
             </div>
             <div class="samehadaku-latest-grid">
@@ -698,12 +687,12 @@
         if (!trackedList || trackedList.length === 0) {
             body.innerHTML = `
                 <div class="samehadaku-status-box">
-                    <p style="font-size: 15px; font-weight: 700; margin-bottom: 8px;">Belum ada anime ongoing yang dipantau</p>
-                    <p style="color: var(--text-secondary, #94a3b8); font-size: 13px; max-width: 440px; margin: 0 auto 16px;">
-                        Folder anime di direktori Ongoing atau anime dengan status Airing akan otomatis terdeteksi. Anda juga bisa menandai anime dari halaman detail.
+                    <p style="font-size: 15px; font-weight: 650; color: #f1f5f9; margin-bottom: 6px;">Belum ada anime ongoing yang dipantau</p>
+                    <p style="color: var(--text-secondary, #94a3b8); font-size: 12.5px; max-width: 440px; margin: 0 auto 16px; line-height: 1.55;">
+                        Folder anime Ongoing atau anime berstatus Airing akan otomatis terdeteksi. Anda juga bisa menandai anime dari halaman detail.
                     </p>
-                    <button type="button" class="samehadaku-batch-btn-primary" onclick="window.__checkOngoingReleases()" style="padding: 8px 18px;">
-                        🔄 Pindai & Periksa Sekarang
+                    <button type="button" class="samehadaku-batch-btn-primary" onclick="window.__checkOngoingReleases()">
+                        <span>Pindai &amp; Periksa Sekarang</span>
                     </button>
                 </div>
             `;
@@ -720,26 +709,20 @@
         let html = `
             <div class="samehadaku-section-header">
                 <div class="samehadaku-section-title-wrap">
-                    <span class="samehadaku-section-title">
-                        <span>📡</span> Ongoing Watchlist Tracker
-                    </span>
-                    <span class="samehadaku-section-subtitle">
-                        Memantau rilis episode terbaru Samehadaku untuk anime yang sedang Anda ikuti.
-                    </span>
+                    <span class="samehadaku-section-title">Pantau Ongoing</span>
+                    <span class="samehadaku-section-subtitle">Status rilis terbaru untuk anime yang sedang diikuti</span>
                 </div>
-                <div class="samehadaku-section-badge">
-                    ${trackedList.length} Anime Dipantau
-                </div>
+                <div class="samehadaku-section-badge">${trackedList.length} Dipantau</div>
             </div>
 
             <div class="samehadaku-tracker-toolbar">
                 <div class="samehadaku-tracker-toolbar-info">
-                    ${withNew.length > 0 ? `<strong>✨ ${withNew.length} Anime</strong> memiliki episode baru yang belum diunduh!` : `Semua koleksi lokal up-to-date.`}
+                    ${withNew.length > 0 ? `<strong>${withNew.length} anime</strong> memiliki episode baru yang belum diunduh.` : `Semua koleksi lokal sudah up-to-date.`}
                 </div>
                 <div class="samehadaku-tracker-toolbar-actions">
                     <button type="button" class="samehadaku-tracker-check-btn" id="btnModalTrackerCheck" onclick="window.__checkOngoingReleases()">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-                        <span>Periksa Rilis Sekarang</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                        <span>Periksa Rilis</span>
                     </button>
                 </div>
             </div>
@@ -782,10 +765,10 @@
                         <h4 class="samehadaku-tracker-card-title" title="${safeAnimeHtml}">${safeAnimeHtml}</h4>
                         <div class="samehadaku-tracker-card-badges">
                             <span class="samehadaku-tracker-card-badge ${hasNew ? 'new-ep' : 'up-to-date'}">
-                                ${hasNew ? `✨ Ep ${safeNextEpHtml} Rilis!` : '✓ Lengkap'}
+                                ${hasNew ? `EP ${safeNextEpHtml} BARU` : 'LENGKAP'}
                             </span>
                             <button type="button" class="samehadaku-tracker-card-remove" title="Hapus dari Pantauan Ongoing" onclick="window.__removeOngoingTracker('${safeAnimeArg}')">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                                     <line x1="18" y1="6" x2="6" y2="18"></line>
                                     <line x1="6" y1="6" x2="18" y2="18"></line>
                                 </svg>
@@ -795,11 +778,11 @@
 
                     <div class="samehadaku-tracker-card-meta">
                         <div class="samehadaku-tracker-card-row">
-                            <span>Koleksi Lokal:</span>
+                            <span>Koleksi Lokal</span>
                             <strong>${escapeHtml(localText)}</strong>
                         </div>
                         <div class="samehadaku-tracker-card-row">
-                            <span>Rilis Samehadaku:</span>
+                            <span>Rilis Terbaru</span>
                             <strong>${sameMax > 0 ? `Ep ${escapeHtml(sameMax)}` : 'Belum Terdeteksi'}</strong>
                         </div>
                     </div>
@@ -807,7 +790,8 @@
                     <div class="samehadaku-tracker-card-actions">
                         ${hasNew && nextEpToDownload ? `
                             <button type="button" class="samehadaku-tracker-btn-dl" onclick="window.__startOngoingQuickDownload('${safeAnimeArg}', '${safeSamehadakuArg}', decodeURIComponent('${safeNextEpArg}'))">
-                                ⬇️ Unduh Ep ${safeNextEpHtml}
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                <span>Unduh Ep ${safeNextEpHtml}</span>
                             </button>
                         ` : ''}
                         <button type="button" class="samehadaku-tracker-btn-view" onclick="window.__searchFromTracker('${safeAnimeArg}')">
@@ -878,7 +862,7 @@
                     <h3 class="samehadaku-episodes-anime-title">${escapeHtml(title)} &bull; ${escapeHtml(epDisplay)}</h3>
                 </div>
             </div>
-            <div class="samehadaku-ep-item" style="border-color: color-mix(in srgb, var(--primary) 50%, transparent); box-shadow: 0 4px 20px var(--card-glow);">
+            <div class="samehadaku-ep-item samehadaku-ep-item-quick">
                 <div class="samehadaku-ep-details" style="display:block;">
         `;
 
@@ -1143,15 +1127,15 @@
         // Tampilkan batch links jika ada
         if (batchLinks.length > 0) {
             html += `
-                <div style="margin-bottom: 16px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--primary) 12%, transparent); border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);">
-                    <div style="font-size: 11px; font-weight: 800; color: var(--cyan, var(--primary)); margin-bottom: 8px; letter-spacing: 0.08em;">📦 BATCH DOWNLOAD TERSEDIA</div>
+                <div class="samehadaku-batch-links-group">
+                    <div class="samehadaku-batch-links-heading">BATCH DOWNLOAD TERSEDIA</div>
             `;
             batchLinks.forEach((b, bIdx) => {
                 html += `
                     <div class="samehadaku-ep-item" style="margin-bottom: 6px;">
                         <div class="samehadaku-ep-summary" onclick="window.__toggleEpisodeLinks('batch-${bIdx}', '${encodeJsUri(b.url)}')">
-                            <div class="samehadaku-ep-thumb-wrap" style="display:flex; align-items:center; justify-content:center; background:color-mix(in srgb, var(--primary) 15%, #0f172a);">
-                                <span style="font-size:18px;">📦</span>
+                            <div class="samehadaku-ep-thumb-wrap samehadaku-ep-thumb-batch">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
                                 <span class="samehadaku-ep-badge-num">BATCH</span>
                             </div>
                             <div class="samehadaku-ep-info">
@@ -1164,12 +1148,12 @@
                             </div>
                             <div class="samehadaku-ep-action">
                                 <button type="button" class="samehadaku-ep-expand-btn" id="btn-batch-${bIdx}">
-                                    <span>⚡</span> Tampilkan Link
+                                    <span>Tampilkan Link</span>
                                 </button>
                             </div>
                         </div>
                         <div class="samehadaku-ep-details" id="details-batch-${bIdx}" hidden>
-                            <div class="samehadaku-spinner" style="width:20px; height:20px; margin:0;"></div> Memuat tautan unduhan...
+                            <div class="samehadaku-spinner" style="width:18px; height:18px; margin:0;"></div> Memuat tautan unduhan...
                         </div>
                     </div>
                 `;
@@ -1200,18 +1184,18 @@
                         <div class="samehadaku-ep-thumb-wrap">
                             <img class="samehadaku-ep-thumb" src="${escapeHtml(epThumb)}" alt="${safeEpTitleHtml}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${safePosterFallback}'">
                             <div class="samehadaku-ep-thumb-overlay">
-                                <span class="samehadaku-ep-play-icon">⚡</span>
+                                <svg class="samehadaku-ep-play-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                             </div>
-                            <span class="samehadaku-ep-badge-num">Ep ${safeEpNumHtml}</span>
+                            <span class="samehadaku-ep-badge-num">EP ${safeEpNumHtml}</span>
                         </div>
                         <div class="samehadaku-ep-info">
                             <div class="samehadaku-ep-title-row">
                                 <span class="samehadaku-ep-title">${safeEpTitleHtml}</span>
-                                ${isLocal ? `<span class="samehadaku-ep-badge-local" title="Episode ini sudah ada di folder library Anda">✓ Di Library</span>` : `<span class="samehadaku-ep-badge-missing" title="Episode ini belum diunduh ke library">★ Belum Ada</span>`}
+                                ${isLocal ? `<span class="samehadaku-ep-badge-local" title="Episode ini sudah ada di folder library Anda">DI LIBRARY</span>` : `<span class="samehadaku-ep-badge-missing" title="Episode ini belum diunduh ke library">BELUM ADA</span>`}
                             </div>
                             <div class="samehadaku-ep-meta-row">
-                                ${ep.date ? `<span class="samehadaku-ep-date">📅 ${escapeHtml(ep.date)}</span>` : ''}
-                                <span class="samehadaku-ep-status-hint">Klik untuk melihat pilihan resolusi unduhan</span>
+                                ${ep.date ? `<span class="samehadaku-ep-date">${escapeHtml(ep.date)}</span>` : ''}
+                                <span class="samehadaku-ep-status-hint">Klik untuk pilih resolusi unduhan</span>
                             </div>
                         </div>
                         <div class="samehadaku-ep-action" onclick="event.stopPropagation()">
@@ -1222,13 +1206,13 @@
                                 </label>
                             ` : ''}
                             <button type="button" class="samehadaku-ep-expand-btn" id="btn-ep-${epIdx}" onclick="window.__toggleEpisodeLinks('ep-${epIdx}', '${safeEpUrlArg}', decodeURIComponent('${safeEpNumArg}'))">
-                                <span>⚡</span> Pilih Resolusi
+                                <span>Pilih Resolusi</span>
                             </button>
                         </div>
                     </div>
                     <div class="samehadaku-ep-details" id="details-ep-${epIdx}" hidden>
                         <div style="display:flex; align-items:center; gap:8px;">
-                            <div class="samehadaku-spinner" style="width:20px; height:20px; margin:0;"></div>
+                            <div class="samehadaku-spinner" style="width:18px; height:18px; margin:0;"></div>
                             <span style="font-size:12px;">Memuat opsi unduhan...</span>
                         </div>
                     </div>
@@ -1309,12 +1293,12 @@
 
         if (!detailsDiv.hidden) {
             detailsDiv.hidden = true;
-            if (btn) btn.innerHTML = '<span>⚡</span> Pilih Resolusi';
+            if (btn) btn.innerHTML = '<span>Pilih Resolusi</span>';
             return;
         }
 
         detailsDiv.hidden = false;
-        if (btn) btn.innerHTML = '<span>✕</span> Tutup';
+        if (btn) btn.innerHTML = '<span>Tutup</span>';
 
         // Jika sudah pernah di-load, tidak perlu fetch ulang
         if (detailsDiv.getAttribute('data-loaded') === 'true') {
@@ -1390,7 +1374,7 @@
                         title="Unduh langsung resolusi ${safeQuality} (${safeFmt})"
                         onclick="window.__handleResolutionClick('${tierKey}')"
                     >
-                        <span class="samehadaku-res-icon">⚡</span>
+                        <svg class="samehadaku-res-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                         <span class="samehadaku-res-text">${safeQuality}</span>
                     </button>
                 `;
@@ -1449,7 +1433,7 @@
             // Direct download tidak tersedia di provider ini untuk resolusi ini
             if (resBtn) {
                 resBtn.classList.remove('loading');
-                resBtn.innerHTML = `<span class="samehadaku-res-icon">⚡</span> <span>${safeTierQuality}</span>`;
+                resBtn.innerHTML = `<svg class="samehadaku-res-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> <span>${safeTierQuality}</span>`;
             }
             const hasSafelink = (tier.links || []).some(l => l.is_safelink || (l.url || '').includes('sfe.ad') || (l.url || '').includes('ouo.io') || (l.url || '').includes('urlwebsite.com'));
             const reasonMsg = hasSafelink
@@ -1506,7 +1490,7 @@
                 // Direct download gagal dimulai di server
                 if (resBtn) {
                     resBtn.classList.remove('loading');
-                    resBtn.innerHTML = `<span class="samehadaku-res-icon">⚡</span> <span>${safeTierQuality}</span>`;
+                    resBtn.innerHTML = `<svg class="samehadaku-res-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> <span>${safeTierQuality}</span>`;
                 }
                 const errorMsg = data.message || data.error || 'Server unduh langsung tidak merespons';
                 showAlternativeServers(epId, tier, `Unduh direct gagal (${errorMsg}).`);
@@ -1521,7 +1505,7 @@
                 setTimeout(() => {
                     if (resBtn) {
                         resBtn.classList.remove('success');
-                        resBtn.innerHTML = `<span class="samehadaku-res-icon">⚡</span> <span>${safeTierQuality}</span>`;
+                        resBtn.innerHTML = `<svg class="samehadaku-res-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> <span>${safeTierQuality}</span>`;
                     }
                 }, 4000);
             }
@@ -1538,7 +1522,7 @@
         } catch (err) {
             if (resBtn) {
                 resBtn.classList.remove('loading');
-                resBtn.innerHTML = `<span class="samehadaku-res-icon">⚡</span> <span>${safeTierQuality}</span>`;
+                resBtn.innerHTML = `<svg class="samehadaku-res-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> <span>${safeTierQuality}</span>`;
             }
             showAlternativeServers(epId, tier, `Koneksi unduh direct error: ${err.message}`);
         }
@@ -1565,7 +1549,7 @@
                     ? `Buka tautan ${safeHost} (Safelink) di browser`
                     : `Unduh lewat server ${safeHost}`;
                 const labelHtml = isSafelink
-                    ? `<span>🔗 ${safeHost} <small style="opacity:0.85; font-size:10px; font-weight:normal;">(Safelink)</small></span>`
+                    ? `<span>${safeHost} <small style="opacity:0.75; font-size:10px; font-weight:500;">(Safelink)</small></span>`
                     : `<span>${safeHost}</span>`;
                 linksHTML += `
                     <a
@@ -1864,7 +1848,6 @@
                 <div class="samehadaku-batch-tray-card ${safeBatchStatus}" id="batch-${safeBatchId}">
                     <div class="samehadaku-batch-tray-top">
                         <div class="samehadaku-batch-tray-title-wrap">
-                            <span class="samehadaku-batch-tray-icon">⚡</span>
                             <span class="samehadaku-batch-tray-title">Batch: ${escapeHtml(b.anime_name)} [${escapeHtml(b.preferred_quality)}]</span>
                         </div>
                         <span class="samehadaku-batch-tray-counts">
@@ -1893,51 +1876,51 @@
             const downloadedText = formatBytes(t.downloaded_bytes);
             const totalText = t.total_bytes > 0 ? formatBytes(t.total_bytes) : '?';
             const taskProvider = t.provider === 'lendrive' ? 'lendrive' : 'samehadaku';
-            const providerBadgeHtml = `<span class="samehadaku-task-provider-badge ${taskProvider}">${taskProvider === 'lendrive' ? '⚡ Lendrive' : '🐟 Samehadaku'}</span>`;
+            const providerBadgeHtml = `<span class="samehadaku-task-provider-badge ${taskProvider}">${taskProvider === 'lendrive' ? 'Lendrive' : 'Samehadaku'}</span>`;
 
             let statusLabel = escapeHtml(t.status);
             let destInfo = '';
             let actionButtons = '';
 
             if (t.status === 'completed') {
-                statusLabel = '<span style="color:var(--primary, #10b981); font-weight:700;">✓ Selesai</span>';
+                statusLabel = '<span style="color:#4ade80; font-weight:650;">Selesai</span>';
                 const folderName = t.dest_anime_folder || t.matched_anime;
                 if (folderName) {
-                    destInfo = ` &bull; Tersimpan di: <strong style="color:var(--cyan, #38bdf8);">${escapeHtml(folderName)}</strong>`;
+                    destInfo = ` &middot; Tersimpan di <strong>${escapeHtml(folderName)}</strong>`;
                 }
             } else if (t.status === 'downloading') {
-                statusLabel = '<span style="color:var(--cyan, #38bdf8); font-weight:600;">⬇️ Mengunduh</span>';
+                statusLabel = '<span style="color:var(--primary-hover, #38bdf8); font-weight:650;">Mengunduh</span>';
                 if (t.is_resumed) {
-                    statusLabel += ' <span class="samehadaku-task-badge-resumed" title="Unduhan dilanjutkan dari byte sebelumnya">⚡ Dilanjutkan</span>';
+                    statusLabel += ' <span class="samehadaku-task-badge-resumed" title="Unduhan dilanjutkan dari byte sebelumnya">Dilanjutkan</span>';
                 }
                 const folderName = t.dest_anime_folder || t.matched_anime;
                 if (folderName) {
-                    destInfo = ` &bull; Tujuan: <em>${escapeHtml(folderName)}</em>`;
+                    destInfo = ` &middot; Tujuan <em>${escapeHtml(folderName)}</em>`;
                 }
                 actionButtons = `
-                    <button type="button" class="samehadaku-task-pause-btn" onclick="window.__pauseSamehadakuDownload('${safeTaskId}')" title="Jeda unduhan ini">⏸️ Jeda</button>
+                    <button type="button" class="samehadaku-task-pause-btn" onclick="window.__pauseSamehadakuDownload('${safeTaskId}')" title="Jeda unduhan ini">Jeda</button>
                     <button type="button" class="samehadaku-task-cancel-btn" onclick="window.__cancelSamehadakuDownload('${safeTaskId}')" title="Batalkan unduhan ini">Batalkan</button>
                 `;
             } else if (t.status === 'queued') {
                 const pos = t.queue_position ? `#${escapeHtml(t.queue_position)}` : '';
-                statusLabel = `<span style="color:#f59e0b; font-weight:600;">⏳ Mengantre ${pos}</span>`;
+                statusLabel = `<span style="color:#fbbf24; font-weight:600;">Antre ${pos}</span>`;
                 actionButtons = `
                     <button type="button" class="samehadaku-task-cancel-btn" onclick="window.__cancelSamehadakuDownload('${safeTaskId}')" title="Keluarkan dari antrean">Batalkan</button>
                 `;
             } else if (t.status === 'paused') {
-                statusLabel = '<span style="color:#f97316; font-weight:600;">⏸️ Dijeda</span>';
+                statusLabel = '<span style="color:#fb923c; font-weight:600;">Dijeda</span>';
                 actionButtons = `
-                    <button type="button" class="samehadaku-task-resume-btn" onclick="window.__resumeSamehadakuDownload('${safeTaskId}')" title="Lanjutkan unduhan">▶️ Lanjut</button>
+                    <button type="button" class="samehadaku-task-resume-btn" onclick="window.__resumeSamehadakuDownload('${safeTaskId}')" title="Lanjutkan unduhan">Lanjut</button>
                     <button type="button" class="samehadaku-task-cancel-btn" onclick="window.__cancelSamehadakuDownload('${safeTaskId}')" title="Batalkan unduhan">Batalkan</button>
                 `;
             } else if (t.status === 'error') {
-                statusLabel = '<span style="color:#ef4444; font-weight:700;">❌ Gagal</span>';
+                statusLabel = '<span style="color:#f87171; font-weight:650;">Gagal</span>';
                 actionButtons = `
-                    <button type="button" class="samehadaku-task-retry-btn" onclick="window.__resumeSamehadakuDownload('${safeTaskId}')" title="Coba lagi unduhan dari byte terakhir">🔄 Coba Lagi</button>
+                    <button type="button" class="samehadaku-task-retry-btn" onclick="window.__resumeSamehadakuDownload('${safeTaskId}')" title="Coba lagi unduhan dari byte terakhir">Coba Lagi</button>
                     <button type="button" class="samehadaku-task-cancel-btn" onclick="window.__cancelSamehadakuDownload('${safeTaskId}')" title="Hapus dari daftar">Hapus</button>
                 `;
             } else if (t.status === 'cancelled') {
-                statusLabel = '<span style="color:var(--muted, #94a3b8);">Dibatalkan</span>';
+                statusLabel = '<span style="color:#94a3b8;">Dibatalkan</span>';
             }
 
             const safeFilename = escapeHtml(t.filename || '');
@@ -2105,7 +2088,7 @@
 
         toast.innerHTML = `
             <div class="samehadaku-toast-header">
-                <span class="samehadaku-toast-badge">✨ Episode Baru Rilis</span>
+                <span class="samehadaku-toast-badge">Episode Baru Rilis</span>
                 <button type="button" class="samehadaku-toast-close" id="btnCloseOngoingToast" aria-label="Tutup">&times;</button>
             </div>
             <div class="samehadaku-toast-body">
@@ -2118,7 +2101,7 @@
             </div>
             <div class="samehadaku-toast-footer">
                 <button type="button" class="samehadaku-toast-btn-dl" id="btnDlOngoingToast">
-                    ⬇️ Unduh Sekarang
+                    <span>Unduh Sekarang</span>
                 </button>
                 <button type="button" class="samehadaku-toast-btn-view" id="btnViewOngoingToast">
                     Buka Serial

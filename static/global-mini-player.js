@@ -134,7 +134,8 @@
         // Volume & Mute
         video.volume = (typeof state.volume === 'number' && !isNaN(state.volume)) ? state.volume : 1;
         video.muted = Boolean(state.muted);
-        updateMuteUI();
+        updateMuteUI(false);
+        updatePlayPauseUI(false);
 
         // Reveal container
         container.hidden = false;
@@ -183,19 +184,35 @@
             }
         }, { once: true });
 
-        // Playback state updates
-        function updatePlayPauseUI() {
-            const isPlaying = !video.paused && !video.ended;
-            if (playIcon) playIcon.hidden = isPlaying;
-            if (pauseIcon) pauseIcon.hidden = !isPlaying;
-            if (overlay) overlay.classList.toggle('is-paused', !isPlaying);
-            saveCurrentState({ paused: video.paused, currentTime: video.currentTime });
+        // Helper that works reliably on SVGElement across Gecko/Blink/WebKit
+        function setIconVisible(el, visible) {
+            if (!el) return;
+            el.style.display = visible ? '' : 'none';
+            if (visible) {
+                el.removeAttribute('hidden');
+            } else {
+                el.setAttribute('hidden', '');
+            }
         }
 
-        function updateMuteUI() {
-            if (volumeIcon) volumeIcon.hidden = video.muted;
-            if (mutedIcon) mutedIcon.hidden = !video.muted;
-            saveCurrentState({ muted: video.muted, volume: video.volume });
+        // Playback state updates
+        function updatePlayPauseUI(persist = true) {
+            const isPlaying = !video.paused && !video.ended;
+            setIconVisible(playIcon, !isPlaying);
+            setIconVisible(pauseIcon, isPlaying);
+            if (overlay) overlay.classList.toggle('is-paused', !isPlaying);
+            if (persist) {
+                saveCurrentState({ paused: video.paused, currentTime: video.currentTime });
+            }
+        }
+
+        function updateMuteUI(persist = true) {
+            const isMuted = Boolean(video.muted || video.volume === 0);
+            setIconVisible(volumeIcon, !isMuted);
+            setIconVisible(mutedIcon, isMuted);
+            if (persist) {
+                saveCurrentState({ muted: video.muted, volume: video.volume });
+            }
         }
 
         function updateProgressUI() {
