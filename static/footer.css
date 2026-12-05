@@ -1,49 +1,306 @@
-/* Match the Home collection rail, including its mobile gutter. */
-.home-page .anibase-footer { width: min(1800px, calc(100% - 56px)); }
-@media (max-width: 768px) {
-    .home-page .anibase-footer { width: calc(100% - 32px); }
+/* AniBase Global Footer - Modern Glassmorphic Design */
+
+.anibase-footer {
+    --footer-accent: var(--cyan, var(--primary-hover, #00d8ff));
+    --footer-primary: var(--primary, #0000ff);
+    width: min(1400px, calc(100% - 48px));
+    margin: 72px auto 32px;
+    color: var(--text, #F5F7FF);
+    position: relative;
+    z-index: 2;
 }
 
-/* Shared footer, isolated from the legacy page footer styles. */
-.anibase-footer {
-    --footer-accent: var(--cyan, #4ade80);
-    /* Detail/list sections use the wide 1760px content rail. Keeping the
-       footer on that same rail prevents it from appearing inset on pages
-       other than Home. Home has its own gutter override above. */
-    width: min(1760px, calc(100% - 48px));
-    margin: 72px auto 0;
-    padding: 48px 0 22px;
-    border-top: 1px solid rgba(255,255,255,.10);
-    color: #e9edf2;
+/* Match wider content rails on Home and Anime Detail */
+.home-page .anibase-footer,
+body.anime-detail-body .anibase-footer {
+    width: min(1760px, calc(100% - 56px));
+}
+
+.anibase-footer-shell {
     position: relative;
+    overflow: hidden;
+    border-radius: 26px;
+    padding: clamp(28px, 3.6vw, 42px) clamp(24px, 3.6vw, 42px) 22px;
+    background:
+        radial-gradient(circle at 8% 12%, color-mix(in srgb, var(--footer-primary) 16%, transparent), transparent 44%),
+        radial-gradient(circle at 92% 88%, color-mix(in srgb, var(--footer-accent) 11%, transparent), transparent 42%),
+        color-mix(in srgb, var(--bg2, #050814) 84%, var(--card) 16%);
+    border: 1px solid color-mix(in srgb, var(--border-bright, rgba(255, 255, 255, 0.18)) 60%, transparent);
+    backdrop-filter: blur(22px) saturate(135%);
+    -webkit-backdrop-filter: blur(22px) saturate(135%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 24px 56px rgba(0, 0, 0, 0.42),
+        0 0 42px -20px var(--card-glow, rgba(0, 216, 255, 0.22));
 }
-.anibase-footer::before { content: ""; position: absolute; top: -1px; left: 0; width: 64px; height: 2px; background: var(--footer-accent); opacity: .65; }
-.anibase-footer-main { display: flex; align-items: center; justify-content: space-between; gap: 64px; padding-bottom: 40px; }
-.anibase-footer-eyebrow { margin: 0 0 16px; font-size: 9px; font-weight: 600; letter-spacing: .18em; color: #929aa7; }
-.anibase-footer-wordmark { display: inline-flex; align-items: baseline; color: #f0f3f6; font-size: clamp(44px, 5.2vw, 76px); line-height: 1; font-weight: 800; letter-spacing: -.065em; text-decoration: none; }
-.anibase-footer-wordmark span { color: #929aa7; transition: color .25s ease; }
-.anibase-footer-wordmark i { width: 8px; height: 8px; margin-left: 9px; border-radius: 50%; background: var(--footer-accent); }
-.anibase-footer-wordmark:hover span { color: var(--footer-accent); }
-.anibase-footer-tagline { margin: 18px 0 0; color: #9da5b2; font-size: 13px; line-height: 1.6; }
-.anibase-footer-nav { display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 8px 36px; width: min(380px, 100%); }
-.anibase-footer-nav a { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; color: #bec5cf; font-size: 13px; font-weight: 500; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,.07); transition: color .25s ease, border-color .25s ease; }
-.anibase-footer-nav a span { color: #727d8c; transition: transform .25s ease, color .25s ease; }
-.anibase-footer-nav a:hover { color: #f4f6f8; border-color: color-mix(in srgb, var(--footer-accent) 30%, transparent); }
-.anibase-footer-nav a:hover span { color: var(--footer-accent); transform: translate(2px, -2px); }
-.anibase-footer-base { border-top: 1px solid rgba(255,255,255,.07); padding-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
-.anibase-footer-base p { margin: 0; color: #959eaa; font-size: 11px; line-height: 1.7; }
-.anibase-footer-base p span { margin-left: 18px; color: #788392; }
-.anibase-footer-top { display: inline-flex; align-items: center; gap: 12px; color: #b9c1cb; font-size: 11px; text-decoration: none; white-space: nowrap; }
-.anibase-footer-top span { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgba(255,255,255,.12); border-radius: 50%; transition: border-color .25s ease, color .25s ease; }
-.anibase-footer-top:hover span { color: var(--footer-accent); border-color: var(--footer-accent); }
-.anibase-footer a:focus-visible { outline: 2px solid var(--footer-accent); outline-offset: 5px; border-radius: 3px; }
-@media (max-width: 700px) {
-    .anibase-footer { width: calc(100% - 32px); margin-top: 48px; padding-top: 32px; }
-    .anibase-footer-main { align-items: flex-start; flex-direction: column; gap: 26px; padding-bottom: 28px; }
-    .anibase-footer-nav { width: 100%; gap: 4px 24px; }
-    .anibase-footer-base { align-items: flex-start; }
-    .anibase-footer-base p span { display: block; margin-left: 0; }
+
+.anibase-footer-shell::before {
+    content: "";
+    position: absolute;
+    inset: 0 28px auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--footer-accent) 55%, transparent), color-mix(in srgb, var(--footer-primary) 45%, transparent), transparent);
+    opacity: 0.85;
+    pointer-events: none;
 }
+
+.anibase-footer-main {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 48px;
+    padding-bottom: 30px;
+}
+
+.anibase-footer-brand {
+    max-width: 420px;
+}
+
+.anibase-footer-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 14px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 0.14em;
+    color: var(--footer-accent);
+    background: color-mix(in srgb, var(--footer-accent) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--footer-accent) 28%, transparent);
+}
+
+.anibase-footer-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--footer-accent);
+    box-shadow: 0 0 8px var(--footer-accent);
+}
+
+.anibase-footer-wordmark {
+    display: inline-flex;
+    align-items: baseline;
+    color: var(--text, #F5F7FF);
+    font-size: clamp(34px, 4vw, 52px);
+    line-height: 1;
+    font-weight: 850;
+    letter-spacing: -0.055em;
+    text-decoration: none;
+    transition: transform 0.2s var(--ease, ease);
+}
+
+.anibase-footer-wordmark span {
+    background: linear-gradient(135deg, var(--footer-accent), var(--primary-hover, var(--footer-primary)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.anibase-footer-wordmark:hover {
+    transform: translateY(-1px);
+}
+
+.anibase-footer-tagline {
+    margin: 12px 0 0;
+    color: var(--text-secondary, #A5B4D6);
+    font-size: 13.5px;
+    line-height: 1.6;
+}
+
+.anibase-footer-shortcut {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 16px;
+    padding: 5px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--text-secondary, #A5B4D6);
+    font-size: 11px;
+}
+
+.anibase-footer-shortcut kbd {
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--text, #fff);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.anibase-footer-shortcut small {
+    margin-left: 4px;
+    font-size: 11px;
+    color: var(--text-secondary, #A5B4D6);
+}
+
+/* Navigation Columns */
+.anibase-footer-links-wrap {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(170px, 210px));
+    gap: 28px 36px;
+}
+
+.anibase-footer-col-title {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 10.5px;
+    font-weight: 750;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-secondary, #A5B4D6);
+}
+
+.anibase-footer-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.anibase-footer-nav a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 9px 12px;
+    margin: 0 -12px;
+    border-radius: 10px;
+    color: color-mix(in srgb, var(--text, #F5F7FF) 88%, transparent);
+    font-size: 13px;
+    font-weight: 550;
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.anibase-footer-nav a .arrow {
+    color: var(--text-secondary, #727d8c);
+    font-size: 12px;
+    transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.anibase-footer-nav a:hover {
+    color: #ffffff;
+    background: color-mix(in srgb, var(--footer-primary) 14%, rgba(255, 255, 255, 0.04));
+    border-color: color-mix(in srgb, var(--footer-accent) 28%, transparent);
+}
+
+.anibase-footer-nav a:hover .arrow {
+    color: var(--footer-accent);
+    transform: translate(2px, -2px);
+}
+
+/* Bottom Bar */
+.anibase-footer-base {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding-top: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.anibase-footer-base p {
+    margin: 0;
+    color: var(--text-secondary, #959eaa);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.anibase-footer-divider {
+    margin: 0 8px;
+    opacity: 0.45;
+}
+
+.anibase-footer-note {
+    color: color-mix(in srgb, var(--text-secondary, #788392) 85%, transparent);
+}
+
+.anibase-footer-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px 6px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text, #F5F7FF);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+
+.anibase-footer-top-icon {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--footer-primary) 22%, rgba(255, 255, 255, 0.06));
+    color: var(--footer-accent);
+    font-size: 12px;
+    transition: transform 0.2s ease;
+}
+
+.anibase-footer-top:hover {
+    border-color: color-mix(in srgb, var(--footer-accent) 45%, transparent);
+    background: color-mix(in srgb, var(--footer-primary) 16%, rgba(255, 255, 255, 0.06));
+    transform: translateY(-1px);
+}
+
+.anibase-footer-top:hover .anibase-footer-top-icon {
+    transform: translateY(-2px);
+}
+
+.anibase-footer a:focus-visible {
+    outline: 2px solid var(--footer-accent);
+    outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+    .anibase-footer-main {
+        flex-direction: column;
+        gap: 32px;
+    }
+
+    .anibase-footer-links-wrap {
+        width: 100%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .anibase-footer,
+    .home-page .anibase-footer,
+    body.anime-detail-body .anibase-footer {
+        width: calc(100% - 24px);
+        margin: 48px auto 24px;
+    }
+
+    .anibase-footer-links-wrap {
+        grid-template-columns: 1fr;
+        gap: 22px;
+    }
+
+    .anibase-footer-divider {
+        display: none;
+    }
+
+    .anibase-footer-note {
+        display: block;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .anibase-footer * { transition: none !important; }
+    .anibase-footer * {
+        transition: none !important;
+    }
 }

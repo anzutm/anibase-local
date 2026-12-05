@@ -228,7 +228,7 @@ def is_trusted_host_header(host_header):
     hostname = _extract_host_without_port(host_header)
     if not hostname:
         return False
-    if hostname in {"localhost", "127.0.0.1", "::1"}:
+    if hostname in {"localhost", "127.0.0.1", "::1", "anibase.local"}:
         return True
     if load_settings().get("lan_access_enabled") and is_lan_client_address(hostname):
         return True

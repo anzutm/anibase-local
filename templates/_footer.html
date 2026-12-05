@@ -1,19 +1,45 @@
 <footer class="anibase-footer" aria-label="AniBase footer">
-    <div class="anibase-footer-main">
-        <div>
-            <p class="anibase-footer-eyebrow">YOUR COLLECTION. YOUR WORLD.</p>
-            <a class="anibase-footer-wordmark" href="{{ url_for('index') }}" aria-label="AniBase home">Ani<span>Base</span><i aria-hidden="true"></i></a>
-            <p class="anibase-footer-tagline">Good stories deserve a place to stay.</p>
+    <div class="anibase-footer-shell">
+        <div class="anibase-footer-main">
+            <div class="anibase-footer-brand">
+                <span class="anibase-footer-eyebrow">
+                    <span class="anibase-footer-dot" aria-hidden="true"></span>
+                    YOUR COLLECTION &middot; YOUR CINEMA
+                </span>
+                <a class="anibase-footer-wordmark" href="{{ url_for('index') }}" aria-label="AniBase home">Ani<span>Base</span></a>
+                <p class="anibase-footer-tagline">Good stories deserve a place to stay &mdash; organized locally, styled for every theme.</p>
+                <div class="anibase-footer-shortcut">
+                    <kbd>Ctrl</kbd><span>+</span><kbd>K</kbd>
+                    <small>Quick Search</small>
+                </div>
+            </div>
+
+            <div class="anibase-footer-links-wrap">
+                <div class="anibase-footer-col">
+                    <span class="anibase-footer-col-title">Browse</span>
+                    <nav class="anibase-footer-nav" aria-label="Browse navigation">
+                        <a href="{{ url_for('index') }}"><span>Your Library</span><span class="arrow" aria-hidden="true">&#8599;</span></a>
+                        <a href="{{ url_for('movies') }}"><span>Movies</span><span class="arrow" aria-hidden="true">&#8599;</span></a>
+                        <a href="{{ url_for('schedule') }}"><span>Schedule</span><span class="arrow" aria-hidden="true">&#8599;</span></a>
+                    </nav>
+                </div>
+                <div class="anibase-footer-col">
+                    <span class="anibase-footer-col-title">Workspace</span>
+                    <nav class="anibase-footer-nav" aria-label="Workspace navigation">
+                        <a href="{{ url_for('mal_profile_page') }}"><span>MAL Profile</span><span class="arrow" aria-hidden="true">&#8599;</span></a>
+                        <a href="{{ url_for('settings_page') }}"><span>Settings</span><span class="arrow" aria-hidden="true">&#8599;</span></a>
+                        <a href="{{ url_for('about') }}"><span>About AniBase</span><span class="arrow" aria-hidden="true">&#8599;</span></a>
+                    </nav>
+                </div>
+            </div>
         </div>
-        <nav class="anibase-footer-nav" aria-label="Footer navigation">
-            <a href="{{ url_for('index') }}">Your library <span aria-hidden="true">&#8599;</span></a>
-            <a href="{{ url_for('movies') }}">Movies <span aria-hidden="true">&#8599;</span></a>
-            <a href="{{ url_for('schedule') }}">Schedule <span aria-hidden="true">&#8599;</span></a>
-            <a href="{{ url_for('settings_page') }}">Settings <span aria-hidden="true">&#8599;</span></a>
-        </nav>
-    </div>
-    <div class="anibase-footer-base">
-        <p>&copy; 2026 AniBase <span>Made for your own little cinema.</span></p>
-        <a class="anibase-footer-top" href="#">Back to top <span aria-hidden="true">&#8593;</span></a>
+
+        <div class="anibase-footer-base">
+            <p>&copy; 2026 AniBase <span class="anibase-footer-divider">&bull;</span> <span class="anibase-footer-note">Made for your own little cinema.</span></p>
+            <a class="anibase-footer-top" href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">
+                <span>Back to top</span>
+                <span class="anibase-footer-top-icon" aria-hidden="true">&#8593;</span>
+            </a>
+        </div>
     </div>
 </footer>

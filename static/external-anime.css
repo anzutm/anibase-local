@@ -32,7 +32,7 @@
     left: 20%;
     width: 60%;
     height: 500px;
-    background: radial-gradient(circle, var(--accent-color, var(--card-glow, rgba(59, 130, 246, 0.18))) 0%, rgba(8, 9, 11, 0) 70%);
+    background: radial-gradient(circle, var(--accent-color, var(--card-glow, rgba(59, 130, 246, 0.22))) 0%, transparent 70%);
     pointer-events: none;
     z-index: 0;
     filter: blur(60px);
@@ -56,37 +56,37 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 9px 18px;
-    background: color-mix(in srgb, var(--card, rgba(22, 27, 34, 0.75)) 160%, rgba(10, 14, 22, 0.8));
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
-    border-radius: 999px;
+    padding: 8px 14px;
+    background: color-mix(in srgb, var(--bg2, #050814) 76%, var(--card) 24%);
+    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+    border-radius: 10px;
     color: var(--text, #f1f5f9);
-    font-size: 0.88rem;
-    font-weight: 500;
+    font-size: 0.85rem;
+    font-weight: 600;
     text-decoration: none;
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    transition: all 0.25s var(--ease, cubic-bezier(0.16, 1, 0.3, 1));
+    transition: all 0.2s var(--ease, cubic-bezier(0.16, 1, 0.3, 1));
 }
 
 .ext-back-btn:hover {
-    background: color-mix(in srgb, var(--cyan, #38bdf8) 16%, var(--card, rgba(22, 27, 34, 0.9)));
-    border-color: color-mix(in srgb, var(--cyan, #38bdf8) 45%, var(--border));
+    background: color-mix(in srgb, var(--primary) 16%, var(--bg2));
+    border-color: color-mix(in srgb, var(--cyan, var(--primary-hover)) 45%, var(--border));
     color: #ffffff;
     transform: translateX(-2px);
-    box-shadow: 0 4px 16px var(--glow-cyan, rgba(56, 189, 248, 0.2));
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
 .ext-status-pill {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 14px;
-    background: color-mix(in srgb, var(--card, rgba(30, 41, 59, 0.6)) 140%, rgba(8, 12, 18, 0.7));
-    border: 1px solid var(--border, rgba(148, 163, 184, 0.16));
-    border-radius: 999px;
-    font-size: 0.8rem;
-    font-weight: 500;
+    padding: 6px 12px;
+    background: color-mix(in srgb, var(--bg2, #050814) 76%, var(--card) 24%);
+    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+    border-radius: 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
     color: var(--text-secondary, #94a3b8);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -106,11 +106,15 @@
 .ext-hero {
     position: relative;
     z-index: 1;
-    border-radius: var(--radius, 20px);
+    border-radius: 26px;
     overflow: hidden;
-    background: color-mix(in srgb, var(--card, rgba(15, 20, 30, 0.7)) 130%, var(--bg2, #08090b));
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55), var(--glass-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.08));
+    background:
+        radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 46%),
+        color-mix(in srgb, var(--bg2, #050814) 84%, var(--card) 16%);
+    border: 1px solid color-mix(in srgb, var(--border-bright, rgba(255, 255, 255, 0.18)) 65%, transparent);
+    backdrop-filter: blur(22px) saturate(135%);
+    -webkit-backdrop-filter: blur(22px) saturate(135%);
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 42px -18px var(--card-glow);
     margin-bottom: 24px;
 }
 
@@ -141,8 +145,8 @@
 .ext-backdrop-gradient {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to right, #08090b 20%, rgba(8, 9, 11, 0.88) 55%, rgba(8, 9, 11, 0.6) 100%),
-                linear-gradient(to top, #08090b 5%, transparent 60%);
+    background: linear-gradient(to right, var(--bg2, #03050a) 18%, color-mix(in srgb, var(--bg2, #03050a) 84%, transparent) 55%, color-mix(in srgb, var(--bg2, #03050a) 55%, transparent) 100%),
+                linear-gradient(to top, var(--bg2, #03050a) 4%, transparent 62%);
 }
 
 .ext-hero-inner {
@@ -465,14 +469,16 @@
 }
 
 .ext-btn-primary {
-    background: var(--primary-gradient, linear-gradient(135deg, #00D8FF 0%, #3333FF 100%));
+    background: linear-gradient(135deg, var(--primary-hover), var(--primary));
     color: #ffffff;
-    box-shadow: 0 4px 16px var(--glow-cyan, rgba(0, 216, 255, 0.35));
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--primary) 34%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cyan, var(--primary-hover)) 32%, transparent);
 }
 
 .ext-btn-primary:hover {
-    box-shadow: 0 6px 24px var(--glow-cyan, rgba(0, 216, 255, 0.55));
+    filter: brightness(1.08);
+    box-shadow: 0 10px 26px color-mix(in srgb, var(--primary) 42%, transparent);
     transform: translateY(-1px);
 }
 
@@ -529,13 +535,13 @@
 
 /* Card Sections */
 .ext-card-section {
-    background: color-mix(in srgb, var(--card, rgba(16, 21, 30, 0.7)) 110%, var(--bg2, #08090b));
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.09));
-    border-radius: var(--radius, 18px);
-    padding: 26px 30px;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), var(--glass-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.04));
+    background: color-mix(in srgb, var(--bg2, #050814) 72%, var(--card) 28%);
+    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+    border-radius: 20px;
+    padding: 24px 28px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .ext-section-header {
@@ -545,12 +551,11 @@
     margin-bottom: 20px;
 }
 
-.ext-header-line {
+.ext-section-header .section-line {
     width: 4px;
+    min-width: 4px;
     height: 22px;
-    background: var(--cyan, #38bdf8);
-    border-radius: 4px;
-    box-shadow: 0 0 10px var(--glow-cyan, rgba(56, 189, 248, 0.4));
+    flex-shrink: 0;
 }
 
 .ext-section-header h2,
@@ -1056,7 +1061,7 @@
 }
 
 .ext-db-link:hover .ext-db-arrow {
-    color: #60a5fa;
+    color: var(--cyan, var(--primary-hover, #60a5fa));
 }
 
 /* --------------------------------------------------------------------------
@@ -1108,7 +1113,7 @@
     background: rgba(0, 0, 0, 0.35);
     padding: 2px 6px;
     border-radius: 4px;
-    color: #60a5fa;
+    color: var(--cyan, var(--primary-hover, #60a5fa));
 }
 
 .ext-error-actions {
@@ -1173,5 +1178,135 @@
     .ext-characters-grid,
     .ext-relations-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================================================
+   Redesigned 2-Column Workspace + Integrated Hero Actions + Section Tabs
+   ========================================================================== */
+.ext-status-dot.is-local {
+    background: #22c55e;
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.55);
+}
+
+.ext-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ext-workspace-layout {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 310px minmax(0, 1fr);
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.ext-workspace-layout .ext-sidebar-col {
+    position: sticky;
+    top: 88px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.ext-workspace-layout .ext-main-col {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+}
+
+.ext-content-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--bg2, #050814) 76%, var(--card) 24%);
+    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.ext-content-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.ext-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary, #A5B4D6);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.ext-tab-btn:hover {
+    color: var(--text, #fff);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.ext-tab-btn.active {
+    background: color-mix(in srgb, var(--primary) 18%, rgba(255, 255, 255, 0.04));
+    color: var(--text, #fff);
+    border-color: color-mix(in srgb, var(--cyan, var(--primary-hover)) 42%, transparent);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.ext-tab-badge {
+    background: rgba(255, 255, 255, 0.09);
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.ext-tab-btn.active .ext-tab-badge {
+    background: var(--primary);
+    color: #fff;
+}
+
+.ext-tab-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.ext-tab-panel[hidden] {
+    display: none;
+}
+
+@media (max-width: 1024px) {
+    .ext-workspace-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .ext-workspace-layout .ext-sidebar-col {
+        position: static;
+        order: 2;
+    }
+
+    .ext-workspace-layout .ext-main-col {
+        order: 1;
+    }
+
+    .ext-hero-actions {
+        justify-content: center;
     }
 }

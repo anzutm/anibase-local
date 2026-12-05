@@ -167,7 +167,10 @@
 
     <div class="mal-dist-container">
         <div class="mal-dist-header">
-            <span class="mal-dist-title">Anime Collection Distribution</span>
+            <div class="mal-section-title-group">
+                <div class="section-line"></div>
+                <span class="mal-dist-title">Anime Collection Distribution</span>
+            </div>
             <span class="mal-dist-total">{{ total_items }} Total Anime</span>
         </div>
         <div class="mal-dist-bar">
@@ -189,6 +192,10 @@
 
     <!-- Collection Toolbar: Tabs + Instant Search/Filter/Sort -->
     <div class="mal-collection-controls">
+        <div class="mal-section-title-group">
+            <div class="section-line"></div>
+            <h2 class="mal-section-heading">Anime Collection</h2>
+        </div>
         <div class="mal-tabs-container">
             <a href="{{ url_for('mal_profile_page', status='watching') }}" class="mal-tab-item {% if status_filter == 'watching' %}active{% endif %}">
                 <span>Currently Watching</span>
@@ -291,17 +298,18 @@
                         {{ node.title }}
                     </a>
                     <div class="mal-anime-sub">
-                        <span>Ep <strong id="ep-count-{{ mal_id }}">{{ watched_ep }}</strong> / {{ total_ep if total_ep > 0 else '?' }}</span>
-                        {% if node.media_type %} • {{ node.media_type|upper }}{% endif %}
+                        <span class="mal-anime-ep">Ep <strong id="ep-count-{{ mal_id }}">{{ watched_ep }}</strong> / {{ total_ep if total_ep > 0 else '?' }}{% if node.media_type %} • {{ node.media_type|upper }}{% endif %}</span>
+                        {% if item.in_library %}
+                        <span class="mal-lib-badge in-library" title="Available in local library">✔ Library</span>
+                        {% else %}
+                        <span class="mal-lib-badge external" title="Not in local library">External</span>
+                        {% endif %}
                     </div>
                 </div>
 
-                <!-- Local Library Bridge Status -->
+                <!-- Card Actions -->
                 <div class="mal-library-status">
                     {% if item.in_library %}
-                    <span class="mal-lib-badge in-library" title="Available in local library">
-                        ✔ In Library
-                    </span>
                     <div class="mal-card-actions">
                         {% if item.play_url %}
                         <a href="{{ item.play_url }}" class="mal-mini-btn play" title="Play directly from local library">
@@ -313,9 +321,6 @@
                         </a>
                     </div>
                     {% else %}
-                    <span class="mal-lib-badge external" title="Not in local library">
-                        External
-                    </span>
                     <div class="mal-card-actions">
                         {% if status_filter == 'watching' %}
                         <button type="button" class="mal-quick-inc" data-mal-id="{{ mal_id }}" data-current-ep="{{ watched_ep }}" title="Add 1 Episode">+1</button>
