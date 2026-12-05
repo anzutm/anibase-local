@@ -982,6 +982,96 @@ class LinuxDesktopShellCompatibilityTests(unittest.TestCase):
             self.assertEqual(body["latest_version"], "9.9.9")
             mock_check.assert_called_once_with(force=True, notify=True)
 
+    def test_tray_helper_components_do_not_import_main(self):
+        import subprocess
+        script = (
+            "import sys, tray_ui; "
+            "assert 'werkzeug' not in sys.modules, 'werkzeug should not be imported at tray_ui import'; "
+            "tray_ui.load_tray_helper_components(); "
+            "assert tray_ui.RESOURCE_DIR; "
+            "assert callable(tray_ui.load_settings); "
+            "assert callable(tray_ui.app_log); "
+            "assert 'main' not in sys.modules, 'main should not be imported'"
+        )
+        res = subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=os.path.abspath("."),
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(res.returncode, 0, msg=res.stderr or res.stdout)
+
+    def test_get_desktop_app_mode_flags_and_env(self):
+        import tray_ui
+        with patch.object(tray_ui.sys, "argv", ["tray_ui.py", "--browser-app"]):
+            self.assertEqual(tray_ui.get_desktop_app_mode(), "browser")
+
+        with patch.object(tray_ui.sys, "argv", ["tray_ui.py"]), \
+             patch.dict("os.environ", {"ANIBASE_DESKTOP_MODE": "browser"}):
+            self.assertEqual(tray_ui.get_desktop_app_mode(), "browser")
+
+        with patch.object(tray_ui.sys, "argv", ["tray_ui.py"]), \
+             patch.dict("os.environ", {}, clear=True), \
+             patch.object(tray_ui, "load_settings", return_value={}):
+            self.assertEqual(tray_ui.get_desktop_app_mode(), "webview")
+
+    def test_configure_linux_webkit_memory_applies_low_memory_defaults(self):
+        mock_ctx = MagicMock()
+        mock_settings = MagicMock()
+        mock_webview = MagicMock()
+        mock_webview.get_context.return_value = mock_ctx
+        mock_webview.get_settings.return_value = mock_settings
+        mock_bv = MagicMock()
+        mock_bv.webview = mock_webview
+
+        mock_wk = MagicMock()
+        mock_wk.CacheModel.DOCUMENT_VIEWER = "DOCUMENT_VIEWER"
+        mock_wk.HardwareAccelerationPolicy.NEVER = "NEVER"
+        mock_wk.HardwareAccelerationPolicy.ON_DEMAND = "ON_DEMAND"
+
+        with patch("anibase.desktop.shell._import_linux_webkit2", return_value=mock_wk), \
+             patch.dict("os.environ", {"ANIBASE_WEBKIT_HW_ACCEL": "never"}):
+            desktop_shell._configure_linux_webkit_memory(mock_bv)
+
+        mock_ctx.set_cache_model.assert_called_once_with("DOCUMENT_VIEWER")
+        mock_ctx.set_web_process_count_limit.assert_called_once_with(1)
+        mock_settings.set_enable_page_cache.assert_called_once_with(False)
+        mock_settings.set_enable_offline_web_application_cache.assert_called_once_with(False)
+        mock_settings.set_hardware_acceleration_policy.assert_called_once_with("NEVER")
+
+    def test_hibernate_and_wake_hidden_webview(self):
+        class FakeWin:
+            uid = "test-uid"
+
+        mock_ctx = MagicMock()
+        mock_wv = MagicMock()
+        mock_wv.get_uri.return_value = "http://127.0.0.1:5000/player/test"
+        mock_wv.get_context.return_value = mock_ctx
+        mock_bv = MagicMock()
+        mock_bv.webview = mock_wv
+
+        fake_gtk_mod = MagicMock()
+        fake_gtk_mod.BrowserView.instances = {"test-uid": mock_bv}
+        fake_glib = MagicMock()
+        fake_glib.idle_add.side_effect = lambda fn: fn()
+
+        fake_gi_repo = MagicMock()
+        fake_gi_repo.GLib = fake_glib
+
+        desktop_shell._window_state.pop("hibernated_url", None)
+        with patch("anibase.desktop.shell.os.name", "posix"), \
+             patch.dict("sys.modules", {"webview.platforms.gtk": fake_gtk_mod, "gi.repository": fake_gi_repo}):
+            desktop_shell._hibernate_hidden_webview(FakeWin())
+            mock_wv.stop_loading.assert_called_once()
+            mock_wv.load_uri.assert_called_with("about:blank")
+            mock_ctx.clear_cache.assert_called_once()
+            self.assertEqual(desktop_shell._window_state.get("hibernated_url"), "http://127.0.0.1:5000/player/test")
+
+            mock_wv.get_uri.return_value = "about:blank"
+            desktop_shell._wake_hidden_webview(FakeWin())
+            mock_wv.load_uri.assert_called_with("http://127.0.0.1:5000/player/test")
+            self.assertNotIn("hibernated_url", desktop_shell._window_state)
+
 
 if __name__ == "__main__":
     unittest.main()

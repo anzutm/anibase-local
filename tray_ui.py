@@ -8,8 +8,6 @@ import threading
 import webbrowser
 from pathlib import Path
 
-from werkzeug.serving import make_server
-
 if os.name != "nt":
     if getattr(sys, "frozen", False):
         lp_orig = os.environ.get("LD_LIBRARY_PATH_ORIG")
@@ -230,8 +228,22 @@ def load_application_components():
     join_background_workers = main_join_background_workers
 
 
+def load_tray_helper_components():
+    """Lightweight component loader for --tray-helper without importing Flask or main.py."""
+    global app_log, RESOURCE_DIR, load_settings
+
+    from anibase.logging import app_log as _app_log
+    from anibase.settings import load_settings as _load_settings
+    from anibase.utils import get_resource_dir
+
+    app_log = _app_log
+    RESOURCE_DIR = get_resource_dir()
+    load_settings = _load_settings
+
+
 def run_flask():
     global flask_server
+    from werkzeug.serving import make_server
 
     flask_server = make_server(
         host=APP_HOST,
@@ -909,6 +921,332 @@ def run_qt_tray(helper_mode=False):
     return qt_app.exec()
 
 
+_gtk_tray_indicator = None
+_gtk_tray_menu = None
+
+
+def _load_appindicator_module():
+    """Return AyatanaAppIndicator3 or AppIndicator3 GI module on Linux when available."""
+    if os.name == "nt":
+        return None
+    if os.environ.get("ANIBASE_TRAY_BACKEND", "").strip().lower() == "qt":
+        return None
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        for ns in ("AyatanaAppIndicator3", "AppIndicator3"):
+            try:
+                gi.require_version(ns, "0.1")
+                mod = __import__(f"gi.repository.{ns}", fromlist=[ns])
+                return mod
+            except (ValueError, ImportError):
+                continue
+    except Exception:
+        pass
+    return None
+
+
+def _get_tray_png_icon_path():
+    """Return a PNG icon path suitable for Linux AppIndicator3 trays."""
+    home = os.path.expanduser("~")
+    installed_icon = os.path.join(home, ".local", "share", "icons", "hicolor", "512x512", "apps", "anibase.png")
+    if os.path.isfile(installed_icon):
+        return installed_icon
+
+    res_dir = RESOURCE_DIR
+    if not res_dir:
+        try:
+            from anibase.utils import get_resource_dir
+            res_dir = get_resource_dir()
+        except Exception:
+            res_dir = ""
+
+    if res_dir:
+        for candidate in ("logo_transparent_cropped.png", "arcana.jpg"):
+            candidate_path = os.path.join(res_dir, "static", candidate)
+            if os.path.isfile(candidate_path):
+                return candidate_path
+        ico_path = os.path.join(res_dir, "static", "favicon.ico")
+        if os.path.isfile(ico_path):
+            try:
+                from anibase.utils import export_ico_to_png, get_user_data_dir
+                cached_png = os.path.join(get_user_data_dir(), "anibase-tray.png")
+                if os.path.isfile(cached_png) or export_ico_to_png(ico_path, cached_png):
+                    return cached_png
+            except Exception:
+                pass
+    return "anibase"
+
+
+def _notify_tray_message(title, message):
+    try:
+        from anibase.desktop.updater import send_desktop_notification
+        send_desktop_notification(title, message)
+    except Exception:
+        pass
+
+
+def _init_gtk_tray_indicator(helper_mode=False, quit_gtk_on_exit=False):
+    """Initialize a lightweight GTK3 AppIndicator3 tray icon in the current GLib loop."""
+    global _gtk_tray_indicator, _gtk_tray_menu
+    if _gtk_tray_indicator is not None:
+        return True
+
+    app_indicator_mod = _load_appindicator_module()
+    if app_indicator_mod is None:
+        return False
+
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import GLib, Gtk
+
+        icon_path = _get_tray_png_icon_path()
+        indicator = app_indicator_mod.Indicator.new(
+            "anibase-tray",
+            icon_path,
+            app_indicator_mod.IndicatorCategory.APPLICATION_STATUS,
+        )
+        indicator.set_status(app_indicator_mod.IndicatorStatus.ACTIVE)
+        if hasattr(indicator, "set_title"):
+            indicator.set_title("AniBase")
+
+        menu = Gtk.Menu()
+        refreshing_state = {"busy": False}
+
+        def _on_open(_item):
+            if helper_mode:
+                if not notify_running_instance_to_activate():
+                    launch_app_window(APP_URL)
+            else:
+                threading.Thread(target=open_dashboard, daemon=True).start()
+
+        def _on_open_browser(_item):
+            webbrowser.open(APP_URL)
+
+        def _on_refresh(_item):
+            if refreshing_state["busy"]:
+                _notify_tray_message("AniBase", "Sync already running.")
+                return
+            refreshing_state["busy"] = True
+
+            def _worker():
+                status_msg = "Completed"
+                try:
+                    if helper_mode:
+                        import urllib.error
+                        import urllib.request
+                        req = urllib.request.Request(
+                            f"{APP_URL}api/library/refresh",
+                            data=b"{}",
+                            headers=_get_local_action_headers(),
+                            method="POST",
+                        )
+                        try:
+                            with urllib.request.urlopen(req, timeout=5.0) as resp:
+                                if resp.status == 409:
+                                    status_msg = "Sync already running."
+                                elif resp.status != 200:
+                                    status_msg = "Refresh failed."
+                        except urllib.error.HTTPError as err:
+                            status_msg = "Sync already running." if err.code == 409 else "Refresh failed."
+                        except Exception:
+                            status_msg = "Refresh failed."
+                    else:
+                        result = sync_all_library("Tray manual library sync")
+                        if isinstance(result, dict) and result.get("skipped"):
+                            status_msg = "Sync already running."
+                except Exception as err:
+                    if callable(app_log):
+                        app_log(f"Tray refresh failed: {err}", "ERROR")
+                    status_msg = "Refresh failed."
+                finally:
+                    refreshing_state["busy"] = False
+                    _notify_tray_message("AniBase Library", status_msg)
+
+            threading.Thread(target=_worker, daemon=True, name="gtk-tray-refresh").start()
+
+        def _on_check_updates(_item):
+            def _worker():
+                try:
+                    from anibase.desktop.updater import check_github_release
+                    from anibase.constants import APP_VERSION
+                    res = check_github_release(force=True, notify=True)
+                    if res.get("ok") and not res.get("update_available"):
+                        _notify_tray_message(
+                            "AniBase Update",
+                            f"AniBase sudah menggunakan versi terbaru (v{APP_VERSION}).",
+                        )
+                except Exception:
+                    pass
+
+            threading.Thread(target=_worker, daemon=True, name="gtk-tray-update").start()
+
+        def _on_exit(_item):
+            try:
+                indicator.set_status(app_indicator_mod.IndicatorStatus.PASSIVE)
+            except Exception:
+                pass
+            if helper_mode:
+                import signal
+                import urllib.request
+                parent_pid = os.getppid()
+                try:
+                    req = urllib.request.Request(
+                        f"{APP_URL}api/desktop/shutdown",
+                        data=b"{}",
+                        headers=_get_local_action_headers(),
+                        method="POST",
+                    )
+                    urllib.request.urlopen(req, timeout=1.5)
+                except Exception:
+                    pass
+                try:
+                    os.kill(parent_pid, signal.SIGTERM)
+                except OSError:
+                    pass
+                if quit_gtk_on_exit:
+                    Gtk.main_quit()
+            else:
+                def _shutdown():
+                    perform_graceful_shutdown()
+                    if quit_gtk_on_exit:
+                        GLib.idle_add(Gtk.main_quit)
+
+                threading.Thread(target=_shutdown, name="tray-shutdown", daemon=True).start()
+
+        for label, callback in (
+            ("Open Desktop App", _on_open),
+            ("Open in Web Browser", _on_open_browser),
+            ("Refresh Library", _on_refresh),
+            ("Check for Updates", _on_check_updates),
+        ):
+            item = Gtk.MenuItem(label=label)
+            item.connect("activate", callback)
+            menu.append(item)
+
+        menu.append(Gtk.SeparatorMenuItem())
+        exit_item = Gtk.MenuItem(label="Exit AniBase")
+        exit_item.connect("activate", _on_exit)
+        menu.append(exit_item)
+
+        menu.show_all()
+        indicator.set_menu(menu)
+        _gtk_tray_indicator = indicator
+        _gtk_tray_menu = menu
+
+        if helper_mode:
+            parent_pid = os.getppid()
+
+            def _check_parent_alive():
+                try:
+                    if os.getppid() != parent_pid:
+                        Gtk.main_quit()
+                        return False
+                    os.kill(parent_pid, 0)
+                    return True
+                except OSError:
+                    Gtk.main_quit()
+                    return False
+
+            GLib.timeout_add_seconds(1, _check_parent_alive)
+
+        try:
+            from anibase.desktop.updater import start_update_checker_service
+            start_update_checker_service()
+        except Exception as err:
+            fallback_log(f"Failed to start update checker service: {err}")
+
+        return True
+    except Exception as err:
+        fallback_log(f"GTK AppIndicator3 tray initialization failed: {err}")
+        return False
+
+
+def run_gtk_tray(helper_mode=False):
+    """Run a standalone GTK3 AppIndicator3 tray loop (used in helper or --browser-app mode)."""
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gtk
+
+    Gtk.init(sys.argv)
+    if not _init_gtk_tray_indicator(helper_mode=helper_mode, quit_gtk_on_exit=True):
+        return 1
+
+    if helper_mode:
+        try:
+            sys.stdout.write("ANIBASE_TRAY_AVAILABLE=1\n")
+            sys.stdout.flush()
+        except Exception:
+            pass
+    else:
+        try:
+            from anibase.desktop.shell import set_system_tray_available
+            set_system_tray_available(True)
+        except Exception:
+            pass
+
+    Gtk.main()
+    return 0
+
+
+def run_linux_tray_helper():
+    """Run Linux --tray-helper using lightweight GTK AppIndicator3 if available, else Qt."""
+    if _load_appindicator_module() is not None:
+        result = run_gtk_tray(helper_mode=True)
+        if result == 0:
+            return 0
+    return run_qt_tray(helper_mode=True)
+
+
+def get_desktop_app_mode():
+    """Determine desktop window mode: 'webview' (default) or 'browser' (Chromium --app)."""
+    if "--browser-app" in sys.argv:
+        return "browser"
+    env_mode = os.environ.get("ANIBASE_DESKTOP_MODE", "").strip().lower()
+    if env_mode in {"browser", "chromium", "app"}:
+        return "browser"
+    if env_mode == "webview":
+        return "webview"
+    try:
+        if callable(load_settings):
+            cfg_mode = str(load_settings().get("desktop_app_mode") or "").strip().lower()
+            if cfg_mode in {"browser", "chromium", "app"}:
+                return "browser"
+    except Exception:
+        pass
+    return "webview"
+
+
+def _spawn_linux_tray_helper():
+    """Spawn the out-of-process Linux tray helper as fallback when in-process GTK tray isn't used."""
+    global tray_proc
+    try:
+        tray_cmd = [sys.executable, str(Path(__file__).resolve()), "--tray-helper"]
+        tray_proc = subprocess.Popen(
+            tray_cmd,
+            stdout=subprocess.PIPE,
+            text=True,
+            bufsize=1,
+        )
+        threading.Thread(
+            target=_monitor_tray_helper_stream,
+            args=(tray_proc.stdout,),
+            name="tray-helper-monitor",
+            daemon=True,
+        ).start()
+        atexit.register(lambda: tray_proc.terminate() if tray_proc and tray_proc.poll() is None else None)
+        return True
+    except Exception as err:
+        try:
+            from anibase.desktop.shell import set_system_tray_available
+            set_system_tray_available(False)
+        except Exception:
+            pass
+        fallback_log(f"Failed to launch tray helper process: {err}")
+        return False
+
+
 def _monitor_tray_helper_stream(stream):
     """Read Linux tray helper availability signals and sync them into desktop shell state."""
     from anibase.desktop.shell import set_system_tray_available
@@ -936,8 +1274,8 @@ def _monitor_tray_helper_stream(stream):
 
 def main():
     if "--tray-helper" in sys.argv:
-        load_application_components()
-        return run_qt_tray(helper_mode=True)
+        load_tray_helper_components()
+        return run_linux_tray_helper()
 
     if not acquire_single_instance_guard():
         return 0
@@ -955,37 +1293,43 @@ def main():
         global tray_proc
         tray_proc = None
         qt_thread = None
+        desktop_mode = get_desktop_app_mode()
 
-        if os.name != "nt":
-            try:
-                tray_cmd = [sys.executable, str(Path(__file__).resolve()), "--tray-helper"]
-                tray_proc = subprocess.Popen(
-                    tray_cmd,
-                    stdout=subprocess.PIPE,
-                    text=True,
-                    bufsize=1,
-                )
-                threading.Thread(
-                    target=_monitor_tray_helper_stream,
-                    args=(tray_proc.stdout,),
-                    name="tray-helper-monitor",
-                    daemon=True,
-                ).start()
-                atexit.register(lambda: tray_proc.terminate() if tray_proc and tray_proc.poll() is None else None)
-            except Exception as err:
+        if desktop_mode == "browser":
+            if os.name != "nt":
                 try:
-                    from anibase.desktop.shell import set_system_tray_available
-                    set_system_tray_available(False)
+                    from anibase.desktop.shell import ensure_linux_desktop_entry
+                    threading.Thread(target=ensure_linux_desktop_entry, daemon=True).start()
                 except Exception:
                     pass
-                fallback_log(f"Failed to launch tray helper process: {err}")
+            launch_app_window(APP_URL)
+            if os.name != "nt" and _load_appindicator_module() is not None:
+                run_gtk_tray(helper_mode=False)
+            else:
+                run_qt_tray(helper_mode=False)
+            perform_graceful_shutdown()
+            return 0
+
+        from anibase.desktop.shell import (
+            configure_webview2_environment,
+            create_desktop_window,
+            get_desktop_gui_engine,
+            get_desktop_storage_path,
+            set_system_tray_available,
+        )
+
+        gui_engine = get_desktop_gui_engine()
+        use_inprocess_gtk_tray = os.name != "nt" and gui_engine == "gtk" and _load_appindicator_module() is not None
+
+        if os.name != "nt":
+            if not use_inprocess_gtk_tray:
+                _spawn_linux_tray_helper()
         else:
             def _run_qt_tray_guarded():
                 try:
                     run_qt_tray()
                 except Exception as err:
                     try:
-                        from anibase.desktop.shell import set_system_tray_available
                         set_system_tray_available(False)
                     except Exception:
                         pass
@@ -995,18 +1339,10 @@ def main():
             qt_thread.start()
 
         try:
-            from anibase.desktop.shell import (
-                configure_webview2_environment,
-                create_desktop_window,
-                get_desktop_gui_engine,
-                get_desktop_storage_path,
-            )
-
             storage_path = get_desktop_storage_path()
             configure_webview2_environment(storage_path)
 
             import webview
-            gui_engine = get_desktop_gui_engine()
             create_desktop_window(APP_URL)
             icon_file = get_icon_path()
             if os.name != "nt":
@@ -1015,7 +1351,29 @@ def main():
                     threading.Thread(target=ensure_linux_desktop_entry, daemon=True).start()
                 except Exception:
                     pass
+
+            startup_hook = None
+            if use_inprocess_gtk_tray:
+                def _start_inprocess_gtk_tray():
+                    try:
+                        from gi.repository import GLib
+
+                        def _init_on_main():
+                            ok = _init_gtk_tray_indicator(helper_mode=False, quit_gtk_on_exit=False)
+                            set_system_tray_available(ok)
+                            if not ok:
+                                _spawn_linux_tray_helper()
+                            return False
+
+                        GLib.idle_add(_init_on_main)
+                    except Exception:
+                        set_system_tray_available(False)
+                        _spawn_linux_tray_helper()
+
+                startup_hook = _start_inprocess_gtk_tray
+
             webview.start(
+                func=startup_hook,
                 gui=gui_engine,
                 private_mode=False,
                 storage_path=storage_path,
@@ -1033,6 +1391,12 @@ def main():
                 qt_thread.join()
             elif tray_proc and tray_proc.poll() is None:
                 tray_proc.wait()
+            elif os.name != "nt":
+                if _load_appindicator_module() is not None:
+                    run_gtk_tray(helper_mode=False)
+                else:
+                    run_qt_tray(helper_mode=False)
+                perform_graceful_shutdown()
             return 0
     finally:
         release_instance_mutex()

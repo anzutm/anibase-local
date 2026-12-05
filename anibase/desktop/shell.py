@@ -159,6 +159,7 @@ class DesktopApi:
             minimize_to_tray = settings.get("desktop_minimize_to_tray", True)
             if minimize_to_tray and is_system_tray_available():
                 win.hide()
+                _hibernate_hidden_webview(win)
             else:
                 close_desktop_window_permanent()
         threading.Thread(target=_action, daemon=True).start()
@@ -938,6 +939,7 @@ def on_window_closing():
 
     if desktop_window:
         desktop_window.hide()
+        _hibernate_hidden_webview(desktop_window)
     return False
 
 
@@ -1084,6 +1086,114 @@ def on_window_loaded(*args, **kwargs):
     configure_webview2_settings()
 
 
+def _import_linux_webkit2():
+    """Import WebKit2 GI module (4.1 preferred, falling back to 4.0)."""
+    import gi
+    try:
+        gi.require_version("WebKit2", "4.1")
+    except ValueError:
+        gi.require_version("WebKit2", "4.0")
+    from gi.repository import WebKit2
+    return WebKit2
+
+
+def _configure_linux_webkit_memory(bv):
+    """Apply conservative WebKit2GTK cache and process limits to reduce RAM footprint."""
+    try:
+        WebKit2 = _import_linux_webkit2()
+        ctx = bv.webview.get_context() if hasattr(bv.webview, "get_context") else None
+        if ctx:
+            if hasattr(WebKit2, "CacheModel") and hasattr(ctx, "set_cache_model"):
+                ctx.set_cache_model(WebKit2.CacheModel.DOCUMENT_VIEWER)
+            if hasattr(ctx, "set_web_process_count_limit"):
+                ctx.set_web_process_count_limit(1)
+
+        settings = bv.webview.get_settings() if hasattr(bv.webview, "get_settings") else None
+        if settings:
+            if hasattr(settings, "set_enable_page_cache"):
+                settings.set_enable_page_cache(False)
+            if hasattr(settings, "set_enable_offline_web_application_cache"):
+                settings.set_enable_offline_web_application_cache(False)
+            if hasattr(WebKit2, "HardwareAccelerationPolicy") and hasattr(settings, "set_hardware_acceleration_policy"):
+                hw_pref = os.environ.get("ANIBASE_WEBKIT_HW_ACCEL", "").strip().lower()
+                if hw_pref == "never":
+                    policy = WebKit2.HardwareAccelerationPolicy.NEVER
+                elif hw_pref == "always":
+                    policy = WebKit2.HardwareAccelerationPolicy.ALWAYS
+                else:
+                    policy = WebKit2.HardwareAccelerationPolicy.ON_DEMAND
+                settings.set_hardware_acceleration_policy(policy)
+    except Exception as err:
+        app_log(f"Linux WebKit2 memory tuning skipped: {err}", "DEBUG")
+
+
+def _hibernate_hidden_webview(win):
+    """Unload active DOM/media/WASM buffers when hiding the Linux GTK window to tray."""
+    if os.name == "nt" or not win or type(win).__name__ == "MagicMock":
+        return
+    if os.environ.get("ANIBASE_WEBKIT_KEEP_ALIVE_ON_HIDE", "").strip().lower() in {"1", "true", "yes"}:
+        return
+    try:
+        from webview.platforms.gtk import BrowserView
+        from gi.repository import GLib
+
+        bv = BrowserView.instances.get(win.uid)
+        if not bv or not getattr(bv, "webview", None):
+            return
+
+        def _unload():
+            try:
+                wv = bv.webview
+                current_uri = wv.get_uri() if hasattr(wv, "get_uri") else ""
+                if current_uri and current_uri != "about:blank":
+                    _window_state["hibernated_url"] = current_uri
+                if hasattr(wv, "stop_loading"):
+                    wv.stop_loading()
+                if hasattr(wv, "load_uri"):
+                    wv.load_uri("about:blank")
+                ctx = wv.get_context() if hasattr(wv, "get_context") else None
+                if ctx and hasattr(ctx, "clear_cache"):
+                    ctx.clear_cache()
+            except Exception:
+                pass
+            return False
+
+        GLib.idle_add(_unload)
+    except Exception:
+        pass
+
+
+def _wake_hidden_webview(win):
+    """Reload the last URL if the Linux GTK WebView was unloaded while hidden in tray."""
+    if os.name == "nt" or not win or type(win).__name__ == "MagicMock":
+        return
+    target_url = _window_state.get("hibernated_url")
+    if not target_url:
+        return
+    try:
+        from webview.platforms.gtk import BrowserView
+        from gi.repository import GLib
+
+        bv = BrowserView.instances.get(win.uid)
+        if not bv or not getattr(bv, "webview", None):
+            return
+
+        def _reload():
+            try:
+                wv = bv.webview
+                saved_url = _window_state.pop("hibernated_url", None)
+                current_uri = wv.get_uri() if hasattr(wv, "get_uri") else ""
+                if saved_url and (not current_uri or current_uri == "about:blank"):
+                    wv.load_uri(saved_url)
+            except Exception:
+                pass
+            return False
+
+        GLib.idle_add(_reload)
+    except Exception:
+        pass
+
+
 def setup_linux_gtk_window_controls(win):
     if os.name == "nt" or not win:
         return
@@ -1099,17 +1209,12 @@ def setup_linux_gtk_window_controls(win):
 
         try:
             bv.webview.set_opacity(1.0)
-            settings = bv.webview.get_settings()
-            import gi
-            try:
-                gi.require_version("WebKit2", "4.1")
-            except ValueError:
-                gi.require_version("WebKit2", "4.0")
-            from gi.repository import WebKit2
-            if hasattr(WebKit2, "HardwareAccelerationPolicy") and hasattr(settings, "set_hardware_acceleration_policy"):
-                settings.set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.ON_DEMAND)
         except Exception:
             pass
+        _configure_linux_webkit_memory(bv)
+        if getattr(bv, "_anibase_controls_initialized", False):
+            return
+        bv._anibase_controls_initialized = True
 
         def on_webview_button_press(widget, event):
             if event.button != 1:
@@ -1374,6 +1479,7 @@ def restore_desktop_window():
         return False
 
     try:
+        _wake_hidden_webview(desktop_window)
         desktop_window.show()
         if _window_state.get("maximized"):
             desktop_window.maximize()

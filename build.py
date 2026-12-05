@@ -436,6 +436,22 @@ def hook(hook_api):
             return
 """,
     )
+    for ns in ("AyatanaAppIndicator3", "AppIndicator3"):
+        ind_hook = hooks_dir / f"hook-gi.repository.{ns}.py"
+        write_text(
+            ind_hook,
+            f"""from PyInstaller.utils.hooks.gi import GiModuleInfo
+
+
+def hook(hook_api):
+    module_info = GiModuleInfo({ns!r}, "0.1", hook_api=hook_api)
+    if module_info.available:
+        binaries, datas, hiddenimports = module_info.collect_typelib_data()
+        hook_api.add_datas(datas)
+        hook_api.add_binaries(binaries)
+        hook_api.add_imports(*hiddenimports)
+""",
+        )
     return hooks_dir
 
 
