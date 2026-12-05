@@ -458,13 +458,14 @@ class DownloadManagerTests(unittest.TestCase):
         mock_resp.iter_content.return_value = [b"1234567890"]
         mock_get.return_value.__enter__.return_value = mock_resp
 
-        result = start_download(
-            url="https://example.com/frieren4.mkv",
-            anime_name="Frieren",
-            episode="4",
-            filename="Frieren - Ep 4 [1080p].mkv",
-            custom_dest_dir=self.dest_folder
-        )
+        with patch("anibase.download_manager.get_settings_library_paths", return_value=[self.dest_folder]):
+            result = start_download(
+                url="https://example.com/frieren4.mkv",
+                anime_name="Frieren",
+                episode="4",
+                filename="Frieren - Ep 4 [1080p].mkv",
+                custom_dest_dir=self.dest_folder
+            )
         self.assertTrue(result["ok"])
         self.assertEqual(result["task"]["filename"], "[SubsPlease] Frieren - 04 (1080p).mkv")
 
@@ -591,13 +592,14 @@ class DownloadManagerTests(unittest.TestCase):
         mock_resp.iter_content.return_value = [b"67890"]
         mock_get.return_value.__enter__.return_value = mock_resp
 
-        result = start_download(
-            url="https://example.com/video.mkv",
-            anime_name="Resume Anime",
-            episode="1",
-            filename=filename,
-            custom_dest_dir=self.dest_folder
-        )
+        with patch("anibase.download_manager.get_settings_library_paths", return_value=[self.dest_folder]):
+            result = start_download(
+                url="https://example.com/video.mkv",
+                anime_name="Resume Anime",
+                episode="1",
+                filename=filename,
+                custom_dest_dir=self.dest_folder
+            )
         self.assertTrue(result["ok"])
         task_id = result["task"]["task_id"]
 
@@ -635,13 +637,14 @@ class DownloadManagerTests(unittest.TestCase):
         mock_resp.iter_content.return_value = [b"abcdefghij"]
         mock_get.return_value.__enter__.return_value = mock_resp
 
-        result = start_download(
-            url="https://example.com/video2.mkv",
-            anime_name="Fallback Anime",
-            episode="2",
-            filename=filename,
-            custom_dest_dir=self.dest_folder
-        )
+        with patch("anibase.download_manager.get_settings_library_paths", return_value=[self.dest_folder]):
+            result = start_download(
+                url="https://example.com/video2.mkv",
+                anime_name="Fallback Anime",
+                episode="2",
+                filename=filename,
+                custom_dest_dir=self.dest_folder
+            )
         self.assertTrue(result["ok"])
         task_id = result["task"]["task_id"]
 
@@ -657,6 +660,53 @@ class DownloadManagerTests(unittest.TestCase):
         with open(final_dest, "rb") as f:
             content = f.read()
         self.assertEqual(content, b"abcdefghij")
+
+    @patch("anibase.download_manager.requests.get")
+    def test_http_range_fallback_416(self, mock_get):
+        """Uji fallback jika server mengembalikan HTTP 416 Range Not Satisfiable (ulang dari byte 0)."""
+        filename = "fallback_test_416.mkv"
+        temp_part = os.path.join(self.dest_folder, f"{filename}.part")
+        final_dest = os.path.join(self.dest_folder, filename)
+
+        with open(temp_part, "wb") as f:
+            f.write(b"stale_part_data")
+
+        resp_416 = MagicMock()
+        resp_416.status_code = 416
+        resp_416.headers = {}
+        resp_416.__enter__.return_value = resp_416
+
+        resp_200 = MagicMock()
+        resp_200.status_code = 200
+        resp_200.headers = {"Content-Length": "10"}
+        resp_200.iter_content.return_value = [b"0123456789"]
+        resp_200.__enter__.return_value = resp_200
+
+        mock_get.side_effect = [resp_416, resp_200]
+
+        with patch("anibase.download_manager.get_settings_library_paths", return_value=[self.dest_folder]):
+            result = start_download(
+                url="https://example.com/video416.mkv",
+                anime_name="Fallback 416 Anime",
+                episode="1",
+                filename=filename,
+                custom_dest_dir=self.dest_folder
+            )
+        self.assertTrue(result["ok"])
+        task_id = result["task"]["task_id"]
+
+        import time
+        for _ in range(40):
+            t = get_download_task(task_id)
+            if t and t["status"] in ("completed", "error", "cancelled"):
+                break
+            time.sleep(0.05)
+
+        task = get_download_task(task_id)
+        self.assertEqual(task["status"], "completed")
+        with open(final_dest, "rb") as f:
+            content = f.read()
+        self.assertEqual(content, b"0123456789")
 
     def test_pause_and_resume_download_lifecycle(self):
         """Uji siklus jeda dan lanjut unduhan."""

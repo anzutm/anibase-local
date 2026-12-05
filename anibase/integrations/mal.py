@@ -19,12 +19,25 @@ from anibase.media import get_episode_number
 from anibase.crypto import encrypt_auth_payload, decrypt_auth_payload
 
 
+_MAL_AUTH_CACHE_KEY = None
+_MAL_AUTH_CACHE_VALUE = None
+
+
 def load_mal_auth():
+    global _MAL_AUTH_CACHE_KEY, _MAL_AUTH_CACHE_VALUE
     with _constants.MAL_AUTH_LOCK:
-        if not os.path.exists(_constants.MAL_AUTH_FILE):
+        target = _constants.MAL_AUTH_FILE
+        if not os.path.exists(target):
+            _MAL_AUTH_CACHE_KEY = None
+            _MAL_AUTH_CACHE_VALUE = None
             return {}
         try:
-            with open(_constants.MAL_AUTH_FILE, "r", encoding="utf-8") as handle:
+            st = os.stat(target)
+            cache_key = (os.path.abspath(target), st.st_mtime_ns, st.st_size)
+            if _MAL_AUTH_CACHE_KEY == cache_key and isinstance(_MAL_AUTH_CACHE_VALUE, dict):
+                return dict(_MAL_AUTH_CACHE_VALUE)
+
+            with open(target, "r", encoding="utf-8") as handle:
                 raw_data = json.load(handle)
         except (OSError, ValueError):
             return {}
@@ -41,21 +54,35 @@ def load_mal_auth():
             except Exception as e:
                 app_log(f"Auto-migrasi enkripsi kredensial MAL gagal: {e}", level=logging.WARNING)
 
+        try:
+            st = os.stat(target)
+            _MAL_AUTH_CACHE_KEY = (os.path.abspath(target), st.st_mtime_ns, st.st_size)
+            _MAL_AUTH_CACHE_VALUE = dict(decrypted)
+        except OSError:
+            pass
         return decrypted
 
 
 def save_mal_auth(auth_data):
+    global _MAL_AUTH_CACHE_KEY, _MAL_AUTH_CACHE_VALUE
     with _constants.MAL_AUTH_LOCK:
         if not auth_data:
             atomic_write_json_file(_constants.MAL_AUTH_FILE, {}, "MyAnimeList Auth")
+            _MAL_AUTH_CACHE_KEY = None
+            _MAL_AUTH_CACHE_VALUE = None
             return
 
         envelope = encrypt_auth_payload(auth_data)
         atomic_write_json_file(_constants.MAL_AUTH_FILE, envelope, "MyAnimeList Auth")
+        _MAL_AUTH_CACHE_KEY = None
+        _MAL_AUTH_CACHE_VALUE = None
 
 
 def clear_mal_auth():
+    global _MAL_AUTH_CACHE_KEY, _MAL_AUTH_CACHE_VALUE
     with _constants.MAL_AUTH_LOCK:
+        _MAL_AUTH_CACHE_KEY = None
+        _MAL_AUTH_CACHE_VALUE = None
         if os.path.exists(_constants.MAL_AUTH_FILE):
             try:
                 os.remove(_constants.MAL_AUTH_FILE)

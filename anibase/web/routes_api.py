@@ -319,15 +319,10 @@ def setup_sync():
 
 
 @host_only
+@require_action_token
 def export_settings_backup():
     """Download portable personal settings, mappings, watch history, and reviews as a JSON backup."""
     if request.method == "POST":
-        if not validate_action_token():
-            return json_error(
-                "invalid_action_token",
-                "Invalid or missing action token.",
-                403,
-            )
         want_settings = "include_settings" in request.form
         want_mappings = "include_mappings" in request.form
         want_history = "include_watch_history" in request.form
@@ -341,6 +336,7 @@ def export_settings_backup():
     raw_settings = load_settings()
     backup_settings = dict(raw_settings)
     backup_settings.pop("action_token", None)
+    backup_settings.pop("lendrive_cookie", None)
 
     anilist_mappings = backup_settings.get("anilist_mappings", {})
     auto_import_mappings = backup_settings.get("auto_import_mappings", {})
@@ -505,15 +501,19 @@ def import_settings_backup():
 
     # 1. Restore Settings
     if do_settings and "settings" in payload and isinstance(payload["settings"], dict):
-        imported = dict(payload["settings"])
+        defaults = get_default_settings()
+        allowed_keys = set(defaults.keys()) - {"action_token", "lendrive_cookie"}
+        imported = {
+            k: v for k, v in payload["settings"].items()
+            if k in allowed_keys
+        }
         current = load_settings()
-        imported.pop("action_token", None)
         if not do_mappings:
             imported["anilist_mappings"] = current.get("anilist_mappings", {})
             imported["auto_import_mappings"] = current.get("auto_import_mappings", {})
             imported["episode_display_names"] = current.get("episode_display_names", {})
 
-        merged = get_default_settings()
+        merged = defaults
         merged.update(current)
         merged.update(imported)
         merged["action_token"] = current.get("action_token", "")
@@ -723,7 +723,9 @@ def update_settings():
             10
         ),
         "lendrive_base_url": (
-            request.form.get("lendrive_base_url", "").strip().rstrip("/")
+            (lambda u: u.rstrip("/") if validate_external_provider_url(u)[0] else existing_settings.get("lendrive_base_url", "https://lendrive.web.id"))(
+                request.form.get("lendrive_base_url", "").strip()
+            )
             if request.form.get("lendrive_base_url", "").strip()
             else existing_settings.get("lendrive_base_url", "https://lendrive.web.id")
         ),
@@ -1116,6 +1118,7 @@ def analyze_path_hierarchy(paths: list) -> dict:
 
 
 @host_only
+@require_action_token
 def api_settings_validate_paths():
     """Memvalidasi keberadaan, kapasitas penyimpanan, dan relasi folder library / movie."""
     data = {}
@@ -1174,6 +1177,7 @@ def api_settings_validate_paths():
 
 
 @host_only
+@require_action_token
 def api_settings_validate_path():
     """Validasi cepat satu path (berguna saat user mengetik)."""
     data = request.get_json(silent=True) or {}
@@ -1700,6 +1704,8 @@ def refresh_library():
 
 
 def poster(anime_name):
+    if not anime_name or anime_name in {".", ".."} or "/" in anime_name or "\\" in anime_name:
+        return "", 404
     safe_name = re.sub(r'[<>:"/\\|?*]', '_', anime_name)
     poster_path = os.path.join(
         POSTER_CACHE,
@@ -2000,7 +2006,6 @@ def stream_video(anime_name, episode):
                 headers={
                     "Content-Range": f"bytes */{file_size}",
                     "Accept-Ranges": "bytes",
-                    "Access-Control-Allow-Origin": "*",
                     "Access-Control-Expose-Headers": expose_headers,
                 }
             )
@@ -2013,7 +2018,6 @@ def stream_video(anime_name, episode):
                 "Content-Length": str(length),
                 "Accept-Ranges": "bytes",
                 "Cache-Control": "private, max-age=3600",
-                "Access-Control-Allow-Origin": "*",
                 "Access-Control-Expose-Headers": expose_headers,
                 "Last-Modified": last_modified,
                 "ETag": etag,
@@ -2035,7 +2039,6 @@ def stream_video(anime_name, episode):
         "Content-Length": str(file_size),
         "Accept-Ranges": "bytes",
         "Cache-Control": "private, max-age=3600",
-        "Access-Control-Allow-Origin": "*",
         "Access-Control-Expose-Headers": expose_headers,
         "Last-Modified": last_modified,
         "ETag": etag,
@@ -2240,6 +2243,12 @@ def get_episode_skip_times(anime_name, episode):
 def mal_oauth_login():
     settings = load_settings()
     if request.method == "POST":
+        if not validate_action_token():
+            return json_error(
+                "invalid_action_token",
+                "Invalid or missing action token.",
+                403,
+            )
         submitted_id = str(request.form.get("mal_client_id", "")).strip()
         if submitted_id:
             settings["mal_client_id"] = submitted_id
@@ -2642,7 +2651,8 @@ def play_episode(anime_name, episode):
         }), 400
 
     try:
-        player_process = popen_hidden_subprocess([
+        from anibase.utils import popen_gui_subprocess
+        player_process = popen_gui_subprocess([
             effective_player,
             episode_path
         ])

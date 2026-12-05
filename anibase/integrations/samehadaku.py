@@ -530,22 +530,23 @@ def get_pixeldrain_file_info(file_id: str, timeout: int = 8) -> Optional[Dict[st
 
 def resolve_mediafire_direct_url(page_url: str, timeout: int = 10) -> Optional[str]:
     """Ekstraksi URL unduhan langsung dari tautan halaman Mediafire."""
-    clean_url = str(page_url or "").strip()
-    if not clean_url or "mediafire.com" not in clean_url.lower():
+    is_valid, clean_url, _ = validate_external_provider_url(page_url, allowed_hosts=("mediafire.com",))
+    if not is_valid:
         return None
 
     try:
-        r = requests.get(clean_url, headers=_get_headers(), timeout=timeout)
+        r = requests.get(clean_url, headers=_get_headers(), timeout=timeout, allow_redirects=False)
         if r.status_code == 200:
-            m = re.findall(r'href=[\'"](https?://download\d*\.mediafire\.com/[^\'"]+)[\'"]', r.text)
-            if m:
-                return m[0].strip()
-            alt_m = re.findall(r'<a[^>]+(?:id=["\']downloadButton["\']|aria-label=["\']Download file["\'])[^>]+href=[\'"](https?://[^\'"]+)[\'"]', r.text)
-            if alt_m:
-                return alt_m[0].strip()
-            alt_m2 = re.findall(r'<a[^>]+href=[\'"](https?://[^\'"]+)[\'"][^>]+(?:id=["\']downloadButton["\']|aria-label=["\']Download file["\'])', r.text)
-            if alt_m2:
-                return alt_m2[0].strip()
+            for pattern in (
+                r'href=[\'"](https?://download\d*\.mediafire\.com/[^\'"]+)[\'"]',
+                r'<a[^>]+(?:id=["\']downloadButton["\']|aria-label=["\']Download file["\'])[^>]+href=[\'"](https?://[^\'"]+)[\'"]',
+                r'<a[^>]+href=[\'"](https?://[^\'"]+)[\'"][^>]+(?:id=["\']downloadButton["\']|aria-label=["\']Download file["\'])',
+            ):
+                matches = re.findall(pattern, r.text)
+                if matches:
+                    ok, safe_direct, _ = validate_external_provider_url(matches[0].strip())
+                    if ok:
+                        return safe_direct
     except Exception as error:
         app_log(f"Failed to resolve Mediafire link {clean_url}: {error}", "DEBUG")
     return None

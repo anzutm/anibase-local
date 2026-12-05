@@ -74,6 +74,28 @@ def run_hidden_subprocess(args, **kwargs):
 def popen_hidden_subprocess(args, **kwargs):
     return subprocess.Popen(args, **with_hidden_subprocess_window(kwargs))
 
+
+def popen_gui_subprocess(args, **kwargs):
+    """Launch a GUI subprocess without SW_HIDE on Windows, while keeping clean env/session on Linux."""
+    merged = dict(kwargs)
+    if os.name != "nt":
+        merged.setdefault("start_new_session", True)
+        env = dict(merged.get("env") or os.environ)
+        if "LD_LIBRARY_PATH_ORIG" in os.environ:
+            orig = os.environ["LD_LIBRARY_PATH_ORIG"]
+            if orig:
+                env["LD_LIBRARY_PATH"] = orig
+            else:
+                env.pop("LD_LIBRARY_PATH", None)
+        elif "LD_LIBRARY_PATH" in env:
+            cleaned = [p for p in env["LD_LIBRARY_PATH"].split(":") if p and "_internal" not in p]
+            if cleaned:
+                env["LD_LIBRARY_PATH"] = ":".join(cleaned)
+            else:
+                env.pop("LD_LIBRARY_PATH", None)
+        merged["env"] = env
+    return subprocess.Popen(args, **merged)
+
 def get_application_dir():
     if getattr(sys, "frozen", False):
         return os.path.abspath(os.path.dirname(sys.executable))
@@ -389,7 +411,10 @@ def normalize_episode_display_name(value):
     return name[:120]
 
 def safe_cache_name(name):
-    return re.sub(r'[<>:"/\\|?*]', "_", name or "")
+    cleaned = re.sub(r'[<>:"/\\|?*]', "_", name or "")
+    if cleaned in {".", ".."}:
+        return "_"
+    return cleaned
 
 def clean_movie_title(filename):
     title = os.path.splitext(filename)[0]

@@ -2690,7 +2690,8 @@ class MediaDependencyDiagnosticsTests(unittest.TestCase):
         with main.app.test_request_context():
             player_url = main.url_for("player", anime_name=self.anime_name, episode=self.episode)
 
-        response = self.local_request("GET", player_url)
+        with patch("anibase.web.routes_pages.shutil.which", return_value=None):
+            response = self.local_request("GET", player_url)
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("Media Player Not Set", response.get_data(as_text=True))

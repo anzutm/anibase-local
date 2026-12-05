@@ -153,47 +153,24 @@ def get_thumbnail_result(video_path):
         os.makedirs(os.path.dirname(thumbnail_path), exist_ok=True)
         seek_points = get_thumbnail_seek_points(video_path)
         app_log(f"Starting thumbnail generation for {os.path.basename(video_path)}", "INFO")
-        hw_args = get_ffmpeg_hwaccel_args()
 
         for seek_point in seek_points:
             temp_path = temporary_media_cache_path(thumbnail_path, ".jpg")
-            cmd = (
-                ["ffmpeg", "-y"]
-                + hw_args
-                + [
-                    "-threads", "1",
-                    "-ss", format_timestamp(seek_point),
-                    "-i", video_path,
-                    "-frames:v", "1",
-                    "-vf", "scale=640:-2:force_original_aspect_ratio=decrease",
-                    "-filter_threads", "1",
-                    "-threads", "1",
-                    "-q:v", "2",
-                    temp_path,
-                ]
-            )
+            cmd = [
+                "ffmpeg", "-y", "-threads", "1",
+                "-ss", format_timestamp(seek_point),
+                "-i", video_path,
+                "-frames:v", "1",
+                "-vf", "scale=640:-2:force_original_aspect_ratio=decrease",
+                "-filter_threads", "1",
+                "-threads", "1",
+                "-q:v", "2",
+                temp_path,
+            ]
             result = run_ffmpeg_command(
                 cmd,
                 timeout=_constants.THUMBNAIL_GENERATION_TIMEOUT_SECONDS
             )
-
-            # Fallback ke software decoding jika akselerasi GPU gagal pada format tertentu
-            if not result["ok"] and hw_args and is_hwaccel_failure(result):
-                fallback_cmd = [
-                    "ffmpeg", "-y", "-threads", "1",
-                    "-ss", format_timestamp(seek_point),
-                    "-i", video_path,
-                    "-frames:v", "1",
-                    "-vf", "scale=640:-2:force_original_aspect_ratio=decrease",
-                    "-filter_threads", "1",
-                    "-threads", "1",
-                    "-q:v", "2",
-                    temp_path,
-                ]
-                result = run_ffmpeg_command(
-                    fallback_cmd,
-                    timeout=_constants.THUMBNAIL_GENERATION_TIMEOUT_SECONDS
-                )
 
             if result["ok"] and is_valid_cache_file(temp_path):
                 os.replace(temp_path, thumbnail_path)

@@ -97,15 +97,28 @@ def is_setup_complete(settings=None):
     settings = settings if isinstance(settings, dict) else load_settings()
     return bool(settings.get("setup_completed")) or bool(get_settings_library_paths(settings))
 
+_SETTINGS_CACHE_KEY = None
+_SETTINGS_CACHE_VALUE = None
+
+
 def load_settings():
+    global _SETTINGS_CACHE_KEY, _SETTINGS_CACHE_VALUE
     defaults = get_default_settings()
 
     with constants.SETTINGS_LOCK:
-        if not os.path.exists(constants.SETTINGS_FILE):
+        target = constants.SETTINGS_FILE
+        if not os.path.exists(target):
+            _SETTINGS_CACHE_KEY = None
+            _SETTINGS_CACHE_VALUE = None
             return defaults
 
         try:
-            with open(constants.SETTINGS_FILE, "r", encoding="utf-8") as f:
+            st = os.stat(target)
+            cache_key = (os.path.abspath(target), st.st_mtime_ns, st.st_size)
+            if _SETTINGS_CACHE_KEY == cache_key and isinstance(_SETTINGS_CACHE_VALUE, dict):
+                return json.loads(json.dumps(_SETTINGS_CACHE_VALUE))
+
+            with open(target, "r", encoding="utf-8") as f:
                 settings = json.load(f)
         except (json.JSONDecodeError, OSError):
             return defaults
@@ -218,18 +231,30 @@ def load_settings():
         10
     )
     custom_lendrive = str(merged.get("lendrive_base_url") or "").strip()
-    if custom_lendrive and (custom_lendrive.startswith("http://") or custom_lendrive.startswith("https://")):
-        merged["lendrive_base_url"] = custom_lendrive.rstrip("/")
+    if custom_lendrive:
+        from anibase.utils import validate_external_provider_url
+        ok_lendrive, safe_lendrive, _ = validate_external_provider_url(custom_lendrive)
+        merged["lendrive_base_url"] = safe_lendrive.rstrip("/") if ok_lendrive else defaults["lendrive_base_url"]
     else:
         merged["lendrive_base_url"] = defaults["lendrive_base_url"]
     merged["lendrive_cookie"] = str(merged.get("lendrive_cookie") or "").strip()
     if not isinstance(merged.get("desktop_window"), dict):
         merged["desktop_window"] = {}
+    with constants.SETTINGS_LOCK:
+        try:
+            st = os.stat(constants.SETTINGS_FILE)
+            _SETTINGS_CACHE_KEY = (os.path.abspath(constants.SETTINGS_FILE), st.st_mtime_ns, st.st_size)
+            _SETTINGS_CACHE_VALUE = json.loads(json.dumps(merged))
+        except OSError:
+            pass
     return merged
 
 def save_settings(settings):
+    global _SETTINGS_CACHE_KEY, _SETTINGS_CACHE_VALUE
     with constants.SETTINGS_LOCK:
         atomic_write_json_file(constants.SETTINGS_FILE, settings, "Settings")
+        _SETTINGS_CACHE_KEY = None
+        _SETTINGS_CACHE_VALUE = None
 
 def get_action_token():
     settings = load_settings()

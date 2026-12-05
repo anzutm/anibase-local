@@ -18,7 +18,7 @@ import requests
 from anibase.constants import CACHE_DIR, VIDEO_EXTENSIONS
 from anibase.logging import app_log, debug_log
 from anibase.settings import load_settings, get_settings_library_paths
-from anibase.utils import is_lendrive_provider_url
+from anibase.utils import is_lendrive_provider_url, validate_external_provider_url, is_resolved_path_inside
 from anibase.scanner import find_media_path, clear_media_path_cache
 from anibase.watcher import clean_auto_import_folder_name, unique_destination_path
 from anibase.integrations.samehadaku import (
@@ -558,6 +558,10 @@ def start_download(
     if not clean_url:
         return {"ok": False, "error": "URL unduhan tidak valid atau kosong"}
 
+    is_valid_url, clean_url, url_err = validate_external_provider_url(clean_url)
+    if not is_valid_url:
+        return {"ok": False, "error": url_err or "URL unduhan tidak diizinkan."}
+
     # Cek apakah URL merupakan safelink/shortener yang butuh interaksi browser
     for safelink_dom in SAFELINK_SHORTENER_DOMAINS:
         if safelink_dom in clean_url.lower():
@@ -609,12 +613,27 @@ def start_download(
         target_filename += ".mkv"
 
     # Tentukan folder tujuan dan pencocokan anime
+    allowed_custom_dest = False
     if custom_dest_dir and os.path.isdir(custom_dest_dir):
-        dest_folder = custom_dest_dir
+        st_roots = load_settings()
+        allowed_roots = [
+            *get_settings_library_paths(st_roots),
+            st_roots.get("ongoing_path", ""),
+            st_roots.get("auto_import_destination_root", ""),
+            st_roots.get("auto_import_downloads_path", ""),
+            os.path.join(os.path.expanduser("~"), "Downloads", "AniBase"),
+        ]
+        allowed_custom_dest = any(
+            root and os.path.isdir(root) and is_resolved_path_inside(root, custom_dest_dir)
+            for root in allowed_roots
+        )
+
+    if allowed_custom_dest:
+        dest_folder = os.path.realpath(os.path.abspath(custom_dest_dir))
         dest_info = {
-            "folder": custom_dest_dir,
+            "folder": dest_folder,
             "matched": False,
-            "matched_anime": os.path.basename(custom_dest_dir),
+            "matched_anime": os.path.basename(dest_folder),
             "match_method": "custom",
             "score": 1.0,
         }
@@ -718,7 +737,28 @@ def _download_worker(
     is_partial = False
 
     try:
-        with requests.get(url, headers=headers, stream=True, timeout=20) as resp:
+        is_valid_target, safe_url, url_err = validate_external_provider_url(url)
+        if not is_valid_target:
+            raise RuntimeError(url_err or "URL unduhan tidak diizinkan.")
+
+        def _open_safe_stream(target_url, req_headers):
+            current_url = target_url
+            for _ in range(5):
+                r = requests.get(current_url, headers=req_headers, stream=True, timeout=20, allow_redirects=False)
+                if r.status_code in (301, 302, 303, 307, 308):
+                    loc = r.headers.get("Location", "")
+                    r.close()
+                    from urllib.parse import urljoin
+                    next_url = urljoin(current_url, loc)
+                    ok, validated_next, err = validate_external_provider_url(next_url)
+                    if not ok:
+                        raise RuntimeError(err or "Redirect ke host tidak diizinkan.")
+                    current_url = validated_next
+                    continue
+                return r
+            raise RuntimeError("Terlalu banyak redirect pada tautan unduhan.")
+
+        with _open_safe_stream(safe_url, headers) as resp:
             # Penanganan HTTP 416 (Range Not Satisfiable)
             if resp.status_code == 416:
                 app_log(f"Task {task_id}: HTTP 416 Range Not Satisfiable. Re-verifying or restarting from 0", "WARN")
@@ -730,8 +770,8 @@ def _download_worker(
                         os.remove(temp_path)
                     except OSError:
                         pass
-                with requests.get(url, headers=headers, stream=True, timeout=20) as r_fresh:
-                    resp = r_fresh
+                resp.close()
+                resp = _open_safe_stream(safe_url, headers)
 
             if resp.status_code not in (200, 206):
                 raise RuntimeError(f"HTTP response error: {resp.status_code}")

@@ -92,10 +92,12 @@ class TestSettingsLibraryPaths(unittest.TestCase):
         movie_dir = os.path.join(self.tmp_dir.name, "Movies")
         os.makedirs(movie_dir, exist_ok=True)
 
+        from anibase.settings import get_action_token
+        token = get_action_token()
         res = self.client.post("/api/settings/validate-paths", json={
             "library_paths": [parent],
             "movie_path": movie_dir
-        })
+        }, headers={"X-Action-Token": token})
         self.assertEqual(res.status_code, 200)
         data = res.get_json()
         self.assertTrue(data["ok"])
@@ -570,8 +572,10 @@ class TestSettingsLibraryPaths(unittest.TestCase):
         self.assertIn("cache_cleaned=1", res_form.headers["Location"])
 
     def test_export_settings_backup_full_and_selective(self):
+        from anibase.settings import get_action_token
+        token = get_action_token()
         # 1. Full export (all sections included)
-        res_full = self.client.get("/settings/backup/export")
+        res_full = self.client.get("/settings/backup/export", headers={"X-Action-Token": token})
         self.assertEqual(res_full.status_code, 200)
         self.assertIn("attachment", res_full.headers.get("Content-Disposition", ""))
         self.assertIn("anibase-backup-", res_full.headers.get("Content-Disposition", ""))
@@ -590,7 +594,10 @@ class TestSettingsLibraryPaths(unittest.TestCase):
         self.assertIn("watch_history", payload_full["included_sections"])
 
         # 2. Selective export (only settings and mappings)
-        res_sel = self.client.get("/settings/backup/export?include_settings=1&include_mappings=1&include_watch_history=0&include_reviews=0")
+        res_sel = self.client.get(
+            "/settings/backup/export?include_settings=1&include_mappings=1&include_watch_history=0&include_reviews=0",
+            headers={"X-Action-Token": token},
+        )
         self.assertEqual(res_sel.status_code, 200)
         payload_sel = json.loads(res_sel.data.decode("utf-8"))
         self.assertIn("settings", payload_sel)
