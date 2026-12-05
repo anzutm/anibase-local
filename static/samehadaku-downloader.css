@@ -66,8 +66,8 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 20px;
-    padding-bottom: 16px;
+    margin-bottom: 14px;
+    padding-bottom: 14px;
     border-bottom: 1px solid color-mix(in srgb, var(--border, rgba(255, 255, 255, 0.12)) 70%, transparent);
 }
 
@@ -158,7 +158,7 @@
 .samehadaku-search-row {
     display: flex;
     gap: 10px;
-    margin-bottom: 20px;
+    margin-bottom: 14px;
 }
 
 .samehadaku-search-row input {
@@ -365,14 +365,41 @@
     width: 100%;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    background: #020409;
+    background:
+        radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--primary) 22%, transparent), transparent 65%),
+        linear-gradient(145deg, color-mix(in srgb, var(--bg2, #0b1020) 92%, #182238 8%), color-mix(in srgb, var(--bg, #04070f) 96%, #000 4%));
     cursor: pointer;
 }
 
+.samehadaku-thumb-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: color-mix(in srgb, var(--cyan, var(--primary)) 45%, rgba(255, 255, 255, 0.25));
+    opacity: 0.45;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    z-index: 0;
+}
+
+.samehadaku-latest-thumb-wrap.is-thumb-fallback .samehadaku-thumb-placeholder {
+    opacity: 0.9;
+}
+
+.samehadaku-latest-card:hover .samehadaku-latest-thumb-wrap.is-thumb-fallback .samehadaku-thumb-placeholder {
+    transform: scale(1.08);
+    color: var(--cyan, var(--primary));
+}
+
 .samehadaku-latest-thumb {
+    position: relative;
+    z-index: 1;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    display: block;
     transition: transform 0.35s var(--ease);
 }
 
@@ -383,25 +410,26 @@
 .samehadaku-latest-overlay {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.15) 30%, rgba(0, 0, 0, 0.85) 100%);
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.12) 25%, rgba(0, 0, 0, 0.84) 100%);
     pointer-events: none;
+    z-index: 2;
 }
 
 .samehadaku-latest-ep-badge {
     position: absolute;
     top: 8px;
     left: 8px;
-    padding: 3px 8px;
-    border-radius: 6px;
+    padding: 3px 9px;
+    border-radius: 7px;
     font-size: 11px;
     font-weight: 700;
-    background: color-mix(in srgb, var(--primary) 35%, rgba(0, 0, 0, 0.75));
-    color: var(--cyan, #ffffff);
-    border: 1px solid color-mix(in srgb, var(--primary) 50%, transparent);
+    background: color-mix(in srgb, var(--primary) 78%, rgba(6, 10, 20, 0.92));
+    color: #ffffff;
+    border: 1px solid color-mix(in srgb, var(--cyan, var(--primary)) 45%, transparent);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-    z-index: 2;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    z-index: 3;
 }
 
 .samehadaku-latest-time-badge {
@@ -416,7 +444,7 @@
     color: var(--text-secondary, #cbd5e1);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
-    z-index: 2;
+    z-index: 3;
 }
 
 .samehadaku-latest-content {
@@ -453,21 +481,22 @@
 
 .samehadaku-btn-download-ep {
     flex: 1;
-    padding: 7px 10px;
-    font-size: 11px;
+    padding: 7px 12px;
+    font-size: 12px;
     font-weight: 600;
-    border-radius: 8px;
-    background: var(--primary-gradient, linear-gradient(135deg, var(--primary), var(--primary-hover)));
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--primary-hover, #38bdf8), var(--primary, #0284c7));
     color: #ffffff;
-    border: none;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    border: 1px solid color-mix(in srgb, var(--cyan, #38bdf8) 28%, transparent);
     cursor: pointer;
     text-align: center;
-    box-shadow: 0 2px 8px var(--card-glow);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--primary) 35%, transparent);
     transition: all 0.2s ease;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 5px;
 }
 
 .samehadaku-btn-download-ep:hover {
@@ -1377,9 +1406,9 @@
 }
 
 .samehadaku-task-retry-btn {
-    background: rgba(56, 189, 248, 0.12);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    color: #38bdf8;
+    background: color-mix(in srgb, var(--cyan, #38bdf8) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cyan, #38bdf8) 35%, transparent);
+    color: var(--cyan, #38bdf8);
     cursor: pointer;
     font-size: 11px;
     font-weight: 600;
@@ -1389,9 +1418,9 @@
 }
 
 .samehadaku-task-retry-btn:hover {
-    background: rgba(56, 189, 248, 0.28);
-    border-color: #38bdf8;
-    color: #ffffff;
+    background: color-mix(in srgb, var(--cyan, #38bdf8) 28%, transparent);
+    border-color: var(--cyan, #38bdf8);
+    color: var(--text, #ffffff);
 }
 
 .samehadaku-task-badge-resumed {
@@ -1400,9 +1429,9 @@
     gap: 3px;
     font-size: 10px;
     font-weight: 700;
-    color: #38bdf8;
-    background: rgba(56, 189, 248, 0.12);
-    border: 1px solid rgba(56, 189, 248, 0.25);
+    color: var(--cyan, #38bdf8);
+    background: color-mix(in srgb, var(--cyan, #38bdf8) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cyan, #38bdf8) 25%, transparent);
     padding: 1px 6px;
     border-radius: 4px;
     margin-left: 6px;
@@ -1902,13 +1931,13 @@
 }
 
 .samehadaku-provider-btn.active[data-provider-val="samehadaku"] {
-    background: linear-gradient(135deg, rgba(0, 183, 224, 0.18), rgba(0, 119, 182, 0.12));
-    border-color: rgba(0, 183, 224, 0.45);
-    box-shadow: 0 4px 16px rgba(0, 183, 224, 0.15);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--cyan, #00b7e0) 18%, transparent), color-mix(in srgb, var(--primary, #0077b6) 12%, transparent));
+    border-color: color-mix(in srgb, var(--cyan, #00b7e0) 45%, transparent);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--cyan, #00b7e0) 15%, transparent);
 }
 
 .samehadaku-provider-btn.active[data-provider-val="samehadaku"] .provider-pill-text strong {
-    color: #38bdf8;
+    color: var(--cyan, #38bdf8);
 }
 
 .samehadaku-provider-btn.active[data-provider-val="lendrive"] {
@@ -1950,9 +1979,9 @@
 }
 
 .samehadaku-task-provider-badge.samehadaku {
-    background: rgba(0, 183, 224, 0.15);
-    border: 1px solid rgba(0, 183, 224, 0.35);
-    color: #38bdf8;
+    background: color-mix(in srgb, var(--cyan, #00b7e0) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cyan, #00b7e0) 35%, transparent);
+    color: var(--cyan, #38bdf8);
 }
 
 .samehadaku-task-provider-badge.lendrive {
@@ -1999,9 +2028,9 @@
     font-weight: 700;
     padding: 2px 7px;
     border-radius: 9999px;
-    background: rgba(0, 216, 255, 0.15);
+    background: color-mix(in srgb, var(--cyan, #00d8ff) 15%, transparent);
     color: var(--cyan, #00d8ff);
-    border: 1px solid rgba(0, 216, 255, 0.3);
+    border: 1px solid color-mix(in srgb, var(--cyan, #00d8ff) 30%, transparent);
 }
 
 .samehadaku-modal-tab-badge.has-new {
@@ -2265,13 +2294,13 @@
     padding: 16px;
     border-radius: 16px;
     background:
-        radial-gradient(circle at 10% 0%, rgba(0, 216, 255, 0.18), transparent 45%),
-        linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03)),
-        rgba(8, 12, 28, 0.94);
-    border: 1px solid rgba(0, 216, 255, 0.35);
+        radial-gradient(circle at 10% 0%, color-mix(in srgb, var(--cyan, #00d8ff) 18%, transparent), transparent 45%),
+        linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
+        color-mix(in srgb, var(--bg2, #03050a) 94%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cyan, #00d8ff) 35%, transparent);
     box-shadow:
         0 20px 60px rgba(0, 0, 0, 0.6),
-        0 0 30px rgba(0, 216, 255, 0.2);
+        0 0 30px var(--glow-cyan, rgba(0, 216, 255, 0.2));
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     display: flex;
@@ -2303,9 +2332,9 @@
     letter-spacing: 0.05em;
     padding: 3px 8px;
     border-radius: 9999px;
-    background: rgba(0, 216, 255, 0.16);
+    background: color-mix(in srgb, var(--cyan, #00d8ff) 16%, transparent);
     color: var(--cyan, #00d8ff);
-    border: 1px solid rgba(0, 216, 255, 0.35);
+    border: 1px solid color-mix(in srgb, var(--cyan, #00d8ff) 35%, transparent);
 }
 
 .samehadaku-toast-close {
@@ -2363,12 +2392,12 @@
 .samehadaku-toast-ep {
     font-size: 12px;
     font-weight: 600;
-    color: #38bdf8;
+    color: var(--cyan, #38bdf8);
 }
 
 .samehadaku-toast-meta {
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.55);
+    color: var(--text-secondary, rgba(255, 255, 255, 0.55));
 }
 
 .samehadaku-toast-footer {
@@ -2385,13 +2414,13 @@
     gap: 6px;
     padding: 8px 12px;
     border-radius: 8px;
-    background: linear-gradient(135deg, #00b4d8, #0077b6);
+    background: linear-gradient(135deg, var(--primary-hover, #00b4d8), var(--primary, #0077b6));
     border: none;
     color: #ffffff;
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 4px 14px rgba(0, 180, 216, 0.4);
+    box-shadow: 0 4px 14px var(--glow-cyan, rgba(0, 180, 216, 0.4));
     transition: all 0.18s ease;
 }
 
@@ -2445,9 +2474,9 @@
 }
 
 .notif-tab-btn.active {
-    color: #00d8ff;
-    border-bottom-color: #00d8ff;
-    background: rgba(0, 216, 255, 0.04);
+    color: var(--cyan, #00d8ff);
+    border-bottom-color: var(--cyan, #00d8ff);
+    background: color-mix(in srgb, var(--cyan, #00d8ff) 6%, transparent);
 }
 
 .notif-tab-badge {
@@ -2455,7 +2484,7 @@
     font-weight: 700;
     padding: 1px 5px;
     border-radius: 9999px;
-    background: #f97316;
+    background: var(--primary, #f97316);
     color: #ffffff;
     min-width: 16px;
     text-align: center;
@@ -2499,7 +2528,7 @@
 }
 
 .ongoing-notif-item.unread {
-    background: rgba(0, 216, 255, 0.04);
+    background: color-mix(in srgb, var(--cyan, #00d8ff) 6%, transparent);
 }
 
 .ongoing-notif-thumb {
@@ -2508,7 +2537,7 @@
     object-fit: cover;
     border-radius: 6px;
     flex-shrink: 0;
-    background: #0f172a;
+    background: var(--bg2, #0f172a);
 }
 
 .ongoing-notif-body {
@@ -2522,7 +2551,7 @@
 .ongoing-notif-title {
     font-size: 13px;
     font-weight: 700;
-    color: #ffffff;
+    color: var(--text, #ffffff);
     line-height: 1.25;
     white-space: nowrap;
     overflow: hidden;
@@ -2532,12 +2561,12 @@
 .ongoing-notif-ep {
     font-size: 11px;
     font-weight: 600;
-    color: #38bdf8;
+    color: var(--cyan, #38bdf8);
 }
 
 .ongoing-notif-time {
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.45);
+    color: var(--text-secondary, rgba(255, 255, 255, 0.45));
 }
 
 .ongoing-notif-actions {
@@ -2553,7 +2582,7 @@
     gap: 4px;
     padding: 5px 10px;
     border-radius: 6px;
-    background: #0284c7;
+    background: linear-gradient(135deg, var(--primary-hover, #0284c7), var(--primary, #0369a1));
     border: none;
     color: #ffffff;
     font-size: 11px;
@@ -2563,7 +2592,7 @@
 }
 
 .ongoing-notif-btn-dl:hover {
-    background: #0369a1;
+    filter: brightness(1.1);
 }
 
 .ongoing-notif-btn-dismiss {

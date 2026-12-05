@@ -3,7 +3,6 @@
 
 import os
 import re
-import shutil
 import random
 from datetime import datetime, timedelta
 from urllib.parse import urlparse, unquote

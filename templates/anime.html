@@ -621,7 +621,7 @@
                     data-samehadaku-trigger
                     data-anime-title="{{ (anime_info.title or anime_name) if anime_info else anime_name }}"
                     title="Download episodes"
-                    style="display: inline-flex; align-items: center; gap: 5px; color: #00b7e0; border-color: rgba(0, 183, 224, 0.35); background: rgba(0, 183, 224, 0.08);"
+                    style="display: inline-flex; align-items: center; gap: 5px; color: var(--cyan, #00b7e0); border-color: color-mix(in srgb, var(--cyan, #00b7e0) 35%, transparent); background: color-mix(in srgb, var(--cyan, #00b7e0) 10%, transparent);"
                 >
                     <span aria-hidden="true">📥</span>
                     <span>Download</span>
@@ -769,7 +769,7 @@
     <p>No episodes found in this folder.</p>
     <div style="display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 10px; flex-wrap: wrap;">
         <a href="{{ url_for('settings_page') }}" class="empty-inline-action">Go to Settings</a>
-        <button type="button" class="empty-inline-action" data-samehadaku-trigger data-anime-title="{{ (anime_info.title or anime_name) if anime_info else anime_name }}" style="background: linear-gradient(135deg, #00b7e0, #0077b6); color: #fff; border: none;">
+        <button type="button" class="empty-inline-action" data-samehadaku-trigger data-anime-title="{{ (anime_info.title or anime_name) if anime_info else anime_name }}" style="background: linear-gradient(135deg, var(--primary-hover, #00b7e0), var(--primary, #0077b6)); color: #fff; border: none;">
             Download Episodes
         </button>
     </div>

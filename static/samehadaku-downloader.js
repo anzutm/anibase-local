@@ -121,7 +121,7 @@
                 <header class="samehadaku-header">
                     <div>
                         <span class="samehadaku-eyebrow" id="samehadakuEyebrow">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L1 21h22L12 2zm0 3.99L19.53 19H4.47L12 5.99zM11 10h2v4h-2zm0 6h2v2h-2z"/></svg>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                             Samehadaku Integration
                         </span>
                         <h2 id="samehadakuModalTitle">Download Anime Episodes</h2>
@@ -584,10 +584,6 @@
                     </span>
                 </div>
                 <div class="samehadaku-section-header-actions">
-                    <button type="button" class="samehadaku-btn-refresh" onclick="window.__refreshCurrentView()" title="Segarkan rilis terbaru dari situs (bypass cache)">
-                        <svg class="samehadaku-refresh-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-                        <span>Segarkan</span>
-                    </button>
                     <div class="samehadaku-section-badge">
                         ${episodes.length} Episode Baru
                     </div>
@@ -597,7 +593,7 @@
         `;
 
         episodes.forEach((ep, idx) => {
-            const thumbUrl = sanitizeHttpUrl(ep.thumbnail, '/static/arcana.jpg');
+            const rawThumb = ep.thumbnail ? sanitizeHttpUrl(ep.thumbnail, '') : '';
             const epLabel = escapeHtml(ep.episode || 'Episode Baru');
             const timeLabel = escapeHtml(ep.released_on || '');
             const epNum = String(ep.episode_number || '');
@@ -610,11 +606,17 @@
             const seriesUrl = ep.anime_url || ep.url || '';
             const safeSeriesArg = encodeJsUri(seriesUrl);
             const formatBadge = ep.format_badge ? `<span class="samehadaku-badge-hevc">${escapeHtml(ep.format_badge)}</span>` : '';
+            const thumbMarkup = rawThumb
+                ? `<img class="samehadaku-latest-thumb" src="${escapeHtml(rawThumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;if(this.parentElement){this.parentElement.classList.add('is-thumb-fallback');}this.remove();">`
+                : '';
 
             html += `
                 <div class="samehadaku-latest-card" data-idx="${idx}">
-                    <div class="samehadaku-latest-thumb-wrap" onclick="window.__quickDownloadEpisode('${safeTargetArg}', '${safeTitleArg}', decodeURIComponent('${safeEpNumArg}'))" title="Klik untuk unduh ${safeTitleHtml} ${epLabel}">
-                        <img class="samehadaku-latest-thumb" src="${escapeHtml(thumbUrl)}" alt="${safeTitleHtml}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='/static/arcana.jpg'">
+                    <div class="samehadaku-latest-thumb-wrap${rawThumb ? '' : ' is-thumb-fallback'}" onclick="window.__quickDownloadEpisode('${safeTargetArg}', '${safeTitleArg}', decodeURIComponent('${safeEpNumArg}'))" title="Klik untuk unduh ${safeTitleHtml} ${epLabel}">
+                        <div class="samehadaku-thumb-placeholder" aria-hidden="true">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        </div>
+                        ${thumbMarkup}
                         <div class="samehadaku-latest-overlay"></div>
                         <span class="samehadaku-latest-ep-badge">${epLabel}</span>
                         ${timeLabel ? `<span class="samehadaku-latest-time-badge">${timeLabel}</span>` : ''}
@@ -626,7 +628,8 @@
                         </div>
                         <div class="samehadaku-latest-actions">
                             <button type="button" class="samehadaku-btn-download-ep" onclick="window.__quickDownloadEpisode('${safeTargetArg}', '${safeTitleArg}', decodeURIComponent('${safeEpNumArg}'))">
-                                <span>⚡</span> Unduh
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                <span>Unduh</span>
                             </button>
                             ${seriesUrl ? `
                                 <button type="button" class="samehadaku-btn-view-series" onclick="window.__viewAnimeSeries('${safeSeriesArg}', '${safeTitleArg}')" title="Lihat semua episode serial ini">

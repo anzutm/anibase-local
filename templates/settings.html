@@ -25,6 +25,9 @@
     <div class="settings-workspace">
     <nav class="settings-nav" aria-label="Settings categories">
         <span class="settings-nav-caption">YOUR WORKSPACE</span>
+        <div class="settings-nav-filter">
+            <input type="search" id="settingsQuickFilter" placeholder="Filter settings..." aria-label="Filter settings">
+        </div>
         <a href="#settings-library"><span>01</span> Library folders</a>
         <a href="#settings-appearance"><span>02</span> Appearance</a>
         <a href="#settings-playback"><span>03</span> Playback</a>
@@ -34,7 +37,8 @@
         <a href="#settings-myanimelist"><span>07</span> MyAnimeList</a>
         <a href="#settings-automation"><span>08</span> Auto import</a>
         <a href="#settings-maintenance"><span>09</span> Maintenance</a>
-        <a href="#settings-backup"><span>10</span> Backup & restore</a>
+        <a href="#settings-backup"><span>10</span> Backup &amp; restore</a>
+        <button type="button" class="settings-nav-show-all" id="settingsShowAllBtn">Show all sections</button>
         <p>Your library, your preferences.<br>Everything is stored locally.</p>
     </nav>
     <div class="settings-shell">
@@ -267,50 +271,6 @@
                             </div>
                             <div class="settings-path-feedback" id="vlc_path_feedback" aria-live="polite"></div>
                             <div id="detectedPlayersList" class="detected-players-list" hidden></div>
-                        </div>
-                    </div>
-
-                    <!-- In-Browser Web Player Defaults -->
-                    <div class="settings-field settings-web-player-field">
-                        <label class="settings-label">In-Browser Player Defaults</label>
-                        <p class="settings-helper">Default audio language, subtitle preference, and auto-play behavior when watching in AniBase.</p>
-                        
-                        <div class="settings-grid-options">
-                            <div class="settings-option-item">
-                                <label class="settings-sub-label" for="player_default_audio_lang">Default Audio Language</label>
-                                <select class="settings-select" id="player_default_audio_lang" name="player_default_audio_lang">
-                                    <option value="jpn" {% if settings.player_default_audio_lang == 'jpn' or not settings.player_default_audio_lang %}selected{% endif %}>Japanese (Original)</option>
-                                    <option value="eng" {% if settings.player_default_audio_lang == 'eng' %}selected{% endif %}>English Dub</option>
-                                    <option value="ind" {% if settings.player_default_audio_lang == 'ind' %}selected{% endif %}>Indonesian Dub</option>
-                                    <option value="und" {% if settings.player_default_audio_lang == 'und' %}selected{% endif %}>First Available Track</option>
-                                </select>
-                            </div>
-
-                            <div class="settings-option-item">
-                                <label class="settings-sub-label" for="player_default_sub_lang">Default Subtitle Language</label>
-                                <select class="settings-select" id="player_default_sub_lang" name="player_default_sub_lang">
-                                    <option value="ind" {% if settings.player_default_sub_lang == 'ind' or not settings.player_default_sub_lang %}selected{% endif %}>Indonesian (Sub Indo)</option>
-                                    <option value="eng" {% if settings.player_default_sub_lang == 'eng' %}selected{% endif %}>English (Sub)</option>
-                                    <option value="jpn" {% if settings.player_default_sub_lang == 'jpn' %}selected{% endif %}>Japanese</option>
-                                    <option value="off" {% if settings.player_default_sub_lang == 'off' %}selected{% endif %}>Off by Default</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="settings-toggle-row settings-toggle-row--subtle">
-                            <div>
-                                <strong>Auto-Play Next Episode</strong>
-                                <small>Automatically play the subsequent episode when current episode ends.</small>
-                            </div>
-                            <label class="switch">
-                                <input
-                                    type="checkbox"
-                                    name="player_auto_next"
-                                    value="1"
-                                    {% if settings.player_auto_next is not defined or settings.player_auto_next %}checked{% endif %}
-                                >
-                                <span class="slider"></span>
-                            </label>
                         </div>
                     </div>
 
@@ -909,15 +869,6 @@
                                 <div id="discordRpcTestResult" class="settings-test-feedback" hidden></div>
                                 <p class="settings-helper">Kosongkan untuk menggunakan Client ID default AniBase. Discord Desktop harus berjalan di komputer ini.</p>
                             </div>
-
-                            <div class="settings-field">
-                                <label class="settings-label" for="discord_timer_mode">Discord Playback Timer</label>
-                                <select class="settings-input" id="discord_timer_mode" name="discord_timer_mode">
-                                    <option value="remaining" {% if settings.discord_timer_mode != 'elapsed' %}selected{% endif %}>Time remaining (Menghitung mundur sisa durasi)</option>
-                                    <option value="elapsed" {% if settings.discord_timer_mode == 'elapsed' %}selected{% endif %}>Elapsed playback time (Menghitung maju dari awal)</option>
-                                </select>
-                                <p class="settings-helper">Applies on the next playback update. External players show session time because playback position is unavailable.</p>
-                            </div>
                         </div>
 
                         <!-- 2. LAN ACCESS & QR CODE HELPER -->
@@ -980,109 +931,6 @@
                             </div>
                         </div>
 
-                        <!-- 3. EPISODE DOWNLOADER & SCRAPER (LENDRIVE & SAMEHADAKU) -->
-                        <div class="settings-integration-group">
-                            <input type="hidden" name="downloader_settings_present" value="1">
-                            <div class="settings-group-title">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                                <span>Episode Downloader & Scraper (Lendrive & Samehadaku)</span>
-                            </div>
-
-                            <!-- Lendrive Cookie -->
-                            <div class="settings-field">
-                                <div class="settings-field-head">
-                                    <label class="settings-label" for="lendrive_cookie">Lendrive Anti-Bot Session Cookie</label>
-                                    <button
-                                        type="button"
-                                        class="settings-btn-inline"
-                                        id="btnTestLendriveCookie"
-                                        title="Uji apakah cookie dapat melewati proteksi WAF Lendrive"
-                                    >
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                                        Verify Cookie & Connection
-                                    </button>
-                                </div>
-                                <textarea
-                                    class="settings-input settings-textarea"
-                                    id="lendrive_cookie"
-                                    name="lendrive_cookie"
-                                    rows="2"
-                                    placeholder="Contoh: wssplashchk=... atau cf_clearance=..."
-                                >{{ settings.lendrive_cookie }}</textarea>
-                                <div id="lendriveTestResult" class="settings-test-feedback" hidden></div>
-                                <p class="settings-helper">Jika Lendrive menampilkan proteksi verifikasi anti-bot Cloudflare, salin nilai cookie <code>wssplashchk</code> atau <code>cf_clearance</code> dari browser setelah menyelesaikan captcha.</p>
-                            </div>
-
-                            <!-- Lendrive Base Mirror URL -->
-                            <div class="settings-field">
-                                <label class="settings-label" for="lendrive_base_url">Lendrive Mirror URL</label>
-                                <input
-                                    class="settings-input"
-                                    type="url"
-                                    id="lendrive_base_url"
-                                    name="lendrive_base_url"
-                                    value="{{ settings.lendrive_base_url or 'https://lendrive.web.id' }}"
-                                    placeholder="https://lendrive.web.id"
-                                >
-                                <p class="settings-helper">Domain alternatif jika mirror utama mengalami pemblokiran internet positif atau DNS filter.</p>
-                            </div>
-
-                            <!-- Parallel Downloads Quota -->
-                            <div class="settings-field">
-                                <label class="settings-label" for="download_max_concurrent">Parallel Downloads Limit</label>
-                                <select class="settings-input" id="download_max_concurrent" name="download_max_concurrent">
-                                    <option value="1" {% if settings.download_max_concurrent == 1 %}selected{% endif %}>1 Unduhan (Hemat bandwidth)</option>
-                                    <option value="2" {% if settings.download_max_concurrent == 2 or not settings.download_max_concurrent %}selected{% endif %}>2 Unduhan Bersamaan (Default yang disarankan)</option>
-                                    <option value="3" {% if settings.download_max_concurrent == 3 %}selected{% endif %}>3 Unduhan Bersamaan</option>
-                                    <option value="4" {% if settings.download_max_concurrent == 4 %}selected{% endif %}>4 Unduhan Bersamaan</option>
-                                    <option value="5" {% if settings.download_max_concurrent == 5 %}selected{% endif %}>5 Unduhan Bersamaan (Koneksi Cepat)</option>
-                                </select>
-                                <p class="settings-helper">Batas episode yang diunduh secara serentak sebelum episode berikutnya masuk ke antrean (queue).</p>
-                            </div>
-
-                            <!-- Ongoing Tracker Settings -->
-                            <label class="settings-toggle-row settings-toggle-row--subtle">
-                                <input
-                                    type="checkbox"
-                                    name="ongoing_tracker_enabled"
-                                    id="ongoing_tracker_enabled"
-                                    {% if settings.ongoing_tracker_enabled %}checked{% endif %}
-                                >
-                                <span class="settings-toggle-ui" aria-hidden="true"></span>
-                                <span>
-                                    <strong>Ongoing Episode Auto-Tracker</strong>
-                                    <small>Pantau rilis episode baru secara otomatis di latar belakang untuk anime ongoing di library.</small>
-                                </span>
-                            </label>
-
-                            <div class="settings-grid-options" style="margin-top: 10px;">
-                                <div class="settings-option-item">
-                                    <label class="settings-sub-label" for="ongoing_tracker_interval_minutes">Check Interval</label>
-                                    <select class="settings-select" id="ongoing_tracker_interval_minutes" name="ongoing_tracker_interval_minutes">
-                                        <option value="15" {% if settings.ongoing_tracker_interval_minutes == 15 %}selected{% endif %}>Setiap 15 Menit</option>
-                                        <option value="30" {% if settings.ongoing_tracker_interval_minutes == 30 or not settings.ongoing_tracker_interval_minutes %}selected{% endif %}>Setiap 30 Menit (Default)</option>
-                                        <option value="60" {% if settings.ongoing_tracker_interval_minutes == 60 %}selected{% endif %}>Setiap 1 Jam</option>
-                                        <option value="120" {% if settings.ongoing_tracker_interval_minutes == 120 %}selected{% endif %}>Setiap 2 Jam</option>
-                                    </select>
-                                </div>
-
-                                <div class="settings-option-item">
-                                    <label class="settings-sub-label" for="ongoing_tracker_notify_toast">Release Notification</label>
-                                    <label class="settings-toggle-row settings-toggle-row--subtle" style="margin-top: 6px; padding: 6px 10px;">
-                                        <input
-                                            type="checkbox"
-                                            name="ongoing_tracker_notify_toast"
-                                            id="ongoing_tracker_notify_toast"
-                                            {% if settings.ongoing_tracker_notify_toast %}checked{% endif %}
-                                        >
-                                        <span class="settings-toggle-ui" aria-hidden="true"></span>
-                                        <span>
-                                            <small style="font-size: 11px;">Toast alert saat episode baru terdeteksi</small>
-                                        </span>
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
                     </section>
 
                     <section class="settings-card settings-card-compact" id="settings-desktop">
@@ -1132,20 +980,6 @@
                             <span>
                                 <strong>Minimize to System Tray on close</strong>
                                 <small>Menutup jendela aplikasi (tombol X) akan menyembunyikannya ke area notifikasi Windows (tray), bukan keluar.</small>
-                            </span>
-                        </label>
-
-                        <label class="settings-toggle-row settings-toggle-row--subtle">
-                            <input
-                                type="checkbox"
-                                name="desktop_start_minimized"
-                                id="desktop_start_minimized"
-                                {% if settings.desktop_start_minimized %}checked{% endif %}
-                            >
-                            <span class="settings-toggle-ui" aria-hidden="true"></span>
-                            <span>
-                                <strong>Start minimized to System Tray</strong>
-                                <small>Buka AniBase tanpa menampilkan jendela utama secara langsung saat aplikasi dijalankan.</small>
                             </span>
                         </label>
 
@@ -1297,7 +1131,7 @@
                                 </div>
                             </div>
                             <div class="mal-connected-actions">
-                                <button type="button" class="settings-secondary-btn" id="btnTestMalConnection" onclick="testMalConnection()" title="Verify MyAnimeList API token & connection" style="font-size: 0.82rem; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px;">
+                                <button type="button" class="settings-secondary-btn" id="btnTestMalConnection" onclick="testMalConnection()" title="Verify MyAnimeList API token & connection">
                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="mal-spin-icon" style="display:none; animation: spin 1s linear infinite;"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mal-check-icon"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                                     <span class="mal-btn-text">Test Connection</span>
@@ -1324,7 +1158,7 @@
                                     </strong>
                                     <p class="settings-helper" style="margin: 2px 0 0;">Latest watched episodes synchronized to your MyAnimeList account.</p>
                                 </div>
-                                <button type="button" class="settings-text-btn" id="btnRefreshMalScrobbles" onclick="refreshMalRecentScrobbles()" title="Refresh recent scrobbles log" style="font-size: 0.8rem; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; color: var(--settings-accent, #38bdf8); background: none; border: none; padding: 4px 6px;">
+                                <button type="button" class="settings-text-btn" id="btnRefreshMalScrobbles" onclick="refreshMalRecentScrobbles()" title="Refresh recent scrobbles log">
                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
                                     <span>Refresh</span>
                                 </button>
@@ -1694,7 +1528,8 @@
                         </div>
                     </div>
 
-                    <form id="backupExportForm" method="GET" action="{{ url_for('export_settings_backup') }}">
+                    <form id="backupExportForm" method="POST" action="{{ url_for('export_settings_backup') }}">
+                        <input type="hidden" name="action_token" value="{{ action_token }}">
                         <div class="backup-options-list">
                             <label class="backup-option-item">
                                 <input type="checkbox" name="include_settings" value="1" checked id="chkExportSettings">
@@ -2422,30 +2257,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // --- 03. Playback: Auto-Detect Player & Synchronize Defaults ---
+    // --- 03. Playback: Auto-Detect Player ---
     const autoDetectPlayerBtn = document.getElementById('autoDetectPlayerBtn');
     const vlcPathInput = document.getElementById('vlc_path');
     const vlcPathFeedback = document.getElementById('vlc_path_feedback');
     const detectedPlayersList = document.getElementById('detectedPlayersList');
-    const playerDefaultAudioSelect = document.getElementById('player_default_audio_lang');
-    const playerDefaultSubSelect = document.getElementById('player_default_sub_lang');
-
-    // Sinkronisasi preferensi audio & subtitle ke browser localStorage agar instan efektif di player web
-    if (playerDefaultAudioSelect) {
-        playerDefaultAudioSelect.addEventListener('change', function() {
-            localStorage.setItem('anibase_preferred_audio_lang', this.value);
-        });
-    }
-    if (playerDefaultSubSelect) {
-        playerDefaultSubSelect.addEventListener('change', function() {
-            if (this.value === 'off') {
-                localStorage.setItem('anibase_subtitle_disabled', 'true');
-            } else {
-                localStorage.removeItem('anibase_subtitle_disabled');
-                localStorage.setItem('anibase_preferred_subtitle_lang', this.value);
-            }
-        });
-    }
 
     async function checkPlayerPathStatus() {
         if (!vlcPathInput || !vlcPathFeedback) return;
@@ -3802,6 +3618,111 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     });
+})();
+
+(function initSettingsTabbedWorkspace() {
+    const navLinks = Array.from(document.querySelectorAll('.settings-nav a[href^="#settings-"]'));
+    const cards = Array.from(document.querySelectorAll('.settings-page .settings-card[id^="settings-"]'));
+    const showAllBtn = document.getElementById('settingsShowAllBtn');
+    const filterInput = document.getElementById('settingsQuickFilter');
+    const statusCards = Array.from(document.querySelectorAll('.settings-status-card[href^="#"]'));
+    if (!navLinks.length || !cards.length) return;
+
+    let showAllMode = false;
+    let activeId = cards[0].id;
+
+    function resolveCardId(rawTarget) {
+        const clean = String(rawTarget || '').replace(/^#/, '');
+        if (!clean) return cards[0].id;
+        const direct = document.getElementById(clean);
+        if (direct && direct.classList.contains('settings-card')) return direct.id;
+        const parentCard = direct ? direct.closest('.settings-card[id^="settings-"]') : null;
+        return parentCard ? parentCard.id : cards[0].id;
+    }
+
+    function applyVisibility() {
+        const query = (filterInput ? filterInput.value : '').trim().toLowerCase();
+        cards.forEach(card => {
+            if (query) {
+                const text = (card.textContent || '').toLowerCase();
+                card.classList.toggle('is-tab-hidden', !text.includes(query));
+            } else if (showAllMode) {
+                card.classList.remove('is-tab-hidden');
+            } else {
+                card.classList.toggle('is-tab-hidden', card.id !== activeId);
+            }
+        });
+        navLinks.forEach(link => {
+            const target = link.getAttribute('href').slice(1);
+            const isActive = !query && !showAllMode && target === activeId;
+            link.classList.toggle('is-active', isActive);
+            if (isActive) {
+                link.setAttribute('aria-current', 'page');
+            } else {
+                link.removeAttribute('aria-current');
+            }
+        });
+        if (showAllBtn) {
+            showAllBtn.classList.toggle('is-active', showAllMode);
+            showAllBtn.textContent = showAllMode ? 'Show one section at a time' : 'Show all sections';
+        }
+    }
+
+    function selectTab(rawTarget, shouldScroll = false) {
+        activeId = resolveCardId(rawTarget);
+        showAllMode = false;
+        if (filterInput && filterInput.value) filterInput.value = '';
+        applyVisibility();
+        try {
+            sessionStorage.setItem('anibase_settings_active_tab', activeId);
+        } catch (_) {}
+        if (shouldScroll) {
+            const el = document.getElementById(String(rawTarget).replace(/^#/, '')) || document.getElementById(activeId);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const href = link.getAttribute('href');
+            selectTab(href, true);
+            history.replaceState(null, '', href);
+        });
+    });
+
+    statusCards.forEach(card => {
+        card.addEventListener('click', (e) => {
+            const href = card.getAttribute('href');
+            if (href && href.startsWith('#')) {
+                e.preventDefault();
+                selectTab(href, true);
+            }
+        });
+    });
+
+    if (showAllBtn) {
+        showAllBtn.addEventListener('click', () => {
+            showAllMode = !showAllMode;
+            applyVisibility();
+        });
+    }
+
+    if (filterInput) {
+        filterInput.addEventListener('input', applyVisibility);
+    }
+
+    const initialHash = window.location.hash;
+    let savedTab = '';
+    try {
+        savedTab = sessionStorage.getItem('anibase_settings_active_tab') || '';
+    } catch (_) {}
+    if (initialHash && initialHash.startsWith('#settings-')) {
+        activeId = resolveCardId(initialHash);
+    } else if (savedTab) {
+        activeId = resolveCardId(savedTab);
+    }
+    applyVisibility();
 })();
 </script>
 {% endblock %}
