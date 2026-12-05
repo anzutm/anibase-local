@@ -4,6 +4,10 @@
 {% block title %}{{ studio_name }} - Studio Archive - AniBase{% endblock %}
 {% block meta_description %}Browse animation productions, catalog history, and series produced by {{ studio_name }} on AniBase.{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='studio-redesign.css', v='5') }}">
+{% endblock %}
+
 {% block content %}
 <section class="collection-section studio-page">
     <div class="collection-glow"></div>

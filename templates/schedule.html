@@ -4,6 +4,10 @@
 {% block title %}Airing Schedule - AniBase{% endblock %}
 {% block meta_description %}Track weekly anime broadcasts, release timetables, and live episode countdowns on AniBase.{% endblock %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='schedule-redesign.css', v='6') }}">
+{% endblock %}
+
 {% block content %}
 <section class="collection-section schedule-page">
     <div class="collection-glow"></div>

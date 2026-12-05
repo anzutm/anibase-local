@@ -1,11 +1,11 @@
 /* Schedule page — restrained, theme-aware broadcast timeline. */
 .schedule-page {
-    --schedule-accent: var(--primary-hover);
-    --schedule-accent-soft: color-mix(in srgb, var(--schedule-accent) 11%, transparent);
-    --schedule-accent-line: color-mix(in srgb, var(--schedule-accent) 34%, var(--border));
-    --schedule-surface: #0c1017;
-    --schedule-surface-raised: #111721;
-    width: min(1480px, calc(100% - 48px));
+    --schedule-accent: var(--cyan, var(--primary-hover));
+    --schedule-accent-soft: color-mix(in srgb, var(--schedule-accent) 12%, transparent);
+    --schedule-accent-line: color-mix(in srgb, var(--schedule-accent) 36%, var(--glass-border, var(--border)));
+    --schedule-surface: var(--surface-glass, #0c1017);
+    --schedule-surface-raised: var(--surface-glass-strong, #111721);
+    width: var(--rail-standard, min(1400px, calc(100% - 48px)));
     margin-inline: auto;
     padding: 34px 0 76px;
 }
@@ -669,4 +669,28 @@
     .schedule-page *::after {
         transition: none !important;
     }
+}
+
+/* Phase 2: Unified Schedule Glass Cards, Tabs & Controls */
+.schedule-page .schedule-now-hero,
+.schedule-page .schedule-entry-card,
+.schedule-page .schedule-slot-list {
+    border-radius: var(--radius-card, 18px);
+    background: var(--surface-glass);
+    border-color: var(--glass-border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+
+.schedule-page .schedule-day-tabs {
+    border-radius: 14px;
+    background: var(--surface-glass);
+    border: 1px solid var(--glass-border);
+    padding: 6px;
+}
+
+.schedule-page .schedule-day-tab,
+.schedule-page .schedule-now-hero-action,
+.schedule-page .schedule-filter-btn {
+    border-radius: var(--radius-control, 10px);
 }
