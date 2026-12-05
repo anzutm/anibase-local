@@ -1,4 +1,5 @@
 /* AniBase global navigation — 2026 Floating Glass Pill */
+
 #anibaseTopbar {
     --topbar-accent: var(--primary-hover);
     --topbar-accent-soft: color-mix(in srgb, var(--topbar-accent) 14%, transparent);
@@ -24,8 +25,7 @@
         color-mix(in srgb, var(--bg2) 82%, rgba(255, 255, 255, .04)),
         color-mix(in srgb, var(--bg2) 92%, transparent)
     );
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .09),
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09),
         0 0 0 1px rgba(0, 0, 0, .45),
         0 18px 44px -10px rgba(0, 0, 0, .58);
     backdrop-filter: blur(26px) saturate(145%);
@@ -50,11 +50,33 @@
     pointer-events: none;
 }
 
-#anibaseTopbar::after { display: none; }
-#anibaseTopbar :is(.nav-left, .nav-center, .nav-right) { position: static; width: auto; min-width: 0; height: auto; margin: 0; transform: none; }
-#anibaseTopbar .nav-left { flex: 0 0 auto; }
-#anibaseTopbar .nav-center { flex: 0 0 auto; }
-#anibaseTopbar .nav-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+#anibaseTopbar::after {
+    display: none;
+}
+
+#anibaseTopbar :is(.nav-left, .nav-center, .nav-right) {
+    position: static;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    margin: 0;
+    transform: none;
+}
+
+#anibaseTopbar .nav-left {
+    flex: 0 0 auto;
+}
+
+#anibaseTopbar .nav-center {
+    flex: 0 0 auto;
+}
+
+#anibaseTopbar .nav-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
 
 #anibaseTopbar .topbar-divider {
     width: 1px;
@@ -75,28 +97,6 @@
     text-decoration: none;
 }
 
-#anibaseTopbar .brand-mark {
-    width: 28px;
-    height: 28px;
-    display: grid;
-    place-items: center;
-    border: 1px solid color-mix(in srgb, var(--topbar-accent) 45%, rgba(255, 255, 255, .14));
-    border-radius: 50%;
-    color: color-mix(in srgb, var(--topbar-accent) 75%, #ffffff);
-    background: linear-gradient(
-        145deg,
-        color-mix(in srgb, var(--topbar-accent) 28%, rgba(255, 255, 255, .05)),
-        color-mix(in srgb, var(--topbar-accent) 9%, transparent)
-    );
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .24),
-        0 0 14px -3px color-mix(in srgb, var(--topbar-accent) 45%, transparent);
-    font-size: 13px;
-    font-weight: 850;
-    line-height: 1;
-    transition: color .24s ease, background .24s ease, box-shadow .24s ease, transform .24s var(--ease);
-}
-
 #anibaseTopbar .brand h1 {
     margin: 0;
     color: #f8fafc;
@@ -115,13 +115,9 @@
     transition: color .24s ease;
 }
 
-#anibaseTopbar .brand:hover .brand-mark {
-    color: #090b10;
-    background: var(--topbar-accent);
-    box-shadow: 0 0 18px -2px color-mix(in srgb, var(--topbar-accent) 70%, transparent);
-    transform: scale(1.06) rotate(-6deg);
+#anibaseTopbar .brand:hover h1 span {
+    color: var(--topbar-accent);
 }
-#anibaseTopbar .brand:hover h1 span { color: var(--topbar-accent); }
 
 #anibaseTopbar .nav-links {
     display: flex;
@@ -160,7 +156,9 @@
 }
 
 #anibaseTopbar .nav-link::before,
-#anibaseTopbar .nav-link::after { display: none !important; }
+#anibaseTopbar .nav-link::after {
+    display: none !important;
+}
 
 #anibaseTopbar .nav-link:hover {
     color: #f8fafc;
@@ -178,8 +176,7 @@
         color-mix(in srgb, var(--topbar-accent) 26%, rgba(255, 255, 255, .06)),
         color-mix(in srgb, var(--topbar-accent) 13%, rgba(0, 0, 0, .08))
     ) !important;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .18),
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18),
         0 2px 12px -3px color-mix(in srgb, var(--topbar-accent) 42%, transparent) !important;
 }
 
@@ -206,11 +203,15 @@
     transition: width .25s var(--ease), border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
 }
 
-#anibaseTopbar .search-box input::placeholder { color: rgba(148, 163, 184, .62); }
+#anibaseTopbar .search-box input::placeholder {
+    color: rgba(148, 163, 184, .62);
+}
+
 #anibaseTopbar .search-box input:hover {
     border-color: rgba(255, 255, 255, .16);
     background: rgba(0, 0, 0, .36);
 }
+
 #anibaseTopbar .search-box input:focus {
     border-color: var(--topbar-accent-border);
     outline: none;
@@ -265,10 +266,26 @@
     transform: translateY(-1px);
 }
 
-#anibaseTopbar .search-icon svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+#anibaseTopbar .search-icon svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+}
+
 #anibaseTopbar .notification-shell,
-#anibaseTopbar .user-action { position: relative; flex: 0 0 auto; }
-#anibaseTopbar .user-action { display: flex; align-items: center; gap: 6px; }
+#anibaseTopbar .user-action {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+#anibaseTopbar .user-action {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
 
 #anibaseTopbar :is(.notification-button, .profile-circle) {
     position: relative;
@@ -349,10 +366,23 @@
     line-height: 1;
 }
 
-#anibaseTopbar :is(.notification-button, .profile-circle) svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
-#anibaseTopbar :is(a, button, input):focus-visible { outline: 2px solid var(--topbar-accent); outline-offset: 3px; }
+#anibaseTopbar :is(.notification-button, .profile-circle) svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.85;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#anibaseTopbar :is(a, button, input):focus-visible {
+    outline: 2px solid var(--topbar-accent);
+    outline-offset: 3px;
+}
 
 /* Schedule alert panel */
+
 #anibaseTopbar .notification-dot {
     position: absolute;
     top: 3px;
@@ -371,7 +401,9 @@
 }
 
 #anibaseTopbar .notification-dot[hidden],
-#anibaseTopbar .notification-panel[hidden] { display: none !important; }
+#anibaseTopbar .notification-panel[hidden] {
+    display: none !important;
+}
 
 #anibaseTopbar .notification-panel {
     position: absolute;
@@ -390,41 +422,221 @@
     animation: topbarPanelIn .22s var(--ease) both;
 }
 
-#anibaseTopbar .notification-panel::before { content: ""; position: absolute; top: 0; left: 18px; z-index: 2; width: 48px; height: 2px; background: var(--topbar-accent); }
-#anibaseTopbar .notification-panel-head { position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 18px; align-items: center; padding: 18px 18px 14px; border-bottom: 1px solid var(--border); background: linear-gradient(135deg, var(--topbar-accent-soft), transparent 48%); }
-#anibaseTopbar .notification-panel-head h2 { margin: 0 0 4px; color: var(--text); font-size: 14px; font-weight: 720; line-height: 1.3; letter-spacing: -.015em; }
-#anibaseTopbar .notification-panel-head p { margin: 0; color: color-mix(in srgb, var(--text-secondary) 68%, transparent); font-size: 10px; line-height: 1.4; }
-#anibaseTopbar .notification-panel-head a { min-height: 30px; display: inline-flex; align-items: center; padding: 0 10px; border: 1px solid var(--topbar-accent-border); border-radius: 7px; color: var(--topbar-accent); background: var(--topbar-accent-soft); font-size: 9px; font-weight: 750; text-decoration: none; transition: transform .2s var(--ease), border-color .2s ease; }
-#anibaseTopbar .notification-panel-head a:hover { border-color: var(--topbar-accent); transform: translateY(-1px); }
-#anibaseTopbar .notification-list { max-height: min(440px, calc(100vh - 130px)); padding: 7px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--topbar-accent-border) transparent; }
-#anibaseTopbar .notification-item { position: relative; min-height: 76px; display: grid; grid-template-columns: 46px minmax(0,1fr); gap: 11px; align-items: center; padding: 8px 10px 8px 8px; overflow: hidden; border: 1px solid transparent; border-radius: 11px; color: inherit; background: transparent; box-shadow: none; text-decoration: none; transition: transform .25s var(--ease), border-color .2s ease, background-color .2s ease; }
-#anibaseTopbar .notification-item + .notification-item { margin-top: 2px; }
-#anibaseTopbar .notification-item::before { content: ""; position: absolute; top: 13px; bottom: 13px; left: 0; width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--topbar-accent) 58%, transparent); opacity: .55; }
-#anibaseTopbar .notification-item[href]:hover { border-color: var(--topbar-accent-border); background: color-mix(in srgb, var(--topbar-accent) 5%, transparent); transform: translateX(2px); }
-#anibaseTopbar .notification-item img { width: 46px; height: 62px; object-fit: cover; border: 1px solid var(--border); border-radius: 8px; background: var(--card); box-shadow: 0 8px 18px rgba(0,0,0,.22); }
-#anibaseTopbar .notification-item-body { min-width: 0; display: grid; gap: 3px; align-content: center; }
-#anibaseTopbar .notification-item strong { overflow: hidden; color: var(--text); font-size: 11px; font-weight: 680; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
-#anibaseTopbar .notification-item small { color: color-mix(in srgb, var(--text-secondary) 62%, transparent); font-size: 9px; line-height: 1.35; }
-#anibaseTopbar .notification-item em { width: max-content; min-height: 20px; margin-top: 2px; padding: 3px 7px; border: 1px solid var(--topbar-accent-border); border-radius: 5px; color: var(--topbar-accent); background: var(--topbar-accent-soft); font-size: 8px; font-style: normal; font-weight: 700; }
-#anibaseTopbar .notification-item.is-live { border-color: var(--topbar-accent-border); background: linear-gradient(90deg, var(--topbar-accent-soft), transparent 70%); }
-#anibaseTopbar .notification-item.is-live::before { background: var(--topbar-accent); opacity: 1; }
-#anibaseTopbar .notification-item.is-aired { opacity: .62; }
-#anibaseTopbar .notification-item.is-aired::before { background: var(--border-bright); }
-#anibaseTopbar .notification-item.is-aired em { border-color: var(--border); color: var(--text-secondary); background: var(--card); }
-#anibaseTopbar .notification-empty { padding: 34px 20px; color: var(--text-secondary); font-size: 11px; line-height: 1.55; }
+#anibaseTopbar .notification-panel::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 18px;
+    z-index: 2;
+    width: 48px;
+    height: 2px;
+    background: var(--topbar-accent);
+}
+
+#anibaseTopbar .notification-panel-head {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 18px;
+    align-items: center;
+    padding: 18px 18px 14px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, var(--topbar-accent-soft), transparent 48%);
+}
+
+#anibaseTopbar .notification-panel-head h2 {
+    margin: 0 0 4px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 720;
+    line-height: 1.3;
+    letter-spacing: -.015em;
+}
+
+#anibaseTopbar .notification-panel-head p {
+    margin: 0;
+    color: color-mix(in srgb, var(--text-secondary) 68%, transparent);
+    font-size: 10px;
+    line-height: 1.4;
+}
+
+#anibaseTopbar .notification-panel-head a {
+    min-height: 30px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
+    border: 1px solid var(--topbar-accent-border);
+    border-radius: 7px;
+    color: var(--topbar-accent);
+    background: var(--topbar-accent-soft);
+    font-size: 9px;
+    font-weight: 750;
+    text-decoration: none;
+    transition: transform .2s var(--ease), border-color .2s ease;
+}
+
+#anibaseTopbar .notification-panel-head a:hover {
+    border-color: var(--topbar-accent);
+    transform: translateY(-1px);
+}
+
+#anibaseTopbar .notification-list {
+    max-height: min(440px, calc(100vh - 130px));
+    padding: 7px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--topbar-accent-border) transparent;
+}
+
+#anibaseTopbar .notification-item {
+    position: relative;
+    min-height: 76px;
+    display: grid;
+    grid-template-columns: 46px minmax(0,1fr);
+    gap: 11px;
+    align-items: center;
+    padding: 8px 10px 8px 8px;
+    overflow: hidden;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    color: inherit;
+    background: transparent;
+    box-shadow: none;
+    text-decoration: none;
+    transition: transform .25s var(--ease), border-color .2s ease, background-color .2s ease;
+}
+
+#anibaseTopbar .notification-item + .notification-item {
+    margin-top: 2px;
+}
+
+#anibaseTopbar .notification-item::before {
+    content: "";
+    position: absolute;
+    top: 13px;
+    bottom: 13px;
+    left: 0;
+    width: 2px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--topbar-accent) 58%, transparent);
+    opacity: .55;
+}
+
+#anibaseTopbar .notification-item[href]:hover {
+    border-color: var(--topbar-accent-border);
+    background: color-mix(in srgb, var(--topbar-accent) 5%, transparent);
+    transform: translateX(2px);
+}
+
+#anibaseTopbar .notification-item img {
+    width: 46px;
+    height: 62px;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    box-shadow: 0 8px 18px rgba(0,0,0,.22);
+}
+
+#anibaseTopbar .notification-item-body {
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+    align-content: center;
+}
+
+#anibaseTopbar .notification-item strong {
+    overflow: hidden;
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 680;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#anibaseTopbar .notification-item small {
+    color: color-mix(in srgb, var(--text-secondary) 62%, transparent);
+    font-size: 9px;
+    line-height: 1.35;
+}
+
+#anibaseTopbar .notification-item em {
+    width: max-content;
+    min-height: 20px;
+    margin-top: 2px;
+    padding: 3px 7px;
+    border: 1px solid var(--topbar-accent-border);
+    border-radius: 5px;
+    color: var(--topbar-accent);
+    background: var(--topbar-accent-soft);
+    font-size: 8px;
+    font-style: normal;
+    font-weight: 700;
+}
+
+#anibaseTopbar .notification-item.is-live {
+    border-color: var(--topbar-accent-border);
+    background: linear-gradient(90deg, var(--topbar-accent-soft), transparent 70%);
+}
+
+#anibaseTopbar .notification-item.is-live::before {
+    background: var(--topbar-accent);
+    opacity: 1;
+}
+
+#anibaseTopbar .notification-item.is-aired {
+    opacity: .62;
+}
+
+#anibaseTopbar .notification-item.is-aired::before {
+    background: var(--border-bright);
+}
+
+#anibaseTopbar .notification-item.is-aired em {
+    border-color: var(--border);
+    color: var(--text-secondary);
+    background: var(--card);
+}
+
+#anibaseTopbar .notification-empty {
+    padding: 34px 20px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.55;
+}
 
 @keyframes topbarPanelIn {
-    from { opacity: 0; transform: translateY(-6px) scale(.985); }
+from { opacity: 0; transform: translateY(-6px) scale(.985); }
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @media (max-width: 980px) {
-    #anibaseTopbar { gap: 10px; }
-    #anibaseTopbar .brand h1 { font-size: 15.5px; }
-    #anibaseTopbar .nav-link { padding-inline: 10px !important; font-size: 12px; }
-    #anibaseTopbar .search-box { width: clamp(135px, 18vw, 190px); }
-    #anibaseTopbar .topbar-nav-download-btn span { display: none; }
-    #anibaseTopbar .topbar-nav-download-btn { width: 34px; padding: 0; }
+    #anibaseTopbar {
+        gap: 10px;
+    }
+
+    #anibaseTopbar .brand h1 {
+        font-size: 15.5px;
+    }
+
+    #anibaseTopbar .nav-link {
+        padding-inline: 10px !important;
+        font-size: 12px;
+    }
+
+    #anibaseTopbar .search-box {
+        width: clamp(135px, 18vw, 190px);
+    }
+
+    #anibaseTopbar .topbar-nav-download-btn span {
+        display: none;
+    }
+
+    #anibaseTopbar .topbar-nav-download-btn {
+        width: 34px;
+        padding: 0;
+    }
 }
 
 @media (max-width: 768px) {
@@ -445,26 +657,90 @@
         border-radius: 16px;
     }
 
-    #anibaseTopbar .topbar-divider { display: none; }
-    #anibaseTopbar .nav-left { grid-column: 1; grid-row: 1; }
-    #anibaseTopbar .brand { gap: 8px; }
-    #anibaseTopbar .brand-mark { width: 32px; height: 32px; }
-    #anibaseTopbar .brand h1 { display: block; font-size: 18px; }
-    #anibaseTopbar .nav-right { grid-column: 2 / 4; grid-row: 1; width: 100%; margin-left: 0; justify-content: flex-end; }
-    #anibaseTopbar .search-box { flex: 1 1 auto; width: auto; max-width: 240px; }
-    #anibaseTopbar .search-box input { height: 34px; }
-    #anibaseTopbar .nav-center { grid-column: 1 / 4; grid-row: 2; width: 100%; }
-    #anibaseTopbar .nav-links { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); padding: 3px; }
-    #anibaseTopbar .nav-link { width: 100%; min-height: 30px !important; padding: 0 6px !important; }
-    #anibaseTopbar .notification-panel { position: fixed; top: 108px; right: 12px; left: 12px; width: auto; max-height: calc(100vh - 120px); }
+    #anibaseTopbar .topbar-divider {
+        display: none;
+    }
+
+    #anibaseTopbar .nav-left {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    #anibaseTopbar .brand {
+        gap: 8px;
+    }
+
+    #anibaseTopbar .brand h1 {
+        display: block;
+        font-size: 18px;
+    }
+
+    #anibaseTopbar .nav-right {
+        grid-column: 2 / 4;
+        grid-row: 1;
+        width: 100%;
+        margin-left: 0;
+        justify-content: flex-end;
+    }
+
+    #anibaseTopbar .search-box {
+        flex: 1 1 auto;
+        width: auto;
+        max-width: 240px;
+    }
+
+    #anibaseTopbar .search-box input {
+        height: 34px;
+    }
+
+    #anibaseTopbar .nav-center {
+        grid-column: 1 / 4;
+        grid-row: 2;
+        width: 100%;
+    }
+
+    #anibaseTopbar .nav-links {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        padding: 3px;
+    }
+
+    #anibaseTopbar .nav-link {
+        width: 100%;
+        min-height: 30px !important;
+        padding: 0 6px !important;
+    }
+
+    #anibaseTopbar .notification-panel {
+        position: fixed;
+        top: 108px;
+        right: 12px;
+        left: 12px;
+        width: auto;
+        max-height: calc(100vh - 120px);
+    }
 }
 
 @media (max-width: 480px) {
-    #anibaseTopbar .brand h1 { font-size: 15px; }
-    #anibaseTopbar .notification-panel { top: 108px; max-height: calc(100vh - 120px); }
-    #anibaseTopbar .notification-panel-head { padding-inline: 14px; }
+    #anibaseTopbar .brand h1 {
+        font-size: 15px;
+    }
+
+    #anibaseTopbar .notification-panel {
+        top: 108px;
+        max-height: calc(100vh - 120px);
+    }
+
+    #anibaseTopbar .notification-panel-head {
+        padding-inline: 14px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    #anibaseTopbar *, #anibaseTopbar *::before { animation: none !important; transition: none !important; }
+    #anibaseTopbar *,
+    #anibaseTopbar *::before {
+        animation: none !important;
+        transition: none !important;
+    }
 }

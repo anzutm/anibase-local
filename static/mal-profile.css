@@ -1,28 +1,10 @@
 /* AniBase - MyAnimeList Profile & Dashboard Stylesheet */
 
-.mal-profile-container {
-    max-width: 1380px;
-    margin: 92px auto 64px;
-    padding: 0 24px;
-}
-
 /* --- Hero Banner & Header --- */
+
 .mal-hero {
-    position: relative;
-    border-radius: 26px;
-    background:
-        radial-gradient(circle at 14% 18%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 46%),
-        radial-gradient(circle at 92% 84%, color-mix(in srgb, var(--cyan, var(--primary-hover)) 10%, transparent), transparent 42%),
-        color-mix(in srgb, var(--bg2, #050814) 84%, var(--card) 16%);
-    border: 1px solid color-mix(in srgb, var(--border-bright, rgba(255, 255, 255, 0.18)) 65%, transparent);
     backdrop-filter: blur(22px) saturate(135%);
     -webkit-backdrop-filter: blur(22px) saturate(135%);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        0 24px 56px rgba(0, 0, 0, 0.45),
-        0 0 42px -18px var(--card-glow);
-    overflow: hidden;
-    margin-bottom: 24px;
 }
 
 .mal-hero-backdrop {
@@ -37,17 +19,11 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    filter: blur(42px) saturate(140%) brightness(0.45);
-    transform: scale(1.2);
-    opacity: 0.55;
 }
 
 .mal-hero-backdrop-scrim {
     position: absolute;
     inset: 0;
-    background:
-        linear-gradient(90deg, color-mix(in srgb, var(--bg2, #03050a) 82%, transparent) 0%, color-mix(in srgb, var(--bg2, #03050a) 55%, transparent) 60%, color-mix(in srgb, var(--bg2, #03050a) 88%, transparent) 100%),
-        linear-gradient(180deg, color-mix(in srgb, var(--primary) 18%, transparent) 0%, color-mix(in srgb, var(--bg2, #03050a) 92%, transparent) 100%);
 }
 
 .mal-hero-content {
@@ -58,7 +34,6 @@
     align-items: center;
     justify-content: space-between;
     gap: 24px;
-    padding: 30px 32px;
 }
 
 .mal-user-identity {
@@ -69,14 +44,6 @@
 
 .mal-avatar-wrapper {
     position: relative;
-    width: 104px;
-    height: 104px;
-    border-radius: 26px;
-    padding: 3px;
-    background: linear-gradient(135deg, var(--cyan, var(--primary-hover)), var(--primary));
-    box-shadow:
-        0 14px 30px rgba(0, 0, 0, 0.5),
-        0 0 26px color-mix(in srgb, var(--primary-hover) 28%, transparent);
     flex-shrink: 0;
 }
 
@@ -114,31 +81,8 @@
     flex-wrap: wrap;
 }
 
-.mal-tag {
-    font-size: 10.5px;
-    font-weight: 750;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--cyan, var(--primary-hover)) 15%, transparent);
-    color: var(--cyan, var(--primary-hover));
-    border: 1px solid color-mix(in srgb, var(--cyan, var(--primary-hover)) 34%, transparent);
-}
-
-.mal-tag.supporter {
-    background: rgba(234, 179, 8, 0.16);
-    color: #fbbf24;
-    border-color: rgba(234, 179, 8, 0.35);
-}
-
 .mal-username-title {
-    font-size: clamp(26px, 3vw, 34px);
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    color: var(--text);
     margin: 0;
-    line-height: 1.08;
 }
 
 .mal-user-meta-items {
@@ -155,16 +99,11 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.045);
-    border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .mal-user-meta-items svg {
     width: 13.5px;
     height: 13.5px;
-    stroke: var(--cyan, var(--primary-hover));
     fill: none;
     stroke-width: 2;
 }
@@ -181,10 +120,6 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 10px 18px;
-    border-radius: 12px;
-    font-size: 13px;
-    font-weight: 650;
     text-decoration: none;
     cursor: pointer;
     transition: all 0.2s var(--ease);
@@ -203,29 +138,11 @@
 }
 
 .mal-btn-primary {
-    background: linear-gradient(135deg, var(--primary-hover), var(--primary));
-    color: #fff;
     border-color: color-mix(in srgb, var(--cyan, var(--primary-hover)) 32%, transparent);
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-    box-shadow: 0 6px 20px color-mix(in srgb, var(--primary) 34%, transparent);
-}
-
-.mal-btn-primary:hover {
-    filter: brightness(1.08);
-    transform: translateY(-2px);
-    box-shadow: 0 10px 26px color-mix(in srgb, var(--primary) 42%, transparent);
 }
 
 .mal-btn-secondary {
-    background: rgba(255, 255, 255, 0.06);
     border-color: rgba(255, 255, 255, 0.14);
-    color: var(--text);
-}
-
-.mal-btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.11);
-    border-color: color-mix(in srgb, var(--cyan, var(--primary-hover)) 45%, rgba(255, 255, 255, 0.2));
-    transform: translateY(-2px);
 }
 
 .mal-btn.spinning svg {
@@ -233,29 +150,22 @@
 }
 
 @keyframes malSpin {
-    from { transform: rotate(0deg); }
+from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
 }
 
 /* --- Stats Overview Grid --- */
+
 .mal-stats-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-    margin-bottom: 20px;
 }
 
 .mal-stat-card {
     position: relative;
-    background: color-mix(in srgb, var(--bg2, #050814) 72%, var(--card) 28%);
-    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
-    border-radius: 20px;
-    padding: 18px 20px;
     display: flex;
     align-items: center;
     gap: 16px;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
     overflow: hidden;
     transition: transform 0.22s var(--ease), border-color 0.22s ease, box-shadow 0.22s ease;
 }
@@ -263,22 +173,10 @@
 .mal-stat-card::before {
     content: '';
     position: absolute;
-    inset: 0 16px auto;
     height: 1px;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cyan, var(--primary-hover)) 45%, transparent), transparent);
-    opacity: 0.7;
-}
-
-.mal-stat-card:hover {
-    transform: translateY(-3px);
-    border-color: color-mix(in srgb, var(--cyan, var(--primary-hover)) 45%, var(--border));
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34), 0 0 24px -12px var(--card-glow);
 }
 
 .mal-stat-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
     display: grid;
     place-items: center;
     flex-shrink: 0;
@@ -295,20 +193,21 @@
 }
 
 .mal-stat-icon.blue {
-    background: color-mix(in srgb, var(--cyan, #38bdf8) 14%, transparent);
-    color: var(--cyan, #38bdf8);
     border: 1px solid color-mix(in srgb, var(--cyan, #38bdf8) 28%, transparent);
 }
+
 .mal-stat-icon.green {
     background: rgba(34, 197, 94, 0.14);
     color: #4ade80;
     border: 1px solid rgba(34, 197, 94, 0.28);
 }
+
 .mal-stat-icon.amber {
     background: rgba(245, 158, 11, 0.14);
     color: #fbbf24;
     border: 1px solid rgba(245, 158, 11, 0.28);
 }
+
 .mal-stat-icon.purple {
     background: rgba(168, 85, 247, 0.14);
     color: #c084fc;
@@ -323,36 +222,16 @@
 }
 
 .mal-stat-label {
-    font-size: 11px;
-    color: var(--text-secondary);
     font-weight: 700;
-    letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
 .mal-stat-value {
-    font-size: 25px;
-    font-weight: 800;
-    color: var(--text);
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
 }
 
-.mal-stat-sub {
-    font-size: 11.5px;
-    color: color-mix(in srgb, var(--text-secondary) 85%, transparent);
-}
-
 /* --- Distribution Bar Card --- */
-.mal-dist-container {
-    background: color-mix(in srgb, var(--bg2, #050814) 72%, var(--card) 28%);
-    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
-    border-radius: 20px;
-    padding: 18px 22px;
-    margin-bottom: 24px;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-}
 
 .mal-section-title-group {
     display: flex;
@@ -369,10 +248,6 @@
 
 .mal-section-heading {
     margin: 0;
-    font-size: 18px;
-    font-weight: 750;
-    color: var(--text);
-    letter-spacing: -0.015em;
 }
 
 .mal-dist-header {
@@ -383,30 +258,9 @@
     gap: 12px;
 }
 
-.mal-dist-title {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--text);
-}
-
-.mal-dist-total {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-secondary);
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
 .mal-dist-bar {
-    height: 10px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
     overflow: hidden;
     display: flex;
-    gap: 2px;
-    margin-bottom: 14px;
 }
 
 .mal-dist-segment {
@@ -420,16 +274,29 @@
     filter: brightness(1.18);
 }
 
-.mal-dist-segment.completed { background: #22c55e; }
-.mal-dist-segment.watching { background: var(--cyan, #3b82f6); }
-.mal-dist-segment.plan_to_watch { background: #f59e0b; }
-.mal-dist-segment.on_hold { background: #fb923c; }
-.mal-dist-segment.dropped { background: #ef4444; }
+.mal-dist-segment.completed {
+    background: #22c55e;
+}
+
+.mal-dist-segment.watching {
+    background: var(--cyan, #3b82f6);
+}
+
+.mal-dist-segment.plan_to_watch {
+    background: #f59e0b;
+}
+
+.mal-dist-segment.on_hold {
+    background: #fb923c;
+}
+
+.mal-dist-segment.dropped {
+    background: #ef4444;
+}
 
 .mal-dist-legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 18px;
     font-size: 12px;
     color: var(--text-secondary);
 }
@@ -441,7 +308,6 @@
 }
 
 .mal-legend-item strong {
-    color: var(--text);
     font-variant-numeric: tabular-nums;
 }
 
@@ -451,29 +317,37 @@
     border-radius: 50%;
 }
 
-.mal-legend-dot.completed { background: #22c55e; }
-.mal-legend-dot.watching { background: var(--cyan, #3b82f6); }
-.mal-legend-dot.plan_to_watch { background: #f59e0b; }
-.mal-legend-dot.on_hold { background: #fb923c; }
-.mal-legend-dot.dropped { background: #ef4444; }
+.mal-legend-dot.completed {
+    background: #22c55e;
+}
+
+.mal-legend-dot.watching {
+    background: var(--cyan, #3b82f6);
+}
+
+.mal-legend-dot.plan_to_watch {
+    background: #f59e0b;
+}
+
+.mal-legend-dot.on_hold {
+    background: #fb923c;
+}
+
+.mal-legend-dot.dropped {
+    background: #ef4444;
+}
 
 /* --- Collection Controls: Tabs + Search/Filter/Sort --- */
+
 .mal-collection-controls {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    margin-bottom: 22px;
 }
 
 .mal-tabs-container {
     display: flex;
     align-items: center;
-    gap: 8px;
     overflow-x: auto;
-    padding: 6px;
-    border-radius: 16px;
-    background: color-mix(in srgb, var(--bg2, #050814) 75%, var(--card) 25%);
-    border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
     scrollbar-width: none;
 }
 
@@ -485,121 +359,55 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 9px 15px;
-    border-radius: 11px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-secondary);
     text-decoration: none;
     white-space: nowrap;
-    border: 1px solid transparent;
     transition: all 0.2s ease;
 }
 
-.mal-tab-item:hover {
-    color: var(--text);
-    background: rgba(255, 255, 255, 0.05);
-}
-
-.mal-tab-item.active {
-    background: color-mix(in srgb, var(--primary) 18%, rgba(255, 255, 255, 0.04));
-    color: var(--text);
-    border-color: color-mix(in srgb, var(--cyan, var(--primary-hover)) 42%, transparent);
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 18%, transparent);
-}
-
 .mal-tab-count {
-    background: rgba(255, 255, 255, 0.08);
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
     font-variant-numeric: tabular-nums;
-}
-
-.mal-tab-item.active .mal-tab-count {
-    background: var(--primary);
-    color: #ffffff;
 }
 
 .mal-toolbar-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
     flex-wrap: wrap;
 }
 
 .mal-search-wrap {
     position: relative;
-    flex: 1 1 260px;
-    max-width: 380px;
 }
 
 .mal-search-icon {
     position: absolute;
-    left: 13px;
     top: 50%;
     transform: translateY(-50%);
     width: 15px;
     height: 15px;
     fill: none;
-    stroke: var(--text-secondary);
     stroke-width: 2;
     pointer-events: none;
 }
 
 .mal-search-input {
     width: 100%;
-    padding: 9px 14px 9px 36px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--text);
-    font-size: 13px;
     font-family: inherit;
     outline: none;
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
-.mal-search-input:focus {
-    border-color: var(--cyan, var(--primary-hover));
-    background: rgba(255, 255, 255, 0.06);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
-}
-
 .mal-filter-chips {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.035);
-    border: 1px solid var(--border);
 }
 
 .mal-filter-chip {
-    padding: 6px 12px;
-    border-radius: 8px;
     border: none;
     background: transparent;
-    color: var(--text-secondary);
-    font-size: 12px;
-    font-weight: 600;
     font-family: inherit;
     cursor: pointer;
     transition: all 0.18s ease;
-}
-
-.mal-filter-chip:hover {
-    color: var(--text);
-    background: rgba(255, 255, 255, 0.05);
-}
-
-.mal-filter-chip.active {
-    background: color-mix(in srgb, var(--primary) 24%, transparent);
-    color: var(--cyan, var(--text));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cyan, var(--primary)) 40%, transparent);
 }
 
 .mal-toolbar-right {
@@ -610,19 +418,11 @@
 }
 
 .mal-visible-count {
-    font-size: 12px;
-    color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
 }
 
 .mal-sort-select {
-    padding: 8px 12px;
-    border-radius: 11px;
-    border: 1px solid var(--border);
     background: color-mix(in srgb, var(--bg2, #050814) 85%, var(--card) 15%);
-    color: var(--text);
-    font-size: 12.5px;
-    font-weight: 600;
     font-family: inherit;
     outline: none;
     cursor: pointer;
@@ -633,41 +433,27 @@
 }
 
 /* --- Anime List Grid --- */
+
 .mal-anime-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-    gap: 18px;
 }
 
 .mal-card {
-    background: color-mix(in srgb, var(--bg2, #050814) 72%, var(--card) 28%);
-    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
-    border-radius: 18px;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    transition: transform 0.25s var(--ease), border-color 0.25s ease, box-shadow 0.25s ease;
     position: relative;
-}
-
-.mal-card:hover {
-    transform: translateY(-5px);
-    border-color: color-mix(in srgb, var(--cyan, var(--primary-hover)) 50%, var(--border));
-    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45), 0 0 24px -10px var(--card-glow);
 }
 
 .mal-poster-wrap {
     position: relative;
     aspect-ratio: 2 / 3;
     overflow: hidden;
-    background: #0a0e17;
 }
 
 .mal-poster-wrap::after {
     content: '';
     position: absolute;
-    inset: 45% 0 0;
-    background: linear-gradient(180deg, transparent 0%, rgba(4, 7, 15, 0.85) 100%);
     pointer-events: none;
 }
 
@@ -685,17 +471,7 @@
 
 .mal-score-badge {
     position: absolute;
-    top: 10px;
-    right: 10px;
     z-index: 2;
-    background: rgba(6, 10, 20, 0.8);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(251, 191, 36, 0.38);
-    padding: 3px 8px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 800;
     color: #fbbf24;
     display: inline-flex;
     align-items: center;
@@ -711,20 +487,8 @@
 
 .mal-status-badge {
     position: absolute;
-    top: 10px;
-    left: 10px;
     z-index: 2;
-    padding: 3px 8px;
-    border-radius: 7px;
-    font-size: 10px;
-    font-weight: 750;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    background: rgba(6, 10, 20, 0.78);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    color: var(--text);
 }
 
 .mal-ep-progress-bar {
@@ -732,24 +496,19 @@
     bottom: 0;
     left: 0;
     right: 0;
-    height: 4px;
-    background: rgba(255, 255, 255, 0.18);
     z-index: 2;
 }
 
 .mal-ep-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, var(--primary), var(--cyan, var(--primary-hover)));
     transition: width 0.35s var(--ease);
 }
 
 .mal-card-body {
-    padding: 13px 14px 14px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     flex: 1;
-    gap: 10px;
 }
 
 .mal-card-titles {
@@ -759,9 +518,6 @@
 }
 
 .mal-anime-title {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--text);
     line-height: 1.35;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -772,13 +528,7 @@
     transition: color 0.18s ease;
 }
 
-.mal-anime-title:hover {
-    color: var(--cyan, var(--primary-hover));
-}
-
 .mal-anime-sub {
-    font-size: 11.5px;
-    color: var(--text-secondary);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -795,8 +545,6 @@
 
 .mal-library-status {
     margin-top: auto;
-    padding-top: 10px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
     align-items: center;
     width: 100%;
@@ -806,30 +554,21 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 6px;
     white-space: nowrap;
     flex-shrink: 0;
 }
 
 .mal-lib-badge.in-library {
-    background: rgba(34, 197, 94, 0.14);
-    color: #4ade80;
     border: 1px solid rgba(34, 197, 94, 0.28);
 }
 
 .mal-lib-badge.external {
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--text-secondary);
     border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .mal-card-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
     width: 100%;
 }
 
@@ -838,10 +577,6 @@
     align-items: center;
     justify-content: center;
     gap: 5px;
-    padding: 7px 12px;
-    border-radius: 9px;
-    font-size: 11.5px;
-    font-weight: 700;
     text-decoration: none;
     cursor: pointer;
     white-space: nowrap;
@@ -850,55 +585,22 @@
 
 .mal-mini-btn.play {
     flex: 1;
-    background: linear-gradient(135deg, var(--primary-hover), var(--primary));
-    color: #ffffff;
     border: 1px solid color-mix(in srgb, var(--cyan, var(--primary-hover)) 30%, transparent);
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-
-.mal-mini-btn.play:hover {
-    filter: brightness(1.1);
-}
-
-.mal-mini-btn.info {
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--text);
-    border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .mal-card-actions > .mal-mini-btn.info:only-child {
     flex: 1;
 }
 
-.mal-mini-btn.info:hover {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: color-mix(in srgb, var(--cyan, var(--primary-hover)) 45%, rgba(255, 255, 255, 0.2));
-}
-
 .mal-quick-inc {
-    background: color-mix(in srgb, var(--primary) 16%, transparent);
-    border: 1px solid color-mix(in srgb, var(--cyan, var(--primary-hover)) 34%, transparent);
-    color: var(--cyan, var(--primary-hover));
-    padding: 7px 11px;
-    border-radius: 9px;
-    font-size: 11.5px;
-    font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
     transition: all 0.18s ease;
 }
 
-.mal-quick-inc:hover:not(:disabled) {
-    background: var(--primary);
-    color: #fff;
-}
-
 /* --- Empty / Guest State --- */
+
 .mal-empty-state {
-    background: color-mix(in srgb, var(--bg2, #050814) 72%, var(--card) 28%);
-    border: 1px dashed var(--border);
-    border-radius: 22px;
-    padding: 56px 24px;
     text-align: center;
     display: flex;
     flex-direction: column;
@@ -909,24 +611,16 @@
 .mal-empty-icon {
     width: 48px;
     height: 48px;
-    color: var(--text-secondary);
-    opacity: 0.65;
-}
-
-.mal-empty-title {
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--text);
 }
 
 .mal-empty-desc {
     font-size: 13.5px;
-    color: var(--text-secondary);
     max-width: 420px;
     margin: 0;
 }
 
 /* --- Responsive --- */
+
 @media (max-width: 1024px) {
     .mal-stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -938,20 +632,24 @@
         margin: 80px auto 40px;
         padding: 0 16px;
     }
+
     .mal-hero-content {
         padding: 24px 20px;
         flex-direction: column;
         align-items: flex-start;
     }
+
     .mal-user-identity {
         flex-direction: column;
         align-items: flex-start;
         gap: 14px;
     }
+
     .mal-stats-grid {
         grid-template-columns: 1fr 1fr;
         gap: 12px;
     }
+
     .mal-anime-grid {
         grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
         gap: 12px;
@@ -981,7 +679,6 @@ body.mal-profile-page-body {
     --mal-surface: #0a0e18;
     --mal-border: rgba(255, 255, 255, 0.085);
     --mal-border-strong: rgba(255, 255, 255, 0.15);
-
     position: relative;
     max-width: 1380px;
     margin: 0 auto;
@@ -992,8 +689,7 @@ body.mal-profile-page-body {
     position: absolute;
     inset: 0 0 auto 0;
     height: 440px;
-    background:
-        radial-gradient(ellipse 64% 58% at 18% 0%, color-mix(in srgb, var(--mal-accent) 16%, transparent) 0%, transparent 72%),
+    background: radial-gradient(ellipse 64% 58% at 18% 0%, color-mix(in srgb, var(--mal-accent) 16%, transparent) 0%, transparent 72%),
         radial-gradient(ellipse 50% 44% at 84% 8%, rgba(56, 189, 248, 0.07) 0%, transparent 74%);
     pointer-events: none;
     z-index: 0;
@@ -1005,6 +701,7 @@ body.mal-profile-page-body {
 }
 
 /* Ensure HTML hidden attribute always wins over flex display */
+
 .mal-card[hidden],
 .mal-empty-state[hidden] {
     display: none !important;
@@ -1017,8 +714,7 @@ body.mal-profile-page-body {
     border-radius: 22px;
     background: linear-gradient(135deg, rgba(13, 19, 33, 0.94) 0%, rgba(9, 13, 23, 0.96) 100%);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow:
-        0 20px 48px rgba(0, 0, 0, 0.44),
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.44),
         inset 0 1px 0 rgba(255, 255, 255, 0.06);
     margin-bottom: 22px;
     overflow: hidden;
@@ -1044,8 +740,7 @@ body.mal-profile-page-body {
 }
 
 .mal-hero-backdrop-scrim {
-    background:
-        linear-gradient(95deg, rgba(8, 11, 18, 0.92) 8%, rgba(8, 11, 18, 0.72) 56%, rgba(8, 11, 18, 0.92) 100%),
+    background: linear-gradient(95deg, rgba(8, 11, 18, 0.92) 8%, rgba(8, 11, 18, 0.72) 56%, rgba(8, 11, 18, 0.92) 100%),
         linear-gradient(180deg, color-mix(in srgb, var(--mal-accent) 10%, transparent) 0%, rgba(8, 11, 18, 0.92) 100%);
 }
 
@@ -1075,8 +770,7 @@ body.mal-profile-page-body {
     border-radius: 22px;
     padding: 2px;
     background: linear-gradient(135deg, color-mix(in srgb, var(--mal-accent) 75%, #ffffff), rgba(255, 255, 255, 0.14));
-    box-shadow:
-        0 14px 32px rgba(0, 0, 0, 0.5),
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5),
         0 0 24px color-mix(in srgb, var(--mal-accent) 20%, transparent);
 }
 
@@ -1174,6 +868,7 @@ body.mal-profile-page-body {
 }
 
 /* Unified Pill Buttons */
+
 .mal-btn {
     height: 40px;
     padding: 0 18px;
@@ -1237,8 +932,7 @@ body.mal-profile-page-body {
 .mal-stat-card:hover {
     transform: translateY(-2px);
     border-color: var(--mal-accent-border);
-    box-shadow:
-        0 14px 32px rgba(0, 0, 0, 0.38),
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38),
         0 0 0 1px color-mix(in srgb, var(--mal-accent) 18%, transparent);
 }
 
@@ -1415,6 +1109,7 @@ body.mal-profile-page-body {
 }
 
 /* Search, Library Scope Pills & Sort Select */
+
 .mal-toolbar-row {
     gap: 10px;
 }
@@ -1539,8 +1234,7 @@ body.mal-profile-page-body {
 .mal-card:hover {
     transform: translateY(-4px);
     border-color: var(--mal-accent-border);
-    box-shadow:
-        0 18px 36px rgba(0, 0, 0, 0.44),
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.44),
         0 0 0 1px color-mix(in srgb, var(--mal-accent) 20%, transparent);
 }
 
@@ -1554,6 +1248,7 @@ body.mal-profile-page-body {
 }
 
 /* Compositor-safe badges (no backdrop-filter inside scaled poster container) */
+
 .mal-score-badge {
     top: 9px;
     right: 9px;

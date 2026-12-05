@@ -1,34 +1,38 @@
 /* Cast pairs share one quiet surface; only actual profile links highlight. */
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card {
-    background: #0b0d12;
     border-color: rgba(255,255,255,.08);
-    transition: transform .3s var(--ease), border-color .3s ease, box-shadow .3s ease;
 }
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:hover,
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:focus-within {
     transform: translateY(-2px);
-    border-color: rgba(255,255,255,.16);
-    box-shadow: 0 10px 26px rgba(0,0,0,.22);
 }
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-profile {
     background: transparent;
     gap: 12px;
 }
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid .va-side {
     background: rgba(255,255,255,.012);
 }
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid .char-side::after,
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:hover .char-side::after {
     display: none;
 }
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid .char-side:not(:has(+ .va-side))::after,
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-image-wrap::after {
     display: none;
 }
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid :is(.char-info, .va-info) {
     min-width: 0;
     gap: 5px;
 }
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid :is(.char-name, .va-name),
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:hover :is(.char-name, .va-name) {
     display: -webkit-box;
@@ -42,17 +46,16 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:h
     color: #dce1e8;
     text-shadow: none;
 }
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid :is(.char-role, .va-role) {
-    color: #828b98;
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: .05em;
     background: transparent;
     text-shadow: none;
 }
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid .char-role[data-role="main"] {
     color: color-mix(in srgb, var(--cyan) 65%, #929ba6);
 }
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-image-wrap img,
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:hover .character-image-wrap img {
     border: 1px solid rgba(255,255,255,.10);
@@ -63,24 +66,27 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:h
     transform-origin: center;
     backface-visibility: hidden;
     will-change: transform;
-    transition:
-        transform .48s var(--ease),
+    transition: transform .48s var(--ease),
         border-color .3s ease,
         filter .38s ease,
         box-shadow .38s var(--ease);
 }
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid .va-side:has(a:hover, a:focus-visible) .va-name {
     color: var(--cyan);
 }
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid .va-side:has(a:hover, a:focus-visible) img {
     border-color: color-mix(in srgb, var(--cyan) 35%, transparent);
     filter: brightness(1.04);
 }
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid a:focus-visible {
     outline: 1px solid var(--cyan);
     outline-offset: 3px;
     border-radius: 4px;
 }
+
 @media (prefers-reduced-motion: reduce) {
     body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card,
     body.anime-detail-body:not(.movie-detail-body) .character-grid .character-image-wrap img {
@@ -89,12 +95,14 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid a:focus-visible {
 }
 
 /* Restore the cast image lift while keeping the motion restrained. */
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:hover .char-side img,
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:focus-within .char-side img {
     transform: translateY(-4px) scale(1.08) rotate(-2deg);
     filter: saturate(1.06) contrast(1.02);
     box-shadow: 0 14px 28px rgba(0,0,0,.34);
 }
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:hover .va-side img,
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:focus-within .va-side img {
     transform: translateY(-4px) scale(1.08) rotate(2deg);
@@ -103,20 +111,30 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
 }
 
 /* Episode cards: artwork first, with playback cues revealed on interaction. */
+
 #episodeGrid .episode-card {
     cursor: pointer;
     transition: transform .3s var(--ease), border-color .3s ease, box-shadow .3s ease;
     content-visibility: auto;
     contain-intrinsic-size: auto 240px;
 }
+
 #episodeGrid .episode-card:hover,
 #episodeGrid .episode-card:focus-within {
     transform: translateY(-3px) !important;
     border-color: rgba(255,255,255,.16);
     box-shadow: 0 14px 30px rgba(0,0,0,.25);
 }
-#episodeGrid .thumbnail-wrapper { position: relative; border-radius: 11px 11px 0 0; }
-#episodeGrid .thumbnail-wrapper::before { display: none; }
+
+#episodeGrid .thumbnail-wrapper {
+    position: relative;
+    border-radius: 11px 11px 0 0;
+}
+
+#episodeGrid .thumbnail-wrapper::before {
+    display: none;
+}
+
 #episodeGrid .episode-overlay {
     inset: 0;
     height: auto;
@@ -128,16 +146,19 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
     background: linear-gradient(180deg, transparent 38%, rgba(0,0,0,.12) 65%, rgba(0,0,0,.45));
     transition: background .3s ease;
 }
+
 #episodeGrid .episode-overlay > * {
     opacity: 0;
     transform: translateY(5px);
     transition: opacity .25s ease, transform .3s var(--ease);
 }
+
 #episodeGrid .episode-card:hover .episode-overlay > *,
 #episodeGrid .episode-card:focus-within .episode-overlay > * {
     opacity: 1;
     transform: translateY(0);
 }
+
 #episodeGrid .play-circle {
     width: 40px;
     height: 40px;
@@ -148,8 +169,18 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
     backdrop-filter: blur(8px);
     box-shadow: none;
 }
-#episodeGrid .episode-card:hover .play-circle { box-shadow: none; filter: none; }
-#episodeGrid .episode-meta p { font-size: 12px; font-weight: 600; text-shadow: 0 2px 8px #000; }
+
+#episodeGrid .episode-card:hover .play-circle {
+    box-shadow: none;
+    filter: none;
+}
+
+#episodeGrid .episode-meta p {
+    font-size: 12px;
+    font-weight: 600;
+    text-shadow: 0 2px 8px #000;
+}
+
 #episodeGrid :is(.duration-badge, .resolution-badge) {
     top: 9px;
     padding: 4px 6px;
@@ -162,12 +193,39 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
     box-shadow: none;
     backdrop-filter: blur(8px);
 }
-#episodeGrid .duration-badge { right: 9px; }
-#episodeGrid .resolution-badge { left: 9px; }
-#episodeGrid .episode-card-footer { padding: 12px 14px; background: #0c0f15; box-shadow: none; }
-#episodeGrid .episode-footer-row { display: flex; align-items: center; gap: 8px; min-height: 30px; }
-#episodeGrid .episode-title-block { flex-wrap: wrap; gap: 5px; }
-#episodeGrid .episode-display-name { font-size: 14px; font-weight: 600; color: #e5e9ef; }
+
+#episodeGrid .duration-badge {
+    right: 9px;
+}
+
+#episodeGrid .resolution-badge {
+    left: 9px;
+}
+
+#episodeGrid .episode-card-footer {
+    padding: 12px 14px;
+    background: #0c0f15;
+    box-shadow: none;
+}
+
+#episodeGrid .episode-footer-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+}
+
+#episodeGrid .episode-title-block {
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+#episodeGrid .episode-display-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #e5e9ef;
+}
+
 #episodeGrid :is(.watch-status-badge, .watch-progress-badge, .episode-kind-badge) {
     padding: 4px 6px;
     border: 0;
@@ -179,10 +237,12 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
     background: rgba(255,255,255,.035);
     color: #929ba9;
 }
+
 #episodeGrid .watch-progress-badge {
     color: var(--cyan);
     background: color-mix(in srgb, var(--cyan) 8%, transparent);
 }
+
 #episodeGrid .episode-rename-trigger {
     width: 28px;
     height: 28px;
@@ -191,24 +251,40 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
     color: #838c99;
     box-shadow: none;
 }
+
 #episodeGrid .episode-rename-trigger:hover,
 #episodeGrid .episode-rename-trigger:focus-visible {
     color: var(--cyan);
     background: rgba(255,255,255,.055);
     outline: 1px solid color-mix(in srgb, var(--cyan) 30%, transparent);
 }
-#episodeGrid .episode-card[data-watch-state="watched"] .episode-display-name { color: #a4acb8; }
-#episodeGrid .episode-resume-progress { height: 2px; background: rgba(255,255,255,.08); }
-#episodeGrid .episode-resume-progress span { display: block; height: 100%; background: var(--cyan); }
+
+#episodeGrid .episode-card[data-watch-state="watched"] .episode-display-name {
+    color: #a4acb8;
+}
+
+#episodeGrid .episode-resume-progress {
+    height: 2px;
+    background: rgba(255,255,255,.08);
+}
+
+#episodeGrid .episode-resume-progress span {
+    display: block;
+    height: 100%;
+    background: var(--cyan);
+}
+
 @media (max-width: 700px) {
     #episodeGrid .episode-card {
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
         contain-intrinsic-size: auto 76px;
     }
+
     #episodeGrid .episode-card:active {
         transform: scale(0.985);
     }
+
     #episodeGrid .episode-card-shell {
         position: relative;
         display: grid;
@@ -217,6 +293,7 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
         border-radius: 14px;
         overflow: hidden;
     }
+
     #episodeGrid .thumbnail-wrapper,
     #episodeGrid .episode-thumbnail {
         width: 128px;
@@ -224,6 +301,7 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
         min-height: 72px;
         border-radius: 0;
     }
+
     #episodeGrid .resolution-badge {
         top: 6px;
         left: 6px;
@@ -234,6 +312,7 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
         font-size: 9px;
         line-height: 1.2;
     }
+
     #episodeGrid .duration-badge {
         bottom: 6px;
         right: 6px;
@@ -244,8 +323,19 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
         font-size: 9px;
         line-height: 1.2;
     }
-    #episodeGrid .episode-overlay .episode-meta { display: none; }
-    #episodeGrid .episode-resume-progress { position: absolute; bottom: 0; left: 0; right: 0; z-index: 9; }
+
+    #episodeGrid .episode-overlay .episode-meta {
+        display: none;
+    }
+
+    #episodeGrid .episode-resume-progress {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 9;
+    }
+
     #episodeGrid .episode-card-footer {
         display: flex;
         flex-direction: column;
@@ -254,6 +344,7 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
         min-height: 72px;
         padding: 8px 12px;
     }
+
     #episodeGrid .episode-footer-row {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
@@ -264,6 +355,7 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
         min-height: 0;
         width: 100%;
     }
+
     #episodeGrid .episode-title-block {
         grid-column: 1;
         grid-row: 1;
@@ -272,6 +364,7 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
         gap: 6px;
         min-width: 0;
     }
+
     #episodeGrid .episode-display-name {
         font-size: 14.5px;
         font-weight: 600;
@@ -280,6 +373,7 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
         overflow: hidden;
         text-overflow: ellipsis;
     }
+
     #episodeGrid .episode-rename-trigger {
         grid-column: 2;
         grid-row: 1;
@@ -288,6 +382,7 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
         font-size: 13px;
         justify-self: end;
     }
+
     #episodeGrid :is(.watch-status-badge, .watch-progress-badge) {
         grid-column: 1 / -1;
         grid-row: 2;
@@ -300,40 +395,53 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:f
         border-radius: 4px;
     }
 }
+
 @media (max-width: 380px) {
     #episodeGrid .episode-card-shell {
         grid-template-columns: 110px minmax(0, 1fr);
         min-height: 62px;
     }
+
     #episodeGrid .thumbnail-wrapper,
     #episodeGrid .episode-thumbnail {
         width: 110px;
         height: 62px;
         min-height: 62px;
     }
+
     #episodeGrid .episode-card-footer {
         min-height: 62px;
         padding: 6px 10px;
     }
+
     #episodeGrid .episode-display-name {
         font-size: 13.5px;
     }
+
     #episodeGrid .episode-rename-trigger {
         width: 24px;
         height: 24px;
         font-size: 12px;
     }
 }
+
 @media (hover: none) {
-    #episodeGrid .episode-overlay .play-circle { opacity: .85; transform: none; }
+    #episodeGrid .episode-overlay .play-circle {
+        opacity: .85;
+        transform: none;
+    }
 }
+
 @media (prefers-reduced-motion: reduce) {
-    #episodeGrid .episode-card, #episodeGrid .episode-overlay > * { transition: none; }
+    #episodeGrid .episode-card,
+    #episodeGrid .episode-overlay > * {
+        transition: none;
+    }
 }
 
 /* Anime detail visual system: preserve the existing layout, simplify the surfaces. */
+
 body.anime-detail-body:not(.movie-detail-body) {
-    background: #08090b;
     color: #f4f4f6;
 }
 
@@ -342,33 +450,25 @@ body.anime-detail-body:not(.movie-detail-body) .hero::before {
 }
 
 body.anime-detail-body:not(.movie-detail-body) .hero-overlay {
-    /* The extended pseudo-layer below supplies the only full-height fade.
-       Keeping this transparent avoids stacking two opaque veils. */
     background: transparent;
 }
 
 body.anime-detail-body:not(.movie-detail-body) .hero-overlay::before {
     content: "";
     position: absolute;
-    /* The banner itself is intentionally pulled 56px above the hero and the
-       lower fade extends beyond it.  The veil must cover that same footprint,
-       otherwise thin uncovered artwork strips leak out at both edges. */
     inset: -56px 0 -112px;
     z-index: 0;
     pointer-events: none;
-    background:
-        linear-gradient(90deg, rgba(8, 9, 11, .37) 0%, rgba(8, 9, 11, .10) 54%, rgba(8, 9, 11, .22) 100%),
-        linear-gradient(180deg, rgba(8, 9, 11, .26) 0%, rgba(8, 9, 11, .38) 40%, rgba(8, 9, 11, .75) 68%, #08090b 90%),
-        radial-gradient(ellipse at 50% 8%, rgba(255,255,255,.05), transparent 48%);
 }
 
 body.anime-detail-body:not(.movie-detail-body) :is(.hero-banner, .hero:hover .hero-banner) {
-    opacity: .76;
-    filter: saturate(.94) brightness(.90) contrast(1.04);
+    opacity: .92;
+    filter: saturate(1.04) brightness(.98) contrast(1.03);
     transform: scale(1.035);
 }
 
 /* Keep Back hover local to the control; the banner must not flash through its glass layer. */
+
 body.anime-detail-body:not(.movie-detail-body) .anime-floating-back:hover,
 body.anime-detail-body:not(.movie-detail-body) .anime-floating-back:focus-visible {
     transform: translateY(-1px);
@@ -385,6 +485,7 @@ body.anime-detail-body:not(.movie-detail-body) .anime-floating-back {
 }
 
 /* On desktop, let the information panel meet the poster's lower edge. */
+
 @media (min-width: 901px) {
     body.anime-detail-body:not(.movie-detail-body) {
         padding-top: 56px;
@@ -392,6 +493,7 @@ body.anime-detail-body:not(.movie-detail-body) .anime-floating-back {
 
     /* Keep the backdrop anchored to the viewport while the foreground content
        gets the extra breathing room above it. */
+
     body.anime-detail-body:not(.movie-detail-body) .hero {
         overflow: visible;
     }
@@ -405,8 +507,6 @@ body.anime-detail-body:not(.movie-detail-body) .anime-floating-back {
     }
 
     body.anime-detail-body:not(.movie-detail-body) .hero::before {
-        /* This lives beside the banner (rather than inside .hero-overlay),
-           so it also covers the banner's 56px top overhang. */
         content: "";
         display: block;
         position: absolute;
@@ -426,8 +526,6 @@ body.anime-detail-body:not(.movie-detail-body) .anime-floating-back {
     }
 
     body.anime-detail-body:not(.movie-detail-body) .hero:has(.hero-foreground) {
-        /* Preserve the information-card footprint without leaving a detached
-           strip of backdrop between the hero and the next section. */
         height: 616px;
         min-height: 616px;
         margin-bottom: 0;
@@ -435,6 +533,7 @@ body.anime-detail-body:not(.movie-detail-body) .anime-floating-back {
 
     /* The reduced bottom padding offsets the shorter hero one-for-one, so the
        poster and information panel keep their established dimensions. */
+
     body.anime-detail-body:not(.movie-detail-body) .hero-overlay {
         padding: 82px 0 32px;
     }
@@ -459,7 +558,10 @@ body.anime-detail-body:not(.movie-detail-body) .anime-floating-back {
 }
 
 /* Compact metadata matcher for the anime detail surface. */
-body.anime-detail-body .metadata-match-modal { padding: 20px; }
+
+body.anime-detail-body .metadata-match-modal {
+    padding: 20px;
+}
 
 body.anime-detail-body .metadata-match-backdrop {
     background: rgba(5, 5, 5, .86);
@@ -473,10 +575,6 @@ body.anime-detail-body .metadata-match-dialog {
     max-height: min(760px, calc(100dvh - 40px));
     padding: 0;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, .11);
-    border-radius: 18px;
-    background: #101010;
-    box-shadow: 0 28px 80px rgba(0, 0, 0, .56);
 }
 
 body.anime-detail-body .metadata-match-dialog::before {
@@ -590,7 +688,9 @@ body.anime-detail-body .metadata-search-form label {
     font-weight: 650;
 }
 
-body.anime-detail-body .metadata-search-row { gap: 8px; }
+body.anime-detail-body .metadata-search-row {
+    gap: 8px;
+}
 
 body.anime-detail-body .metadata-search-row input {
     height: 42px;
@@ -652,7 +752,10 @@ body.anime-detail-body .metadata-search-results {
     scrollbar-width: thin;
 }
 
-body.anime-detail-body .metadata-search-results::-webkit-scrollbar { width: 5px; }
+body.anime-detail-body .metadata-search-results::-webkit-scrollbar {
+    width: 5px;
+}
+
 body.anime-detail-body .metadata-search-results::-webkit-scrollbar-thumb {
     border-radius: 999px;
     background: rgba(255, 255, 255, .18);
@@ -695,7 +798,9 @@ body.anime-detail-body .metadata-result-copy p {
     font-size: 10px;
 }
 
-body.anime-detail-body .metadata-result-facts { gap: 4px; }
+body.anime-detail-body .metadata-result-facts {
+    gap: 4px;
+}
 
 body.anime-detail-body .metadata-result-facts span {
     padding: 3px 6px;
@@ -747,7 +852,9 @@ body.anime-detail-body .metadata-auto-match-btn:focus-visible {
         border-radius: 16px 16px 0 0;
     }
 
-    body.anime-detail-body .metadata-match-header { padding: 20px 16px 15px; }
+    body.anime-detail-body .metadata-match-header {
+        padding: 20px 16px 15px;
+    }
 
     body.anime-detail-body .metadata-current-match,
     body.anime-detail-body .metadata-search-form {
@@ -755,7 +862,10 @@ body.anime-detail-body .metadata-auto-match-btn:focus-visible {
         margin-left: 16px;
     }
 
-    body.anime-detail-body .metadata-current-match { grid-template-columns: 1fr auto; }
+    body.anime-detail-body .metadata-current-match {
+        grid-template-columns: 1fr auto;
+    }
+
     body.anime-detail-body .metadata-current-match span {
         grid-column: 1 / -1;
         justify-self: start;
@@ -798,6 +908,7 @@ body.anime-detail-body .metadata-auto-match-btn:focus-visible {
 }
 
 /* Let the artwork breathe forward on interaction without changing card dimensions. */
+
 body.anime-detail-body:not(.movie-detail-body) #episodeGrid .thumbnail-wrapper {
     overflow: hidden;
 }
@@ -816,15 +927,10 @@ body.anime-detail-body:not(.movie-detail-body) #episodeGrid .episode-card:focus-
 
 /* Anime hero backdrop: keep the tint neutral while letting the artwork dissolve
    naturally into the page below. */
+
 body.anime-detail-body:not(.movie-detail-body) .hero::before {
     content: none;
     display: none;
-}
-
-body.anime-detail-body:not(.movie-detail-body) .hero-overlay::before {
-    background:
-        linear-gradient(90deg, rgba(0, 0, 0, .34), rgba(0, 0, 0, .08) 54%, rgba(0, 0, 0, .20)),
-        linear-gradient(180deg, rgba(0, 0, 0, .16), rgba(0, 0, 0, .28) 43%, rgba(0, 0, 0, .66) 72%, #06080d 94%);
 }
 
 body.anime-detail-body:not(.movie-detail-body) .hero::after {
@@ -848,6 +954,7 @@ body.anime-detail-body:not(.movie-detail-body) .hero::after {
 /* Seal the hand-off between the hero stacking context and the first content
    section. This full-viewport surface prevents the extended banner from
    leaking through as a thin horizontal strip behind the section heading. */
+
 @media (min-width: 901px) {
     body.anime-detail-body:not(.movie-detail-body):has(.hero-foreground) .character-section {
         position: relative;
@@ -870,11 +977,10 @@ body.anime-detail-body:not(.movie-detail-body) .hero::after {
 }
 
 /* Resume action: keep the play icon and label centered as one compact control. */
+
 body.anime-detail-body:not(.movie-detail-body) .detail-watch-btn {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 9px;
     text-align: center;
 }
 
@@ -902,6 +1008,7 @@ body.anime-detail-body:not(.movie-detail-body) .detail-watch-btn span:last-child
 }
 
 /* Final card layer: this stays last so legacy detail styles cannot flatten it. */
+
 body.anime-detail-body:not(.movie-detail-body) .related-section {
     --related-card-accent: var(--primary);
     --related-card-accent-hover: var(--primary-hover);
@@ -923,6 +1030,7 @@ body.anime-detail-body:not(.movie-detail-body) .related-section .related-card:ho
 }
 
 /* Recommended and related cards: one restrained, theme-aware poster system. */
+
 body.anime-detail-body:not(.movie-detail-body) :is(.recommendation-section, .relation-section) {
     --related-accent: var(--primary);
     --related-accent-hover: var(--primary-hover);
@@ -931,7 +1039,6 @@ body.anime-detail-body:not(.movie-detail-body) :is(.recommendation-section, .rel
 }
 
 body.anime-detail-body:not(.movie-detail-body) .relation-section {
-    /* Relation labels remain quieter than editorial recommendations. */
     --related-badge-fill: color-mix(in srgb, var(--primary) 8%, rgba(8, 11, 17, .88));
     --related-badge-border: color-mix(in srgb, var(--primary) 22%, var(--border));
 }
@@ -959,8 +1066,7 @@ body.anime-detail-body:not(.movie-detail-body) :is(.recommendation-section, .rel
     border-color: var(--border);
     border-radius: 12px;
     background: rgba(255, 255, 255, .025);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .07),
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07),
         0 12px 26px rgba(0, 0, 0, .24);
     transition: border-color .35s var(--ease), box-shadow .42s var(--ease);
 }
@@ -978,8 +1084,7 @@ body.anime-detail-body:not(.movie-detail-body) :is(.recommendation-section, .rel
 
 body.anime-detail-body:not(.movie-detail-body) :is(.recommendation-section, .relation-section) .related-card:hover .rel-poster-wrapper {
     border-color: color-mix(in srgb, var(--related-accent-hover) 46%, var(--border));
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .10),
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10),
         0 20px 38px rgba(0, 0, 0, .34);
 }
 
@@ -1061,7 +1166,6 @@ body.anime-detail-body:not(.movie-detail-body) :is(.recommendation-section, .rel
 
 body.anime-detail-body:not(.movie-detail-body) :is(.recommendation-section, .relation-section) .rel-status.finished,
 body.anime-detail-body:not(.movie-detail-body) :is(.recommendation-section, .relation-section) .rel-status.releasing {
-    /* Status color follows the selected theme rather than a fixed palette. */
     border-color: color-mix(in srgb, var(--related-accent) 27%, var(--border));
     background: color-mix(in srgb, var(--related-accent) 9%, transparent);
     color: color-mix(in srgb, var(--related-accent) 76%, white);
@@ -1077,12 +1181,6 @@ body.anime-detail-body:not(.movie-detail-body) :is(.recommendation-section, .rel
     }
 }
 
-body.anime-detail-body:not(.movie-detail-body) .hero-poster {
-    border-radius: 16px;
-    box-shadow: 0 20px 52px rgba(0,0,0,.38);
-}
-
-body.anime-detail-body:not(.movie-detail-body) .poster-status-chip,
 body.anime-detail-body:not(.movie-detail-body) .status-badge {
     border: 1px solid rgba(255,255,255,.13);
     border-radius: 6px;
@@ -1104,17 +1202,6 @@ body.anime-detail-body:not(.movie-detail-body) .status-badge.finished {
     border-color: rgba(52,211,153,.34);
     background: rgba(16,185,129,.12);
     color: #6ee7b7;
-}
-
-body.anime-detail-body:not(.movie-detail-body) .anime-meta.detail-meta span:first-child {
-    padding-left: 0;
-    border-left: 0;
-}
-
-body.anime-detail-body:not(.movie-detail-body) .genre-panel {
-    border: 0;
-    background: transparent;
-    box-shadow: none;
 }
 
 body.anime-detail-body:not(.movie-detail-body) .info-card::before {
@@ -1170,7 +1257,6 @@ body.anime-detail-body:not(.movie-detail-body) .episode-control-group {
 
 body.anime-detail-body:not(.movie-detail-body) .season-switcher {
     min-height: 36px !important;
-    padding: 3px 4px 3px 10px !important;
     gap: 8px !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
     border-radius: 8px !important;
@@ -1226,7 +1312,7 @@ body.anime-detail-body:not(.movie-detail-body) .episode-control-group > button[d
 }
 
 body.anime-detail-body:not(.movie-detail-body) .character-card,
-body.anime-detail-body:not(.movie-detail-body) .episode-card{
+body.anime-detail-body:not(.movie-detail-body) .episode-card {
     border: 1px solid rgba(255,255,255,.075);
     border-radius: 12px;
     background: #080b12;
@@ -1248,11 +1334,11 @@ body.anime-detail-body:not(.movie-detail-body) .episode-card::after {
 
 body.anime-detail-body:not(.movie-detail-body) .episode-card-shell,
 body.anime-detail-body:not(.movie-detail-body) .thumbnail-wrapper,
-body.anime-detail-body:not(.movie-detail-body) .episode-thumbnail{
+body.anime-detail-body:not(.movie-detail-body) .episode-thumbnail {
     border-radius: inherit;
 }
 
-body.anime-detail-body:not(.movie-detail-body) .episode-card-footer{
+body.anime-detail-body:not(.movie-detail-body) .episode-card-footer {
     background: #10131b;
 }
 
@@ -1264,16 +1350,8 @@ body.anime-detail-body:not(.movie-detail-body) .play-circle {
 
 body.anime-detail-body:not(.movie-detail-body) :is(.episode-filter-btn, .episode-sort-btn, .season-switcher-tab) {
     border-color: transparent;
-    border-radius: 6px;
     background: transparent;
     box-shadow: none;
-    color: #aeb5c3;
-}
-
-body.anime-detail-body:not(.movie-detail-body) :is(.episode-filter-btn.active, .episode-sort-btn.active, .season-switcher-tab.active) {
-    border-color: color-mix(in srgb, var(--cyan) 25%, transparent);
-    background: color-mix(in srgb, var(--cyan) 12%, transparent);
-    color: var(--cyan);
 }
 
 body.anime-detail-body:not(.movie-detail-body) .season-switcher-label {
@@ -1286,7 +1364,7 @@ body.anime-detail-body:not(.movie-detail-body) .duration-badge,
 body.anime-detail-body:not(.movie-detail-body) .resolution-badge,
 body.anime-detail-body:not(.movie-detail-body) .watch-status-badge,
 body.anime-detail-body:not(.movie-detail-body) .watch-progress-badge,
-body.anime-detail-body:not(.movie-detail-body) .episode-kind-badge{
+body.anime-detail-body:not(.movie-detail-body) .episode-kind-badge {
     border-radius: 4px;
     box-shadow: none;
 }
@@ -1300,6 +1378,7 @@ body.anime-detail-body:not(.movie-detail-body) :is(.episode-rename-trigger, .met
 }
 
 /* Episode Search & Quick Jump */
+
 body.anime-detail-body:not(.movie-detail-body) .episode-search-group {
     display: flex;
     align-items: center;
@@ -1309,19 +1388,12 @@ body.anime-detail-body:not(.movie-detail-body) .episode-search-wrapper {
     position: relative;
     display: inline-flex;
     align-items: center;
-    background: #080b12;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
     transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
-    min-height: 36px;
-    height: 36px;
     box-sizing: border-box;
 }
 
 body.anime-detail-body:not(.movie-detail-body) .episode-search-wrapper:focus-within {
-    border-color: color-mix(in srgb, var(--cyan) 40%, transparent);
     background: #0c101a;
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--cyan) 18%, transparent);
 }
 
 body.anime-detail-body:not(.movie-detail-body) .episode-search-icon {
@@ -1388,6 +1460,7 @@ body.anime-detail-body:not(.movie-detail-body) .episode-clear-search-btn:hover {
 }
 
 /* Episode View Mode Switcher (Grid vs Compact List) */
+
 body.anime-detail-body:not(.movie-detail-body) .episode-view-toggle {
     display: inline-flex;
     align-items: center;
@@ -1402,15 +1475,12 @@ body.anime-detail-body:not(.movie-detail-body) .episode-view-toggle {
 }
 
 body.anime-detail-body:not(.movie-detail-body) .episode-view-btn {
-    width: 28px;
-    height: 28px;
     min-height: 28px;
     padding: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border: 1px solid transparent;
-    border-radius: 5px;
     background: transparent;
     color: #718096;
     cursor: pointer;
@@ -1422,13 +1492,8 @@ body.anime-detail-body:not(.movie-detail-body) .episode-view-btn:hover {
     background: rgba(255, 255, 255, 0.06);
 }
 
-body.anime-detail-body:not(.movie-detail-body) .episode-view-btn.active {
-    color: var(--cyan);
-    background: color-mix(in srgb, var(--cyan) 14%, transparent);
-    border-color: color-mix(in srgb, var(--cyan) 28%, transparent);
-}
-
 /* Compact List View Mode (#episodeGrid.is-compact-view) */
+
 body.anime-detail-body #episodeGrid.is-compact-view {
     display: flex !important;
     flex-direction: column !important;
@@ -1645,14 +1710,17 @@ body.anime-detail-body #episodeGrid.is-compact-view .episode-rename-form {
         height: 40px !important;
         min-height: 40px !important;
     }
+
     body.anime-detail-body #episodeGrid.is-compact-view .episode-card-shell {
         gap: 8px !important;
         padding: 5px 8px 5px 5px !important;
         min-height: 48px !important;
     }
+
     body.anime-detail-body #episodeGrid.is-compact-view .episode-display-name {
         font-size: 12.5px !important;
     }
+
     body.anime-detail-body #episodeGrid.is-compact-view :is(.watch-status-badge, .watch-progress-badge) {
         font-size: 9px !important;
         padding: 2px 5px !important;
@@ -1669,6 +1737,7 @@ body.anime-detail-body #episodeGrid.is-compact-view .episode-rename-form {
 }
 
 /* Poster-first recommendations shared with the Movies library. */
+
 body.anime-detail-body:not(.movie-detail-body) .related-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(190px, 230px));
@@ -1778,12 +1847,8 @@ body.anime-detail-body:not(.movie-detail-body) .rel-status.releasing {
 }
 
 /* Shared editorial treatment with Home and Movies. */
-body.anime-detail-body:not(.movie-detail-body) {
-    background: #06080d;
-}
 
 body.anime-detail-body:not(.movie-detail-body) .title-row {
-    align-items: flex-start;
     flex-wrap: nowrap;
 }
 
@@ -1796,7 +1861,7 @@ body.anime-detail-body:not(.movie-detail-body) .studio-card-link {
     transition: color .2s ease;
 }
 
-body.anime-detail-body:not(.movie-detail-body) .studio-card-link:hover span:last-child{
+body.anime-detail-body:not(.movie-detail-body) .studio-card-link:hover span:last-child {
     color: var(--primary-hover) !important;
 }
 
@@ -1808,20 +1873,8 @@ body.anime-detail-body:not(.movie-detail-body) .related-card {
     border-color: rgba(255,255,255,.07);
 }
 
-@media (max-width: 700px) {
-    body.anime-detail-body:not(.movie-detail-body) .anime-meta.detail-meta {
-        border: 0 !important;
-    }
-
-    body.anime-detail-body:not(.movie-detail-body) .anime-meta.detail-meta span {
-        padding: 2px 10px;
-        border: 0 !important;
-        border-radius: 0;
-        background: transparent !important;
-    }
-}
-
 /* Related card polish — intentionally last in this file. */
+
 body.anime-detail-body:not(.movie-detail-body) .related-section .related-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 24px 18px !important;
@@ -1934,7 +1987,6 @@ body.anime-detail-body:not(.movie-detail-body) .related-section .rel-info {
 
 body.anime-detail-body:not(.movie-detail-body) .related-section .rel-title {
     min-height: 0 !important;
-    margin: 0 !important;
 }
 
 body.anime-detail-body:not(.movie-detail-body) .related-section .rel-meta {
@@ -1987,6 +2039,7 @@ body.anime-detail-body:not(.movie-detail-body) .related-section .rel-meta {
 }
 
 /* Give episode cards the same restrained theme outline used by interactive cards. */
+
 body.anime-detail-body:not(.movie-detail-body) #episodeGrid .episode-card {
     --episode-card-accent: var(--primary);
 }
@@ -1994,20 +2047,19 @@ body.anime-detail-body:not(.movie-detail-body) #episodeGrid .episode-card {
 body.anime-detail-body:not(.movie-detail-body) #episodeGrid .episode-card:hover,
 body.anime-detail-body:not(.movie-detail-body) #episodeGrid .episode-card:focus-within {
     border-color: color-mix(in srgb, var(--episode-card-accent) 48%, var(--border)) !important;
-    box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--episode-card-accent) 16%, transparent),
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--episode-card-accent) 16%, transparent),
         0 14px 30px rgba(0, 0, 0, .25) !important;
 }
 
 body.anime-detail-body:not(.movie-detail-body) #episodeGrid .episode-card:hover .episode-card-shell,
 body.anime-detail-body:not(.movie-detail-body) #episodeGrid .episode-card:focus-within .episode-card-shell {
     border-color: color-mix(in srgb, var(--episode-card-accent) 48%, var(--border)) !important;
-    box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--episode-card-accent) 14%, transparent),
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--episode-card-accent) 14%, transparent),
         0 14px 30px rgba(0, 0, 0, .25) !important;
 }
 
 /* Character and Seiyuu pairs share the same theme-aware hover outline. */
+
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card {
     --character-card-accent: var(--primary);
 }
@@ -2015,58 +2067,16 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card {
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:hover,
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:focus-within {
     border-color: color-mix(in srgb, var(--character-card-accent) 42%, var(--border)) !important;
-    box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--character-card-accent) 13%, transparent),
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--character-card-accent) 13%, transparent),
         0 12px 26px rgba(0, 0, 0, .24) !important;
 }
 
 /* Anime hero information architecture: one calm composition inside the existing footprint. */
+
 body.anime-detail-body:not(.movie-detail-body) .hero-details {
     --hero-info-accent: var(--primary);
     --hero-info-accent-hover: var(--primary-hover);
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: 0;
-    padding: 22px;
-    border: 1px solid rgba(255,255,255,.12);
     border-color: color-mix(in srgb, var(--hero-info-accent) 12%, var(--border));
-    border-radius: 18px;
-    background:
-        linear-gradient(145deg, color-mix(in srgb, var(--hero-info-accent) 5%, transparent), transparent 38%),
-        rgba(8, 11, 17, .76);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .07),
-        0 18px 46px rgba(0, 0, 0, .28);
-    backdrop-filter: blur(14px) saturate(108%);
-    -webkit-backdrop-filter: blur(14px) saturate(108%);
-}
-
-body.anime-detail-body:not(.movie-detail-body) .detail-panel-top {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-    gap: 14px;
-    padding-bottom: 15px;
-    border-bottom: 1px solid rgba(255, 255, 255, .09);
-}
-
-body.anime-detail-body:not(.movie-detail-body) .detail-title-stack {
-    min-width: 0;
-}
-
-body.anime-detail-body:not(.movie-detail-body) .detail-kicker {
-    margin: 0 0 5px;
-    color: color-mix(in srgb, var(--hero-info-accent) 78%, white);
-    font-size: 9px;
-    font-weight: 750;
-    letter-spacing: .14em;
-}
-
-body.anime-detail-body:not(.movie-detail-body) .metadata-provider-label {
-    margin: 0 0 8px;
-    color: rgba(185, 194, 206, .64);
-    font-size: 10px;
 }
 
 body.anime-detail-body:not(.movie-detail-body) .title-row {
@@ -2122,74 +2132,6 @@ body.anime-detail-body:not(.movie-detail-body) .metadata-match-trigger:focus-vis
     color: color-mix(in srgb, var(--hero-info-accent) 72%, white);
 }
 
-body.anime-detail-body:not(.movie-detail-body) .anime-meta.detail-meta {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1px;
-    margin: 13px 0 12px;
-    padding: 1px;
-    overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, .085);
-    border-radius: 10px;
-    background: rgba(255, 255, 255, .055);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    box-shadow: none !important;
-}
-
-body.anime-detail-body:not(.movie-detail-body) .anime-meta.detail-meta span,
-body.anime-detail-body:not(.movie-detail-body) .anime-meta.detail-meta span:first-child,
-body.anime-detail-body:not(.movie-detail-body) .anime-meta.detail-meta span:last-child {
-    min-width: 0;
-    min-height: 43px;
-    padding: 8px 10px;
-    border: 0 !important;
-    border-radius: 0;
-    background: rgba(8, 11, 17, .54) !important;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    box-shadow: none !important;
-    filter: none;
-}
-
-body.anime-detail-body:not(.movie-detail-body) .anime-meta.detail-meta small {
-    display: block;
-    overflow: hidden;
-    color: rgba(175, 186, 199, .62);
-    font-size: 8px;
-    font-weight: 650;
-    letter-spacing: .065em;
-    text-overflow: ellipsis;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-body.anime-detail-body:not(.movie-detail-body) .anime-meta.detail-meta strong {
-    display: block;
-    margin-top: 3px;
-    overflow: hidden;
-    color: rgba(238, 242, 247, .94);
-    font-size: 12px;
-    font-weight: 650;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-body.anime-detail-body:not(.movie-detail-body) .genre-panel {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-}
-
-body.anime-detail-body:not(.movie-detail-body) .genre-panel-label {
-    color: rgba(181, 190, 201, .64);
-    font-size: 8px;
-    font-weight: 650;
-    letter-spacing: .09em;
-}
-
 body.anime-detail-body:not(.movie-detail-body) .genre-list {
     gap: 5px;
     margin: 6px 0 0;
@@ -2214,7 +2156,6 @@ body.anime-detail-body:not(.movie-detail-body) .anime-description {
     background: transparent;
     color: rgba(207, 216, 227, .78);
     font-size: 12px;
-    line-height: 1.58;
 }
 
 body.anime-detail-body:not(.movie-detail-body) .detail-info-grid {
@@ -2241,8 +2182,7 @@ body.anime-detail-body:not(.movie-detail-body) .detail-info-grid > .detail-delet
 }
 
 body.anime-detail-body:not(.movie-detail-body) .info-card,
-body.anime-detail-body:not(.movie-detail-body) .detail-watch-btn,
-body.anime-detail-body:not(.movie-detail-body) .detail-download-samehadaku-btn {
+body.anime-detail-body:not(.movie-detail-body) .detail-watch-btn {
     min-width: 0;
     height: 58px;
     min-height: 58px;
@@ -2250,32 +2190,6 @@ body.anime-detail-body:not(.movie-detail-body) .detail-download-samehadaku-btn {
     border-radius: 9px;
     background: rgba(255, 255, 255, .025) !important;
     box-shadow: none !important;
-}
-
-body.anime-detail-body:not(.movie-detail-body) .detail-download-samehadaku-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 0 10px;
-    border-color: color-mix(in srgb, var(--primary) 38%, var(--border));
-    background: color-mix(in srgb, var(--primary) 14%, rgba(8, 11, 17, .50)) !important;
-    color: rgba(247, 249, 252, .96);
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    text-align: center;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    transition: border-color .25s ease, background .25s ease, transform .25s var(--ease);
-}
-
-body.anime-detail-body:not(.movie-detail-body) .detail-download-samehadaku-btn:hover,
-body.anime-detail-body:not(.movie-detail-body) .detail-download-samehadaku-btn:focus-visible {
-    transform: translateY(-1px);
-    border-color: color-mix(in srgb, var(--primary-hover) 50%, var(--border));
-    background: color-mix(in srgb, var(--primary-hover) 22%, rgba(8, 11, 17, .50)) !important;
 }
 
 body.anime-detail-body:not(.movie-detail-body) .detail-watch-btn {
@@ -2349,22 +2263,12 @@ body.anime-detail-body:not(.movie-detail-body) .detail-delete-card:hover :is(h3,
         border-radius: 14px;
     }
 
-    body.anime-detail-body:not(.movie-detail-body) .detail-panel-top {
-        grid-template-columns: 1fr;
-        gap: 9px;
-        padding-bottom: 12px;
-    }
-
     body.anime-detail-body:not(.movie-detail-body) .metadata-match-trigger {
         justify-self: start;
     }
 
     body.anime-detail-body:not(.movie-detail-body) .title-row {
         flex-wrap: wrap;
-    }
-
-    body.anime-detail-body:not(.movie-detail-body) .anime-meta.detail-meta {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     body.anime-detail-body:not(.movie-detail-body) .detail-info-grid {
@@ -2378,25 +2282,6 @@ body.anime-detail-body:not(.movie-detail-body) .detail-delete-card:hover :is(h3,
 }
 
 /* Hero refinement: preserve its footprint while using the vertical space deliberately. */
-body.anime-detail-body:not(.movie-detail-body) .detail-panel-top {
-    gap: 11px;
-    padding-bottom: 13px;
-}
-
-body.anime-detail-body:not(.movie-detail-body) .metadata-provider-label {
-    margin-bottom: 6px;
-}
-
-body.anime-detail-body:not(.movie-detail-body) .anime-meta.detail-meta {
-    margin: 10px 0;
-}
-
-body.anime-detail-body:not(.movie-detail-body) .anime-meta.detail-meta span,
-body.anime-detail-body:not(.movie-detail-body) .anime-meta.detail-meta span:first-child,
-body.anime-detail-body:not(.movie-detail-body) .anime-meta.detail-meta span:last-child {
-    min-height: 40px;
-    padding: 7px 9px;
-}
 
 body.anime-detail-body:not(.movie-detail-body) .anime-description {
     margin-top: 10px;
@@ -2413,7 +2298,6 @@ body.anime-detail-body:not(.movie-detail-body) .detail-delete-card:hover {
 
 @media (min-width: 901px) {
     body.anime-detail-body:not(.movie-detail-body) .detail-info-grid {
-        /* The rail fills the lower edge instead of leaving a dead zone below it. */
         margin-top: auto;
         padding-top: 15px;
     }
@@ -2421,6 +2305,7 @@ body.anime-detail-body:not(.movie-detail-body) .detail-delete-card:hover {
 
 /* Mobile hero: only the poster and title share a row. The remaining content
    spans both columns, including when legacy styles flatten .hero-details. */
+
 @media (max-width: 900px) {
     body.anime-detail-body:not(.movie-detail-body) {
         padding: 0;
@@ -2476,25 +2361,8 @@ body.anime-detail-body:not(.movie-detail-body) .detail-delete-card:hover {
         border-radius: 12px;
     }
 
-    body.anime-detail-body:not(.movie-detail-body) .poster-status-chip {
-        inset: auto 6px 6px;
-        min-height: 24px;
-        padding: 4px 6px;
-        font-size: 9px;
-    }
-
     body.anime-detail-body:not(.movie-detail-body) .hero-details {
         display: contents !important;
-    }
-
-    body.anime-detail-body:not(.movie-detail-body) .detail-panel-top {
-        grid-column: 2 !important;
-        grid-row: 1 !important;
-        grid-template-columns: minmax(0, 1fr);
-        align-self: start;
-        gap: 12px;
-        padding: 0;
-        border: 0;
     }
 
     body.anime-detail-body:not(.movie-detail-body) .title-row h1 {
@@ -2611,6 +2479,7 @@ body.anime-detail-body:not(.movie-detail-body) .detail-delete-card:hover {
     #episodeGrid .episode-card:hover {
         transform: none !important;
     }
+
     body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:hover .char-side img,
     body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:hover .va-side img {
         transform: none !important;
@@ -2621,6 +2490,11 @@ body.anime-detail-body:not(.movie-detail-body) .detail-delete-card:hover {
 /* ==========================================================================
    2026 Cinematic Editorial Anime Detail Hero
    ========================================================================== */
+
+body.anime-detail-body:not(.movie-detail-body) {
+    padding-top: 0 !important;
+}
+
 body.anime-detail-body:not(.movie-detail-body) .hero:has(.hero-foreground) {
     position: relative !important;
     height: auto !important;
@@ -2629,11 +2503,18 @@ body.anime-detail-body:not(.movie-detail-body) .hero:has(.hero-foreground) {
     overflow: hidden !important;
 }
 
+body.anime-detail-body:not(.movie-detail-body) .hero:has(.hero-foreground) .hero-banner {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+}
+
 body.anime-detail-body:not(.movie-detail-body) .hero-overlay {
     position: relative !important;
     inset: auto !important;
     z-index: 2;
-    padding: 96px 0 46px !important;
+    padding: 148px 0 52px !important;
 }
 
 body.anime-detail-body:not(.movie-detail-body):has(.hero-foreground) .character-section::before {
@@ -2645,10 +2526,8 @@ body.anime-detail-body:not(.movie-detail-body):has(.hero-foreground) .character-
 }
 
 body.anime-detail-body:not(.movie-detail-body) .hero-overlay::before {
-    background:
-        radial-gradient(ellipse 90% 80% at 72% 24%, rgba(6, 8, 13, .16) 0%, rgba(6, 8, 13, .72) 72%, #06080d 100%),
-        linear-gradient(90deg, rgba(6, 8, 13, .88) 0%, rgba(6, 8, 13, .72) 52%, rgba(6, 8, 13, .38) 100%),
-        linear-gradient(180deg, rgba(6, 8, 13, .34) 0%, rgba(6, 8, 13, .22) 38%, rgba(6, 8, 13, .82) 78%, #06080d 100%) !important;
+    background: linear-gradient(90deg, rgba(6, 8, 13, .72) 0%, rgba(6, 8, 13, .44) 48%, rgba(6, 8, 13, .14) 100%),
+        linear-gradient(180deg, rgba(6, 8, 13, .18) 0%, rgba(6, 8, 13, .08) 42%, rgba(6, 8, 13, .74) 82%, #06080d 100%) !important;
 }
 
 body.anime-detail-body:not(.movie-detail-body) .detail-hero-content {
@@ -2670,12 +2549,12 @@ body.anime-detail-body:not(.movie-detail-body) .hero-poster {
     object-fit: cover;
     border-radius: 16px !important;
     border: 1px solid rgba(255, 255, 255, .14) !important;
-    box-shadow:
-        0 24px 60px rgba(0, 0, 0, .62),
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .62),
         0 0 0 1px rgba(0, 0, 0, .4) !important;
 }
 
 /* Frameless Editorial Details Column */
+
 body.anime-detail-body:not(.movie-detail-body) .hero-details {
     --hero-accent: var(--primary-hover, var(--primary, #f59e0b));
     display: flex !important;
@@ -2693,6 +2572,7 @@ body.anime-detail-body:not(.movie-detail-body) .hero-details {
 }
 
 /* Row 1: Status + Live Airing Countdown + Provider + Match Trigger */
+
 body.anime-detail-body:not(.movie-detail-body) .hero-top-meta {
     display: flex;
     align-items: center;
@@ -2805,6 +2685,7 @@ body.anime-detail-body:not(.movie-detail-body) .hero-match-btn:hover {
 }
 
 /* Row 2: Commanding Title */
+
 body.anime-detail-body:not(.movie-detail-body) .hero-title {
     margin: 0 !important;
     color: #f8fafc !important;
@@ -2817,6 +2698,7 @@ body.anime-detail-body:not(.movie-detail-body) .hero-title {
 }
 
 /* Row 3: Single Unified Editorial Fact Strip */
+
 body.anime-detail-body:not(.movie-detail-body) .hero-fact-strip {
     display: flex;
     align-items: center;
@@ -2867,6 +2749,7 @@ body.anime-detail-body:not(.movie-detail-body) .hero-studio-link:hover {
 }
 
 /* Row 4: Clean Frosted Genre Pills */
+
 body.anime-detail-body:not(.movie-detail-body) .hero-genre-list {
     display: flex;
     flex-wrap: wrap;
@@ -2891,6 +2774,7 @@ body.anime-detail-body:not(.movie-detail-body) .hero-genre-list .genre-tag {
 }
 
 /* Row 5: Breathable Synopsis */
+
 body.anime-detail-body:not(.movie-detail-body) .hero-synopsis {
     margin: 2px 0 0 !important;
     padding: 0 !important;
@@ -2908,6 +2792,7 @@ body.anime-detail-body:not(.movie-detail-body) .hero-synopsis {
 }
 
 /* Row 6: Crisp Action Bar (Primary Play CTA left, Delete flush right) */
+
 body.anime-detail-body:not(.movie-detail-body) .hero-action-bar {
     display: flex !important;
     align-items: center !important;
@@ -2936,8 +2821,7 @@ body.anime-detail-body:not(.movie-detail-body) .hero-action-bar > .hero-play-cta
     font-weight: 760 !important;
     letter-spacing: -0.01em;
     white-space: nowrap !important;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .32),
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32),
         0 12px 30px -8px color-mix(in srgb, var(--hero-accent) 60%, transparent) !important;
     cursor: pointer;
     transition: transform .2s var(--ease), filter .2s ease, box-shadow .2s ease !important;
@@ -2946,8 +2830,7 @@ body.anime-detail-body:not(.movie-detail-body) .hero-action-bar > .hero-play-cta
 body.anime-detail-body:not(.movie-detail-body) .hero-action-bar > .hero-play-cta:hover {
     transform: translateY(-2px) !important;
     filter: brightness(1.08);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .4),
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4),
         0 16px 36px -8px color-mix(in srgb, var(--hero-accent) 75%, transparent) !important;
 }
 
@@ -2983,6 +2866,7 @@ body.anime-detail-body:not(.movie-detail-body) .hero-action-bar > .hero-delete-b
 }
 
 /* Responsive Mobile & Tablet Hero */
+
 @media (max-width: 900px) {
     body.anime-detail-body:not(.movie-detail-body) .hero-overlay {
         padding: calc(82px + env(safe-area-inset-top)) 0 28px !important;
@@ -3029,6 +2913,7 @@ body.anime-detail-body:not(.movie-detail-body) .hero-action-bar > .hero-delete-b
 /* ==========================================================================
    2026 Horizontal Streaming Shelf (Recommended & Related Anime)
    ========================================================================== */
+
 body.anime-detail-body:not(.movie-detail-body) .related-section {
     --shelf-accent: var(--primary-hover, var(--primary, #f59e0b));
     margin-top: 44px !important;
@@ -3165,8 +3050,7 @@ body.anime-detail-body:not(.movie-detail-body) .related-section .shelf-track .re
 
 body.anime-detail-body:not(.movie-detail-body) .related-section .shelf-track .related-card:hover .rel-poster-wrapper {
     border-color: color-mix(in srgb, var(--shelf-accent) 48%, rgba(255, 255, 255, .16)) !important;
-    box-shadow:
-        0 18px 34px -10px rgba(0, 0, 0, .72),
+    box-shadow: 0 18px 34px -10px rgba(0, 0, 0, .72),
         0 0 22px -10px color-mix(in srgb, var(--shelf-accent) 45%, transparent) !important;
 }
 
@@ -3287,6 +3171,7 @@ body.anime-detail-body:not(.movie-detail-body) .related-section .shelf-track .re
 /* ==========================================================================
    2026 Obsidian Glass Anime Detail Polish (Floating Pills, Cast, Episodes, Modal)
    ========================================================================== */
+
 body.anime-detail-body:not(.movie-detail-body) {
     --detail-accent: var(--primary-hover, var(--primary, #f59e0b));
     --detail-accent-soft: color-mix(in srgb, var(--detail-accent) 14%, transparent);
@@ -3295,6 +3180,7 @@ body.anime-detail-body:not(.movie-detail-body) {
 }
 
 /* Floating Back & Spotlight Pills */
+
 body.anime-detail-body .anime-floating-back,
 body.anime-detail-body .anime-floating-spotlight {
     display: inline-flex !important;
@@ -3309,8 +3195,7 @@ body.anime-detail-body .anime-floating-spotlight {
     background: rgba(8, 11, 18, .72) !important;
     backdrop-filter: blur(18px) saturate(135%) !important;
     -webkit-backdrop-filter: blur(18px) saturate(135%) !important;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .08),
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08),
         0 10px 28px -8px rgba(0, 0, 0, .58) !important;
     color: rgba(241, 245, 249, .88) !important;
     font-size: 12px !important;
@@ -3328,6 +3213,7 @@ body.anime-detail-body .anime-floating-spotlight:hover {
 }
 
 /* Characters & Voice Actors Section */
+
 body.anime-detail-body:not(.movie-detail-body) .character-section > .section-title {
     margin-bottom: 18px !important;
     padding-bottom: 14px !important;
@@ -3345,8 +3231,7 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card {
 body.anime-detail-body:not(.movie-detail-body) .character-grid .character-card:hover {
     transform: translateY(-3px) !important;
     border-color: var(--detail-accent-border) !important;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .08),
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08),
         0 16px 32px -12px rgba(0, 0, 0, .68) !important;
 }
 
@@ -3364,6 +3249,7 @@ body.anime-detail-body:not(.movie-detail-body) .character-grid :is(.char-role, .
 }
 
 /* Episode List Header & Unified 2026 Pill Toolbar */
+
 body.anime-detail-body:not(.movie-detail-body) .anime-header > .episode-header {
     margin: 0 0 22px !important;
     padding: 0 0 16px !important;
@@ -3467,6 +3353,7 @@ body.anime-detail-body:not(.movie-detail-body) .episode-download-btn:hover {
 }
 
 /* Episode Cards */
+
 body.anime-detail-body:not(.movie-detail-body) #episodeGrid .episode-card {
     border-radius: 14px !important;
     border: 1px solid rgba(255, 255, 255, .085) !important;
@@ -3480,8 +3367,7 @@ body.anime-detail-body:not(.movie-detail-body) #episodeGrid .episode-card {
 body.anime-detail-body:not(.movie-detail-body) #episodeGrid .episode-card:hover {
     transform: translateY(-3px) !important;
     border-color: var(--detail-accent-border) !important;
-    box-shadow:
-        0 18px 34px -10px rgba(0, 0, 0, .72),
+    box-shadow: 0 18px 34px -10px rgba(0, 0, 0, .72),
         0 0 20px -10px color-mix(in srgb, var(--detail-accent) 42%, transparent) !important;
 }
 
@@ -3674,12 +3560,12 @@ body.anime-detail-body:not(.movie-detail-body) #episodeGrid .episode-resume-prog
 }
 
 /* Metadata Match Modal */
+
 body.anime-detail-body .metadata-match-dialog {
     border-radius: 20px !important;
     border: 1px solid rgba(255, 255, 255, .10) !important;
     background: linear-gradient(180deg, #0c101b 0%, #070a11 100%) !important;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .08),
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08),
         0 32px 80px -16px rgba(0, 0, 0, .78) !important;
 }
 

@@ -1,16 +1,4 @@
 /* Player experience: a quiet, theme-aware cinema surface around the existing playback UI. */
-body.player-body {
-    --player-accent: var(--primary);
-    --player-accent-hover: var(--primary-hover);
-    padding-top: 24px;
-    background: var(--bg2);
-}
-
-body.player-body .player-backdrop::after {
-    background:
-        radial-gradient(circle at 50% 12%, color-mix(in srgb, var(--player-accent) 14%, transparent), transparent 34%),
-        linear-gradient(180deg, rgba(4, 6, 10, .72), rgba(4, 6, 10, .93) 72%, var(--bg2));
-}
 
 body.player-body .player-backdrop img {
     filter: blur(86px) saturate(1.12) brightness(.68);
@@ -28,56 +16,26 @@ body.player-body .player-cinema-shell::before {
 }
 
 body.player-body .player-page {
-    width: min(1420px, calc(100% - 64px));
     margin: 0 auto;
     padding: 0;
 }
 
 body.player-body .player-header {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 20px;
     width: 100%;
-    margin: 0;
-    padding: 15px 17px;
-    border: 1px solid color-mix(in srgb, var(--player-accent) 14%, var(--border));
     border-bottom: 0;
-    border-radius: 16px 16px 0 0;
-    background:
-        linear-gradient(135deg, color-mix(in srgb, var(--player-accent) 5%, transparent), transparent 36%),
-        rgba(8, 11, 17, .84);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .075);
-    backdrop-filter: blur(14px) saturate(108%);
-    -webkit-backdrop-filter: blur(14px) saturate(108%);
 }
 
 body.player-body .player-header-actions {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
 }
 
 body.player-body .player-back {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    min-height: 31px;
-    padding: 0 10px;
-    border: 1px solid rgba(255, 255, 255, .10);
-    border-radius: 7px;
-    background: rgba(255, 255, 255, .025);
     box-shadow: none;
-    color: rgba(222, 229, 238, .84);
-    font-size: 10px;
-    font-weight: 650;
     line-height: 1;
-}
-
-body.player-body .player-home {
-    width: 31px;
-    padding: 0;
 }
 
 body.player-body .player-back:not(.player-home),
@@ -94,10 +52,7 @@ body.player-body .nav-btn:is(.prev, .next) > span {
 
 body.player-body .player-back:hover,
 body.player-body .player-back:focus-visible {
-    border-color: color-mix(in srgb, var(--player-accent-hover) 38%, var(--border));
-    background: color-mix(in srgb, var(--player-accent-hover) 10%, transparent);
     box-shadow: none;
-    color: color-mix(in srgb, var(--player-accent-hover) 76%, white);
 }
 
 body.player-body .player-title-stack {
@@ -106,26 +61,17 @@ body.player-body .player-title-stack {
 
 body.player-body .player-title-stack h1 {
     overflow: hidden;
-    color: rgba(247, 249, 252, .96) !important;
-    font-size: 23px;
-    font-weight: 720;
     line-height: 1.16;
-    letter-spacing: -.022em;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 body.player-body .player-episode-line {
-    margin-top: 4px;
-    color: rgba(181, 192, 205, .72);
-    font-size: 13px;
-    font-weight: 600;
     letter-spacing: .015em;
 }
 
 body.player-body .player-header-meta {
     justify-content: flex-end;
-    gap: 6px;
     margin: 0;
     padding: 0;
 }
@@ -142,12 +88,6 @@ body.player-body .player-vlc-status.is-warning {
     font-size: 8px;
     font-weight: 650;
     letter-spacing: .035em;
-}
-
-body.player-body .player-vlc-status.is-warning {
-    border-color: color-mix(in srgb, var(--player-accent) 25%, var(--border));
-    background: color-mix(in srgb, var(--player-accent) 9%, transparent);
-    color: color-mix(in srgb, var(--player-accent) 70%, white);
 }
 
 body.player-body .video-player-container {
@@ -191,6 +131,7 @@ body.player-body .plyr__video-wrapper video {
 
 /* Keep both ASS canvas subtitles and Plyr's VTT fallback aligned with the
    enlarged picture. Independent `scale` preserves Plyr's caption translation. */
+
 body.player-body .plyr__video-wrapper .libassjs-canvas {
     scale: var(--video-zoom, 1);
     transform-origin: center center;
@@ -204,33 +145,18 @@ body.player-body .plyr__captions {
 }
 
 body.player-body .player-status-bar {
-    display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 14px;
     min-height: 54px;
-    padding: 9px 12px;
-    border-top: 1px solid rgba(255, 255, 255, .085);
-    background:
-        linear-gradient(90deg, color-mix(in srgb, var(--player-accent) 6%, transparent), transparent 36%),
-        rgba(8, 11, 17, .88);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
 }
 
 body.player-body .status-left {
-    gap: 10px;
     min-width: 0;
 }
 
 body.player-body .player-zoom-control {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    min-height: 30px;
-    padding: 3px 6px;
-    border: 1px solid rgba(255, 255, 255, .10);
-    border-radius: 7px;
-    background: rgba(255, 255, 255, .025);
 }
 
 body.player-body .player-zoom-label {
@@ -288,6 +214,7 @@ body.player-body #videoZoomRange {
 }
 
 /* Subtitle Track Selector */
+
 body.player-body .player-subtitle-picker {
     position: relative;
     display: inline-flex;
@@ -295,20 +222,8 @@ body.player-body .player-subtitle-picker {
 }
 
 body.player-body .player-sub-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 30px;
-    padding: 0 9px;
-    border: 1px solid rgba(255, 255, 255, .10);
-    border-radius: 7px;
-    background: rgba(255, 255, 255, .035);
-    color: rgba(228, 235, 244, .88);
-    font-size: 9px;
-    font-weight: 650;
     line-height: 1;
     cursor: pointer;
-    transition: background .16s ease, border-color .16s ease, color .16s ease, transform .12s ease;
 }
 
 body.player-body .player-sub-btn:hover,
@@ -353,13 +268,7 @@ body.player-body .player-sub-menu {
     max-width: 320px;
     max-height: 280px;
     overflow-y: auto;
-    background: rgba(12, 16, 24, .98);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    border: 1px solid rgba(255, 255, 255, .12);
-    border-radius: 9px;
     padding: 6px;
-    box-shadow: 0 12px 36px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .05);
     z-index: 1000;
     display: flex;
     flex-direction: column;
@@ -445,6 +354,7 @@ body.player-body .player-sub-empty {
 }
 
 /* AniSkip Floating Button, Auto-Skip, and Markers */
+
 body.player-body .player-autoskip-btn {
     transition: all .16s ease;
 }
@@ -520,6 +430,7 @@ body.player-body .player-skip-btn .player-skip-key {
 }
 
 /* Enhanced Timeline Skip Markers */
+
 body.player-body .plyr__progress {
     position: relative;
 }
@@ -608,21 +519,8 @@ body.player-body .plyr__progress:hover .player-timeline-marker-tag {
     transform: translateX(-50%) scale(1);
 }
 
-body.player-body .live-badge {
-    min-height: 25px;
-    padding: 4px 7px;
-    border: 1px solid color-mix(in srgb, var(--player-accent) 28%, var(--border));
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--player-accent) 9%, transparent);
-    color: color-mix(in srgb, var(--player-accent) 74%, white);
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: .07em;
-}
-
 body.player-body .player-navigation {
     justify-content: flex-end;
-    gap: 6px;
 }
 
 body.player-body .nav-divider {
@@ -663,20 +561,8 @@ body.player-body .vlc-quick-btn {
     color: color-mix(in srgb, var(--player-accent) 76%, white) !important;
 }
 
-body.player-body .player-episodes {
-    width: min(1420px, calc(100% - 64px));
-    margin: 30px auto 0;
-    padding: 0 0 42px;
-}
-
 body.player-body .player-episodes .episode-header {
-    margin-bottom: 12px;
-    padding: 0 0 14px;
-    border: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, .10);
     border-radius: 0;
-    background: transparent;
-    box-shadow: none;
 }
 
 body.player-body .player-episodes .episode-header::before,
@@ -704,20 +590,6 @@ body.player-body .player-episodes h2 {
     letter-spacing: -.025em;
 }
 
-body.player-body .player-episodes .episode-controls {
-    gap: 6px;
-}
-
-body.player-body .player-episodes .episode-controls button {
-    width: 30px;
-    height: 30px;
-    border: 1px solid rgba(255, 255, 255, .10);
-    border-radius: 7px;
-    background: rgba(255, 255, 255, .025);
-    box-shadow: none;
-    color: rgba(218, 226, 236, .80);
-}
-
 body.player-body .player-episodes .episode-controls button:hover,
 body.player-body .player-episodes .episode-controls button:focus-visible {
     transform: none;
@@ -738,23 +610,15 @@ body.player-body .player-episodes .player-episode-grid {
 
 body.player-body .player-episodes .player-episode-card {
     flex: 0 0 clamp(245px, 22vw, 310px);
-    overflow: hidden;
     border: 1px solid rgba(255, 255, 255, .095);
-    border-radius: 12px;
-    background: rgba(8, 11, 17, .76);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
     transition: transform .38s var(--ease), border-color .3s ease, background .3s ease, box-shadow .38s var(--ease);
 }
 
 body.player-body .player-episodes .player-episode-card:hover {
     transform: translateY(-3px);
-    border-color: color-mix(in srgb, var(--player-accent-hover) 35%, var(--border));
-    background: rgba(11, 15, 22, .88);
-    box-shadow: 0 14px 28px rgba(0, 0, 0, .24);
 }
 
 body.player-body .player-episode-card.active .player-thumb-wrapper::after {
-    content: "Playing";
     position: absolute;
     left: 8px;
     bottom: 8px;
@@ -783,7 +647,7 @@ body.player-body .player-episode-card :is(.duration-badge, .resolution-badge, .w
     font-weight: 650;
 }
 
-body.player-body .player-episode-card.active .watch-status-badge{
+body.player-body .player-episode-card.active .watch-status-badge {
     border-color: color-mix(in srgb, var(--player-accent) 27%, var(--border));
     background: color-mix(in srgb, var(--player-accent) 8%, transparent);
     color: color-mix(in srgb, var(--player-accent) 72%, white);
@@ -856,6 +720,7 @@ body.player-body .player-episode-card.active .watch-status-badge{
 }
 
 /* Player episode cards use the same thumbnail / progress / footer rhythm as Anime detail. */
+
 body.player-body .player-episodes .player-episode-card {
     overflow: visible;
     border-color: rgba(255, 255, 255, .09);
@@ -881,8 +746,7 @@ body.player-body .player-episodes .player-episode-card:hover {
 body.player-body .player-episodes .player-episode-card.active {
     border-color: color-mix(in srgb, var(--player-accent) 52%, var(--border));
     background: transparent;
-    box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--player-accent) 16%, transparent),
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--player-accent) 16%, transparent),
         0 12px 26px rgba(0, 0, 0, .20);
 }
 
@@ -920,7 +784,6 @@ body.player-body .player-episode-card .episode-overlay {
     gap: 9px;
     justify-content: center;
     border-radius: 0;
-    background: linear-gradient(180deg, transparent 38%, rgba(0, 0, 0, .12) 65%, rgba(0, 0, 0, .48));
     transition: background .3s ease;
 }
 
@@ -940,12 +803,7 @@ body.player-body .player-episode-card .play-circle {
     display: grid;
     place-items: center;
     padding-left: 2px;
-    width: 40px;
-    height: 40px;
-    border: 1px solid color-mix(in srgb, var(--player-accent) 34%, rgba(255, 255, 255, .22));
-    background: color-mix(in srgb, var(--player-accent) 18%, rgba(8, 11, 17, .72));
     box-shadow: none;
-    color: color-mix(in srgb, var(--player-accent) 74%, white);
     font-size: 14px;
     line-height: 1;
 }
@@ -962,18 +820,17 @@ body.player-body .player-episode-card .episode-meta p {
 body.player-body .player-episode-card :is(.duration-badge, .resolution-badge) {
     top: 9px;
     padding: 4px 6px;
-    border: 1px solid rgba(255, 255, 255, .10);
-    border-radius: 5px;
-    background: rgba(8, 11, 17, .62);
-    color: rgba(219, 227, 236, .82);
-    font-size: 8px;
-    font-weight: 650;
     box-shadow: none;
     backdrop-filter: blur(8px);
 }
 
-body.player-body .player-episode-card .duration-badge { right: 9px; }
-body.player-body .player-episode-card .resolution-badge { left: 9px; }
+body.player-body .player-episode-card .duration-badge {
+    right: 9px;
+}
+
+body.player-body .player-episode-card .resolution-badge {
+    left: 9px;
+}
 
 body.player-body .player-episode-card.active .player-thumb-wrapper::after {
     content: none;
@@ -989,7 +846,6 @@ body.player-body .player-episode-resume-progress {
 body.player-body .player-episode-resume-progress span {
     display: block;
     height: 100%;
-    background: var(--player-accent);
 }
 
 body.player-body .player-card-footer {
@@ -1237,6 +1093,7 @@ body.player-body .mx-player-btn[hidden] {
 
 /* Explicit dimensions stop Plyr scaling previews with the full video width,
    including fullscreen. Sprite frames remain larger than the display size. */
+
 body.player-body .plyr__preview-thumb {
     background: transparent;
     padding: 0;
@@ -1274,19 +1131,73 @@ body.player-body .player-next-overlay {
     display: grid;
     gap: 8px;
 }
-body.player-body .player-next-overlay[hidden] { display: none; }
-body.player-body .player-next-label { color: var(--primary, #ffb12b); font-size: 10px; letter-spacing: .12em; }
-body.player-body .player-next-title { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
-body.player-body .player-next-countdown { color: #aaa; font-size: 12px; }
-body.player-body .player-next-actions { display: flex; gap: 8px; }
-body.player-body .player-next-actions button { border: 0; border-radius: 8px; padding: 10px 12px; cursor: pointer; font-size: 12px; }
-body.player-body .player-next-play { background: var(--primary, #ffb12b); color: #090909; font-weight: 700; }
-body.player-body .player-next-cancel { background: #292929; color: #eee; }
-body.player-body .player-next-actions button:hover { filter: brightness(1.15); }
-body.player-body .player-next-actions button:focus-visible { outline: 2px solid var(--primary, #ffb12b); outline-offset: 3px; }
+
+body.player-body .player-next-overlay[hidden] {
+    display: none;
+}
+
+body.player-body .player-next-label {
+    color: var(--primary, #ffb12b);
+    font-size: 10px;
+    letter-spacing: .12em;
+}
+
+body.player-body .player-next-title {
+    font-size: 15px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+body.player-body .player-next-countdown {
+    color: #aaa;
+    font-size: 12px;
+}
+
+body.player-body .player-next-actions {
+    display: flex;
+    gap: 8px;
+}
+
+body.player-body .player-next-actions button {
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+body.player-body .player-next-play {
+    background: var(--primary, #ffb12b);
+    color: #090909;
+    font-weight: 700;
+}
+
+body.player-body .player-next-cancel {
+    background: #292929;
+    color: #eee;
+}
+
+body.player-body .player-next-actions button:hover {
+    filter: brightness(1.15);
+}
+
+body.player-body .player-next-actions button:focus-visible {
+    outline: 2px solid var(--primary, #ffb12b);
+    outline-offset: 3px;
+}
+
 @media (max-width: 600px) {
-    body.player-body .player-next-overlay { top: 8px; right: 8px; width: 215px; padding: 10px; gap: 5px; }
-    body.player-body .player-next-title { font-size: 13px; }
+    body.player-body .player-next-overlay {
+        top: 8px;
+        right: 8px;
+        width: 215px;
+        padding: 10px;
+        gap: 5px;
+    }
+
+    body.player-body .player-next-title {
+        font-size: 13px;
+    }
 }
 
 @media (max-width: 380px) {
@@ -1305,6 +1216,7 @@ body.player-body .player-next-actions button:focus-visible { outline: 2px solid 
 }
 
 /* Player Shortcuts Modal */
+
 body.player-body .player-shortcuts-modal-overlay {
     position: fixed;
     inset: 0;
@@ -1330,16 +1242,12 @@ body.player-body .player-shortcuts-modal-card {
     max-height: 85vh;
     display: flex;
     flex-direction: column;
-    background: rgba(18, 21, 29, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 18px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px color-mix(in srgb, var(--player-accent, #38bdf8) 12%, transparent);
     overflow: hidden;
     animation: shortcutsModalIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes shortcutsModalIn {
-    from { opacity: 0; transform: scale(0.95) translateY(10px); }
+from { opacity: 0; transform: scale(0.95) translateY(10px); }
     to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
@@ -1436,14 +1344,10 @@ body.player-body .modal-shortcut-key {
     justify-content: center;
     padding: 3px 8px;
     min-width: 28px;
-    background: rgba(0, 0, 0, 0.45);
-    border: 1px solid rgba(255, 255, 255, 0.16);
     border-bottom: 2px solid rgba(255, 255, 255, 0.25);
-    border-radius: 5px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 11px;
     font-weight: 700;
-    color: var(--primary, #38bdf8);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
 }
 
@@ -1480,6 +1384,7 @@ body.player-body .player-shortcuts-modal-footer a:hover {
 /* ==========================================================================
    Post-Completion Quick Rating & Review Modal
    ========================================================================== */
+
 body.player-body .player-rating-modal-card {
     max-width: 520px;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(245, 158, 11, 0.14);
@@ -1640,7 +1545,6 @@ body.player-body .rating-modal-actions {
 
 body.player-body .rating-btn {
     padding: 9px 18px;
-    border-radius: 9px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -1660,9 +1564,6 @@ body.player-body .rating-btn-secondary:hover {
 }
 
 body.player-body .rating-btn-primary {
-    background: linear-gradient(135deg, #f59e0b, #d97706);
-    color: #0b0f19;
-    font-weight: 700;
     border: none;
     box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
 }
@@ -1701,6 +1602,7 @@ body.player-body .rating-modal-status.is-error {
 }
 
 /* --- Picture-in-Picture & In-Page Mini Floating Player --- */
+
 body.player-body .player-placeholder {
     width: 100%;
     margin-bottom: 24px;
@@ -1728,7 +1630,7 @@ body.player-body .video-player-container.is-mini-floating:hover {
 }
 
 @keyframes miniPlayerFloatIn {
-    from {
+from {
         opacity: 0;
         transform: translateY(24px) scale(0.95);
     }
@@ -1857,6 +1759,7 @@ body.player-body .player-status-bar .player-sub-btn.is-active {
 }
 
 /* Quick Episode Drawer (In-Player Slide-Over Playlist) */
+
 body.player-body .player-episodes-drawer {
     position: absolute;
     inset: 0;
@@ -1913,6 +1816,7 @@ body.player-body .player-episodes-drawer.is-open .player-drawer-panel {
 }
 
 /* Header */
+
 body.player-body .player-drawer-header {
     display: flex;
     align-items: center;
@@ -1959,6 +1863,7 @@ body.player-body .player-drawer-close-btn:hover {
 }
 
 /* Search bar */
+
 body.player-body .player-drawer-search-wrap {
     position: relative;
     display: flex;
@@ -2013,6 +1918,7 @@ body.player-body .player-drawer-clear-search:hover {
 }
 
 /* List of episodes */
+
 body.player-body .player-drawer-list {
     flex: 1;
     overflow-y: auto;
@@ -2036,6 +1942,7 @@ body.player-body .player-drawer-list::-webkit-scrollbar-track {
 }
 
 /* Episode Item Card */
+
 body.player-body .player-drawer-item {
     display: flex;
     align-items: center;
@@ -2062,6 +1969,7 @@ body.player-body .player-drawer-item.active {
 }
 
 /* Thumbnail */
+
 body.player-body .player-drawer-thumb-wrap {
     position: relative;
     width: 100px;
@@ -2129,6 +2037,7 @@ body.player-body .player-drawer-item.active .player-drawer-play-icon {
 }
 
 /* Metadata */
+
 body.player-body .player-drawer-meta {
     flex: 1;
     min-width: 0;
@@ -2186,11 +2095,13 @@ body.player-body .player-drawer-empty {
 }
 
 /* Plyr control playlist button styling */
+
 body.player-body .plyr__control--playlist {
     order: 8;
 }
 
 /* Centered Volume HUD Overlay (OSD) */
+
 body.player-body .player-hud-volume {
     position: absolute;
     top: 50%;
@@ -2262,6 +2173,7 @@ body.player-body .player-hud-vol-text {
 }
 
 /* Centered Playback Speed HUD Overlay (OSD) */
+
 body.player-body .player-hud-speed {
     position: absolute;
     top: 50%;
@@ -2312,6 +2224,7 @@ body.player-body .player-hud-speed-icon {
 /* ==========================================================================
    2026 Obsidian Cinema Player Redesign
    ========================================================================== */
+
 body.player-body {
     --player-accent: var(--primary-hover, var(--primary, #f59e0b));
     --player-accent-hover: var(--primary-hover, var(--primary, #f59e0b));
@@ -2322,8 +2235,7 @@ body.player-body {
 }
 
 body.player-body .player-backdrop::after {
-    background:
-        radial-gradient(ellipse 80% 50% at 50% 8%, color-mix(in srgb, var(--player-accent) 10%, transparent), transparent 62%),
+    background: radial-gradient(ellipse 80% 50% at 50% 8%, color-mix(in srgb, var(--player-accent) 10%, transparent), transparent 62%),
         linear-gradient(180deg, rgba(5, 7, 12, 0.72) 0%, rgba(5, 7, 12, 0.92) 66%, #05070c 100%);
 }
 
@@ -2332,6 +2244,7 @@ body.player-body .player-page {
 }
 
 /* Frameless Floating Cinema Header */
+
 body.player-body .player-header {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -2427,13 +2340,13 @@ body.player-body .player-vlc-status.is-warning {
 }
 
 /* Standalone Cinema Theater Screen Frame */
+
 body.player-body .video-player-container:not(.is-mini-player) {
     position: relative;
     border-radius: 20px !important;
     border: 1px solid rgba(255, 255, 255, 0.10) !important;
     background: #000000 !important;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
         0 0 0 1px rgba(0, 0, 0, 0.65),
         0 34px 90px -22px rgba(0, 0, 0, 0.90) !important;
 }
@@ -2456,6 +2369,7 @@ body.player-body .video-player-container::before {
 }
 
 /* Unified Obsidian Glass Control Dock */
+
 body.player-body .player-status-bar {
     display: flex !important;
     align-items: center !important;
@@ -2560,6 +2474,7 @@ body.player-body .player-sub-menu {
 }
 
 /* Right Navigation Controls */
+
 body.player-body .player-navigation {
     display: flex;
     align-items: center;
@@ -2604,8 +2519,7 @@ body.player-body .player-navigation .nav-btn.next {
     background: var(--player-accent) !important;
     color: #080b12 !important;
     font-weight: 760 !important;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30),
         0 8px 22px -6px color-mix(in srgb, var(--player-accent) 55%, transparent) !important;
 }
 
@@ -2616,6 +2530,7 @@ body.player-body .player-navigation .nav-btn.next:hover {
 }
 
 /* Episode Queue Section & Carousel */
+
 body.player-body .player-episodes {
     width: min(1460px, calc(100% - 48px)) !important;
     margin: 34px auto 48px !important;
@@ -2706,8 +2621,7 @@ body.player-body .player-episode-card:hover {
 
 body.player-body .player-episode-card.active {
     border-color: var(--player-accent) !important;
-    box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--player-accent) 45%, transparent),
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--player-accent) 45%, transparent),
         0 16px 34px -12px color-mix(in srgb, var(--player-accent) 42%, transparent) !important;
 }
 
@@ -2770,12 +2684,12 @@ body.player-body .player-episode-resume-progress span {
 }
 
 /* Shortcuts & Completion Rating Modals */
+
 body.player-body .player-shortcuts-modal-card {
     border-radius: 20px !important;
     border: 1px solid rgba(255, 255, 255, 0.10) !important;
     background: linear-gradient(180deg, #0c101b 0%, #070a11 100%) !important;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
         0 32px 80px -16px rgba(0, 0, 0, 0.80) !important;
 }
 
