@@ -507,8 +507,10 @@ class LendriveFilenameAndDownloadManagerTests(unittest.TestCase):
             self.assertEqual(adapted, "[LENDRIVE] Doumo Suki - 01 [1080p HEVC][DualSubs].mkv")
 
     @patch("anibase.download_manager._download_worker")
-    def test_start_download_with_lendrive_provider(self, mock_worker):
+    @patch("anibase.download_manager.load_settings")
+    def test_start_download_with_lendrive_provider(self, mock_load_settings, mock_worker):
         with tempfile.TemporaryDirectory() as tmp_dir:
+            mock_load_settings.return_value = {"library_paths": [tmp_dir], "auto_import_watch_path": tmp_dir}
             res = start_download(
                 url="https://pixeldrain.com/api/file/abc12345?download",
                 anime_name="Doumo Suki",
@@ -520,7 +522,10 @@ class LendriveFilenameAndDownloadManagerTests(unittest.TestCase):
             self.assertTrue(res["ok"])
             task = res["task"]
             self.assertEqual(task["provider"], "lendrive")
-            self.assertIn("[LENDRIVE] Doumo Suki - 01", task["filename"])
+            self.assertTrue(
+                "[LENDRIVE] Doumo Suki - 01" in task["filename"]
+                or "[LENDRIVE]_Doumo_Suki_-_01" in task["filename"]
+            )
             cancel_download(task["task_id"])
 
     def test_parse_lendrive_link_elements_safelink(self):

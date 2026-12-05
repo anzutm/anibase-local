@@ -22,6 +22,7 @@ from anibase.logging import app_log
 from anibase.settings import load_settings
 from anibase.utils import (
     validate_external_provider_url,
+    safe_provider_get,
     get_lendrive_allowed_hosts,
     is_lendrive_provider_url,
 )
@@ -346,7 +347,13 @@ def search_lendrive(query: str, timeout: int = DEFAULT_TIMEOUT) -> List[Dict[str
     results = []
 
     try:
-        response = requests.get(search_url, headers=_get_headers(), timeout=timeout)
+        response = safe_provider_get(
+            search_url,
+            headers=_get_headers(),
+            timeout=timeout,
+            allowed_hosts=get_lendrive_allowed_hosts(),
+            requester=requests.get,
+        )
         if is_lendrive_challenge_page(response.text, response.status_code):
             _LAST_LENDRIVE_CHALLENGE = True
             app_log(f"Lendrive search received WAF anti-bot verification challenge (HTTP {response.status_code})", "WARN")
@@ -378,7 +385,13 @@ def get_lendrive_latest_episodes(page: int = 1, timeout: int = DEFAULT_TIMEOUT, 
 
     results = []
     try:
-        response = requests.get(url, headers=_get_headers(), timeout=timeout)
+        response = safe_provider_get(
+            url,
+            headers=_get_headers(),
+            timeout=timeout,
+            allowed_hosts=get_lendrive_allowed_hosts(),
+            requester=requests.get,
+        )
         if is_lendrive_challenge_page(response.text, response.status_code):
             _LAST_LENDRIVE_CHALLENGE = True
             app_log(f"Lendrive latest releases received WAF anti-bot verification challenge (HTTP {response.status_code})", "WARN")
@@ -462,7 +475,13 @@ def get_lendrive_download_links(page_url: str, timeout: int = DEFAULT_TIMEOUT) -
     results: List[Dict[str, Any]] = []
 
     try:
-        response = requests.get(clean_url, headers=_get_headers(), timeout=timeout)
+        response = safe_provider_get(
+            clean_url,
+            headers=_get_headers(),
+            timeout=timeout,
+            allowed_hosts=get_lendrive_allowed_hosts(),
+            requester=requests.get,
+        )
         if response.status_code != 200:
             app_log(f"Lendrive download links page returned HTTP {response.status_code}", "WARN")
             return []
@@ -554,7 +573,13 @@ def get_lendrive_anime_details(page_url: str, timeout: int = DEFAULT_TIMEOUT) ->
         return cached
 
     try:
-        response = requests.get(clean_url, headers=_get_headers(), timeout=timeout)
+        response = safe_provider_get(
+            clean_url,
+            headers=_get_headers(),
+            timeout=timeout,
+            allowed_hosts=get_lendrive_allowed_hosts(),
+            requester=requests.get,
+        )
         if response.status_code != 200:
             return {"ok": False, "error": f"HTTP status {response.status_code}"}
         html_text = response.text
@@ -574,7 +599,13 @@ def get_lendrive_anime_details(page_url: str, timeout: int = DEFAULT_TIMEOUT) ->
             )
             if hub_ok:
                 try:
-                    hub_resp = requests.get(safe_hub_url, headers=_get_headers(), timeout=timeout)
+                    hub_resp = safe_provider_get(
+                        safe_hub_url,
+                        headers=_get_headers(),
+                        timeout=timeout,
+                        allowed_hosts=get_lendrive_allowed_hosts(),
+                        requester=requests.get,
+                    )
                     if hub_resp.status_code == 200:
                         html_text = hub_resp.text
                         clean_url = safe_hub_url

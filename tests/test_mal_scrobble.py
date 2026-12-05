@@ -297,7 +297,11 @@ class MalScrobbleTests(unittest.TestCase):
              patch.object(main, "load_settings", side_effect=lambda: dict(settings_store)), \
              patch.object(main, "save_settings", side_effect=mock_save):
             client = main.app.test_client()
-            resp = client.post("/api/mal/login", data={"mal_client_id": "fresh_posted_client_id"})
+            resp = client.post(
+                "/api/mal/login",
+                headers={"X-Action-Token": main.get_action_token()},
+                data={"mal_client_id": "fresh_posted_client_id"},
+            )
             self.assertEqual(resp.status_code, 302)
             location = resp.headers.get("Location", "")
             self.assertIn("client_id=fresh_posted_client_id", location)
@@ -377,6 +381,8 @@ class MalScrobbleTests(unittest.TestCase):
              patch.object(main, "is_mal_authenticated", return_value=True), \
              patch.object(main, "get_valid_mal_token", return_value="valid_token"), \
              patch.object(main, "get_cached_anilist_info", return_value={"mal_id": 52991}), \
+             patch("anibase.integrations.mal.get_mal_user_anime_status", return_value=None), \
+             patch("anibase.integrations.mal.time.sleep", return_value=None), \
              patch.object(main.requests, "patch", side_effect=requests.RequestException("Connection error")):
             res = main.scrobble_episode_to_mal("Sousou no Frieren", "Sousou no Frieren - 07.mkv", ep_num=7)
             self.assertFalse(res.get("ok"))
@@ -391,6 +397,8 @@ class MalScrobbleTests(unittest.TestCase):
              patch.object(main, "is_mal_authenticated", return_value=True), \
              patch.object(main, "get_valid_mal_token", return_value="valid_token"), \
              patch.object(main, "get_cached_anilist_info", return_value={"mal_id": 52991}), \
+             patch("anibase.integrations.mal.get_mal_user_anime_status", return_value=None), \
+             patch("anibase.integrations.mal.time.sleep", return_value=None), \
              patch.object(main.requests, "patch", return_value=mock_resp):
             flush_res = main.flush_pending_scrobbles()
             self.assertEqual(flush_res.get("succeeded"), 2)

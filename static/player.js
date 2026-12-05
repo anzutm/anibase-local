@@ -2442,19 +2442,22 @@ function populateDrawerEpisodes() {
         item.setAttribute('role', 'listitem');
         item.tabIndex = 0;
 
+        const safeDisplayName = escapeHtml(displayName);
+        const safeLabel = escapeHtml(label);
+        const safeDuration = escapeHtml(duration || '');
         item.innerHTML = `
             <div class="player-drawer-thumb-wrap">
-                <img class="player-drawer-thumb" src="${thumbSrc || 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='}" alt="${displayName}" loading="lazy">
-                ${duration ? `<span class="player-drawer-duration">${duration}</span>` : ''}
+                <img class="player-drawer-thumb" src="${thumbSrc || 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='}" alt="${safeDisplayName}" loading="lazy">
+                ${safeDuration ? `<span class="player-drawer-duration">${safeDuration}</span>` : ''}
                 ${progress > 0 && !isActive ? `<div class="player-drawer-progress"><span style="width: ${progress}%"></span></div>` : ''}
                 <div class="player-drawer-play-icon" aria-hidden="true">&#9654;</div>
             </div>
             <div class="player-drawer-meta">
                 <div class="player-drawer-ep-label">
-                    <span>${window.IS_MOVIE ? 'Movie' : `Episode ${label}`}</span>
+                    <span>${window.IS_MOVIE ? 'Movie' : `Episode ${safeLabel}`}</span>
                     ${isActive ? '<span class="player-drawer-now-playing">NOW PLAYING</span>' : ''}
                 </div>
-                <div class="player-drawer-ep-title" title="${displayName}">${displayName}</div>
+                <div class="player-drawer-ep-title" title="${safeDisplayName}">${safeDisplayName}</div>
             </div>
         `;
 
@@ -2607,12 +2610,6 @@ function toggleEpisodesDrawer(forceState) {
 
     episodesDrawerOpen = shouldOpen;
 
-    const actionStripBtn = document.getElementById('playerEpisodesDrawerBtn');
-    if (actionStripBtn) {
-        actionStripBtn.setAttribute('aria-expanded', String(episodesDrawerOpen));
-        actionStripBtn.classList.toggle('is-active', episodesDrawerOpen);
-    }
-
     if (episodesDrawerOpen) {
         episodesDrawerEl.hidden = false;
         episodesDrawerEl.setAttribute('aria-hidden', 'false');
@@ -2640,15 +2637,6 @@ function toggleEpisodesDrawer(forceState) {
             }
         }, 280);
     }
-}
-
-const playerEpisodesDrawerBtn = document.getElementById('playerEpisodesDrawerBtn');
-if (playerEpisodesDrawerBtn) {
-    playerEpisodesDrawerBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        toggleEpisodesDrawer();
-    });
 }
 
 // --- Picture-in-Picture (PiP) & In-Page Mini Floating Player ---

@@ -475,7 +475,7 @@ def read_json_dict_file(path, label):
 
     return data, None
 
-def atomic_write_json_file(path, data, label, ensure_ascii=True):
+def atomic_write_json_file(path, data, label, ensure_ascii=True, private=False):
     os.makedirs(os.path.dirname(path), exist_ok=True)
 
     tmp_path = os.path.join(
@@ -484,11 +484,21 @@ def atomic_write_json_file(path, data, label, ensure_ascii=True):
     )
 
     try:
-        with open(tmp_path, "w", encoding="utf-8") as f:
+        if private and os.name != "nt":
+            fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            file_ctx = os.fdopen(fd, "w", encoding="utf-8")
+        else:
+            file_ctx = open(tmp_path, "w", encoding="utf-8")
+        with file_ctx as f:
             json.dump(data, f, indent=4, ensure_ascii=ensure_ascii)
             f.write("\n")
             f.flush()
             os.fsync(f.fileno())
+        if private and os.name != "nt":
+            try:
+                os.chmod(tmp_path, 0o600)
+            except OSError:
+                pass
 
         os.replace(tmp_path, path)
         debug_log(f"{label} saved atomically: {path}")
@@ -687,6 +697,78 @@ def validate_external_provider_url(url: str, allowed_hosts=None):
         return False, "", "Domain URL tidak termasuk dalam daftar sumber yang diizinkan."
 
     return True, clean_url, ""
+
+
+def safe_provider_get(
+    url: str,
+    *,
+    headers=None,
+    timeout: int = 15,
+    allowed_hosts=None,
+    max_redirects: int = 4,
+    stream: bool = False,
+    requester=None,
+):
+    """Perform an external HTTP GET with per-hop SSRF validation and cross-host cookie stripping."""
+    from urllib.parse import urljoin
+
+    is_valid, current_url, err_msg = validate_external_provider_url(
+        url,
+        allowed_hosts=allowed_hosts,
+    )
+    if not is_valid:
+        raise ValueError(err_msg or "URL eksternal tidak diizinkan.")
+
+    if requester is None:
+        import requests
+        http_get = requests.get
+    else:
+        http_get = requester
+
+    current_headers = dict(headers or {})
+    current_host = _normalize_hostname(urlparse(current_url).hostname or "")
+
+    for _ in range(max_redirects + 1):
+        req_kwargs = {
+            "headers": current_headers,
+            "timeout": timeout,
+            "allow_redirects": False,
+        }
+        if stream:
+            req_kwargs["stream"] = True
+
+        resp = http_get(current_url, **req_kwargs)
+        if getattr(resp, "status_code", None) not in (301, 302, 303, 307, 308):
+            return resp
+
+        resp_headers = getattr(resp, "headers", None)
+        location = resp_headers.get("Location") if hasattr(resp_headers, "get") else None
+        if not isinstance(location, str) or not location.strip():
+            return resp
+
+        if hasattr(resp, "close"):
+            try:
+                resp.close()
+            except Exception:
+                pass
+
+        next_url = urljoin(current_url, location.strip())
+        hop_valid, safe_next_url, hop_err = validate_external_provider_url(
+            next_url,
+            allowed_hosts=allowed_hosts,
+        )
+        if not hop_valid:
+            raise ValueError(hop_err or "Redirect menuju host yang tidak diizinkan.")
+
+        next_host = _normalize_hostname(urlparse(safe_next_url).hostname or "")
+        if next_host != current_host:
+            for key in list(current_headers.keys()):
+                if key.lower() in {"cookie", "authorization"}:
+                    current_headers.pop(key, None)
+            current_host = next_host
+        current_url = safe_next_url
+
+    raise ValueError("Terlalu banyak redirect pada URL eksternal.")
 
 
 def get_samehadaku_allowed_hosts():

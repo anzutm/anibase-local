@@ -2362,8 +2362,15 @@
 
         initDetailTrackButtons();
 
-        // Jalankan pengecekan toast setelah delay singkat
-        setTimeout(checkUnreadEpisodeToasts, 2500);
-        setInterval(checkUnreadEpisodeToasts, 60000);
+        // Jalankan pengecekan toast setelah delay singkat, pause saat tab/window hidden
+        setTimeout(() => {
+            if (!document.hidden) checkUnreadEpisodeToasts();
+        }, 2500);
+        setInterval(() => {
+            if (!document.hidden) checkUnreadEpisodeToasts();
+        }, 60000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) checkUnreadEpisodeToasts();
+        });
     });
 })();

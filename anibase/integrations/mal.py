@@ -67,13 +67,13 @@ def save_mal_auth(auth_data):
     global _MAL_AUTH_CACHE_KEY, _MAL_AUTH_CACHE_VALUE
     with _constants.MAL_AUTH_LOCK:
         if not auth_data:
-            atomic_write_json_file(_constants.MAL_AUTH_FILE, {}, "MyAnimeList Auth")
+            atomic_write_json_file(_constants.MAL_AUTH_FILE, {}, "MyAnimeList Auth", private=True)
             _MAL_AUTH_CACHE_KEY = None
             _MAL_AUTH_CACHE_VALUE = None
             return
 
         envelope = encrypt_auth_payload(auth_data)
-        atomic_write_json_file(_constants.MAL_AUTH_FILE, envelope, "MyAnimeList Auth")
+        atomic_write_json_file(_constants.MAL_AUTH_FILE, envelope, "MyAnimeList Auth", private=True)
         _MAL_AUTH_CACHE_KEY = None
         _MAL_AUTH_CACHE_VALUE = None
 

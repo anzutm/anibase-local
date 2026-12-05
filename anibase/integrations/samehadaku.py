@@ -18,7 +18,7 @@ from typing import Optional, List, Dict, Any
 import requests
 from anibase.constants import CACHE_DIR
 from anibase.logging import app_log
-from anibase.utils import validate_external_provider_url, get_samehadaku_allowed_hosts
+from anibase.utils import validate_external_provider_url, safe_provider_get, get_samehadaku_allowed_hosts
 
 SAMEHADAKU_BASE_URL = "https://v2.samehadaku.how"
 DEFAULT_USER_AGENT = (
@@ -156,7 +156,13 @@ def search_samehadaku(query: str, timeout: int = DEFAULT_TIMEOUT) -> List[Dict[s
     # 1. Coba pencarian direktori resmi anime Samehadaku (/daftar-anime-2/?title=...)
     dir_url = f"{SAMEHADAKU_BASE_URL}/daftar-anime-2/?title={urllib.parse.quote_plus(clean_query)}"
     try:
-        response = requests.get(dir_url, headers=_get_headers(), timeout=timeout)
+        response = safe_provider_get(
+            dir_url,
+            headers=_get_headers(),
+            timeout=timeout,
+            allowed_hosts=get_samehadaku_allowed_hosts(),
+            requester=requests.get,
+        )
         if response.status_code == 200:
             results = _parse_samehadaku_search_articles(response.text, filter_episodes=True)
     except Exception as error:
@@ -166,7 +172,13 @@ def search_samehadaku(query: str, timeout: int = DEFAULT_TIMEOUT) -> List[Dict[s
     if not results:
         general_url = f"{SAMEHADAKU_BASE_URL}/?s={urllib.parse.quote_plus(clean_query)}"
         try:
-            response = requests.get(general_url, headers=_get_headers(), timeout=timeout)
+            response = safe_provider_get(
+                general_url,
+                headers=_get_headers(),
+                timeout=timeout,
+                allowed_hosts=get_samehadaku_allowed_hosts(),
+                requester=requests.get,
+            )
             if response.status_code == 200:
                 results = _parse_samehadaku_search_articles(response.text, filter_episodes=True)
         except Exception as error:
@@ -191,7 +203,13 @@ def get_samehadaku_anime_details(page_url: str, timeout: int = DEFAULT_TIMEOUT) 
         return cached
 
     try:
-        response = requests.get(clean_url, headers=_get_headers(), timeout=timeout)
+        response = safe_provider_get(
+            clean_url,
+            headers=_get_headers(),
+            timeout=timeout,
+            allowed_hosts=get_samehadaku_allowed_hosts(),
+            requester=requests.get,
+        )
         if response.status_code != 200:
             return {"ok": False, "error": f"HTTP status {response.status_code}"}
         html_text = response.text
@@ -267,7 +285,13 @@ def get_samehadaku_anime_details(page_url: str, timeout: int = DEFAULT_TIMEOUT) 
         else:
             try:
                 s_url = f"{SAMEHADAKU_BASE_URL}/?s={urllib.parse.quote_plus(search_keyword)}"
-                s_resp = requests.get(s_url, headers=_get_headers(), timeout=timeout)
+                s_resp = safe_provider_get(
+                    s_url,
+                    headers=_get_headers(),
+                    timeout=timeout,
+                    allowed_hosts=get_samehadaku_allowed_hosts(),
+                    requester=requests.get,
+                )
                 if s_resp.status_code == 200:
                     fetched_thumbs: Dict[str, str] = {}
                     articles = re.findall(
@@ -403,7 +427,13 @@ def get_samehadaku_download_links(page_url: str, timeout: int = DEFAULT_TIMEOUT)
         return cached
 
     try:
-        response = requests.get(clean_url, headers=_get_headers(), timeout=timeout)
+        response = safe_provider_get(
+            clean_url,
+            headers=_get_headers(),
+            timeout=timeout,
+            allowed_hosts=get_samehadaku_allowed_hosts(),
+            requester=requests.get,
+        )
         if response.status_code != 200:
             app_log(f"Samehadaku download page fetch failed: {response.status_code}", "WARNING")
             return []
@@ -563,7 +593,13 @@ def get_samehadaku_latest_episodes(page: int = 1, timeout: int = DEFAULT_TIMEOUT
 
     url = SAMEHADAKU_BASE_URL if safe_page == 1 else f"{SAMEHADAKU_BASE_URL}/page/{safe_page}/"
     try:
-        response = requests.get(url, headers=_get_headers(), timeout=timeout)
+        response = safe_provider_get(
+            url,
+            headers=_get_headers(),
+            timeout=timeout,
+            allowed_hosts=get_samehadaku_allowed_hosts(),
+            requester=requests.get,
+        )
         if response.status_code != 200:
             app_log(f"Samehadaku latest episodes failed with status {response.status_code}", "WARNING")
             return []

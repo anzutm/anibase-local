@@ -4,6 +4,7 @@
 import os
 import re
 import random
+import shutil
 from datetime import datetime, timedelta
 from urllib.parse import urlparse, unquote
 from collections import Counter

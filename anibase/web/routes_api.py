@@ -69,6 +69,7 @@ from anibase.utils import (
     safe_join_media_path,
     popen_hidden_subprocess,
     validate_external_provider_url,
+    safe_provider_get,
     get_samehadaku_allowed_hosts,
     get_lendrive_allowed_hosts,
 )
@@ -839,7 +840,7 @@ def resolve_auto_import_settings():
         record_auto_import_unmatched(source_path, clean_title, str(e))
         app_log(f"Auto import manual resolve failed: {e}", "ERROR")
         if want_json:
-            return json_error("move_failed", str(e), 500)
+            return json_error("move_failed", "Failed to move auto-import file.", 500)
         return redirect("/settings?auto_import_scanned=1&processed=0&moved=0&unmatched=0&errors=1")
 
 
@@ -1734,6 +1735,8 @@ def poster(anime_name):
 
 
 def banner(anime_name):
+    if not anime_name or anime_name in {".", ".."} or "/" in anime_name or "\\" in anime_name:
+        return "", 404
     safe_name = re.sub(r'[<>:"/\\|?*]', '_', anime_name)
     banner_path = os.path.join(
         BANNER_CACHE,
@@ -2087,25 +2090,50 @@ def image_proxy():
     if os.path.isfile(cache_path) and os.path.getsize(cache_path) > 0:
         return send_file(cache_path, max_age=86400)
 
+    max_bytes = 8 * 1024 * 1024
+    upstream = None
     try:
-        upstream = requests.get(
+        upstream = safe_provider_get(
             image_url,
             timeout=12,
             headers={"User-Agent": "AniBase/1.0 image proxy"},
+            allowed_hosts=allowed_hosts,
+            max_redirects=3,
+            stream=True,
+            requester=requests.get,
         )
-        if upstream.status_code != 200 or not upstream.content:
+        if upstream.status_code != 200:
             abort(404)
         content_type = (upstream.headers.get("Content-Type") or "").split(";", 1)[0].lower()
         if content_type not in {"image/jpeg", "image/png", "image/webp", "image/gif"}:
             abort(404)
-        if len(upstream.content) > 8 * 1024 * 1024:
+        content_length = upstream.headers.get("Content-Length")
+        if content_length and content_length.isdigit() and int(content_length) > max_bytes:
             abort(413)
+        chunks = bytearray()
+        for chunk in upstream.iter_content(chunk_size=65536):
+            if not chunk:
+                continue
+            chunks.extend(chunk)
+            if len(chunks) > max_bytes:
+                abort(413)
+        if not chunks:
+            abort(404)
+        payload = bytes(chunks)
         os.makedirs(IMAGE_PROXY_CACHE, exist_ok=True)
         with open(cache_path, "wb") as handle:
-            handle.write(upstream.content)
-        return send_file(BytesIO(upstream.content), mimetype=content_type, max_age=86400)
+            handle.write(payload)
+        return send_file(BytesIO(payload), mimetype=content_type, max_age=86400)
+    except ValueError:
+        abort(403)
     except requests.RequestException:
         abort(404)
+    finally:
+        if upstream is not None and hasattr(upstream, "close"):
+            try:
+                upstream.close()
+            except Exception:
+                pass
 
 
 def get_subtitle(anime_name, episode):
@@ -3009,7 +3037,7 @@ def api_delete_anime():
             os.remove(target_path)
         except Exception as e:
             app_log(f"Failed to delete movie file {target_path}: {e}", "ERROR")
-            return json_error("delete_failed", f"Failed to delete movie: {e}", 500)
+            return json_error("delete_failed", "Failed to delete movie file.", 500)
 
         try:
             movies_cache_dir = os.path.join(CACHE_DIR, "Movies")

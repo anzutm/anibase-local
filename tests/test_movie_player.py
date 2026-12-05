@@ -170,11 +170,12 @@ class MoviePlayerTests(unittest.TestCase):
                 f.write(b"sprite")
 
             token = get_action_token()
-            resp = self.client.post(
-                "/api/anime/delete",
-                headers={"X-Action-Token": token},
-                json={"anime_name": "Movies", "is_movie": True, "filename": self.movie1_file},
-            )
+            with patch("anibase.web.routes_api.find_media_path", return_value=self.movie_dir):
+                resp = self.client.post(
+                    "/api/anime/delete",
+                    headers={"X-Action-Token": token},
+                    json={"anime_name": "Movies", "is_movie": True, "filename": self.movie1_file},
+                )
             self.assertEqual(resp.status_code, 200)
             self.assertFalse(os.path.exists(movie_full_path))
             self.assertFalse(os.path.exists(thumb_v2_path))

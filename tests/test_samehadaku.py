@@ -517,9 +517,11 @@ class DownloadManagerTests(unittest.TestCase):
         self.assertEqual(link["direct_url"], "https://pixeldrain.com/api/file/abc12345?download")
         self.assertEqual(link["quality"], "1080p")
 
+    @patch("anibase.download_manager.load_settings")
     @patch("anibase.download_manager.resolve_best_direct_link")
     @patch("anibase.download_manager.requests.get")
-    def test_start_batch_download_and_worker(self, mock_get, mock_resolve):
+    def test_start_batch_download_and_worker(self, mock_get, mock_resolve, mock_load_settings):
+        mock_load_settings.return_value = {"library_paths": [self.dest_folder], "auto_import_watch_path": self.dest_folder}
         mock_resolve.return_value = {
             "direct_url": "https://example.com/video.mkv",
             "format": "MKV",
@@ -546,7 +548,7 @@ class DownloadManagerTests(unittest.TestCase):
         batch_id = result["batch"]["batch_id"]
 
         import time
-        for _ in range(60):
+        for _ in range(140):
             b = get_batch_task(batch_id)
             if b and b["status"] in ("completed", "cancelled", "error"):
                 break

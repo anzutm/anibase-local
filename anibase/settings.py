@@ -252,7 +252,7 @@ def load_settings():
 def save_settings(settings):
     global _SETTINGS_CACHE_KEY, _SETTINGS_CACHE_VALUE
     with constants.SETTINGS_LOCK:
-        atomic_write_json_file(constants.SETTINGS_FILE, settings, "Settings")
+        atomic_write_json_file(constants.SETTINGS_FILE, settings, "Settings", private=True)
         _SETTINGS_CACHE_KEY = None
         _SETTINGS_CACHE_VALUE = None
 
