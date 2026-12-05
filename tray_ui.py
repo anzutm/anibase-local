@@ -241,12 +241,21 @@ def load_tray_helper_components():
     load_settings = _load_settings
 
 
+def get_bind_host():
+    try:
+        if callable(load_settings) and load_settings().get("lan_access_enabled"):
+            return "0.0.0.0"
+    except Exception:
+        pass
+    return "127.0.0.1"
+
+
 def run_flask():
     global flask_server
     from werkzeug.serving import make_server
 
     flask_server = make_server(
-        host=APP_HOST,
+        host=get_bind_host(),
         port=APP_PORT,
         app=app,
         threaded=True,
@@ -293,7 +302,7 @@ def start_background_services():
         start_watchlist_tracker_worker()
     log_startup_summary(
         mode="tray",
-        host=APP_HOST,
+        host=get_bind_host(),
         port=APP_PORT,
         scanner_enabled=True,
         periodic_sync_enabled=True,

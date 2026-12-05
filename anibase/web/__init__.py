@@ -27,6 +27,7 @@ from anibase.web.helpers import (
     host_only,
     is_lan_client_address,
     reject_new_work_during_shutdown,
+    block_untrusted_host_header,
     block_lan_access_when_disabled,
     redirect_to_setup_when_needed,
     apply_settings,
@@ -151,6 +152,7 @@ def setup_web_app(app):
     app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 86400
     app.errorhandler(RequestEntityTooLarge)(handle_request_entity_too_large)
     app.before_request(reject_new_work_during_shutdown)
+    app.before_request(block_untrusted_host_header)
     app.before_request(block_lan_access_when_disabled)
     app.before_request(redirect_to_setup_when_needed)
     app.after_request(compress_response)

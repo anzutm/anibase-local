@@ -252,6 +252,9 @@ def get_episode_watch_status(anime_name, episode):
                     "current_seconds": row["current_seconds"] if row["current_seconds"] is not None else 0,
                     "updated_at": row["updated_at"] or ""
                 }
+            has_any_row = conn.execute("SELECT 1 FROM episode_watch_status LIMIT 1").fetchone()
+            if has_any_row is not None:
+                return {}
     except Exception as e:
         debug_log(f"get_episode_watch_status SQLite read error: {e}")
 

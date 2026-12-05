@@ -219,7 +219,7 @@ def invalidate_anilist_cache(anime_name):
     safe_name = safe_cache_name(anime_name)
     removed = False
     for path in (
-        os.path.join(_constants.METADATA_CACHE, f"{anime_name}.json"),
+        os.path.join(_constants.METADATA_CACHE, f"{safe_name}.json"),
         os.path.join(_constants.POSTER_CACHE, f"{safe_name}.jpg"),
         os.path.join(_constants.BANNER_CACHE, f"{safe_name}.jpg"),
     ):
@@ -228,7 +228,11 @@ def invalidate_anilist_cache(anime_name):
             removed = True
 
     character_dir = os.path.join(_constants.CHARACTER_CACHE, safe_name)
-    if os.path.isdir(character_dir):
+    if (
+        safe_name
+        and os.path.isdir(character_dir)
+        and is_resolved_path_inside(_constants.CHARACTER_CACHE, character_dir)
+    ):
         shutil.rmtree(character_dir)
         removed = True
     return removed
@@ -805,7 +809,8 @@ def is_anilist_seiyuu_payload(payload):
 
 
 def get_cached_metadata_only(anime_name):
-    cache_file = os.path.join(_constants.METADATA_CACHE, f"{anime_name}.json")
+    safe_name = safe_cache_name(anime_name)
+    cache_file = os.path.join(_constants.METADATA_CACHE, f"{safe_name}.json")
     if not os.path.exists(cache_file):
         return None
 
@@ -839,7 +844,8 @@ def get_cached_anilist_info(anime_name):
     )
     from anibase.integrations.tenrai import get_tenrai_anime_info
 
-    cache_file = os.path.join(_constants.METADATA_CACHE, f"{anime_name}.json")
+    safe_name = safe_cache_name(anime_name)
+    cache_file = os.path.join(_constants.METADATA_CACHE, f"{safe_name}.json")
     info = None
     stale_fallback_info = None
     manual_mapping = get_metadata_mapping(anime_name)

@@ -221,9 +221,11 @@ if __name__ == "__main__":
     flask.cli.show_server_banner = lambda *args, **kwargs: None
     std_logging.getLogger("werkzeug").setLevel(std_logging.WARNING)
 
+    bind_host = "0.0.0.0" if load_settings().get("lan_access_enabled") else "127.0.0.1"
+
     log_startup_summary(
         mode="direct",
-        host="0.0.0.0",
+        host=bind_host,
         port=5000,
         scanner_enabled=workers_enabled,
         periodic_sync_enabled=workers_enabled,
@@ -231,7 +233,7 @@ if __name__ == "__main__":
     )
 
     app.run(
-        host="0.0.0.0",
+        host=bind_host,
         port=5000,
         debug=flask_debug
     )

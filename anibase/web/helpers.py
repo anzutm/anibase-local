@@ -212,6 +212,39 @@ def reject_new_work_during_shutdown():
     return None
 
 
+def _extract_host_without_port(host_header):
+    raw = str(host_header or "").strip().lower()
+    if not raw:
+        return ""
+    if raw.startswith("["):
+        end = raw.find("]")
+        return raw[1:end] if end != -1 else raw
+    if raw.count(":") == 1:
+        return raw.split(":", 1)[0]
+    return raw
+
+
+def is_trusted_host_header(host_header):
+    hostname = _extract_host_without_port(host_header)
+    if not hostname:
+        return False
+    if hostname in {"localhost", "127.0.0.1", "::1"}:
+        return True
+    if load_settings().get("lan_access_enabled") and is_lan_client_address(hostname):
+        return True
+    return False
+
+
+def block_untrusted_host_header():
+    if is_trusted_host_header(request.host):
+        return None
+    return json_error(
+        "untrusted_host",
+        "Untrusted Host header.",
+        403
+    )
+
+
 def block_lan_access_when_disabled():
     if is_local_client_address(request.remote_addr):
         return None
@@ -711,7 +744,6 @@ def get_anime():
     status_data = load_watch_status()
     try:
         with db_connection() as conn:
-            conn.execute("PRAGMA journal_mode=WAL")
             conn.row_factory = sqlite3.Row
             cursor = conn.execute("SELECT * FROM anime_library ORDER BY name COLLATE NOCASE")
             for row in cursor:
@@ -1042,6 +1074,20 @@ def apply_security_headers(response):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob: https: http:; "
+        "media-src 'self' blob: data:; "
+        "connect-src 'self' https: http:; "
+        "font-src 'self' data:; "
+        "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; "
+        "object-src 'none'; "
+        "base-uri 'self'; "
+        "frame-ancestors 'self'"
+    )
     return response
 
 

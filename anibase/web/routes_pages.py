@@ -3,6 +3,7 @@
 
 import os
 import re
+import shutil
 import random
 from datetime import datetime, timedelta
 from urllib.parse import urlparse, unquote
@@ -1287,8 +1288,9 @@ def player(anime_name, episode):
         watch_display_name=watch_display_name,
         is_movie=anime_name == "Movies",
         vlc_available=bool(
-            constants.VLC_PATH
-            and os.path.isfile(constants.VLC_PATH)
+            (constants.VLC_PATH and os.path.isfile(constants.VLC_PATH))
+            or shutil.which("vlc")
+            or shutil.which("mpv")
         ),
         player_auto_next=settings.get("player_auto_next", True),
         player_default_audio_lang=settings.get("player_default_audio_lang", "jpn"),
