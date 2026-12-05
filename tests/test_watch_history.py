@@ -2211,8 +2211,7 @@ class SeiyuuPageTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("Test Voice Actor", body)
-        self.assertIn("No related anime in your library", body)
-        self.assertIn("No other roles available", body)
+        self.assertIn("No voice roles available", body)
 
     def test_seiyuu_route_uses_tenrai_person_id_when_requested(self):
         profile = self.make_profile(
@@ -2284,7 +2283,7 @@ class SeiyuuPageTests(unittest.TestCase):
 
         response = self.request_profile(self.make_profile(roles=roles))
         body = response.get_data(as_text=True)
-        role_card = body.split('<article class="sy-role">', 1)[1].split('</article>', 1)[0]
+        role_card = body.split('<article class="sy-role"', 1)[1].split('</article>', 1)[0]
 
         self.assertIn('class="sy-role-character"', role_card)
         self.assertIn('src="https://img.example/character.jpg"', role_card)
@@ -2302,7 +2301,7 @@ class SeiyuuPageTests(unittest.TestCase):
 
         response = self.request_profile(self.make_profile(roles=roles))
         body = response.get_data(as_text=True)
-        role_card = body.split('<article class="sy-role">', 1)[1].split('</article>', 1)[0]
+        role_card = body.split('<article class="sy-role"', 1)[1].split('</article>', 1)[0]
 
         self.assertIn('<div class="sy-role-fallback" aria-hidden="true">M</div>', role_card)
         self.assertNotIn('src="https://img.example/poster.jpg"', role_card)

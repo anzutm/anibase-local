@@ -1,13 +1,13 @@
 .about-body {
-    --about-accent: var(--primary-hover);
-    --about-accent-soft: color-mix(in srgb, var(--about-accent) 10%, transparent);
-    --about-accent-line: color-mix(in srgb, var(--about-accent) 32%, var(--border));
-    --about-surface: color-mix(in srgb, var(--card) 72%, var(--bg2));
-    --about-surface-raised: color-mix(in srgb, var(--card-hover) 70%, var(--bg2));
-    --about-muted: color-mix(in srgb, var(--text-secondary) 82%, transparent);
+    --about-accent: var(--cyan, var(--primary-hover));
+    --about-accent-soft: color-mix(in srgb, var(--about-accent) 12%, transparent);
+    --about-accent-line: color-mix(in srgb, var(--about-accent) 34%, var(--glass-border, var(--border)));
+    --about-surface: var(--surface-glass, color-mix(in srgb, var(--card) 72%, var(--bg2)));
+    --about-surface-raised: var(--surface-glass-strong, color-mix(in srgb, var(--card-hover) 70%, var(--bg2)));
+    --about-muted: var(--text-secondary, color-mix(in srgb, var(--text-secondary) 82%, transparent));
 }
 .about-body > main { padding-top: 0; }
-.about-page { position: relative; width: min(1480px, calc(100% - 56px)); margin: 36px auto 0; padding-bottom: 88px; color: var(--text); overflow: hidden; }
+.about-page { position: relative; width: var(--rail-standard, min(1400px, calc(100% - 48px))); margin: 36px auto 0; padding-bottom: 88px; color: var(--text); overflow: hidden; }
 .about-page::before { content: ""; position: absolute; z-index: -1; top: 0; left: 43%; width: min(720px, 60vw); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--about-accent) 12%, transparent), transparent 68%); filter: blur(20px); pointer-events: none; }
 .about-page :is(a, button):focus-visible { outline: 2px solid var(--about-accent); outline-offset: 4px; }
 .about-hero { min-height: min(720px, calc(100vh - 130px)); display: grid; grid-template-columns: minmax(420px, .82fr) minmax(560px, 1.18fr); gap: clamp(48px, 6vw, 104px); align-items: center; padding: clamp(56px, 8vw, 112px) 0 84px; border-bottom: 1px solid var(--border); }
@@ -19,10 +19,10 @@
 .about-page h1 em, .about-closing h2 em { color: var(--about-accent); font-style: normal; }
 .about-lede { max-width: 620px; margin: 26px 0 0; color: var(--about-muted); font-size: clamp(15px, 1.4vw, 18px); line-height: 1.72; }
 .about-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px; }
-.about-button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 14px; padding: 0 18px; border: 1px solid var(--border); border-radius: 11px; color: var(--text); background: color-mix(in srgb, var(--card-hover) 66%, transparent); font-size: 13px; font-weight: 750; text-decoration: none; transition: transform .25s var(--ease), border-color .25s ease, background-color .25s ease; }
-.about-button:hover { border-color: var(--border-bright); transform: translateY(-2px); }
-.about-button--primary { border-color: var(--about-accent); color: var(--bg); background: var(--about-accent); }
-.about-button--primary:hover { border-color: var(--about-accent); background: color-mix(in srgb, var(--about-accent) 90%, white); }
+.about-button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 12px; padding: 0 18px; border: 1px solid var(--glass-border, var(--border)); border-radius: var(--radius-control, 10px); color: var(--text); background: var(--about-surface); font-size: 13px; font-weight: 700; text-decoration: none; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: transform .25s var(--ease), border-color .25s ease, background-color .25s ease, box-shadow .25s ease; }
+.about-button:hover { border-color: color-mix(in srgb, var(--about-accent) 45%, var(--glass-border)); transform: translateY(-2px); }
+.about-button--primary { border-color: color-mix(in srgb, var(--about-accent) 34%, transparent); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); background: linear-gradient(135deg, var(--primary-hover), var(--primary)); box-shadow: 0 6px 20px color-mix(in srgb, var(--primary) 34%, transparent); }
+.about-button--primary:hover { filter: brightness(1.08); box-shadow: 0 10px 26px color-mix(in srgb, var(--primary) 42%, transparent); }
 .about-product-preview { position: relative; min-width: 0; padding: 30px 0 58px; perspective: 1200px; }
 .about-preview-frame { position: relative; overflow: hidden; min-height: 410px; border: 1px solid var(--about-accent-line); border-radius: 22px; background: var(--bg2); box-shadow: 0 40px 100px rgba(0, 0, 0, .46), inset 0 1px 0 rgba(255, 255, 255, .05); transform: rotateY(-5deg) rotateX(2deg); transform-origin: center left; }
 .about-preview-frame::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(120deg, rgba(255,255,255,.035), transparent 34%); pointer-events: none; }

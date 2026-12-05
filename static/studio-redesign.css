@@ -1,15 +1,15 @@
 body.studio-page-body {
-    --studio-accent: var(--primary-hover, #74b9ff);
-    --studio-line: rgba(255,255,255,.12);
-    --studio-muted: #a0a7b5;
-    background: #06080d;
+    --studio-accent: var(--cyan, var(--primary-hover, #74b9ff));
+    --studio-line: var(--glass-border, rgba(255,255,255,.12));
+    --studio-muted: var(--text-secondary, #a0a7b5);
+    background: var(--bg2, #06080d);
 }
 
 body.studio-page-body > main { padding-top: 48px; }
 
 body.studio-page-body .studio-page {
-    width: min(1800px, calc(100% - 56px));
-    max-width: 1800px;
+    width: var(--rail-standard, min(1400px, calc(100% - 48px)));
+    max-width: 1400px;
     margin: 0 auto;
     padding: 0 0 64px;
 }
@@ -51,13 +51,15 @@ body.studio-page-body .studio-page {
 body.studio-page-body .studio-header-wrap {
     position: relative;
     isolation: isolate;
-    min-height: clamp(360px, 30vw, 440px);
+    min-height: clamp(340px, 28vw, 420px);
     margin: 0;
     overflow: hidden;
-    border: 1px solid var(--studio-line);
-    border-radius: 12px;
-    background: #0e121c;
-    box-shadow: none;
+    border: 1px solid var(--glass-border-bright, var(--studio-line));
+    border-radius: var(--radius-hero, 24px);
+    background: var(--surface-glass-strong, #0e121c);
+    backdrop-filter: blur(20px) saturate(130%);
+    -webkit-backdrop-filter: blur(20px) saturate(130%);
+    box-shadow: 0 24px 56px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.07);
 }
 
 body.studio-page-body .studio-backdrop-montage {
@@ -86,23 +88,27 @@ body.studio-page-body .studio-header-content {
 }
 
 body.studio-page-body .studio-back-link {
-    min-height: 34px;
-    margin: 0 0 34px;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    color: #c2c9d4;
-    font-size: 11px;
-    font-weight: 650;
+    min-height: 36px;
+    margin: 0 0 28px;
+    padding: 0 14px;
+    border: 1px solid var(--glass-border, rgba(255,255,255,.12));
+    border-radius: var(--radius-control, 10px);
+    background: var(--surface-glass, rgba(255,255,255,.045));
+    color: var(--text, #c2c9d4);
+    font-size: 13px;
+    font-weight: 600;
     box-shadow: none;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
 }
 
 body.studio-page-body .studio-back-link:hover,
 body.studio-page-body .studio-back-link:focus-visible {
-    transform: none;
+    transform: translateX(-2px);
+    border-color: color-mix(in srgb, var(--studio-accent) 48%, var(--glass-border));
+    background: color-mix(in srgb, var(--primary) 16%, var(--bg2));
     color: #fff;
-    box-shadow: none;
+    box-shadow: 0 6px 18px rgba(0,0,0,.35);
 }
 
 body.studio-page-body .studio-heading-top { margin-top: auto; }
@@ -461,4 +467,45 @@ body.studio-page-body :is(a, button):focus-visible { outline-color: var(--studio
     body.studio-page-body .studio-filter-group .filter-btn { padding: 0 8px; }
     body.studio-page-body .studio-grid .poster-overlay { min-height: 0; padding: 10px 10px 11px; }
     body.studio-page-body .studio-grid .poster-overlay h3 { min-height: 0; font-size: 12px; }
+}
+
+/* Phase 2: Unified Studio Glass Cards, Toolbar & Controls */
+body.studio-page-body .studio-section-title .section-line {
+    display: none;
+}
+
+body.studio-page-body .studio-stat-card {
+    border-radius: var(--radius-card, 18px);
+    background: var(--surface-glass);
+    border-color: var(--glass-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+body.studio-page-body .studio-toolbar {
+    border-radius: 14px;
+    background: var(--surface-glass);
+    border-color: var(--glass-border);
+}
+
+body.studio-page-body .studio-filter-group .filter-btn,
+body.studio-page-body .studio-toolbar .sort-control {
+    border-radius: var(--radius-control, 10px);
+}
+
+body.studio-page-body .studio-filter-group .filter-btn.active {
+    background: color-mix(in srgb, var(--primary) 20%, transparent);
+    border-color: color-mix(in srgb, var(--studio-accent) 42%, transparent);
+    color: var(--studio-accent);
+}
+
+body.studio-page-body .studio-grid .card {
+    border-radius: var(--radius-card, 18px);
+    background: var(--surface-glass);
+    border-color: var(--glass-border);
+}
+
+body.studio-page-body .studio-grid .card:hover {
+    border-color: color-mix(in srgb, var(--studio-accent) 48%, var(--glass-border));
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.42), 0 0 24px -10px var(--card-glow);
 }
