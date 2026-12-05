@@ -5,27 +5,30 @@
 {% block meta_description %}Browse animation productions, catalog history, and series produced by {{ studio_name }} on AniBase.{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='studio-redesign.css', v='5') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='studio-redesign.css', v='6') }}">
 {% endblock %}
 
 {% block content %}
-<section class="collection-section studio-page">
-    <div class="collection-glow"></div>
+<div class="studio-page">
+    <!-- Top Navigation Bar -->
+    <nav class="studio-top-nav" aria-label="Page navigation">
+        <a href="{{ studio_return_url }}" class="ui-back-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>{{ studio_return_label }}</span>
+        </a>
 
-    <header class="studio-page-intro">
-        <div>
-            <p class="studio-page-kicker">ANIBASE / STUDIO ARCHIVE</p>
-            <h1>Behind every frame.</h1>
+        <div class="studio-provider-pill">
+            <span class="provider-indicator-dot" aria-hidden="true"></span>
+            <span>Provider: {{ 'Tenrai fallback' if studio_provider == 'tenrai' else 'AniList' }}</span>
         </div>
-        {% if studio_projects %}
-        <a href="#studioCollectionTitle">Explore projects <span aria-hidden="true">&darr;</span></a>
-        {% endif %}
-    </header>
+    </nav>
 
-    <!-- Header / Hero section -->
-    <div class="studio-header-wrap">
-        <!-- Visual backdrop made from project posters -->
-        <div class="studio-backdrop">
+    <!-- Unified Glass Hero Showcase -->
+    <header class="studio-hero">
+        <div class="studio-backdrop" aria-hidden="true">
             <div class="studio-backdrop-montage">
                 {% for project in studio_projects[:8] if project.poster %}
                 <img src="{{ project.poster }}" alt="" onerror="this.style.display='none';">
@@ -34,66 +37,52 @@
             <div class="studio-backdrop-overlay"></div>
         </div>
 
-        <div class="studio-header-content">
-            <a href="{{ studio_return_url }}" class="studio-back-link">&larr; {{ studio_return_label }}</a>
+        <div class="studio-hero-inner">
+            <div class="studio-hero-info">
+                <div class="studio-badge-row">
+                    <span class="studio-tag">Studio Archive</span>
+                    {% if studio_info and studio_info.isAnimationStudio %}
+                    <span class="studio-tag is-accent">Animation Studio</span>
+                    {% endif %}
+                </div>
 
-            <div class="collection-top page-heading-top studio-heading-top">
-                <div class="collection-heading page-heading-panel studio-heading-panel">
-                    <div class="studio-heading-main">
-                        <div class="studio-heading-left">
-                            <span class="page-heading-eyebrow">Studio Profile</span>
-                            <div class="studio-title-row">
-                                <h2 class="section-heading">{{ studio_name }}</h2>
-                                {% if studio_info and studio_info.isAnimationStudio %}
-                                <span class="studio-badge animation-studio-badge">Animation Studio</span>
-                                {% endif %}
-                            </div>
-                            <p class="section-subtitle page-heading-copy">
-                                Browse anime projects credited to this studio. Titles in your local collection are marked below.
-                            </p>
-                            <span class="provider-indicator provider-indicator--{{ studio_provider|lower }}" aria-label="Metadata provider">
-                                <span class="provider-indicator-dot" aria-hidden="true"></span>
-                                Provider: {{ 'Tenrai fallback' if studio_provider == 'tenrai' else 'AniList' }}
-                            </span>
-                            
-                            <!-- Premium stats and metadata row -->
-                            <div class="studio-meta-row">
-                                <div class="studio-meta-item">
-                                    <span class="meta-label">Active Years:</span>
-                                    <span class="meta-value">{{ earliest_year or '?' }} - {{ newest_year or '?' }}</span>
-                                </div>
-                                <div class="studio-meta-item">
-                                    <span class="meta-label">Dominant Formats:</span>
-                                    <span class="meta-value">{{ dominant_formats }}</span>
-                                </div>
-                                {% if studio_info and studio_info.id %}
-                                <a href="{% if studio_provider == 'tenrai' %}https://myanimelist.net/producers/{{ studio_info.id }}{% else %}https://anilist.co/studio/{{ studio_info.id }}{% endif %}" target="_blank" rel="noopener noreferrer" class="studio-anilist-link">
-                                    <svg class="anilist-icon" viewBox="0 0 24 24"><path d="M24 10.975h-7.859L24 18.835v4.996h-7.073L9.07 15.972l-7.857 7.859H0v-4.996l7.142-7.859H0v-4.997h7.859L0 3.125V0h7.072l7.858 7.859 7.859-7.859H24v3.125l-7.141 7.85z" fill="currentColor"/></svg>
-                                    {{ 'MyAnimeList Profile' if studio_provider == 'tenrai' else 'AniList Profile' }}
-                                </a>
-                                {% endif %}
-                            </div>
-                        </div>
+                <h1 class="studio-title">{{ studio_name }}</h1>
+                <p class="studio-subtitle">
+                    Browse anime productions credited to this studio. Titles available in your local collection are highlighted below.
+                </p>
 
-                        <div class="studio-heading-right">
-                            <div class="studio-stats">
-                                <div class="studio-stat-card">
-                                    <span class="stat-value">{{ total_in_library }}</span>
-                                    <span class="stat-label">In Library</span>
-                                </div>
-                                <div class="studio-stat-card">
-                                    <span class="stat-value">{{ total_projects }}</span>
-                                    <span class="stat-label">Total Projects</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="studio-meta-pills">
+                    <span class="studio-meta-pill">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                        <span>Years: <strong>{{ earliest_year or '?' }} &ndash; {{ newest_year or '?' }}</strong></span>
+                    </span>
+                    <span class="studio-meta-pill">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect><polyline points="17 2 12 7 7 2"></polyline></svg>
+                        <span>Formats: <strong>{{ dominant_formats or 'TV' }}</strong></span>
+                    </span>
+                    {% if studio_info and studio_info.id %}
+                    <a href="{% if studio_provider == 'tenrai' %}https://myanimelist.net/producers/{{ studio_info.id }}{% else %}https://anilist.co/studio/{{ studio_info.id }}{% endif %}" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary studio-ext-link">
+                        <span>{{ 'MyAnimeList' if studio_provider == 'tenrai' else 'AniList' }} &nearr;</span>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="studio-hero-stats">
+                <div class="studio-kpi-card">
+                    <span class="studio-kpi-label">In Library</span>
+                    <span class="studio-kpi-value">{{ total_in_library|default(0) }}</span>
+                    <span class="studio-kpi-sub">Ready to watch</span>
+                </div>
+                <div class="studio-kpi-card">
+                    <span class="studio-kpi-label">Total Projects</span>
+                    <span class="studio-kpi-value">{{ total_projects|default(0) }}</span>
+                    <span class="studio-kpi-sub">Studio catalogue</span>
                 </div>
             </div>
         </div>
-    </div>
+    </header>
 
-    <!-- Fallback / Error Notices -->
     {% if fallback_used %}
     <div class="studio-fallback-notice">
         <span class="notice-icon">&#9888;</span>
@@ -101,256 +90,126 @@
     </div>
     {% endif %}
 
-    <!-- In Your Library Section -->
-    {% if library_projects %}
-    <div class="studio-section-title studio-library-title">
-        <div class="section-title">
-            <div class="section-line"></div>
-            <h3 class="section-heading">In Your Library</h3>
-        </div>
-    </div>
-    <div class="grid studio-grid library-grid">
-        {% for anime in library_projects %}
-        <div class="card in-library-card">
-            <a href="{{ anime.local_detail_url }}">
-                <div class="studio-poster-frame">
-                    <img
-                        class="poster"
-                        src="{{ anime.poster }}"
-                        alt="{{ anime.name }}"
-                        loading="lazy"
-                        onerror="this.src='/static/arcana.jpg'; this.onerror=null;"
-                    >
-                    <div class="card-top-badge">In Your Library</div>
-                </div>
-
-                <div class="library-badge-indicator" title="In Your Library">
-                    <svg viewBox="0 0 24 24">
-                        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" fill="currentColor"></path>
-                    </svg>
-                </div>
-
-                <div class="poster-overlay">
-                    <h3>{{ anime.name }}</h3>
-
-                    <div class="poster-card-meta">
-                        {% if anime.score %}
-                        <span>&starf; {{ "%.1f"|format((anime.score or 0) / 10) }}</span>
-                        {% endif %}
-
-                        {% if anime.year %}
-                        <span>
-                            {% if anime.season %}
-                                {{ anime.season }}
-                            {% endif %}
-                            {{ anime.year }}
-                        </span>
-                        {% endif %}
-
-                        {% if anime.format %}
-                        <span class="meta-format">{{ anime.format }}</span>
-                        {% endif %}
-
-                        {% if anime.episodes %}
-                        <span>{{ anime.episodes }} Ep</span>
-                        {% endif %}
-                    </div>
-
-                    <span class="play-hover-btn">&#9654; Watch</span>
-                </div>
-            </a>
-        </div>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    <!-- All Studio Projects Section Title -->
     {% if studio_projects %}
-    <div class="studio-section-title studio-collection-title" id="studioCollectionTitle">
-        <div class="section-title">
-            <div class="section-line"></div>
-            <h3 class="section-heading">All Studio Projects</h3>
-            <p>Explore the studio catalogue by format, year, or popularity.</p>
-        </div>
-        <span class="studio-result-count" id="studioResultCount" aria-live="polite">{{ total_projects }} projects</span>
-    </div>
-
-    <!-- Client-side Toolbar -->
-    <div class="collection-toolbar studio-toolbar">
-        <div class="toolbar-line"></div>
-
-        <div class="status-filter studio-filter-group">
-            <button type="button" data-filter="all" class="filter-btn active">All Projects</button>
-            <button type="button" data-filter="library" class="filter-btn">In Your Library</button>
-            <button type="button" data-filter="TV" class="filter-btn">TV</button>
-            <button type="button" data-filter="MOVIE" class="filter-btn">Movie</button>
-            <button type="button" data-filter="OVA" class="filter-btn">OVA</button>
-            <button type="button" data-filter="ONA" class="filter-btn">ONA</button>
+    <!-- Unified Controls: Filter Chips + Instant Search + Sort -->
+    <div class="studio-controls">
+        <div class="studio-controls-head">
+            <h2 class="studio-section-heading" id="studioCollectionTitle">Studio Productions</h2>
+            <span class="studio-result-count" id="studioResultCount" aria-live="polite">{{ total_projects }} projects</span>
         </div>
 
-        <label class="studio-sort">
-            <span class="studio-sr-only">Sort studio projects</span>
-            <select id="studioSort" aria-label="Sort studio projects">
-                <option value="popularity">Popularity</option>
-                <option value="score-desc">Highest score</option>
-                <option value="newest">Newest</option>
-                <option value="oldest">Oldest</option>
-            </select>
-        </label>
+        <div class="ui-toolbar studio-toolbar">
+            <div class="ui-filter-chips studio-filter-group" role="group" aria-label="Filter studio projects">
+                <button type="button" data-filter="all" class="ui-filter-chip filter-btn active">All</button>
+                <button type="button" data-filter="library" class="ui-filter-chip filter-btn">In Library</button>
+                <button type="button" data-filter="TV" class="ui-filter-chip filter-btn">TV</button>
+                <button type="button" data-filter="MOVIE" class="ui-filter-chip filter-btn">Movie</button>
+                <button type="button" data-filter="OVA" class="ui-filter-chip filter-btn">OVA</button>
+                <button type="button" data-filter="ONA" class="ui-filter-chip filter-btn">ONA</button>
+            </div>
+
+            <div class="studio-toolbar-right">
+                <div class="ui-search-wrap studio-search-wrap">
+                    <svg class="studio-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="search" id="studioSearchInput" class="ui-search-input" placeholder="Filter studio titles..." autocomplete="off">
+                </div>
+
+                <label class="studio-sort">
+                    <span class="studio-sr-only">Sort studio projects</span>
+                    <select id="studioSort" class="ui-sort-select" aria-label="Sort studio projects">
+                        <option value="popularity">Sort: Popularity</option>
+                        <option value="score-desc">Sort: Highest Score</option>
+                        <option value="newest">Sort: Newest</option>
+                        <option value="oldest">Sort: Oldest</option>
+                    </select>
+                </label>
+            </div>
+        </div>
     </div>
 
-    <!-- Timeline of All Projects grouped by year -->
+    <!-- Year-Grouped Production Timeline -->
     <div class="studio-timeline" id="studioTimeline">
         {% for year, year_projects in projects_by_year %}
         <div class="studio-year-section" data-year="{{ year }}">
             <div class="studio-year-header">
-                <h4>{{ year if year else 'TBA' }} <span class="project-count-badge">&middot; {{ year_projects|length }} Projects</span></h4>
+                <h3>{{ year if year else 'TBA' }}</h3>
+                <span class="project-count-badge">{{ year_projects|length }} Projects</span>
             </div>
-            
-            <div class="grid studio-grid">
+
+            <div class="studio-grid">
                 {% for anime in year_projects %}
-                    {% if anime.in_library %}
-                    <!-- Card for anime IN LIBRARY -->
-                    <div class="card project-card in-library" 
-                         data-in-library="true"
+                <article class="studio-card project-card {{ 'is-local' if anime.in_library else 'is-external' }}"
+                         data-in-library="{{ 'true' if anime.in_library else 'false' }}"
                          data-format="{{ anime.format or '' }}"
                          data-status="{{ anime.status or '' }}"
                          data-popularity="{{ anime.popularity or 0 }}"
                          data-score="{{ anime.score or 0 }}"
                          data-year="{{ anime.year or 0 }}"
                          data-title="{{ anime.name | lower }}">
-                        <a href="{{ anime.local_detail_url }}">
-                            <div class="studio-poster-frame">
-                                <img
-                                    class="poster"
-                                    src="{{ anime.poster }}"
-                                    alt="{{ anime.name }}"
-                                    loading="lazy"
-                                    onerror="this.src='/static/arcana.jpg'; this.onerror=null;"
-                                >
-                                <div class="card-top-badge">In Your Library</div>
-                            </div>
-                            <div class="library-badge-indicator" title="In Your Library">
-                                <svg viewBox="0 0 24 24">
-                                    <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" fill="currentColor"></path>
-                                </svg>
-                            </div>
-                            <div class="poster-overlay">
-                                <h3>{{ anime.name }}</h3>
-                                <div class="poster-card-meta">
-                                    {% if anime.score %}
-                                    <span>&starf; {{ "%.1f"|format((anime.score or 0) / 10) }}</span>
-                                    {% endif %}
-                                    {% if anime.year %}
-                                    <span>
-                                        {% if anime.season %}
-                                            {{ anime.season }}
-                                        {% endif %}
-                                        {{ anime.year }}
-                                    </span>
-                                    {% endif %}
-                                    {% if anime.format %}
-                                    <span class="meta-format">{{ anime.format }}</span>
-                                    {% endif %}
-                                    {% if anime.episodes %}
-                                    <span>{{ anime.episodes }} Ep</span>
-                                    {% endif %}
-                                    {% if anime.status %}
-                                    <span class="meta-status">{{ anime.status.replace('_', ' ').title() }}</span>
-                                    {% endif %}
-                                </div>
-                                <span class="play-hover-btn">&#9654; Watch</span>
-                            </div>
-                        </a>
-                    </div>
-                    {% else %}
-                    <!-- Card for anime NOT IN LIBRARY -->
-                    <div class="card project-card not-in-library" 
-                         data-in-library="false"
-                         data-format="{{ anime.format or '' }}"
-                         data-status="{{ anime.status or '' }}"
-                         data-popularity="{{ anime.popularity or 0 }}"
-                         data-score="{{ anime.score or 0 }}"
-                         data-year="{{ anime.year or 0 }}"
-                         data-title="{{ anime.name | lower }}">
-                        {% if anime.id %}
-                        <a href="{{ url_for('external_anime_detail', anilist_id=anime.id, return_to=request.full_path if request.full_path else request.path) }}" class="studio-card-link" title="View Information for {{ anime.name }}">
-                        {% else %}
-                        <div class="studio-card-static">
+                    <div class="studio-poster-wrap">
+                        <img
+                            class="studio-poster-img"
+                            src="{{ anime.poster }}"
+                            alt="{{ anime.name }}"
+                            loading="lazy"
+                            onerror="this.src='/static/arcana.jpg'; this.onerror=null;"
+                        >
+                        {% if anime.score %}
+                        <span class="studio-score-badge">
+                            <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                            {{ "%.1f"|format((anime.score or 0) / 10) }}
+                        </span>
                         {% endif %}
-                            <div class="studio-poster-frame">
-                                <img
-                                    class="poster"
-                                    src="{{ anime.poster }}"
-                                    alt="{{ anime.name }}"
-                                    loading="lazy"
-                                    onerror="this.src='/static/arcana.jpg'; this.onerror=null;"
-                                >
-                                <div class="card-top-badge card-top-badge--external">Outside Library</div>
-                            </div>
-                            <div class="poster-overlay">
-                                <h3>{{ anime.name }}</h3>
-                                <div class="poster-card-meta">
-                                    {% if anime.score %}
-                                    <span>&starf; {{ "%.1f"|format((anime.score or 0) / 10) }}</span>
-                                    {% endif %}
-                                    {% if anime.year %}
-                                    <span>
-                                        {% if anime.season %}
-                                            {{ anime.season }}
-                                        {% endif %}
-                                        {{ anime.year }}
-                                    </span>
-                                    {% endif %}
-                                    {% if anime.format %}
-                                    <span class="meta-format">{{ anime.format }}</span>
-                                    {% endif %}
-                                    {% if anime.episodes %}
-                                    <span>{{ anime.episodes }} Ep</span>
-                                    {% endif %}
-                                    {% if anime.status %}
-                                    <span class="meta-status">{{ anime.status.replace('_', ' ').title() }}</span>
-                                    {% endif %}
-                                </div>
-                                {% if anime.id %}
-                                <span class="play-hover-btn studio-explore-btn">&#8505; Anime Info</span>
-                                {% else %}
-                                <span class="play-hover-btn is-disabled">Not in Library</span>
-                                {% endif %}
-                            </div>
-                        {% if anime.id %}
-                        </a>
+                        {% if anime.in_library %}
+                        <span class="studio-lib-badge is-local">In Library</span>
                         {% else %}
+                        <span class="studio-lib-badge is-external">Outside Library</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="studio-card-body">
+                        <h4 class="studio-card-title" title="{{ anime.name }}">{{ anime.name }}</h4>
+                        <div class="studio-card-meta">
+                            <span>{{ anime.format or 'TV' }}</span>
+                            {% if anime.episodes %}<span>&bull; {{ anime.episodes }} Ep</span>{% endif %}
+                            {% if anime.season %}<span>&bull; {{ anime.season|title }}</span>{% endif %}
                         </div>
-                        {% endif %}
+
+                        <div class="studio-card-actions">
+                            {% if anime.in_library %}
+                            <a href="{{ anime.local_detail_url }}" class="ui-btn ui-btn-primary studio-card-btn">
+                                &#9654; Watch
+                            </a>
+                            {% elif anime.id %}
+                            <a href="{{ url_for('external_anime_detail', anilist_id=anime.id, return_to=request.full_path if request.full_path else request.path) }}" class="ui-btn ui-btn-secondary studio-card-btn studio-card-link">
+                                Anime Info &nearr;
+                            </a>
+                            {% else %}
+                            <span class="ui-btn ui-btn-secondary studio-card-btn is-disabled">Catalog Only</span>
+                            {% endif %}
+                        </div>
                     </div>
-                    {% endif %}
+                </article>
                 {% endfor %}
             </div>
         </div>
         {% endfor %}
     </div>
 
-    <!-- Styled No Results State -->
-    <div class="studio-empty-state" id="studioNoResults" style="display: none;">
-        <span class="empty-icon">&#128269;</span>
+    <!-- Empty Filter State -->
+    <div class="ui-empty-state studio-empty-state" id="studioNoResults" hidden>
         <h3>No matching projects found</h3>
-        <p>Try adjusting your filter settings to see more titles.</p>
+        <p>Try clearing the title search or switching the format filter.</p>
     </div>
-    {% endif %}
-
-    <!-- Empty State for Studio Error/No Projects -->
-    {% if not studio_projects %}
-    <div class="studio-empty-state">
-        <span class="empty-icon">&#128065;</span>
+    {% else %}
+    <!-- Empty Studio State -->
+    <div class="ui-empty-state studio-empty-state">
         <h3>No projects found</h3>
-        <p>
-            We couldn't retrieve any projects for this studio right now.
-        </p>
-        <a href="{{ url_for('index') }}" class="empty-btn">Return to Library</a>
+        <p>We couldn't retrieve any projects for this studio right now.</p>
+        <a href="{{ url_for('index') }}" class="ui-btn ui-btn-primary">Return to Library</a>
     </div>
     {% endif %}
-</section>
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -358,6 +217,7 @@
 document.addEventListener('DOMContentLoaded', function() {
     const filterBtns = document.querySelectorAll('.studio-filter-group .filter-btn');
     const sortSelect = document.getElementById('studioSort');
+    const searchInput = document.getElementById('studioSearchInput');
     const timeline = document.getElementById('studioTimeline');
     if (!timeline) return;
 
@@ -374,66 +234,40 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function sortCardsInGrids() {
-        // 1. Sort the projects inside each year section
         sections.forEach(section => {
             const grid = section.querySelector('.studio-grid');
             if (!grid) return;
             const cards = Array.from(grid.querySelectorAll('.project-card'));
-            
+
             const sorted = [...cards].sort((a, b) => {
                 const titleA = a.dataset.title || '';
                 const titleB = b.dataset.title || '';
 
-                if (currentSort === 'popularity') {
-                    const popA = getNumber(a.dataset.popularity);
-                    const popB = getNumber(b.dataset.popularity);
-                    if (popA !== popB) {
-                        return popB - popA; // Higher popularity first
-                    }
-                    return titleA.localeCompare(titleB);
-                } else if (currentSort === 'score-desc') {
-                    const scoreA = getNumber(a.dataset.score);
-                    const scoreB = getNumber(b.dataset.score);
-                    if (scoreA !== scoreB) {
-                        return scoreB - scoreA; // Higher score first
-                    }
-                    return titleA.localeCompare(titleB);
-                } else {
-                    // For newest/oldest, inner sort defaults to popularity
-                    const popA = getNumber(a.dataset.popularity);
-                    const popB = getNumber(b.dataset.popularity);
-                    if (popA !== popB) {
-                        return popB - popA;
-                    }
-                    return titleA.localeCompare(titleB);
+                if (currentSort === 'score-desc') {
+                    const scoreDiff = getNumber(b.dataset.score) - getNumber(a.dataset.score);
+                    return scoreDiff !== 0 ? scoreDiff : titleA.localeCompare(titleB);
                 }
+                const popDiff = getNumber(b.dataset.popularity) - getNumber(a.dataset.popularity);
+                return popDiff !== 0 ? popDiff : titleA.localeCompare(titleB);
             });
 
             sorted.forEach(card => grid.appendChild(card));
         });
 
-        // 2. Sort the year sections themselves within the timeline container
         const sortedSections = [...sections].sort((a, b) => {
             const yearA = getNumber(a.dataset.year);
             const yearB = getNumber(b.dataset.year);
-
-            // Put TBA (year = 0) at the end of the timeline regardless of sort
             if (yearA === 0 && yearB !== 0) return 1;
             if (yearB === 0 && yearA !== 0) return -1;
             if (yearA === 0 && yearB === 0) return 0;
-
-            if (currentSort === 'oldest') {
-                return yearA - yearB; // Ascending (oldest first)
-            } else {
-                // For popularity, highest score, and newest, sort newest first (descending)
-                return yearB - yearA; 
-            }
+            return currentSort === 'oldest' ? yearA - yearB : yearB - yearA;
         });
 
         sortedSections.forEach(section => timeline.appendChild(section));
     }
 
     function applyFilterAndSort() {
+        const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
         let totalVisibleCount = 0;
 
         sections.forEach(section => {
@@ -444,44 +278,36 @@ document.addEventListener('DOMContentLoaded', function() {
 
             cards.forEach(card => {
                 const inLibrary = card.dataset.inLibrary === 'true';
-                const format = card.dataset.format || ''; 
-                
-                let matches = false;
+                const format = card.dataset.format || '';
+                const title = card.dataset.title || '';
+
+                let matchesFilter = false;
                 if (currentFilter === 'all') {
-                    matches = true;
+                    matchesFilter = true;
                 } else if (currentFilter === 'library') {
-                    matches = inLibrary;
+                    matchesFilter = inLibrary;
                 } else {
-                    matches = format.toUpperCase() === currentFilter.toUpperCase();
+                    matchesFilter = format.toUpperCase() === currentFilter.toUpperCase();
                 }
 
-                if (matches) {
-                    card.style.display = 'flex';
+                const matchesQuery = !query || title.includes(query);
+                const visible = matchesFilter && matchesQuery;
+                card.hidden = !visible;
+                if (visible) {
                     visibleCount++;
                     totalVisibleCount++;
-                } else {
-                    card.style.display = 'none';
                 }
             });
 
-            // Update badge text dynamically
             const badge = section.querySelector('.project-count-badge');
             if (badge) {
-                badge.textContent = `\u00b7 ${visibleCount} Project${visibleCount !== 1 ? 's' : ''}`;
+                badge.textContent = `${visibleCount} Project${visibleCount !== 1 ? 's' : ''}`;
             }
-
-            // Hide section if empty
-            if (visibleCount === 0) {
-                section.style.display = 'none';
-            } else {
-                section.style.display = 'flex';
-            }
+            section.hidden = visibleCount === 0;
         });
 
-        if (totalVisibleCount === 0) {
-            if (emptyState) emptyState.style.display = 'grid';
-        } else {
-            if (emptyState) emptyState.style.display = 'none';
+        if (emptyState) {
+            emptyState.hidden = totalVisibleCount > 0;
         }
         if (resultCount) {
             resultCount.textContent = `${totalVisibleCount} project${totalVisibleCount !== 1 ? 's' : ''}`;
@@ -490,7 +316,6 @@ document.addEventListener('DOMContentLoaded', function() {
         sortCardsInGrids();
     }
 
-    // Filter clicks
     filterBtns.forEach(btn => {
         btn.addEventListener('click', function(e) {
             e.preventDefault();
@@ -508,7 +333,10 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Run initial filter/sort
+    if (searchInput) {
+        searchInput.addEventListener('input', applyFilterAndSort);
+    }
+
     applyFilterAndSort();
 });
 </script>
