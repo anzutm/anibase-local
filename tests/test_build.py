@@ -402,6 +402,42 @@ class BuildPackagingTests(unittest.TestCase):
             mock_archive.assert_called_once()
             mock_remote.assert_called_once()
 
+    def test_default_build_produces_three_outputs_folder_arch_zip_and_windows_zip(self):
+        with patch("build.os.name", "posix"), \
+             patch.object(build, "is_arch_linux", return_value=True), \
+             patch.object(build.platform, "machine", return_value="x86_64"), \
+             patch.object(build.sys, "argv", ["build.py", "v1.5.6"]), \
+             patch.object(build, "RELEASES_DIR", self.root), \
+             patch.object(build, "preflight"), \
+             patch.object(build, "build_exe_release", return_value=True), \
+             patch.object(build, "validate_packaged_assets"), \
+             patch.object(build, "publish_release") as mock_publish, \
+             patch.object(build, "create_release_archive", side_effect=[
+                 self.root / "AniBase-v1.5.6-arch-linux-x86_64.zip",
+                 self.root / "AniBase-v1.5.6-win64.zip",
+             ]) as mock_archive, \
+             patch.object(build, "create_platform_source_release") as mock_companion, \
+             patch.object(build, "build_remote_platform_zip") as mock_remote:
+            self.assertEqual(build.main(), 0)
+            mock_publish.assert_called_once()
+            self.assertEqual(mock_archive.call_count, 2)
+            tags = [call.kwargs.get("platform_name") for call in mock_archive.call_args_list]
+            self.assertEqual(tags, ["arch-linux-x86_64", "win64"])
+            mock_companion.assert_called_once()
+            self.assertEqual(mock_companion.call_args.kwargs.get("target_os"), "windows")
+            mock_remote.assert_not_called()
+
+    def test_windows_platform_source_release_excludes_linux_only_files(self):
+        rel_dir = self.root / "win_source"
+        with patch.object(build, "RELEASES_DIR", self.root):
+            build.create_platform_source_release(rel_dir, target_os="windows")
+        self.assertTrue((rel_dir / "run_server.bat").is_file())
+        self.assertTrue((rel_dir / "run_tray.bat").is_file())
+        self.assertFalse((rel_dir / "run_server.sh").exists())
+        self.assertFalse((rel_dir / "run_tray.sh").exists())
+        self.assertFalse((rel_dir / "anibase.desktop").exists())
+        self.assertFalse((rel_dir / "anibase.png").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
