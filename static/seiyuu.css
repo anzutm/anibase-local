@@ -2,7 +2,6 @@
    Unified dark-glassmorphism theme matching MAL Profile & Discovery pages */
 
 body.seiyuu-body {
-    background-color: var(--bg2, #03050a);
     color: var(--text, #F5F7FF);
 }
 
@@ -12,7 +11,6 @@ body.seiyuu-body :is(a, button):focus-visible {
 }
 
 body.seiyuu-body .sy-page {
-    --sy-accent: var(--cyan, var(--primary-hover, #00d8ff));
     --sy-primary: var(--primary, #0000ff);
     --sy-text: var(--text, #F5F7FF);
     --sy-muted: var(--text-secondary, #A5B4D6);
@@ -21,15 +19,17 @@ body.seiyuu-body .sy-page {
     --sy-line: color-mix(in srgb, var(--border, rgba(255, 255, 255, 0.12)) 85%, transparent);
     width: min(1400px, calc(100% - 48px));
     margin: 0 auto;
-    padding: 0 0 80px;
     color: var(--sy-text);
 }
 
-.sy-page *, .sy-page *::before, .sy-page *::after {
+.sy-page *,
+.sy-page *::before,
+.sy-page *::after {
     box-sizing: border-box;
 }
 
 /* Back & Action Buttons */
+
 .sy-back,
 .sy-button {
     min-height: 36px;
@@ -75,6 +75,7 @@ body.seiyuu-body .sy-page {
 }
 
 /* Hero Showcase */
+
 body.seiyuu-body .sy-hero {
     position: relative;
     isolation: isolate;
@@ -84,18 +85,8 @@ body.seiyuu-body .sy-hero {
     gap: clamp(28px, 4vw, 48px);
     overflow: hidden;
     padding: clamp(26px, 3.2vw, 38px);
-    border: 1px solid color-mix(in srgb, var(--border-bright, rgba(255, 255, 255, 0.2)) 65%, transparent);
-    border-radius: 26px;
-    background:
-        radial-gradient(circle at 14% 18%, color-mix(in srgb, var(--sy-primary) 16%, transparent), transparent 48%),
-        radial-gradient(circle at 90% 85%, color-mix(in srgb, var(--sy-accent) 10%, transparent), transparent 44%),
-        var(--sy-surface);
     backdrop-filter: blur(22px) saturate(135%);
     -webkit-backdrop-filter: blur(22px) saturate(135%);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        0 24px 56px rgba(0, 0, 0, 0.48),
-        0 0 42px -18px var(--card-glow, rgba(0, 216, 255, 0.2));
 }
 
 .sy-backdrop {
@@ -118,8 +109,7 @@ body.seiyuu-body .sy-hero {
     content: "";
     position: absolute;
     inset: 0;
-    background:
-        linear-gradient(90deg, color-mix(in srgb, var(--bg2, #03050a) 88%, transparent) 0%, color-mix(in srgb, var(--bg2, #03050a) 72%, transparent) 55%, color-mix(in srgb, var(--bg2, #03050a) 88%, transparent) 100%),
+    background: linear-gradient(90deg, color-mix(in srgb, var(--bg2, #03050a) 88%, transparent) 0%, color-mix(in srgb, var(--bg2, #03050a) 72%, transparent) 55%, color-mix(in srgb, var(--bg2, #03050a) 88%, transparent) 100%),
         linear-gradient(0deg, color-mix(in srgb, var(--bg2, #03050a) 92%, transparent) 0%, transparent 55%);
 }
 
@@ -129,12 +119,7 @@ body.seiyuu-body .sy-portrait {
     overflow: hidden;
     width: 100%;
     aspect-ratio: 3 / 4;
-    border: 1px solid color-mix(in srgb, var(--sy-accent) 32%, rgba(255, 255, 255, 0.14));
-    border-radius: 18px;
     background: var(--sy-surface-raised);
-    box-shadow:
-        0 18px 40px rgba(0, 0, 0, 0.52),
-        0 0 26px -10px var(--card-glow, rgba(0, 216, 255, 0.25));
 }
 
 .sy-portrait::after {
@@ -167,6 +152,7 @@ body.seiyuu-body .sy-portrait {
 }
 
 /* Profile Identity & Metadata */
+
 .sy-profile {
     min-width: 0;
     max-width: 920px;
@@ -210,9 +196,7 @@ body.seiyuu-body .sy-portrait {
 
 body.seiyuu-body .sy-profile > h1 {
     margin: 12px 0 0;
-    color: var(--sy-text);
     font-size: clamp(30px, 4vw, 48px);
-    font-weight: 850;
     line-height: 1.06;
     letter-spacing: -0.035em;
 }
@@ -224,6 +208,7 @@ body.seiyuu-body .sy-native {
 }
 
 /* Stats Strip */
+
 body.seiyuu-body .sy-stats {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -234,9 +219,6 @@ body.seiyuu-body .sy-stats {
 body.seiyuu-body .sy-stat {
     min-width: 0;
     padding: 13px 16px;
-    border: 1px solid var(--sy-line);
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.035);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
 }
@@ -263,6 +245,7 @@ body.seiyuu-body .sy-stat {
 }
 
 /* Personal Info */
+
 .sy-personal {
     margin-top: 22px;
     padding: 16px 18px;
@@ -309,6 +292,7 @@ body.seiyuu-body .sy-stat {
 }
 
 /* Bio */
+
 .sy-bio {
     position: relative;
     max-width: 78ch;
@@ -405,41 +389,9 @@ body.seiyuu-body .sy-stat {
 }
 
 /* Roles Sections */
-.sy-section {
-    margin-top: 40px;
-}
-
-.sy-section-head {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 18px;
-    margin-bottom: 20px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--sy-line);
-}
-
-body.seiyuu-body .sy-section-head h2 {
-    margin: 5px 0 0;
-    color: var(--sy-text);
-    font-size: clamp(22px, 2.4vw, 30px);
-    font-weight: 800;
-    line-height: 1.15;
-    letter-spacing: -0.025em;
-}
-
-.sy-section-head > span {
-    flex: 0 0 auto;
-    color: var(--sy-muted);
-    font-size: 12px;
-    font-weight: 650;
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-}
 
 /* Role Cards */
+
 body.seiyuu-body .sy-role-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
@@ -451,18 +403,12 @@ body.seiyuu-body .sy-role {
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--sy-line);
-    border-radius: 18px;
-    background: var(--sy-surface);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
     transition: transform 0.25s var(--ease, ease), border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 body.seiyuu-body .sy-role:hover,
 body.seiyuu-body .sy-role:focus-within {
     transform: translateY(-5px);
-    border-color: color-mix(in srgb, var(--sy-accent) 48%, var(--sy-line));
-    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45), 0 0 24px -10px var(--card-glow, rgba(0, 216, 255, 0.22));
 }
 
 body.seiyuu-body .sy-role--local {
@@ -625,6 +571,7 @@ body.seiyuu-body .sy-role-copy p {
 }
 
 /* Empty & Error States */
+
 body.seiyuu-body .sy-empty,
 .sy-error {
     padding: 48px 24px;
@@ -694,9 +641,11 @@ body.seiyuu-body .sy-empty,
         gap: 28px;
         padding: 26px;
     }
+
     body.seiyuu-body .sy-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
     .sy-personal dl {
         grid-template-columns: 1fr;
     }
@@ -706,31 +655,38 @@ body.seiyuu-body .sy-empty,
     body.seiyuu-body .sy-page {
         width: min(100% - 24px, 1400px);
     }
+
     body.seiyuu-body .sy-hero {
         grid-template-columns: 1fr;
         padding: 20px;
         border-radius: 20px;
     }
+
     body.seiyuu-body .sy-portrait {
         width: min(220px, 68vw);
         margin: 0 auto;
     }
+
     .sy-profile {
         align-items: center;
         text-align: center;
     }
+
     .sy-badges,
     .sy-socials {
         justify-content: center;
     }
+
     body.seiyuu-body .sy-stats {
         width: 100%;
     }
+
     .sy-personal,
     .sy-bio {
         width: 100%;
         text-align: left;
     }
+
     body.seiyuu-body .sy-role-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
@@ -752,6 +708,7 @@ body.seiyuu-body .sy-role[hidden] {
 /* ==========================================================================
    Redesigned 2-Column Workspace & Tabbed Role Browser
    ========================================================================== */
+
 .sy-top-nav {
     display: flex;
     align-items: center;
@@ -952,6 +909,7 @@ body.seiyuu-body .sy-role[hidden] {
 /* ==========================================================================
    2026 Obsidian Glass Seiyuu Profile Polish
    ========================================================================== */
+
 body.seiyuu-body {
     background-color: #06080d;
 }
@@ -964,6 +922,7 @@ body.seiyuu-body .sy-page {
 }
 
 /* Back & Action Pills */
+
 body.seiyuu-body .sy-back,
 body.seiyuu-body .sy-button {
     height: 36px;
@@ -996,12 +955,12 @@ body.seiyuu-body .sy-button--primary {
 }
 
 /* Hero Showcase */
+
 body.seiyuu-body .sy-hero {
     border-radius: 22px;
     border: 1px solid rgba(255, 255, 255, 0.10);
     background: linear-gradient(180deg, rgba(12, 16, 27, 0.82) 0%, rgba(7, 10, 17, 0.94) 100%);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
         0 24px 60px -18px rgba(0, 0, 0, 0.68);
 }
 
@@ -1089,6 +1048,7 @@ body.seiyuu-body .sy-socials a:hover {
 }
 
 /* Sticky Sidebar Obsidian Cards */
+
 body.seiyuu-body .sy-info-card {
     border-radius: 16px;
     border: 1px solid rgba(255, 255, 255, 0.085);
@@ -1128,6 +1088,7 @@ body.seiyuu-body .sy-bio-toggle:hover {
 }
 
 /* Roles Toolbar — Unified 2026 Segmented Pill Track */
+
 body.seiyuu-body .sy-roles-toolbar {
     padding: 0 0 16px;
     border: 0;
@@ -1198,6 +1159,7 @@ body.seiyuu-body .sy-role-search:focus {
 }
 
 /* Voice Role Cards */
+
 body.seiyuu-body .sy-role {
     border-radius: 14px;
     border: 1px solid rgba(255, 255, 255, 0.085);
@@ -1208,8 +1170,7 @@ body.seiyuu-body .sy-role {
 body.seiyuu-body .sy-role:hover,
 body.seiyuu-body .sy-role:focus-within {
     border-color: var(--sy-accent-border);
-    box-shadow:
-        0 18px 34px -10px rgba(0, 0, 0, 0.72),
+    box-shadow: 0 18px 34px -10px rgba(0, 0, 0, 0.72),
         0 0 22px -12px color-mix(in srgb, var(--sy-accent) 45%, transparent);
 }
 

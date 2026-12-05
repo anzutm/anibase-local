@@ -1,103 +1,391 @@
 /* Settings has its own quiet surfaces and navigation, using the active accent. */
-.settings-body .settings-page { max-width: 1440px; width: calc(100% - 48px); margin: 48px auto 64px; padding: 0; border: 0; background: none; box-shadow: none; overflow: visible; }
-.settings-page .collection-glow { display: none; }
-.settings-page .settings-top { width: 100%; margin: 0 0 30px; }
-.settings-page .settings-heading-panel { padding: 0; border: 0; background: none; box-shadow: none; }
-.settings-page .section-title { padding: 0; margin: 8px 0; border: 0; background: none; box-shadow: none; }
-.settings-page .section-line { display: none; }
-.settings-page .settings-heading-copy { margin-top: 10px; color: var(--text-muted, #9ca3af); }
-.settings-workspace { display: grid; grid-template-columns: 225px minmax(0, 1fr); gap: 36px; align-items: start; }
-.settings-nav { position: sticky; top: 112px; display: flex; flex-direction: column; gap: 5px; }
-.settings-nav-caption { padding: 12px 14px; color: var(--text-muted, #9ca3af); font-size: 10px; letter-spacing: .13em; }
-.settings-nav a { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border: 1px solid transparent; border-radius: 12px; color: var(--text-muted, #9ca3af); font-size: 13px; font-weight: 650; text-decoration: none; }
-.settings-nav a span { font-size: 10px; opacity: .6; }
-.settings-nav a:hover { color: var(--text); background: rgba(255,255,255,.04); }
-.settings-nav a[aria-current] { color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); border-color: color-mix(in srgb, var(--primary) 20%, transparent); }
-.settings-nav p { margin: 22px 14px; font-size: 12px; line-height: 1.7; color: var(--text-muted, #9ca3af); opacity: .7; }
-.settings-page .settings-shell { width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
-.settings-page .settings-form { gap: 0; }
-.settings-page .settings-main-column,
-.settings-page .settings-side{ display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
-.settings-page .settings-card { margin: 0; padding: 28px; border: 1px solid rgba(255,255,255,.09); border-radius: 20px; background: rgba(18,21,29,.65); box-shadow: none; scroll-margin-top: 115px; }
-.settings-page .settings-card::before, .settings-page .settings-card::after { display: none; }
-.settings-page .settings-card-head { margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,.07); }
-.settings-page .settings-kicker { color: var(--primary); font-size: 10px; letter-spacing: .12em; }
-.settings-page .settings-card-head h3 { margin: 7px 0; font-size: 23px; letter-spacing: -.03em; }
-.settings-page .settings-card-head p, .settings-page .settings-helper { color: var(--text-muted, #9ca3af); font-size: 12px; line-height: 1.65; }
-.settings-page .settings-field:last-child { margin-bottom: 0; }
-.settings-page .settings-label { font-size: 13px; font-weight: 650; }
-.settings-page .settings-input { min-width: 0; min-height: 44px; border-radius: 10px; border: 1px solid rgba(255,255,255,.13); background: rgba(0,0,0,.2); box-shadow: none; font-size: 13px; }
-.settings-page .settings-input:focus { border-color: var(--primary); outline: 2px solid color-mix(in srgb, var(--primary) 20%, transparent); outline-offset: 2px; }
-.settings-page .settings-path-row { grid-template-columns: minmax(0, 1fr) auto auto; }
-.settings-page .settings-input-row { grid-template-columns: minmax(0, 1fr) auto; }
-.settings-page .settings-browse-btn, .settings-page .settings-add-path-btn, .settings-page .settings-cleanup-btn, .settings-page .settings-remove-path-btn, .settings-discard-btn { min-height: 40px; padding: 9px 14px; border: 1px solid rgba(255,255,255,.13); border-radius: 10px; background: rgba(255,255,255,.04); color: inherit; box-shadow: none; font: inherit; font-size: 12px; cursor: pointer; }
-.settings-page button:hover { filter: brightness(1.1); }
-.settings-nav a:focus-visible{ outline: 2px solid var(--primary); outline-offset: 3px; }
-.settings-page .settings-toggle-row--subtle { padding: 16px 0; border: 0; border-bottom: 1px solid rgba(255,255,255,.07); border-radius: 0; background: none; box-shadow: none; }
-.settings-page .settings-toggle-row strong { font-size: 13px; }
-.settings-page .settings-toggle-row small { font-size: 12px; }
-.settings-page .theme-preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.settings-page .theme-preset-card { display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 15px; border-radius: 14px; background: rgba(0,0,0,.16); box-shadow: none; }
-.settings-page .theme-preview { width: 100%; height: 80px; border-radius: 9px; }
-.settings-page .theme-preset-card strong { font-size: 13px; }
-.settings-page .theme-preset-card small { margin-top: 6px; line-height: 1.5; font-size: 11px; }
-.settings-page .auto-import-panel, .settings-page .auto-import-result-panel, .settings-page .settings-mapping-panel { background: transparent; box-shadow: none; }
-.settings-page .auto-import-summary-card { border-radius: 12px; background: rgba(255,255,255,.025); box-shadow: none; }
-.settings-page .auto-import-summary-card strong { overflow-wrap: anywhere; }
-.settings-page .auto-import-path-grid { margin-top: 16px; }
-.settings-page .settings-field-row--action-only { grid-template-columns: auto; justify-content: start; }
-.settings-page .settings-mapping-summary-actions { display: inline-flex; align-items: center; gap: 9px; flex: 0 0 auto; }
-.settings-page .settings-mapping-chevron { width: 30px; height: 30px; padding: 6px; border: 1px solid var(--settings-accent-border); border-radius: 50%; color: var(--settings-accent); background: var(--settings-accent-soft); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease, border-color .2s ease, background-color .2s ease; }
-.settings-page .settings-mapping-panel[open] .settings-mapping-chevron { transform: rotate(180deg); }
-.settings-page .settings-mapping-summary:hover .settings-mapping-chevron { border-color: var(--settings-accent); background: color-mix(in srgb, var(--settings-accent) 16%, transparent); }
-.settings-page .settings-mapping-summary:focus-visible { outline: 2px solid var(--settings-accent); outline-offset: 5px; border-radius: 8px; }
-.settings-page .settings-footer { position: sticky; bottom: 16px; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 22px 0; padding: 16px 20px; border: 1px solid rgba(255,255,255,.13); border-radius: 15px; background: rgba(16,19,27,.96); box-shadow: 0 8px 30px rgba(0,0,0,.25); backdrop-filter: blur(16px); }
-.settings-page .settings-footer .settings-note { margin: 0; font-size: 12px; }
-.settings-page .settings-actions { display: flex; gap: 10px; }
-.settings-page .settings-save-btn { min-height: 42px; padding: 10px 20px; border: 0; border-radius: 10px; background: var(--primary); color: #061014; box-shadow: none; font-size: 12px; }
-.settings-page [hidden] { display: none !important; }
-.settings-page .settings-status-card { padding: 14px; border-radius: 12px; background: rgba(255,255,255,.025); box-shadow: none; }
-.settings-page .settings-status-card small { font-size: 11px; }
-.settings-page .settings-backup-actions { gap: 12px; }
-.settings-page .settings-backup-download, .settings-page .settings-backup-file { background: rgba(255,255,255,.025); box-shadow: none; border-radius: 12px; }
-@media(max-width: 1000px) {
-    .settings-workspace { grid-template-columns: 180px minmax(0, 1fr); gap: 20px; }
-    .settings-page .settings-card { padding: 22px; }
-    .settings-page .settings-backup-actions, .settings-page .auto-import-path-grid { grid-template-columns: 1fr; }
+
+.settings-body .settings-page {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
 }
+
+.settings-page .settings-top {
+    width: 100%;
+}
+
+.settings-page .settings-heading-panel {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.settings-page .section-title {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.settings-page .section-line {
+    display: none;
+}
+
+.settings-workspace {
+    display: grid;
+    align-items: start;
+}
+
+.settings-nav {
+    position: sticky;
+    top: 112px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.settings-nav-caption {
+    padding: 12px 14px;
+    color: var(--text-muted, #9ca3af);
+    font-size: 10px;
+    letter-spacing: .13em;
+}
+
+.settings-nav a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 14px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: var(--text-muted, #9ca3af);
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.settings-nav a span {
+    font-size: 10px;
+    opacity: .6;
+}
+
+.settings-nav a:hover {
+    color: var(--text);
+    background: rgba(255,255,255,.04);
+}
+
+.settings-nav a[aria-current] {
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    border-color: color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+.settings-nav p {
+    margin: 22px 14px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--text-muted, #9ca3af);
+    opacity: .7;
+}
+
+.settings-page .settings-shell {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.settings-page .settings-form {
+    gap: 0;
+}
+
+.settings-page .settings-main-column,
+.settings-page .settings-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.settings-page .settings-card {
+    margin: 0;
+}
+
+.settings-page .settings-card::before,
+.settings-page .settings-card::after {
+    display: none;
+}
+
+.settings-page .settings-field:last-child {
+    margin-bottom: 0;
+}
+
+.settings-page .settings-input {
+    min-width: 0;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.13);
+    box-shadow: none;
+    font-size: 13px;
+}
+
+.settings-page .settings-input:focus {
+    outline-offset: 2px;
+}
+
+.settings-page .settings-path-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.settings-page .settings-input-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.settings-page .settings-browse-btn,
+.settings-page .settings-add-path-btn,
+.settings-page .settings-cleanup-btn,
+.settings-page .settings-remove-path-btn,
+.settings-discard-btn {
+    min-height: 40px;
+    padding: 9px 14px;
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 10px;
+    background: rgba(255,255,255,.04);
+    color: inherit;
+    box-shadow: none;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.settings-page button:hover {
+    filter: brightness(1.1);
+}
+
+.settings-nav a:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+}
+
+.settings-page .settings-toggle-row--subtle {
+    border: 0;
+    border-bottom: 1px solid rgba(255,255,255,.07);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.settings-page .settings-toggle-row strong {
+    font-size: 13px;
+}
+
+.settings-page .settings-toggle-row small {
+    font-size: 12px;
+}
+
+.settings-page .theme-preset-grid {
+    display: grid;
+}
+
+.settings-page .theme-preset-card {
+    flex-direction: column;
+    box-shadow: none;
+}
+
+.settings-page .theme-preset-card strong {
+    font-size: 13px;
+}
+
+.settings-page .theme-preset-card small {
+    margin-top: 6px;
+    line-height: 1.5;
+    font-size: 11px;
+}
+
+.settings-page .auto-import-panel,
+.settings-page .auto-import-result-panel,
+.settings-page .settings-mapping-panel {
+    background: transparent;
+    box-shadow: none;
+}
+
+.settings-page .auto-import-summary-card {
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.settings-page .auto-import-summary-card strong {
+    overflow-wrap: anywhere;
+}
+
+.settings-page .auto-import-path-grid {
+    margin-top: 16px;
+}
+
+.settings-page .settings-field-row--action-only {
+    grid-template-columns: auto;
+    justify-content: start;
+}
+
+.settings-page .settings-mapping-summary-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    flex: 0 0 auto;
+}
+
+.settings-page .settings-mapping-chevron {
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+    border: 1px solid var(--settings-accent-border);
+    border-radius: 50%;
+    color: var(--settings-accent);
+    background: var(--settings-accent-soft);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform .2s ease, border-color .2s ease, background-color .2s ease;
+}
+
+.settings-page .settings-mapping-panel[open] .settings-mapping-chevron {
+    transform: rotate(180deg);
+}
+
+.settings-page .settings-mapping-summary:hover .settings-mapping-chevron {
+    border-color: var(--settings-accent);
+    background: color-mix(in srgb, var(--settings-accent) 16%, transparent);
+}
+
+.settings-page .settings-mapping-summary:focus-visible {
+    outline: 2px solid var(--settings-accent);
+    outline-offset: 5px;
+    border-radius: 8px;
+}
+
+.settings-page .settings-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.settings-page .settings-footer .settings-note {
+    margin: 0;
+}
+
+.settings-page .settings-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.settings-page .settings-save-btn {
+    border-radius: 10px;
+    box-shadow: none;
+    font-size: 12px;
+}
+
+.settings-page [hidden] {
+    display: none !important;
+}
+
+@media(max-width: 1000px) {
+    .settings-workspace {
+        grid-template-columns: 180px minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    .settings-page .settings-card {
+        padding: 22px;
+    }
+
+    .settings-page .auto-import-path-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media(max-width: 760px) {
-    .settings-body .settings-page { width: calc(100% - 28px); margin-top: 28px; }
-    .settings-workspace { display: block; }
-    .settings-nav { position: relative; top: auto; flex-direction: row; overflow-x: auto; margin-bottom: 20px; padding-bottom: 8px; }
-    .settings-nav-caption, .settings-nav p, .settings-nav a span { display: none; }
-    .settings-nav a { flex-shrink: 0; padding: 10px 12px; }
-    .settings-page .settings-card { padding: 18px; border-radius: 16px; }
-    .settings-page .settings-footer { bottom: 8px; flex-wrap: wrap; padding: 12px; }
-    .settings-page .settings-actions { margin-left: auto; }
-    .settings-page .theme-preset-grid { grid-template-columns: 1fr; }
-    .settings-page .theme-preset-card { flex-direction: row; align-items: center; }
-    .settings-page .theme-preview { width: 80px; flex-shrink: 0; height: 65px; }
-    .settings-page .settings-path-row { grid-template-columns: 1fr 1fr; }
-    .settings-page .settings-path-row input { grid-column: 1 / -1; }
-    .settings-page .settings-status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .settings-body .settings-page {
+        width: calc(100% - 28px);
+        margin-top: 28px;
+    }
+
+    .settings-workspace {
+        display: block;
+    }
+
+    .settings-nav {
+        position: relative;
+        top: auto;
+        flex-direction: row;
+        overflow-x: auto;
+        margin-bottom: 20px;
+        padding-bottom: 8px;
+    }
+
+    .settings-nav-caption,
+    .settings-nav p,
+    .settings-nav a span {
+        display: none;
+    }
+
+    .settings-nav a {
+        flex-shrink: 0;
+        padding: 10px 12px;
+    }
+
+    .settings-page .settings-card {
+        padding: 18px;
+        border-radius: 16px;
+    }
+
+    .settings-page .settings-footer {
+        bottom: 8px;
+        flex-wrap: wrap;
+        padding: 12px;
+    }
+
+    .settings-page .settings-actions {
+        margin-left: auto;
+    }
+
+    .settings-page .theme-preset-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .settings-page .theme-preset-card {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .settings-page .theme-preview {
+        width: 80px;
+        flex-shrink: 0;
+        height: 65px;
+    }
+
+    .settings-page .settings-path-row {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .settings-page .settings-path-row input {
+        grid-column: 1 / -1;
+    }
+
+    .settings-page .settings-status-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 /* Settings layout refinement */
+
 .settings-body .settings-page {
-    --settings-accent: var(--primary-hover);
-    --settings-accent-soft: color-mix(in srgb, var(--settings-accent) 9%, transparent);
-    --settings-accent-border: color-mix(in srgb, var(--settings-accent) 28%, var(--border));
-    --settings-surface: color-mix(in srgb, var(--card) 78%, var(--bg2));
-    max-width: 1480px;
-    width: min(calc(100% - 56px), 1480px);
     margin-top: 34px;
     padding-bottom: 104px;
 }
 
 .settings-page .settings-top {
     margin-bottom: 26px;
-    padding-bottom: 24px;
-    border-bottom: 1px solid var(--border);
 }
 
 .settings-page .settings-heading-panel {
@@ -120,12 +408,8 @@
     padding: 0;
     border: 0;
     border-radius: 0;
-    color: var(--settings-accent);
     background: none;
-    font-size: 10px;
-    font-weight: 800;
     line-height: 1.2;
-    letter-spacing: .14em;
     text-transform: uppercase;
 }
 
@@ -143,62 +427,24 @@
 
 .settings-page .section-heading {
     margin: 0;
-    color: var(--text) !important;
     background: none !important;
     background-image: none !important;
     -webkit-background-clip: border-box !important;
     background-clip: border-box !important;
     -webkit-text-fill-color: currentColor !important;
     text-shadow: none !important;
-    font-size: clamp(36px, 4vw, 48px);
     line-height: 1;
-    letter-spacing: -.045em;
 }
 
 .settings-page .settings-heading-copy {
     max-width: 620px;
     margin: 12px 0 0;
-    color: var(--text-secondary);
-    font-size: 14px;
     line-height: 1.55;
-    opacity: .78;
-}
-
-.settings-workspace {
-    grid-template-columns: 214px minmax(0, 1fr);
-    gap: clamp(24px, 3vw, 42px);
-}
-
-.settings-page .settings-nav {
-    top: 92px;
-    gap: 3px;
-    padding: 8px;
-    border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
-    border-radius: 16px;
-    background: color-mix(in srgb, var(--settings-surface) 88%, transparent);
-    box-shadow: 0 16px 42px rgba(0, 0, 0, .16);
-    backdrop-filter: blur(14px);
-}
-
-.settings-page .settings-nav-caption {
-    padding: 9px 10px 11px;
-    color: var(--text-secondary);
-    opacity: .6;
 }
 
 .settings-page .settings-nav a {
-    min-height: 42px;
-    padding: 10px 11px;
-    border-radius: 10px;
     line-height: 1.25;
     transition: color .2s ease, background-color .2s ease, border-color .2s ease, transform .2s ease;
-}
-
-.settings-page .settings-nav a:hover {
-    color: var(--text);
-    border-color: color-mix(in srgb, var(--border) 86%, transparent);
-    background: color-mix(in srgb, var(--card-hover) 75%, transparent);
-    transform: translateX(2px);
 }
 
 .settings-page .settings-nav a[aria-current] {
@@ -213,9 +459,6 @@
 }
 
 .settings-page .settings-nav p {
-    margin: 15px 10px 8px;
-    padding-top: 14px;
-    border-top: 1px solid var(--border);
     line-height: 1.55;
 }
 
@@ -232,15 +475,10 @@
 
 .settings-page .settings-status-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 18px;
 }
 
 .settings-page .settings-status-card {
     min-height: 86px;
-    padding: 13px 14px;
-    border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
-    background: color-mix(in srgb, var(--settings-surface) 91%, transparent);
     text-decoration: none;
     color: inherit;
     cursor: pointer;
@@ -252,14 +490,10 @@
     grid-template-columns: auto minmax(0, 1fr);
     gap: 11px;
     align-items: start;
-    border-radius: 12px;
 }
 
 .settings-page .settings-status-card:hover {
     transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--settings-accent) 45%, var(--border));
-    background: color-mix(in srgb, var(--settings-surface) 98%, transparent);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
 }
 
 .settings-page .settings-status-card:focus-visible {
@@ -267,19 +501,9 @@
     outline-offset: 2px;
 }
 
-.settings-page .settings-status-card.is-valid {
-    border-color: color-mix(in srgb, var(--settings-accent) 22%, var(--border));
-    background: color-mix(in srgb, var(--settings-accent) 4%, var(--settings-surface));
-}
-
 .settings-page .settings-status-card.is-valid:hover {
     border-color: var(--settings-accent);
     box-shadow: 0 8px 24px color-mix(in srgb, var(--settings-accent) 18%, transparent);
-}
-
-.settings-page .settings-status-card.is-invalid {
-    border-color: rgba(248, 113, 113, 0.28);
-    background: color-mix(in srgb, #ef4444 4%, var(--settings-surface));
 }
 
 .settings-page .settings-status-card.is-invalid:hover {
@@ -332,8 +556,9 @@
 }
 
 /* Card highlight pulse when navigated from status card */
+
 @keyframes settingsPulseHighlight {
-    0% {
+0% {
         border-color: var(--settings-accent);
         box-shadow: 0 0 0 4px color-mix(in srgb, var(--settings-accent) 35%, transparent),
                     0 20px 48px rgba(0, 0, 0, 0.35);
@@ -355,48 +580,26 @@
 
 .settings-page .settings-status-label {
     margin-bottom: 3px;
-    color: var(--text-secondary);
-    opacity: .68;
 }
 
 .settings-page .settings-status-card strong {
-    color: var(--text);
-    font-size: 13px;
     line-height: 1.35;
 }
 
 .settings-page .settings-status-card small {
     margin-top: 4px;
-    color: var(--text-secondary);
     line-height: 1.4;
-    opacity: .7;
-}
-
-.settings-page .settings-card {
-    padding: 24px;
-    border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
-    border-radius: 16px;
-    background: var(--settings-surface);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025), 0 18px 44px rgba(0, 0, 0, .14);
 }
 
 .settings-page .settings-card-head {
-    margin-bottom: 21px;
-    padding-bottom: 17px;
     border-bottom-color: color-mix(in srgb, var(--border) 62%, transparent);
 }
 
 .settings-page .settings-card-head h3 {
-    margin: 5px 0 6px;
-    color: var(--text);
-    font-size: 20px;
     line-height: 1.2;
 }
 
 .settings-page .settings-kicker {
-    color: var(--settings-accent);
-    font-size: 9px;
-    font-weight: 800;
     line-height: 1;
 }
 
@@ -428,7 +631,6 @@
 }
 
 .settings-page .settings-label {
-    color: var(--text);
     line-height: 1.35;
 }
 
@@ -483,9 +685,7 @@
 
 .settings-page button:focus-visible,
 .settings-page .settings-nav a:focus-visible,
-.settings-page .theme-preset-card:focus-within,
-.settings-page .settings-backup-download:focus-visible,
-.settings-page .settings-backup-file:focus-within {
+.settings-page .theme-preset-card:focus-within {
     outline: 2px solid var(--settings-accent);
     outline-offset: 3px;
 }
@@ -514,29 +714,6 @@
 
 .settings-page .settings-form + .settings-backup-card {
     margin-top: 18px;
-}
-
-.settings-page .settings-backup-actions {
-    grid-template-columns: minmax(210px, .8fr) minmax(340px, 1.2fr);
-}
-
-.settings-page .settings-backup-download,
-.settings-page .settings-backup-file {
-    min-height: 60px;
-    border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
-    background: color-mix(in srgb, var(--card-hover) 60%, transparent);
-    transition: border-color .2s ease, background-color .2s ease, transform .2s ease;
-}
-
-.settings-page .settings-backup-download:hover,
-.settings-page .settings-backup-file:hover {
-    border-color: var(--settings-accent-border);
-    background: var(--settings-accent-soft);
-}
-
-.settings-page .settings-backup-action-icon {
-    color: var(--settings-accent);
-    background: var(--settings-accent-soft);
 }
 
 .settings-page .auto-import-panel,
@@ -583,21 +760,6 @@
     align-items: center;
     gap: 13px;
     min-height: 72px;
-    padding: 11px;
-    border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
-    background: color-mix(in srgb, var(--card-hover) 52%, transparent);
-    transition: border-color .2s ease, background-color .2s ease, transform .2s ease;
-}
-
-.settings-page .theme-preset-card:hover {
-    border-color: var(--border-bright);
-    transform: translateY(-1px);
-}
-
-.settings-page .theme-preset-card:has(input:checked) {
-    border-color: var(--settings-accent-border);
-    background: var(--settings-accent-soft);
-    box-shadow: inset 3px 0 0 var(--settings-accent);
 }
 
 .settings-page .theme-preset-card:has(input:checked)::after {
@@ -608,7 +770,6 @@
 
 .settings-page .theme-preview {
     width: 68px;
-    height: 48px;
 }
 
 .settings-page .settings-card--danger {
@@ -621,14 +782,7 @@
 }
 
 .settings-page .settings-footer {
-    bottom: 12px;
-    margin: 18px 0 0;
-    padding: 11px 12px 11px 16px;
     border-color: color-mix(in srgb, var(--border-bright) 72%, transparent);
-    border-radius: 13px;
-    background: color-mix(in srgb, var(--bg2) 88%, transparent);
-    box-shadow: 0 14px 36px rgba(0, 0, 0, .32);
-    backdrop-filter: blur(18px) saturate(130%);
 }
 
 .settings-page .has-changes .settings-footer {
@@ -751,8 +905,7 @@
 
     .settings-page .settings-status-grid,
     .settings-page .settings-side,
-    .settings-page .theme-preset-grid,
-    .settings-page .settings-backup-actions {
+    .settings-page .theme-preset-grid {
         grid-template-columns: 1fr;
     }
 
@@ -770,12 +923,10 @@
         font-size: 19px;
     }
 
-    .settings-page .settings-backup-restore,
     .settings-page .settings-footer {
         flex-wrap: wrap;
     }
 
-    .settings-page .settings-backup-file,
     .settings-page .settings-backup-submit {
         flex-basis: 100%;
         width: 100%;
@@ -818,6 +969,7 @@
 }
 
 /* MyAnimeList Tracking Card */
+
 .settings-page .mal-connect-row {
     margin-top: 14px;
     display: flex;
@@ -1126,6 +1278,7 @@
 }
 
 /* Keyboard Shortcuts Settings */
+
 .settings-shortcuts-head {
     display: flex;
     align-items: flex-start;
@@ -1156,6 +1309,7 @@
 }
 
 /* Shortcuts Search & Filter Toolbar */
+
 .shortcuts-toolbar {
     display: flex;
     flex-direction: column;
@@ -1262,6 +1416,7 @@
 }
 
 /* Global Conflict Alert Banner */
+
 .shortcuts-conflict-banner {
     margin-bottom: 20px;
     padding: 12px 16px;
@@ -1344,7 +1499,7 @@
 }
 
 @keyframes shortcutFadeIn {
-    from { opacity: 0; transform: translateY(-4px); }
+from { opacity: 0; transform: translateY(-4px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
@@ -1507,7 +1662,7 @@
 }
 
 @keyframes shortcutPulse {
-    0% { transform: scale(1); box-shadow: 0 0 6px color-mix(in srgb, var(--primary, var(--settings-accent, #38bdf8)) 30%, transparent); }
+0% { transform: scale(1); box-shadow: 0 0 6px color-mix(in srgb, var(--primary, var(--settings-accent, #38bdf8)) 30%, transparent); }
     100% { transform: scale(1.02); box-shadow: 0 0 16px color-mix(in srgb, var(--primary, var(--settings-accent, #38bdf8)) 60%, transparent); }
 }
 
@@ -1564,6 +1719,7 @@
 }
 
 /* 01. Library Paths Real-Time Validation & Disk Storage Indicator */
+
 .settings-path-head-actions {
     display: flex;
     align-items: center;
@@ -1610,7 +1766,7 @@
 }
 
 @keyframes pathFeedbackFadeIn {
-    from { opacity: 0; transform: translateY(-3px); }
+from { opacity: 0; transform: translateY(-3px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
@@ -1704,11 +1860,12 @@
 }
 
 @keyframes pathSpin {
-    0% { transform: rotate(0deg); }
+0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
 }
 
 /* 03. Playback: Auto-Detect Player & In-Browser Player Defaults */
+
 .settings-auto-detect-btn {
     background: color-mix(in srgb, #f59e0b 12%, transparent);
     border-color: color-mix(in srgb, #f59e0b 35%, transparent);
@@ -1772,53 +1929,10 @@
     border-color: var(--primary, var(--settings-accent, #38bdf8));
 }
 
-.settings-web-player-field {
-    margin-top: 20px;
-    padding-top: 18px;
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.settings-grid-options {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 14px;
-    margin: 12px 0 16px;
-}
-
-.settings-option-item {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.settings-sub-label {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text, #e5e7eb);
-}
-
-.settings-select {
-    min-height: 42px;
-    padding: 8px 12px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.13);
-    background: rgba(16, 19, 27, 0.8);
-    color: inherit;
-    font: inherit;
-    font-size: 13px;
-    outline: none;
-    cursor: pointer;
-    transition: border-color 0.2s ease;
-}
-
-.settings-select:focus {
-    border-color: var(--primary, var(--settings-accent, #38bdf8));
-    outline: 2px solid color-mix(in srgb, var(--primary, var(--settings-accent, #38bdf8)) 20%, transparent);
-}
-
 /* -------------------------------------------------------------
    05. Integrations & Network Styles
    ------------------------------------------------------------- */
+
 .settings-integration-group {
     margin-top: 24px;
     padding-top: 20px;
@@ -1906,6 +2020,7 @@
 }
 
 /* LAN Helper Card */
+
 .lan-helper-card {
     margin-top: 10px;
     padding: 16px;
@@ -1964,7 +2079,7 @@
 }
 
 @keyframes lanPulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
+0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.6; transform: scale(1.15); }
 }
 
@@ -2043,7 +2158,8 @@
     justify-content: center;
 }
 
-.lan-qr-box svg, .lan-qr-svg {
+.lan-qr-box svg,
+.lan-qr-svg {
     width: 100% !important;
     height: 100% !important;
     display: block;
@@ -2090,17 +2206,10 @@
     flex-shrink: 0;
 }
 
-.settings-textarea {
-    resize: vertical;
-    min-height: 64px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 11.5px;
-    line-height: 1.4;
-}
-
 /* -------------------------------------------------------------
    06. Desktop Application Styles
    ------------------------------------------------------------- */
+
 .desktop-env-banner {
     display: flex;
     align-items: center;
@@ -2609,7 +2718,7 @@
 }
 
 @keyframes maintenance-spin {
-    from { transform: rotate(0deg); }
+from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
 }
 
@@ -2620,18 +2729,6 @@
     font-size: 12px;
     line-height: 1.45;
     animation: fadeIn 0.25s ease;
-}
-
-.maintenance-inline-feedback--success {
-    background: rgba(34, 197, 94, 0.12);
-    border: 1px solid rgba(34, 197, 94, 0.3);
-    color: #4ade80;
-}
-
-.maintenance-inline-feedback--error {
-    background: rgba(239, 68, 68, 0.12);
-    border: 1px solid rgba(239, 68, 68, 0.3);
-    color: #f87171;
 }
 
 @media (max-width: 680px) {
@@ -3073,25 +3170,14 @@
 }
 
 /* Tabbed navigation & quick filter inside settings sidebar */
-.settings-nav-filter {
-    margin: 4px 0 10px;
-}
 
 .settings-nav-filter input {
     width: 100%;
-    min-height: 36px;
-    padding: 7px 11px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(0, 0, 0, 0.28);
-    color: var(--text, #eef3ff);
     font: inherit;
-    font-size: 12px;
 }
 
 .settings-nav-filter input:focus {
     outline: none;
-    border-color: var(--primary, var(--settings-accent, #38bdf8));
 }
 
 .settings-nav a.is-active {
@@ -3101,27 +3187,10 @@
 }
 
 .settings-nav-show-all {
-    margin-top: 8px;
     width: 100%;
-    min-height: 34px;
-    padding: 7px 12px;
-    border-radius: 10px;
-    border: 1px dashed rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.02);
-    color: var(--text-muted, #9ca3af);
     font: inherit;
-    font-size: 11.5px;
-    font-weight: 600;
     cursor: pointer;
-    text-align: left;
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.settings-nav-show-all:hover,
-.settings-nav-show-all.is-active {
-    color: var(--text, #eef3ff);
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.28);
 }
 
 .settings-page .settings-card.is-tab-hidden {
@@ -3145,7 +3214,6 @@ body.settings-body {
     --settings-surface: rgba(10, 14, 24, 0.92);
     --settings-border: rgba(255, 255, 255, 0.085);
     --settings-border-strong: rgba(255, 255, 255, 0.15);
-
     position: relative;
     max-width: 1380px;
     width: min(1380px, calc(100% - 64px));
@@ -3158,8 +3226,7 @@ body.settings-body {
     position: fixed;
     inset: 0 0 auto 0;
     height: 440px;
-    background:
-        radial-gradient(ellipse 64% 56% at 16% 0%, color-mix(in srgb, var(--settings-accent) 16%, transparent) 0%, transparent 72%),
+    background: radial-gradient(ellipse 64% 56% at 16% 0%, color-mix(in srgb, var(--settings-accent) 16%, transparent) 0%, transparent 72%),
         radial-gradient(ellipse 48% 42% at 86% 6%, rgba(56, 189, 248, 0.07) 0%, transparent 74%);
     pointer-events: none;
     z-index: 0;
@@ -3219,8 +3286,7 @@ body.settings-body {
     border-radius: 20px;
     background: linear-gradient(160deg, rgba(13, 19, 33, 0.94) 0%, rgba(9, 13, 23, 0.96) 100%);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow:
-        0 18px 42px rgba(0, 0, 0, 0.4),
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.4),
         inset 0 1px 0 rgba(255, 255, 255, 0.06);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -3423,8 +3489,7 @@ body.settings-body {
     border-radius: 20px;
     background: linear-gradient(160deg, rgba(12, 18, 31, 0.94) 0%, rgba(9, 13, 23, 0.96) 100%);
     border: 1px solid rgba(255, 255, 255, 0.095);
-    box-shadow:
-        0 16px 38px rgba(0, 0, 0, 0.32),
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.32),
         inset 0 1px 0 rgba(255, 255, 255, 0.05);
     overflow: hidden;
     scroll-margin-top: 96px;
@@ -3511,6 +3576,7 @@ body.settings-body {
 }
 
 /* Secondary / Utility Pill Buttons */
+
 .settings-page .settings-browse-btn,
 .settings-page .settings-add-path-btn,
 .settings-page .settings-cleanup-btn,
@@ -3562,6 +3628,7 @@ body.settings-body {
 }
 
 /* Primary Solid Accent Pill Buttons */
+
 .settings-page .settings-save-btn,
 .settings-page .settings-mal-connect-btn {
     min-height: 42px;
@@ -3662,8 +3729,7 @@ body.settings-body {
     border-radius: 999px;
     background: rgba(10, 14, 24, 0.94);
     border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow:
-        0 20px 48px rgba(0, 0, 0, 0.62),
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.62),
         inset 0 1px 0 rgba(255, 255, 255, 0.08);
     backdrop-filter: blur(22px) saturate(140%);
     -webkit-backdrop-filter: blur(22px) saturate(140%);
@@ -3707,7 +3773,3 @@ body.settings-body {
         padding: 14px 16px;
     }
 }
-
-
-
-

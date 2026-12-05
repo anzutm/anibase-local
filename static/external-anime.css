@@ -3,7 +3,6 @@
    Modern Dark-Glassmorphism Theme
    ========================================================================== */
 
-
 .external-anime-body {
     background-color: var(--bg2, #08090b);
     color: var(--text, #e2e8f0);
@@ -20,28 +19,20 @@
 
 .ext-page {
     position: relative;
-    max-width: 1440px;
-    margin: 0 auto;
-    padding: 24px 28px 80px;
 }
 
 /* Ambient glow accent */
+
 .ext-ambient-glow {
     position: absolute;
-    top: 0;
-    left: 20%;
-    width: 60%;
-    height: 500px;
-    background: radial-gradient(circle, var(--accent-color, var(--card-glow, rgba(59, 130, 246, 0.22))) 0%, transparent 70%);
     pointer-events: none;
     z-index: 0;
-    filter: blur(60px);
-    opacity: 0.6;
 }
 
 /* --------------------------------------------------------------------------
    Top Navigation Bar
    -------------------------------------------------------------------------- */
+
 .ext-nav-bar {
     position: relative;
     z-index: 2;
@@ -49,73 +40,38 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 24px;
 }
 
 .ext-back-btn {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 14px;
-    background: color-mix(in srgb, var(--bg2, #050814) 76%, var(--card) 24%);
-    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
-    border-radius: 10px;
-    color: var(--text, #f1f5f9);
-    font-size: 0.85rem;
-    font-weight: 600;
     text-decoration: none;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
     transition: all 0.2s var(--ease, cubic-bezier(0.16, 1, 0.3, 1));
-}
-
-.ext-back-btn:hover {
-    background: color-mix(in srgb, var(--primary) 16%, var(--bg2));
-    border-color: color-mix(in srgb, var(--cyan, var(--primary-hover)) 45%, var(--border));
-    color: #ffffff;
-    transform: translateX(-2px);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
 .ext-status-pill {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 12px;
-    background: color-mix(in srgb, var(--bg2, #050814) 76%, var(--card) 24%);
-    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
-    border-radius: 10px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--text-secondary, #94a3b8);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
 }
 
 .ext-status-dot {
-    width: 8px;
-    height: 8px;
     border-radius: 50%;
-    background: var(--cyan, #38bdf8);
-    box-shadow: 0 0 10px var(--glow-cyan, #38bdf8);
 }
 
 /* --------------------------------------------------------------------------
    Hero Showcase Section
    -------------------------------------------------------------------------- */
+
 .ext-hero {
     position: relative;
     z-index: 1;
-    border-radius: 26px;
     overflow: hidden;
-    background:
-        radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 46%),
-        color-mix(in srgb, var(--bg2, #050814) 84%, var(--card) 16%);
-    border: 1px solid color-mix(in srgb, var(--border-bright, rgba(255, 255, 255, 0.18)) 65%, transparent);
     backdrop-filter: blur(22px) saturate(135%);
     -webkit-backdrop-filter: blur(22px) saturate(135%);
-    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 42px -18px var(--card-glow);
-    margin-bottom: 24px;
 }
 
 .ext-backdrop-shell {
@@ -133,43 +89,33 @@
     height: 100%;
     object-fit: cover;
     object-position: center 25%;
-    opacity: 0.35;
-    filter: brightness(0.85);
 }
 
 .ext-backdrop-img.is-blurred-poster {
-    filter: blur(35px) brightness(0.6);
     transform: scale(1.15);
 }
 
 .ext-backdrop-gradient {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to right, var(--bg2, #03050a) 18%, color-mix(in srgb, var(--bg2, #03050a) 84%, transparent) 55%, color-mix(in srgb, var(--bg2, #03050a) 55%, transparent) 100%),
-                linear-gradient(to top, var(--bg2, #03050a) 4%, transparent 62%);
 }
 
 .ext-hero-inner {
     position: relative;
     z-index: 1;
     display: flex;
-    gap: 36px;
-    padding: 40px 44px;
     align-items: flex-start;
 }
 
 /* Poster Column */
+
 .ext-poster-column {
     flex-shrink: 0;
-    width: 250px;
 }
 
 .ext-poster-frame {
     position: relative;
-    border-radius: 16px;
     overflow: hidden;
-    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.12);
-    background: #0f172a;
     aspect-ratio: 2 / 3;
 }
 
@@ -182,20 +128,10 @@
 
 .ext-poster-badge {
     position: absolute;
-    top: 12px;
-    left: 12px;
-    padding: 4px 10px;
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 6px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    color: #e2e8f0;
-    letter-spacing: 0.05em;
-    backdrop-filter: blur(8px);
 }
 
 /* Hero Info */
+
 .ext-hero-info {
     flex: 1;
     min-width: 0;
@@ -207,12 +143,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--cyan, #38bdf8);
     text-transform: uppercase;
-    margin-bottom: 8px;
 }
 
 .ext-sep {
@@ -220,59 +151,31 @@
 }
 
 .ext-title {
-    font-size: clamp(2rem, 3.5vw, 2.75rem);
-    font-weight: 800;
-    line-height: 1.16;
-    color: var(--text, #f8fafc);
-    margin: 0 0 8px 0;
-    letter-spacing: -0.03em;
     text-shadow: 0 2px 20px rgba(0, 0, 0, 0.4);
 }
 
 .ext-subtitle-romaji {
-    font-size: 1.05rem;
-    font-weight: 500;
-    color: var(--text-secondary, #94a3b8);
     margin: 0 0 4px 0;
     letter-spacing: -0.01em;
 }
 
 .ext-subtitle-native {
-    font-size: 0.95rem;
     font-weight: 400;
-    color: color-mix(in srgb, var(--text-secondary, #94a3b8) 65%, transparent);
     margin: 0 0 18px 0;
 }
 
 /* Meta Chips */
+
 .ext-meta-chips {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 10px;
-    margin-bottom: 18px;
 }
 
 .ext-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 12px;
-    background: color-mix(in srgb, var(--card, rgba(30, 41, 59, 0.65)) 120%, transparent);
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-    border-radius: 8px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--text, #cbd5e1);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-}
-
-.ext-chip-score {
-    background: rgba(245, 158, 11, 0.15);
-    border-color: rgba(245, 158, 11, 0.35);
-    color: #fbbf24;
-    font-weight: 700;
 }
 
 .ext-chip-score small {
@@ -282,88 +185,43 @@
 }
 
 .ext-chip-studio {
-    background: color-mix(in srgb, var(--cyan, #38bdf8) 12%, transparent);
-    border-color: color-mix(in srgb, var(--cyan, #38bdf8) 32%, transparent);
-    color: color-mix(in srgb, var(--cyan, #38bdf8) 85%, #ffffff);
     text-decoration: none;
     transition: all 0.2s ease;
 }
 
-.ext-chip-studio:hover {
-    background: color-mix(in srgb, var(--cyan, #38bdf8) 24%, transparent);
-    border-color: var(--cyan, #38bdf8);
-    color: #ffffff;
-    box-shadow: 0 2px 12px var(--glow-cyan, rgba(56, 189, 248, 0.25));
-}
-
-.ext-chip-status.is-finished {
-    color: #34d399;
-    border-color: rgba(52, 211, 153, 0.25);
-    background: rgba(52, 211, 153, 0.1);
-}
-
-.ext-chip-status.is-releasing {
-    color: var(--cyan, #38bdf8);
-    border-color: color-mix(in srgb, var(--cyan, #38bdf8) 35%, transparent);
-    background: color-mix(in srgb, var(--cyan, #38bdf8) 12%, transparent);
-}
-
 /* Genres */
+
 .ext-genres-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 18px;
-}
-
-.ext-genre-pill {
-    padding: 4px 10px;
-    background: color-mix(in srgb, var(--card, rgba(255, 255, 255, 0.06)) 140%, transparent);
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 500;
-    color: var(--text, #cbd5e1);
 }
 
 /* Next Airing Alert */
+
 .ext-airing-alert {
     display: inline-flex;
     align-items: center;
     gap: 12px;
-    padding: 10px 16px;
-    background: color-mix(in srgb, var(--cyan, #38bdf8) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--cyan, #38bdf8) 35%, transparent);
-    border-radius: 10px;
-    color: var(--text, #e0f2fe);
-    font-size: 0.85rem;
     max-width: 480px;
 }
 
 .ext-airing-pulse {
-    width: 10px;
-    height: 10px;
     border-radius: 50%;
-    background: var(--cyan, #38bdf8);
-    box-shadow: 0 0 10px var(--glow-cyan, #38bdf8);
     animation: extPulse 2s infinite;
 }
 
 @keyframes extPulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
+0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.4; transform: scale(0.85); }
 }
 
 /* Buttons */
+
 .ext-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 10px 18px;
-    border-radius: 10px;
-    font-size: 0.88rem;
-    font-weight: 600;
     text-decoration: none;
     cursor: pointer;
     border: none;
@@ -396,31 +254,13 @@
     transform: translateY(-1px);
 }
 
-.ext-btn-secondary {
-    background: rgba(255, 255, 255, 0.045);
-    color: var(--text, #cbd5e1);
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-}
-
 .ext-btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.09);
-    border-color: var(--border-bright, rgba(255, 255, 255, 0.25));
-    color: #ffffff;
-    transform: translateY(-1px);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
 }
 
 /* --------------------------------------------------------------------------
    Main Content Layout (2-Columns)
    -------------------------------------------------------------------------- */
-.ext-main-layout {
-    display: grid;
-    grid-template-columns: 1fr 340px;
-    gap: 24px;
-    align-items: flex-start;
-}
 
 .ext-main-col {
     display: flex;
@@ -436,21 +276,11 @@
 }
 
 /* Card Sections */
-.ext-card-section {
-    background: color-mix(in srgb, var(--bg2, #050814) 72%, var(--card) 28%);
-    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
-    border-radius: 20px;
-    padding: 24px 28px;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
 
 .ext-section-header {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 20px;
 }
 
 .ext-section-header .section-line {
@@ -463,29 +293,16 @@
 .ext-section-header h2,
 .ext-section-header h3 {
     margin: 0;
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--text, #f1f5f9);
-    letter-spacing: -0.02em;
 }
 
 .ext-count-pill {
     margin-left: auto;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #94a3b8;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 3px 10px;
-    border-radius: 999px;
 }
 
 /* Synopsis */
+
 .ext-synopsis-body p {
     margin: 0 0 14px 0;
-    font-size: 0.96rem;
-    line-height: 1.7;
-    color: #cbd5e1;
 }
 
 .ext-synopsis-body p:last-child {
@@ -498,11 +315,11 @@
 }
 
 /* Trailer */
+
 .ext-trailer-wrapper {
     position: relative;
     width: 100%;
-    padding-top: 56.25%; /* 16:9 Aspect Ratio */
-    border-radius: 12px;
+    padding-top: 56.25%;
     overflow: hidden;
     background: #000;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
@@ -518,34 +335,19 @@
 }
 
 /* Characters Grid */
+
 .ext-characters-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 14px;
 }
 
 .ext-char-card {
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 12px;
-    background: color-mix(in srgb, var(--card, rgba(25, 32, 45, 0.6)) 95%, var(--bg2, #08090b));
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.07));
-    border-radius: 12px;
     transition: all 0.25s var(--ease, ease);
 }
 
-.ext-char-card:hover {
-    background: var(--card-hover, rgba(30, 41, 59, 0.8));
-    border-color: var(--border-bright, rgba(255, 255, 255, 0.2));
-    transform: translateY(-2px);
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
-}
-
 .ext-char-avatar {
-    width: 58px;
-    height: 58px;
-    border-radius: 10px;
     overflow: hidden;
     flex-shrink: 0;
     background: #0f172a;
@@ -577,19 +379,13 @@
 
 .ext-char-role {
     display: inline-block;
-    font-size: 0.68rem;
     font-weight: 700;
-    color: var(--text-secondary, #94a3b8);
     text-transform: uppercase;
-    letter-spacing: 0.05em;
     margin-bottom: 2px;
 }
 
 .ext-char-name {
     margin: 0 0 6px 0;
-    font-size: 0.92rem;
-    font-weight: 700;
-    color: var(--text, #f1f5f9);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -620,7 +416,6 @@
 .ext-va-link {
     font-size: 0.78rem;
     font-weight: 600;
-    color: var(--cyan, #38bdf8);
     text-decoration: none;
     white-space: nowrap;
     overflow: hidden;
@@ -629,7 +424,6 @@
 }
 
 .ext-va-link:hover {
-    color: var(--primary-hover, #60a5fa);
     text-decoration: underline;
 }
 
@@ -648,39 +442,19 @@
 }
 
 /* Franchise Relations */
+
 .ext-relations-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 16px;
 }
 
 .ext-relation-card {
     display: flex;
     gap: 14px;
-    padding: 12px;
-    background: color-mix(in srgb, var(--card, rgba(25, 32, 45, 0.6)) 95%, var(--bg2, #08090b));
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.07));
-    border-radius: 12px;
     transition: all 0.25s var(--ease, ease);
-}
-
-.ext-relation-card:hover {
-    background: var(--card-hover, rgba(30, 41, 59, 0.8));
-    border-color: var(--border-bright, rgba(255, 255, 255, 0.2));
-    transform: translateY(-2px);
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
-}
-
-.ext-relation-card.is-in-library {
-    border-color: rgba(52, 211, 153, 0.45);
-    background: rgba(16, 185, 129, 0.08);
 }
 
 .ext-rel-poster-shell {
     position: relative;
-    width: 65px;
-    height: 92px;
-    border-radius: 8px;
     overflow: hidden;
     flex-shrink: 0;
     background: #0f172a;
@@ -695,27 +469,7 @@
 
 .ext-rel-badge {
     position: absolute;
-    bottom: 4px;
-    left: 4px;
-    right: 4px;
-    padding: 2px 4px;
-    border-radius: 4px;
-    font-size: 0.62rem;
-    font-weight: 700;
     text-align: center;
-    letter-spacing: 0.03em;
-    backdrop-filter: blur(6px);
-}
-
-.ext-badge-library {
-    background: rgba(5, 150, 105, 0.9);
-    color: #ffffff;
-}
-
-.ext-badge-external {
-    background: rgba(30, 41, 59, 0.9);
-    color: #cbd5e1;
-    border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .ext-rel-info {
@@ -726,19 +480,13 @@
 }
 
 .ext-rel-type {
-    font-size: 0.7rem;
     font-weight: 700;
-    color: #94a3b8;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
     margin-bottom: 2px;
 }
 
 .ext-rel-title {
     margin: 0 0 4px 0;
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: var(--text, #f1f5f9);
     line-height: 1.35;
     display: -webkit-box;
     line-clamp: 2;
@@ -748,31 +496,13 @@
 }
 
 .ext-rel-meta {
-    font-size: 0.75rem;
-    color: #64748b;
     margin-bottom: auto;
 }
 
-.ext-rel-action-btn {
-    display: inline-block;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--cyan, #38bdf8);
-    text-decoration: none;
-    margin-top: 6px;
-    transition: color 0.15s ease;
-}
-
-.ext-rel-action-btn:hover {
-    color: var(--primary-hover, #60a5fa);
-    text-decoration: underline;
-}
-
 /* Recommendations */
+
 .ext-recs-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: 14px;
 }
 
 .ext-rec-card {
@@ -789,18 +519,8 @@
 
 .ext-rec-poster-frame {
     position: relative;
-    border-radius: 10px;
     overflow: hidden;
     aspect-ratio: 2 / 3;
-    background: #0f172a;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-    margin-bottom: 6px;
-    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ext-rec-card:hover .ext-rec-poster-frame {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.6);
 }
 
 .ext-rec-poster-frame img {
@@ -812,22 +532,10 @@
 
 .ext-rec-score {
     position: absolute;
-    top: 6px;
-    right: 6px;
-    padding: 2px 6px;
-    background: rgba(15, 23, 42, 0.85);
-    border-radius: 4px;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: #fbbf24;
-    backdrop-filter: blur(6px);
 }
 
 .ext-rec-title {
     margin: 0;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text, #cbd5e1);
     line-height: 1.3;
     display: -webkit-box;
     line-clamp: 2;
@@ -839,13 +547,11 @@
 /* --------------------------------------------------------------------------
    Sidebar Information Column
    -------------------------------------------------------------------------- */
+
 .ext-details-list div {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 10px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    font-size: 0.86rem;
 }
 
 .ext-details-list div:last-child {
@@ -853,148 +559,45 @@
     padding-bottom: 0;
 }
 
-.ext-details-list dt {
-    color: var(--text-secondary, #94a3b8);
-    font-weight: 500;
-}
-
 .ext-details-list dd {
     margin: 0;
-    color: var(--text, #f1f5f9);
-    font-weight: 600;
     text-align: right;
 }
 
 .ext-details-list dd a {
-    color: var(--cyan, #38bdf8);
     text-decoration: none;
 }
 
 .ext-details-list dd a:hover {
-    color: var(--primary-hover, #60a5fa);
     text-decoration: underline;
 }
 
 /* Tags Cloud */
+
 .ext-tags-cloud {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
 }
 
-.ext-tag-item {
-    padding: 4px 10px;
-    background: rgba(30, 41, 59, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 6px;
-    font-size: 0.76rem;
-    color: var(--text-secondary, #94a3b8);
-    font-weight: 500;
-}
-
 /* External Links */
-.ext-links-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.ext-db-link {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
-    background: color-mix(in srgb, var(--card, rgba(25, 32, 45, 0.6)) 95%, var(--bg2, #08090b));
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.07));
-    border-radius: 12px;
-    text-decoration: none;
-    color: inherit;
-    transition: all 0.2s ease;
-}
-
-.ext-db-link:hover {
-    background: var(--card-hover, rgba(30, 41, 59, 0.85));
-    border-color: var(--border-bright, rgba(96, 165, 250, 0.35));
-    transform: translateX(3px);
-}
-
-.ext-db-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 8px;
-    background: var(--primary, #0284c7);
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.85rem;
-    font-weight: 800;
-    flex-shrink: 0;
-}
-
-.ext-db-icon.is-mal {
-    background: #2e51a2;
-}
-
-.ext-db-icon.is-google {
-    background: #475569;
-}
-
-.ext-db-link div {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.ext-db-link strong {
-    font-size: 0.88rem;
-    color: #f1f5f9;
-}
-
-.ext-db-link small {
-    font-size: 0.72rem;
-    color: #94a3b8;
-}
-
-.ext-db-arrow {
-    color: #64748b;
-    font-size: 1rem;
-}
-
-.ext-db-link:hover .ext-db-arrow {
-    color: var(--cyan, var(--primary-hover, #60a5fa));
-}
 
 /* --------------------------------------------------------------------------
    Error State Page
    -------------------------------------------------------------------------- */
+
 .ext-error-container {
     max-width: 540px;
-    margin: 80px auto;
-    padding: 0 20px;
 }
 
 .ext-error-card {
-    background: rgba(17, 24, 39, 0.8);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 20px;
-    padding: 44px 36px;
-    text-align: center;
     backdrop-filter: blur(16px);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
 }
 
 .ext-error-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 72px;
-    height: 72px;
-    border-radius: 50%;
-    background: rgba(239, 68, 68, 0.15);
-    color: #f87171;
-    margin-bottom: 20px;
 }
 
 .ext-error-card h2 {
@@ -1011,28 +614,11 @@
     color: #94a3b8;
 }
 
-.ext-error-card code {
-    background: rgba(0, 0, 0, 0.35);
-    padding: 2px 6px;
-    border-radius: 4px;
-    color: var(--cyan, var(--primary-hover, #60a5fa));
-}
-
-.ext-error-actions {
-    display: flex;
-    justify-content: center;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
 /* --------------------------------------------------------------------------
    Responsive Breakpoints
    -------------------------------------------------------------------------- */
-@media (max-width: 1024px) {
-    .ext-main-layout {
-        grid-template-columns: 1fr;
-    }
 
+@media (max-width: 1024px) {
     .ext-hero-inner {
         flex-direction: column;
         align-items: center;
@@ -1077,6 +663,7 @@
 /* ==========================================================================
    Redesigned 2-Column Workspace + Integrated Hero Actions + Section Tabs
    ========================================================================== */
+
 .ext-status-dot.is-local {
     background: #22c55e;
     box-shadow: 0 0 10px rgba(34, 197, 94, 0.55);
@@ -1086,18 +673,12 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    margin-top: 20px;
-    padding-top: 18px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .ext-workspace-layout {
     position: relative;
     z-index: 1;
     display: grid;
-    grid-template-columns: 310px minmax(0, 1fr);
-    gap: 24px;
     align-items: flex-start;
 }
 
@@ -1119,11 +700,6 @@
 .ext-content-tabs {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px;
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--bg2, #050814) 76%, var(--card) 24%);
-    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
     overflow-x: auto;
     scrollbar-width: none;
 }
@@ -1136,53 +712,22 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 9px 16px;
-    border-radius: 10px;
     border: 1px solid transparent;
     background: transparent;
-    color: var(--text-secondary, #A5B4D6);
-    font-size: 13px;
-    font-weight: 600;
     font-family: inherit;
     white-space: nowrap;
     cursor: pointer;
     transition: all 0.2s ease;
 }
 
-.ext-tab-btn:hover {
-    color: var(--text, #fff);
-    background: rgba(255, 255, 255, 0.05);
-}
-
-.ext-tab-btn.active {
-    background: color-mix(in srgb, var(--primary) 18%, rgba(255, 255, 255, 0.04));
-    color: var(--text, #fff);
-    border-color: color-mix(in srgb, var(--cyan, var(--primary-hover)) 42%, transparent);
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 18%, transparent);
-}
-
 .ext-tab-badge {
-    background: rgba(255, 255, 255, 0.09);
-    padding: 2px 7px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
     font-variant-numeric: tabular-nums;
-}
-
-.ext-tab-btn.active .ext-tab-badge {
-    background: var(--primary);
-    color: #fff;
 }
 
 .ext-tab-panel {
     display: flex;
     flex-direction: column;
     gap: 20px;
-}
-
-.ext-tab-panel[hidden] {
-    display: none;
 }
 
 @media (max-width: 1024px) {
@@ -1222,7 +767,6 @@ body.external-anime-body {
     --ext-surface-2: #0f1626;
     --ext-border: rgba(255, 255, 255, 0.085);
     --ext-border-strong: rgba(255, 255, 255, 0.15);
-
     max-width: 1380px;
     margin: 0 auto;
     padding: 46px 40px 88px;
@@ -1233,8 +777,7 @@ body.external-anime-body {
     left: 12%;
     width: 76%;
     height: 440px;
-    background:
-        radial-gradient(ellipse 65% 58% at 24% 12%, color-mix(in srgb, var(--accent-color, var(--ext-accent)) 22%, transparent) 0%, transparent 72%),
+    background: radial-gradient(ellipse 65% 58% at 24% 12%, color-mix(in srgb, var(--accent-color, var(--ext-accent)) 22%, transparent) 0%, transparent 72%),
         radial-gradient(ellipse 52% 45% at 80% 18%, color-mix(in srgb, var(--ext-accent) 12%, transparent) 0%, transparent 74%);
     filter: blur(50px);
     opacity: 0.72;
@@ -1292,8 +835,7 @@ body.external-anime-body {
     border-radius: 22px;
     background: linear-gradient(135deg, rgba(13, 19, 33, 0.95) 0%, rgba(8, 12, 22, 0.97) 100%);
     border: 1px solid rgba(255, 255, 255, 0.11);
-    box-shadow:
-        0 24px 56px rgba(0, 0, 0, 0.52),
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.52),
         inset 0 1px 0 rgba(255, 255, 255, 0.06);
     margin-bottom: 26px;
 }
@@ -1322,8 +864,7 @@ body.external-anime-body {
 }
 
 .ext-backdrop-gradient {
-    background:
-        linear-gradient(95deg, rgba(6, 8, 13, 0.96) 14%, rgba(6, 8, 13, 0.82) 54%, rgba(6, 8, 13, 0.66) 100%),
+    background: linear-gradient(95deg, rgba(6, 8, 13, 0.96) 14%, rgba(6, 8, 13, 0.82) 54%, rgba(6, 8, 13, 0.66) 100%),
         linear-gradient(180deg, rgba(6, 8, 13, 0.25) 0%, rgba(6, 8, 13, 0.94) 100%);
 }
 
@@ -1388,6 +929,7 @@ body.external-anime-body {
 }
 
 /* Meta Chips */
+
 .ext-meta-chips {
     gap: 8px;
     margin-bottom: 14px;
@@ -1474,6 +1016,7 @@ body.external-anime-body {
 }
 
 /* Integrated Hero Action Bar */
+
 .ext-hero-actions {
     gap: 9px;
     margin-top: 18px;
@@ -1568,6 +1111,7 @@ body.external-anime-body {
 }
 
 /* Segmented Pill Tabs */
+
 .ext-content-tabs {
     width: fit-content;
     max-width: 100%;
@@ -1625,6 +1169,7 @@ body.external-anime-body {
 }
 
 /* Sidebar Details & Tags */
+
 .ext-details-list {
     margin: 0;
 }
@@ -1668,6 +1213,7 @@ body.external-anime-body {
 }
 
 /* Synopsis & Trailer */
+
 .ext-synopsis-body p {
     font-size: 14.5px;
     line-height: 1.75;
@@ -1680,6 +1226,7 @@ body.external-anime-body {
 }
 
 /* Characters & Voice Actors */
+
 .ext-characters-grid {
     grid-template-columns: repeat(auto-fill, minmax(276px, 1fr));
     gap: 12px;
@@ -1727,6 +1274,7 @@ body.external-anime-body {
 }
 
 /* Franchise Relations */
+
 .ext-relations-grid {
     grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
     gap: 12px;
@@ -1838,6 +1386,7 @@ body.external-anime-body {
 }
 
 /* Recommendations Grid */
+
 .ext-recs-grid {
     grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
     gap: 14px;
@@ -1888,6 +1437,7 @@ body.external-anime-body {
 }
 
 /* Error State Card */
+
 .ext-error-shell {
     --ext-err-accent: var(--primary-hover, var(--cyan, #38bdf8));
     position: relative;
@@ -1901,8 +1451,7 @@ body.external-anime-body {
 .ext-error-glow {
     position: absolute;
     inset: 0;
-    background:
-        radial-gradient(ellipse 46% 38% at 50% 34%, rgba(248, 113, 113, 0.11) 0%, transparent 72%),
+    background: radial-gradient(ellipse 46% 38% at 50% 34%, rgba(248, 113, 113, 0.11) 0%, transparent 72%),
         radial-gradient(ellipse 52% 42% at 50% 68%, color-mix(in srgb, var(--ext-err-accent) 10%, transparent) 0%, transparent 74%);
     pointer-events: none;
     z-index: 0;
@@ -1926,8 +1475,7 @@ body.external-anime-body {
     border: 1px solid rgba(255, 255, 255, 0.11);
     border-radius: 24px;
     text-align: center;
-    box-shadow:
-        0 26px 60px rgba(0, 0, 0, 0.56),
+    box-shadow: 0 26px 60px rgba(0, 0, 0, 0.56),
         inset 0 1px 0 rgba(255, 255, 255, 0.06);
     overflow: hidden;
 }
