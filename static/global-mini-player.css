@@ -1,44 +1,87 @@
 /* static/global-mini-player.css */
-/* Modern Global Persistent Floating Mini Player across Pages */
+/* 2026 Obsidian Glass Global Persistent Floating Mini Player */
 
 .global-mini-player {
+    --gmp-accent: var(--primary-hover, var(--cyan, #38bdf8));
+    --gmp-accent-soft: color-mix(in srgb, var(--gmp-accent) 16%, rgba(6, 8, 13, 0.72));
+    --gmp-accent-border: color-mix(in srgb, var(--gmp-accent) 44%, rgba(255, 255, 255, 0.14));
+
     position: fixed;
     bottom: 24px;
     right: 24px;
-    width: 380px;
+    width: 392px;
     aspect-ratio: 16 / 9;
     max-width: calc(100vw - 32px);
     max-height: calc(100vh - 32px);
-    background: #000000;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 14px;
-    box-shadow: 0 24px 52px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    background: #06080d;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 18px;
+    box-shadow:
+        0 28px 64px rgba(0, 0, 0, 0.78),
+        0 0 0 1px rgba(255, 255, 255, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
     overflow: hidden;
     z-index: 99999;
     user-select: none;
-    animation: globalMiniFloatIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, box-shadow 0.2s ease, width 0.25s ease;
+    animation: globalMiniFloatIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    transition:
+        transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 0.2s ease,
+        box-shadow 0.22s ease,
+        border-color 0.22s ease,
+        width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Specular top rim-light matching Obsidian Glass panels */
+.global-mini-player::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16%;
+    right: 16%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gmp-accent) 68%, #ffffff), transparent);
+    opacity: 0.85;
+    pointer-events: none;
+    z-index: 20;
+}
+
+/* Crucial: always enforce HTML hidden attribute on container & SVG icons */
+.global-mini-player[hidden],
+.global-mini-player [hidden],
+.global-mini-player svg[hidden] {
+    display: none !important;
+}
+
+.global-mini-player:hover {
+    border-color: var(--gmp-accent-border);
+    box-shadow:
+        0 30px 68px rgba(0, 0, 0, 0.84),
+        0 0 0 1px color-mix(in srgb, var(--gmp-accent) 20%, transparent);
 }
 
 .global-mini-player.is-large {
-    width: 480px;
+    width: 496px;
 }
 
 .global-mini-player.is-dragging {
     transition: none !important;
     cursor: grabbing !important;
-    box-shadow: 0 32px 64px rgba(0, 0, 0, 0.92), 0 0 0 1px color-mix(in srgb, var(--accent, #6366f1) 40%, rgba(255, 255, 255, 0.25)) !important;
+    border-color: var(--gmp-accent) !important;
+    box-shadow:
+        0 34px 72px rgba(0, 0, 0, 0.9),
+        0 0 0 2px color-mix(in srgb, var(--gmp-accent) 34%, transparent) !important;
 }
 
 .global-mini-player.is-hiding {
-    transform: translateY(24px) scale(0.92);
+    transform: translateY(20px) scale(0.94);
     opacity: 0;
     pointer-events: none;
 }
 
 @keyframes globalMiniFloatIn {
     from {
-        transform: translateY(32px) scale(0.92);
+        transform: translateY(24px) scale(0.94);
         opacity: 0;
     }
     to {
@@ -52,7 +95,7 @@
     height: 100%;
     object-fit: contain;
     display: block;
-    background: #000000;
+    background: #04060b;
 }
 
 /* Cinematic Floating Overlay */
@@ -65,67 +108,73 @@
     z-index: 10;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .global-mini-player:hover .global-mini-overlay,
+.global-mini-player:focus-within .global-mini-overlay,
 .global-mini-overlay.is-paused {
     opacity: 1;
     pointer-events: auto;
 }
 
-/* Topbar: Drag handle, metadata & window actions */
+/* ---------- Topbar: Drag Handle, Metadata & Circular Window Actions ---------- */
+
 .global-mini-topbar {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 8px;
-    padding: 10px 12px 18px;
-    background: linear-gradient(180deg, rgba(8, 9, 13, 0.95) 0%, rgba(8, 9, 13, 0.6) 60%, transparent 100%);
+    gap: 10px;
+    padding: 12px 13px 22px;
+    background: linear-gradient(180deg, rgba(6, 8, 13, 0.92) 0%, rgba(6, 8, 13, 0.56) 58%, transparent 100%);
     cursor: grab;
 }
 
 .global-mini-info {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 5px;
     min-width: 0;
-    max-width: calc(100% - 68px);
+    flex: 1;
 }
 
 .global-mini-title {
-    font-size: 0.78rem;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 740;
     color: #ffffff;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    line-height: 1.2;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
-    letter-spacing: -0.01em;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
 }
 
 .global-mini-badge {
     display: inline-flex;
     align-items: center;
     width: fit-content;
-    padding: 2px 7px;
-    font-size: 0.62rem;
-    font-weight: 600;
+    height: 20px;
+    padding: 0 9px;
+    font-size: 10px;
+    font-weight: 780;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--accent, #6366f1) 25%, rgba(0, 0, 0, 0.5));
-    color: color-mix(in srgb, var(--accent, #6366f1) 85%, #ffffff);
-    border: 1px solid color-mix(in srgb, var(--accent, #6366f1) 40%, transparent);
-    line-height: 1.1;
-    backdrop-filter: blur(8px);
+    letter-spacing: 0.06em;
+    border-radius: 999px;
+    background: var(--gmp-accent-soft);
+    color: var(--gmp-accent);
+    border: 1px solid var(--gmp-accent-border);
+    line-height: 1;
+}
+
+.global-mini-badge:empty {
+    display: none;
 }
 
 .global-mini-actions {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     flex-shrink: 0;
 }
 
@@ -133,34 +182,36 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     padding: 0;
-    border: none;
-    background: rgba(255, 255, 255, 0.12);
-    color: rgba(255, 255, 255, 0.85);
-    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(8, 11, 18, 0.72);
+    color: rgba(241, 245, 249, 0.9);
+    border-radius: 50%;
     cursor: pointer;
-    backdrop-filter: blur(8px);
-    transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
 }
 
 .global-mini-btn:hover {
-    background: rgba(255, 255, 255, 0.25);
+    background: rgba(18, 25, 40, 0.92);
+    border-color: var(--gmp-accent-border);
     color: #ffffff;
-    transform: scale(1.05);
+    transform: scale(1.06);
 }
 
 .global-mini-btn:active {
-    transform: scale(0.95);
+    transform: scale(0.94);
 }
 
 .global-mini-btn.global-mini-close-btn:hover {
-    background: rgba(239, 68, 68, 0.35);
-    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.24);
+    border-color: rgba(248, 113, 113, 0.5);
+    color: #fecaca;
 }
 
-/* Center Controls: Seek & Glowing Play/Pause */
+/* ---------- Center Controls: Rewind, Theme Play/Pause, Forward ---------- */
+
 .global-mini-center-controls {
     display: flex;
     align-items: center;
@@ -173,19 +224,21 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
     border-radius: 50%;
-    border: none;
-    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(8, 11, 18, 0.68);
     color: #ffffff;
     cursor: pointer;
-    backdrop-filter: blur(10px);
-    transition: transform 0.15s ease, background 0.15s ease;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .global-mini-ctrl-btn:hover {
-    background: rgba(255, 255, 255, 0.3);
+    background: rgba(18, 25, 40, 0.9);
+    border-color: var(--gmp-accent-border);
     transform: scale(1.08);
 }
 
@@ -194,25 +247,38 @@
 }
 
 .global-mini-ctrl-btn.global-mini-play-btn {
-    width: 48px;
-    height: 48px;
-    background: var(--accent, #6366f1);
-    color: #ffffff;
-    box-shadow: 0 4px 18px rgba(99, 102, 241, 0.55);
+    width: 50px;
+    height: 50px;
+    background: var(--gmp-accent);
+    border-color: transparent;
+    color: #080b12;
+    box-shadow:
+        0 8px 24px color-mix(in srgb, var(--gmp-accent) 42%, transparent),
+        0 4px 12px rgba(0, 0, 0, 0.45);
 }
 
 .global-mini-ctrl-btn.global-mini-play-btn:hover {
-    background: #4f46e5;
+    background: var(--gmp-accent);
+    border-color: transparent;
+    filter: brightness(1.08);
     transform: scale(1.08);
+    box-shadow:
+        0 10px 28px color-mix(in srgb, var(--gmp-accent) 52%, transparent),
+        0 4px 14px rgba(0, 0, 0, 0.5);
 }
 
-/* Bottom Bar */
+.global-mini-play-svg {
+    transform: translateX(1px);
+}
+
+/* ---------- Bottom Bar: Mute, Time Pill & Scrubber ---------- */
+
 .global-mini-bottom-bar {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 16px 12px 10px;
-    background: linear-gradient(0deg, rgba(8, 9, 13, 0.95) 0%, rgba(8, 9, 13, 0.6) 60%, transparent 100%);
+    gap: 8px;
+    padding: 20px 13px 12px;
+    background: linear-gradient(0deg, rgba(6, 8, 13, 0.94) 0%, rgba(6, 8, 13, 0.58) 62%, transparent 100%);
 }
 
 .global-mini-bottom-controls {
@@ -220,46 +286,94 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
+    gap: 8px;
 }
 
 .global-mini-time {
-    font-size: 0.68rem;
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    background: rgba(8, 11, 18, 0.68);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
-    font-weight: 500;
-    color: rgba(255, 255, 255, 0.9);
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    font-weight: 680;
+    color: rgba(241, 245, 249, 0.94);
+    letter-spacing: 0.01em;
 }
 
-/* Progress Scrubber */
+/* Interactive Scrubber */
 .global-mini-progress-track {
     position: relative;
     width: 100%;
-    height: 3px;
+    height: 4px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.25);
-    overflow: hidden;
+    background: rgba(255, 255, 255, 0.22);
+    overflow: visible;
     cursor: pointer;
-    transition: height 0.15s ease, background 0.15s ease;
+    transition: height 0.16s ease, background 0.16s ease;
+}
+
+/* Generous invisible click hit-area above/below track */
+.global-mini-progress-track::before {
+    content: "";
+    position: absolute;
+    inset: -7px 0;
 }
 
 .global-mini-player:hover .global-mini-progress-track {
     height: 5px;
-    background: rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.28);
 }
 
 .global-mini-progress-fill {
+    position: relative;
     width: 0%;
     height: 100%;
-    background: var(--accent, #6366f1);
+    background: var(--gmp-accent);
     border-radius: 999px;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--gmp-accent) 45%, transparent);
     transition: width 0.1s linear;
 }
 
-/* Responsive adjustments */
+/* Scrubber thumb dot on hover */
+.global-mini-progress-fill::after {
+    content: "";
+    position: absolute;
+    right: -5px;
+    top: 50%;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid var(--gmp-accent);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    transform: translateY(-50%) scale(0);
+    opacity: 0;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+    pointer-events: none;
+}
+
+.global-mini-progress-track:hover .global-mini-progress-fill::after,
+.global-mini-player:hover .global-mini-progress-fill::after {
+    transform: translateY(-50%) scale(1);
+    opacity: 1;
+}
+
+/* ---------- Responsive ---------- */
+
 @media (max-width: 600px) {
     .global-mini-player {
         bottom: 16px;
         right: 16px;
         width: 320px;
+        border-radius: 15px;
+    }
+
+    .global-mini-ctrl-btn.global-mini-play-btn {
+        width: 44px;
+        height: 44px;
     }
 }

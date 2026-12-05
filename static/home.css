@@ -157,22 +157,26 @@
 }
 .home-page .resume-carousel-controls { gap: 6px; }
 .home-page .resume-arrow {
-    width: 32px;
-    height: 32px;
-    border: 1px solid rgba(255,255,255,.12);
-    border-radius: 6px;
-    background: #10131b;
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, .10);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .035);
     box-shadow: none;
-    color: #c8d2e0;
+    color: rgba(226, 232, 240, .86);
     font-size: 14px;
+    transition: color .18s ease, border-color .18s ease, background .18s ease, transform .18s ease, opacity .18s ease;
 }
 .home-page .resume-arrow:hover,
 .home-page .resume-arrow:focus-visible {
-    transform: none;
-    border-color: rgba(255,255,255,.24);
-    background: rgba(255,255,255,.07);
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--primary-hover, var(--cyan, #38bdf8)) 45%, rgba(255, 255, 255, .14));
+    background: color-mix(in srgb, var(--primary-hover, var(--cyan, #38bdf8)) 14%, transparent);
     box-shadow: none;
-    color: #f4f4f6;
+    color: #ffffff;
 }
 .home-page #continueWatchingSection { scroll-margin-top: 112px; }
 .home-page .continue-card::after { display: none; }
@@ -1274,5 +1278,413 @@
         animation: none !important;
         transition: none !important;
         scale: none;
+    }
+}
+
+/* ==========================================================================
+   2026 Obsidian Glass Home Polish (Unified with Topbar, Hero & Download Hub)
+   ========================================================================== */
+.home-page {
+    --home-accent: var(--primary-hover, var(--cyan, #38bdf8));
+    --home-accent-soft: color-mix(in srgb, var(--home-accent) 14%, transparent);
+    --home-accent-border: color-mix(in srgb, var(--home-accent) 40%, rgba(255, 255, 255, .12));
+    background: #06080d;
+}
+
+.home-page main {
+    padding: 74px 28px 0;
+}
+
+/* Intro Bar */
+.home-page .home-intro {
+    margin: 26px auto 20px;
+}
+
+.home-page .home-section-eyebrow {
+    color: var(--home-accent);
+    letter-spacing: .16em;
+    margin-bottom: 6px;
+}
+
+.home-page .home-intro h1 {
+    font-size: clamp(26px, 3vw, 36px);
+    font-weight: 820;
+    letter-spacing: -.035em;
+    color: #f8fafc;
+}
+
+.home-page .home-collection-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    background: rgba(255, 255, 255, .028);
+    font-size: 12.5px;
+    color: rgba(148, 163, 184, .82);
+}
+
+.home-page .home-collection-summary strong {
+    color: var(--home-accent);
+    font-size: 14px;
+    font-weight: 760;
+    font-variant-numeric: tabular-nums;
+}
+
+.home-page .home-library-link {
+    margin-left: 4px;
+    padding: 0 0 0 10px;
+    border-left: 1px solid rgba(255, 255, 255, .10);
+    color: #e2e8f0;
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: color .18s ease;
+}
+
+.home-page .home-library-link:hover {
+    color: var(--home-accent);
+}
+
+/* Spotlight Hero Carousel */
+.home-page .home-spotlight {
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: #090d16;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .08),
+        0 24px 60px -18px rgba(0, 0, 0, .68);
+}
+
+.home-page .home-spotlight::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16%;
+    right: 16%;
+    height: 1px;
+    z-index: 4;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--home-accent) 48%, rgba(255, 255, 255, .34)), transparent);
+    opacity: .68;
+    pointer-events: none;
+}
+
+.home-page .home-spotlight-copy {
+    background:
+        linear-gradient(90deg, rgba(6, 8, 13, .94) 0%, rgba(6, 8, 13, .78) 44%, rgba(6, 8, 13, .14) 100%),
+        linear-gradient(180deg, rgba(6, 8, 13, .15) 0%, transparent 40%, rgba(6, 8, 13, .55) 100%);
+}
+
+.home-page .home-feature-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 26px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    background: rgba(6, 9, 16, .66);
+    backdrop-filter: blur(10px);
+    font-size: 10px;
+    font-weight: 720;
+    letter-spacing: .10em;
+    color: rgba(241, 245, 249, .90);
+}
+
+.home-page .home-feature-label i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--home-accent);
+    box-shadow: 0 0 8px var(--home-accent);
+}
+
+.home-page .home-feature-label span {
+    color: rgba(148, 163, 184, .82);
+    font-variant-numeric: tabular-nums;
+}
+
+.home-page .home-spotlight-copy h2 {
+    color: #f8fafc;
+    font-weight: 840;
+    text-shadow: 0 6px 26px rgba(0, 0, 0, .52);
+}
+
+.home-page .home-hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.home-page .home-primary-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 42px;
+    min-height: 42px;
+    margin-top: 0;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--home-accent) 70%, #ffffff);
+    background: var(--home-accent);
+    color: #080b12;
+    font-size: 13px;
+    font-weight: 760;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .32),
+        0 12px 28px -8px color-mix(in srgb, var(--home-accent) 60%, transparent);
+    transition: transform .2s ease, filter .2s ease !important;
+}
+
+.home-page .home-primary-action:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+}
+
+.home-page .home-secondary-action {
+    display: inline-flex;
+    align-items: center;
+    height: 42px;
+    min-height: 42px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .14);
+    background: rgba(8, 11, 18, .54);
+    backdrop-filter: blur(10px);
+    color: rgba(241, 245, 249, .90);
+    font-size: 13px;
+    font-weight: 620;
+    text-decoration: none;
+    transition: border-color .2s ease, background .2s ease, color .2s ease, transform .2s ease !important;
+}
+
+.home-page .home-secondary-action:hover {
+    border-color: rgba(255, 255, 255, .26);
+    background: rgba(255, 255, 255, .10);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.home-page .home-spotlight-pagination .dot.active::after,
+.home-motion-ready .home-spotlight-pagination .dot.active::before {
+    background: var(--home-accent);
+}
+
+/* Continue Watching Header & Cards */
+.home-page .resume-section-head {
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+
+.home-page .resume-count-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    background: rgba(255, 255, 255, .035);
+    color: rgba(203, 213, 225, .84);
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.home-page .resume-count-badge::before {
+    background: var(--home-accent);
+    box-shadow: 0 0 6px var(--home-accent);
+}
+
+.home-page .continue-grid {
+    padding: 8px 2px 14px !important;
+    margin-top: -8px;
+}
+
+.home-page .continue-card {
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    background: #0a0e18;
+    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .55);
+}
+
+.home-page .continue-card:hover {
+    border-color: var(--home-accent-border) !important;
+}
+
+.home-page .continue-card .continue-remove-btn {
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    min-height: 24px;
+}
+
+.home-page .continue-card .continue-thumb {
+    transform: none !important;
+}
+
+.home-page .continue-card .continue-overlay {
+    z-index: 3;
+    background: rgba(5, 8, 13, .0) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.home-page .continue-card:hover .continue-overlay {
+    z-index: 3;
+    background: rgba(5, 8, 13, .34) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.home-page .continue-card .play-mini-btn {
+    border-radius: 50% !important;
+    border-color: var(--home-accent-border) !important;
+    background: rgba(8, 11, 18, .82) !important;
+}
+
+.home-page .continue-card .progress-fill {
+    background: var(--home-accent);
+}
+
+/* Collection Toolbar — Unified Segmented Pill Tracks */
+.home-page .index-collection-section .collection-toolbar {
+    padding: 0 0 18px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+    gap: 12px;
+}
+
+.home-page .index-collection-section .home-filter-groups {
+    gap: 10px;
+}
+
+.home-page .index-collection-section .home-filter-group--watch {
+    padding-left: 0;
+}
+
+.home-page .index-collection-section .home-filter-group--watch::before {
+    display: none;
+}
+
+.home-page .index-collection-section .release-status-filter,
+.home-page .index-collection-section .watch-status-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 36px;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    background: rgba(0, 0, 0, .34);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .32);
+    box-sizing: border-box;
+}
+
+.home-page .index-collection-section .filter-btn {
+    min-height: 28px;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: rgba(203, 213, 225, .74);
+    font-size: 11.8px;
+    font-weight: 600;
+}
+
+.home-page .index-collection-section .filter-btn:hover {
+    background: rgba(255, 255, 255, .06);
+    color: #f8fafc;
+}
+
+.home-page .index-collection-section .filter-btn.active {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--home-accent) 24%, rgba(255, 255, 255, .05)), color-mix(in srgb, var(--home-accent) 12%, transparent));
+    border-color: var(--home-accent-border);
+    color: color-mix(in srgb, var(--home-accent) 45%, #ffffff);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+
+.home-page .index-collection-section .home-refresh-btn,
+.home-page .index-collection-section .sort-trigger {
+    min-height: 36px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    background: rgba(255, 255, 255, .035);
+    color: rgba(203, 213, 225, .84);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.home-page .index-collection-section :is(.home-refresh-btn:hover, .home-refresh-btn:focus-visible, .sort-trigger:hover),
+.home-page .index-collection-section .sort-control.open .sort-trigger {
+    border-color: var(--home-accent-border);
+    background: var(--home-accent-soft);
+    color: #ffffff;
+}
+
+.home-page .sort-menu {
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: rgba(9, 13, 22, .96);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 22px 50px rgba(0, 0, 0, .62);
+    padding: 5px;
+}
+
+.home-page .sort-option {
+    border-radius: 9px;
+    font-size: 12px;
+}
+
+.home-page .sort-option.active {
+    background: var(--home-accent-soft);
+    color: color-mix(in srgb, var(--home-accent) 60%, #ffffff);
+}
+
+/* Collection Grid Cards */
+.home-page #animeCollectionGrid .card {
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    box-shadow: 0 12px 28px -10px rgba(0, 0, 0, .55);
+}
+
+.home-page #animeCollectionGrid .card:hover {
+    border-color: var(--home-accent-border);
+    box-shadow:
+        0 20px 38px -12px rgba(0, 0, 0, .72),
+        0 0 24px -12px color-mix(in srgb, var(--home-accent) 45%, transparent);
+}
+
+.home-page #animeCollectionGrid .anime-watch-corner-badge {
+    border-radius: 999px;
+    background: rgba(7, 10, 18, .78);
+    padding: 3px 9px;
+}
+
+.home-page #animeCollectionGrid .play-hover-btn {
+    border-radius: 999px;
+    background: var(--home-accent);
+    border-color: color-mix(in srgb, var(--home-accent) 65%, #ffffff);
+    color: #080b12;
+}
+
+@media (max-width: 768px) {
+    .home-page .index-collection-section .release-status-filter,
+    .home-page .index-collection-section .watch-status-filter {
+        border-radius: 14px;
+        flex-wrap: wrap;
+        height: auto;
+    }
+
+    .home-page .home-primary-action,
+    .home-page .home-secondary-action {
+        height: 38px;
+        min-height: 38px;
+        padding: 0 15px;
+        font-size: 12px;
     }
 }

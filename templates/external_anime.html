@@ -5,7 +5,7 @@
 {% block og_image %}{{ anime.banner or anime.poster or url_for('static', filename='arcana.jpg') }}{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='external-anime.css', v='6') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='external-anime.css', v='7') }}">
 <link rel="preload" as="image" href="{{ anime.banner or anime.poster }}" fetchpriority="high">
 {% endblock %}
 
@@ -390,8 +390,14 @@
                                     {% if rel.status %}<span>&bull; {{ rel.status }}</span>{% endif %}
                                 </div>
                                 {% if rel.detail_url %}
-                                <a href="{{ rel.detail_url }}" class="ext-rel-action-btn">
-                                    {% if rel.in_library %}&#9654; Watch in Library{% else %}&#8505; Anime Info &rarr;{% endif %}
+                                <a href="{{ rel.detail_url }}" class="ext-rel-action-btn{% if rel.in_library %} is-library{% endif %}">
+                                    {% if rel.in_library %}
+                                    <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+                                    <span>Watch in Library</span>
+                                    {% else %}
+                                    <span>Anime Info</span>
+                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                                    {% endif %}
                                 </a>
                                 {% endif %}
                             </div>
@@ -419,7 +425,10 @@
                                     <div class="ext-rel-badge ext-badge-library">In Library</div>
                                     {% endif %}
                                     {% if rec.score %}
-                                    <div class="ext-rec-score">&starf; {{ "%.1f"|format(rec.score / 10) }}</div>
+                                    <div class="ext-rec-score">
+                                        <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                                        <span>{{ "%.1f"|format(rec.score / 10) }}</span>
+                                    </div>
                                     {% endif %}
                                 </div>
                                 <h4 class="ext-rec-title">{{ rec.title }}</h4>
@@ -480,5 +489,5 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 </script>
-<script src="{{ url_for('static', filename='samehadaku-downloader.js', v='2') }}" defer></script>
+<script src="{{ url_for('static', filename='samehadaku-downloader.js', v='3') }}" defer></script>
 {% endblock %}

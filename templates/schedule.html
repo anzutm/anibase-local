@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block body_class %}support-page{% endblock %}
+{% block body_class %}support-page schedule-page-body{% endblock %}
 
 {% block title %}Airing Schedule - AniBase{% endblock %}
 {% block meta_description %}Track weekly anime broadcasts, release timetables, and live episode countdowns on AniBase.{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='schedule-redesign.css', v='6') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='schedule-redesign.css', v='7') }}">
 {% endblock %}
 
 {% block content %}
@@ -46,7 +46,6 @@
     </div>
 
     <div class="collection-toolbar schedule-toolbar">
-        <div class="toolbar-line"></div>
         <div class="schedule-filter-tabs" aria-label="Schedule filter">
             <a
                 href="{{ url_for('schedule', scope='all') }}"
@@ -67,6 +66,16 @@
                 <span>{{ schedule_library_count }}</span>
             </a>
         </div>
+
+        {% if schedule %}
+        <nav class="schedule-day-jumps" aria-label="Jump to broadcast day">
+            {% for date_key, day_entries in schedule|groupby("date_key") %}
+            <a href="#schedule-day-{{ date_key }}" class="schedule-day-jump-pill" data-day-jump="{{ date_key }}">
+                {{ day_entries[0].date_label }}
+            </a>
+            {% endfor %}
+        </nav>
+        {% endif %}
     </div>
 
     {% if schedule_focus %}
@@ -101,7 +110,10 @@
             <p class="schedule-now-hero-status" data-focus-status>{{ schedule_focus.focus_status }}</p>
 
             {% if schedule_focus.detail_url %}
-            <a class="schedule-now-hero-action" href="{{ schedule_focus.detail_url }}">View Details</a>
+            <a class="schedule-now-hero-action" href="{{ schedule_focus.detail_url }}">
+                <span>View Details</span>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
             {% endif %}
         </div>
     </section>
@@ -113,7 +125,7 @@
         </div>
 
         {% for date_key, day_entries in schedule|groupby("date_key") %}
-        <section class="schedule-day" data-schedule-day="{{ date_key }}">
+        <section class="schedule-day" id="schedule-day-{{ date_key }}" data-schedule-day="{{ date_key }}">
             <div class="schedule-day-heading">
                 <span>{{ day_entries[0].date_label }}</span>
                 <strong>{{ day_entries[0].date_display }}</strong>
@@ -187,20 +199,26 @@
 
         {% if schedule_error %}
         <div class="schedule-state compact-empty-state">
-            <span aria-hidden="true">!</span>
+            <span class="schedule-state-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </span>
             <p>{{ schedule_error }}</p>
             <button type="button" class="empty-inline-action" onclick="window.location.reload()">Retry</button>
         </div>
         {% elif not schedule %}
         <div class="schedule-state compact-empty-state" id="scheduleEmptyState">
-            <span aria-hidden="true">.</span>
+            <span class="schedule-state-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </span>
             <p>No schedule data available.</p>
             <button type="button" class="empty-inline-action" onclick="window.location.reload()">Retry</button>
         </div>
         {% endif %}
         {% if schedule %}
         <div class="schedule-state compact-empty-state" id="scheduleEmptyState" hidden>
-            <span aria-hidden="true">?</span>
+            <span class="schedule-state-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </span>
             <p>No airing schedule found for the selected filter.</p>
             <button type="button" class="empty-inline-action" data-schedule-reset>Reset Filter</button>
         </div>
@@ -463,7 +481,12 @@
 
         scheduleDays.forEach(day => {
             const visibleSlots = day.querySelectorAll('.schedule-slot:not([style*="display: none"])');
-            day.style.display = visibleSlots.length > 0 ? "grid" : "none";
+            const hasVisible = visibleSlots.length > 0;
+            day.style.display = hasVisible ? "grid" : "none";
+            const jumpPill = document.querySelector(`.schedule-day-jump-pill[data-day-jump="${day.dataset.scheduleDay}"]`);
+            if (jumpPill) {
+                jumpPill.hidden = !hasVisible;
+            }
         });
 
         if (scheduleFocusHero) {

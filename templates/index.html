@@ -5,7 +5,7 @@
 
 {% block body_class %}home-page{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='43') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='47') }}">
 {% if featured_slides %}
 <link rel="preload" as="image" href="{{ url_for('banner', anime_name=featured_slides[0].anime.name) }}" fetchpriority="high">
 {% endif %}
@@ -52,8 +52,12 @@
                 {{ continue_watching|length }}
             </div>
             <div class="resume-carousel-controls" aria-label="Continue watching carousel controls">
-                <button type="button" class="resume-arrow resume-prev" aria-label="Scroll continue watching left">&larr;</button>
-                <button type="button" class="resume-arrow resume-next" aria-label="Scroll continue watching right">&rarr;</button>
+                <button type="button" class="resume-arrow resume-prev" aria-label="Scroll continue watching left">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <button type="button" class="resume-arrow resume-next" aria-label="Scroll continue watching right">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
             </div>
         </div>
     </div>

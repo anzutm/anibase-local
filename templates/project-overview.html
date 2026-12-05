@@ -1,226 +1,320 @@
 {% extends "base.html" %}
 {% block body_class %}support-page about-body{% endblock %}
 
-{% block title %}About AniBase{% endblock %}
-{% block meta_description %}AniBase turns your local video files into a private, cinematic anime streaming experience with smart metadata and tracking.{% endblock %}
+{% block title %}Project Overview - AniBase{% endblock %}
+{% block meta_description %}AniBase turns your local video files into a private, cinematic anime streaming experience with smart metadata, MAL sync, download automation, and a floating mini player.{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='about.css', v='3') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='about.css', v='4') }}">
 {% endblock %}
 
 {% block content %}
-<main class="about-page">
+<div class="about-page">
+    <div class="about-ambient" aria-hidden="true"></div>
+
+    <!-- Hero Showcase -->
     <section class="about-hero" aria-labelledby="about-title">
         <div class="about-hero-copy">
-            <p class="about-eyebrow"><span></span> Local-first anime library</p>
+            <span class="about-eyebrow-pill">
+                <span class="about-eyebrow-dot" aria-hidden="true"></span>
+                <span>Local-First Anime Cinema</span>
+            </span>
             <h1 id="about-title">Your anime library,<br><em>made cinematic.</em></h1>
             <p class="about-lede">
-                AniBase turns the folders you already own into a focused personal streaming experience—beautiful to browse, quick to resume, and private by design.
+                AniBase transforms the folders on your drive into a private, obsidian-glass streaming workspace—complete with smart metadata, MyAnimeList scrobbling, live airing schedules, built-in downloads, and a persistent mini player.
             </p>
             <div class="about-actions">
                 <a class="about-button about-button--primary" href="{{ url_for('index') }}">
-                    Explore your library <span aria-hidden="true">&#8594;</span>
+                    <span>Explore Library</span>
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
                 </a>
-                <a class="about-button" href="{{ url_for('settings_page') }}">Open settings</a>
+                <a class="about-button" href="{{ url_for('schedule') }}">
+                    <span>Airing Schedule</span>
+                </a>
+                <a class="about-button" href="{{ url_for('settings_page') }}">
+                    <span>Open Settings</span>
+                </a>
             </div>
         </div>
 
         <div class="about-product-preview" aria-hidden="true">
             <div class="about-preview-frame">
                 <div class="about-preview-bar">
-                    <strong>AniBase</strong>
-                    <span>Home</span><span>Movies</span><span>Schedule</span>
-                    <i aria-hidden="true"></i>
+                    <strong class="about-preview-wordmark">Ani<span>Base</span></strong>
+                    <div class="about-preview-nav">
+                        <span class="is-active">Home</span>
+                        <span>Movies</span>
+                        <span>Schedule</span>
+                        <span>MAL</span>
+                    </div>
+                    <i class="about-preview-search"></i>
                 </div>
                 <div class="about-preview-hero">
                     <div class="about-preview-copy">
-                        <small>NOW IN YOUR LIBRARY</small>
-                        <b>Continue your story.</b>
-                        <span>Pick up from the exact episode you left.</span>
-                        <span class="about-preview-button">Resume watching</span>
+                        <small>CONTINUE WATCHING</small>
+                        <b>Pick up your story.</b>
+                        <span>Seamless episode switching, AniSkip OP/ED, and instant MAL sync.</span>
+                        <span class="about-preview-button">
+                            <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                            Resume Ep 08
+                        </span>
                     </div>
                 </div>
-                <div class="about-preview-row" aria-hidden="true">
+                <div class="about-preview-row">
                     <i></i><i></i><i></i><i></i><i></i>
                 </div>
             </div>
+
             <div class="about-preview-float about-preview-float--progress">
-                <span>WATCH PROGRESS</span>
-                <strong>Episode 08</strong>
+                <span>MINI PLAYER &middot; SYNCED</span>
+                <strong>Episode 08 &bull; 14:40</strong>
                 <i><b></b></i>
             </div>
+
             <div class="about-preview-float about-preview-float--local">
                 <i aria-hidden="true"></i>
-                <span><strong>Local stream</strong><small>Ready on your network</small></span>
+                <span><strong>Local &amp; LAN Ready</strong><small>Zero cloud lock-in</small></span>
             </div>
         </div>
     </section>
 
+    <!-- Core Principles Strip -->
     <section class="about-principles" aria-label="AniBase principles">
-        <article><strong>01</strong><span>Local first</span><small>Your media stays yours.</small></article>
-        <article><strong>02</strong><span>Zero accounts</span><small>Open it and start watching.</small></article>
-        <article><strong>03</strong><span>LAN ready</span><small>Comfortable across nearby devices.</small></article>
-        <article><strong>04</strong><span>Built for anime</span><small>Seasons, episodes, and progress.</small></article>
+        <article>
+            <strong>01</strong>
+            <span>Local-First</span>
+            <small>Video files stay untouched on your own storage.</small>
+        </article>
+        <article>
+            <strong>02</strong>
+            <span>No Forced Accounts</span>
+            <small>Open and watch immediately; MAL &amp; Discord stay optional.</small>
+        </article>
+        <article>
+            <strong>03</strong>
+            <span>Desktop &amp; LAN</span>
+            <small>Native desktop shell or stream smoothly to nearby devices.</small>
+        </article>
+        <article>
+            <strong>04</strong>
+            <span>Built for Anime</span>
+            <small>Episodes, movies, seiyuu, studios, schedules &amp; AniSkip.</small>
+        </article>
     </section>
 
+    <!-- Everyday Flow -->
     <section class="about-story" aria-labelledby="about-story-title">
         <div class="about-section-intro">
             <p class="about-kicker">The everyday flow</p>
             <h2 id="about-story-title">From folder to screen,<br>without the friction.</h2>
-            <p>AniBase keeps the workflow understandable while giving a local collection the care of a modern streaming service.</p>
+            <p>AniBase keeps every part of your collection fast and transparent while giving local media the polish of a modern streaming platform.</p>
         </div>
 
         <div class="about-story-steps">
             <article>
                 <span class="about-step-number">01</span>
                 <div>
-                    <h3>Point AniBase at your folders</h3>
-                    <p>Add one or more anime libraries and a separate movie folder. The local scan organizes what is already on your machine.</p>
+                    <h3>Connect local folders or download directly</h3>
+                    <p>Point AniBase at one or more anime libraries plus a dedicated movies folder, or grab new episodes straight from the integrated Download Hub and Auto Import watcher.</p>
                 </div>
-                <span class="about-step-tag">Library scan</span>
+                <span class="about-step-tag">Scan &amp; Import</span>
             </article>
             <article>
                 <span class="about-step-number">02</span>
                 <div>
-                    <h3>Browse a library that feels alive</h3>
-                    <p>Artwork, metadata, studios, characters, schedules, filters, and watch states give every title useful context.</p>
+                    <h3>Explore rich anime, studio &amp; seiyuu profiles</h3>
+                    <p>AniList, Jikan, and Tenrai fallback enrich every folder with high-res posters, synopses, trailers, related franchises, studios, voice actors, and weekly broadcast countdowns.</p>
                 </div>
-                <span class="about-step-tag">Enriched locally</span>
+                <span class="about-step-tag">Smart Metadata</span>
             </article>
             <article>
                 <span class="about-step-number">03</span>
                 <div>
-                    <h3>Resume in one move</h3>
-                    <p>Continue Watching, episode progress, and current-playing states keep the next action obvious across the app.</p>
+                    <h3>Watch, multitask &amp; auto-scrobble</h3>
+                    <p>Resume from Continue Watching, skip intros with AniSkip, keep watching via the floating Global Mini Player while browsing, and sync progress automatically to MyAnimeList.</p>
                 </div>
-                <span class="about-step-tag">Progress saved</span>
+                <span class="about-step-tag">Sync &amp; Resume</span>
             </article>
         </div>
     </section>
 
+    <!-- Capabilities Bento Grid -->
     <section class="about-capabilities" aria-labelledby="about-capabilities-title">
         <header class="about-section-heading">
             <div>
                 <p class="about-kicker">Designed around watching</p>
                 <h2 id="about-capabilities-title">Everything important,<br>nothing in the way.</h2>
             </div>
-            <p>Purpose-built tools for a personal library, arranged around discovery, playback, and maintenance.</p>
+            <p>Purpose-built capabilities covering playback, tracking, discovery, downloads, and long-term library care.</p>
         </header>
 
         <div class="about-bento">
-            <article class="about-bento-card about-bento-card--player">
-                <span class="about-card-index">01 / Player</span>
-                <div class="about-player-glyph" aria-hidden="true"><span></span></div>
-                <div>
-                    <h3>A cinema-first player</h3>
-                    <p>Browser playback, subtitles, screenshots, keyboard shortcuts, seamless episode switching, and external media-player support.</p>
+            <article class="about-bento-card about-bento-card--wide">
+                <span class="about-card-index">01 / Cinema Playback</span>
+                <div class="about-player-glyph" aria-hidden="true">
+                    <span class="about-play-disc">
+                        <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                    </span>
                 </div>
+                <div>
+                    <h3>Cinema Player &amp; Floating Mini Player</h3>
+                    <p>Distraction-free Plyr playback with FFmpeg subtitle extraction, AniSkip OP/ED skip, frame screenshots, custom shortcuts, external player handoff, and a draggable Global Mini Player that follows you across pages.</p>
+                </div>
+                <ul class="about-chip-list">
+                    <li><span></span>AniSkip OP/ED</li>
+                    <li><span></span>Global Mini Player</li>
+                    <li><span></span>FFmpeg Subtitles</li>
+                    <li><span></span>External Players</li>
+                </ul>
             </article>
 
-            <article class="about-bento-card about-bento-card--progress">
-                <span class="about-card-index">02 / Continuity</span>
+            <article class="about-bento-card about-bento-card--narrow">
+                <span class="about-card-index">02 / MyAnimeList &amp; Continuity</span>
                 <div class="about-progress-demo" aria-hidden="true">
                     <span><i></i></span>
                     <strong>8 of 12 episodes</strong>
-                    <small>Continue right where you stopped</small>
+                    <small>Auto-scrobbled to MAL &bull; Offline queue safe</small>
                 </div>
                 <div>
-                    <h3>Progress with context</h3>
-                    <p>Not Started, Watching, Up to Date, and Completed stay readable everywhere.</p>
+                    <h3>Live MAL Sync &amp; Profile</h3>
+                    <p>Connect via OAuth 2.0 for automatic episode scrobbling with offline retry queues, personal watch-time stats, score breakdowns, and quick +1 progress updates.</p>
                 </div>
             </article>
 
-            <article class="about-bento-card about-bento-card--schedule">
-                <span class="about-card-index">03 / Schedule</span>
+            <article class="about-bento-card about-bento-card--narrow">
+                <span class="about-card-index">03 / Schedule &amp; Discovery</span>
                 <div class="about-schedule-demo" aria-hidden="true">
                     <i>MON</i><i>TUE</i><i class="is-current">WED</i><i>THU</i><i>FRI</i>
                 </div>
                 <div>
-                    <h3>Know what airs next</h3>
-                    <p>A focused schedule and notification panel keep upcoming episodes within reach.</p>
+                    <h3>Live Schedule &amp; Deep Discovery</h3>
+                    <p>Track weekly broadcasts with live countdowns and watchlist alerts, plus explore dedicated Studio, Seiyuu, Movies, and External Discovery pages.</p>
                 </div>
             </article>
 
-            <article class="about-bento-card about-bento-card--automation">
-                <span class="about-card-index">04 / Automation</span>
+            <article class="about-bento-card about-bento-card--wide">
+                <span class="about-card-index">04 / Download Hub &amp; Automation</span>
                 <div>
-                    <h3>Quietly handles the routine</h3>
-                    <p>Auto Import watches a downloads folder, moves matched episodes, and keeps unmatched files easy to resolve.</p>
+                    <h3>Built-in Download Hub &amp; Auto Import</h3>
+                    <p>Search and queue episodes directly inside AniBase with background download tracking, paired with an automatic folder watcher that matches, renames, and moves completed downloads into the right anime folder.</p>
                 </div>
-                <ul>
-                    <li><span></span>Folder watching</li>
-                    <li><span></span>Title mappings</li>
-                    <li><span></span>Manual resolution</li>
+                <ul class="about-chip-list">
+                    <li><span></span>Samehadaku &amp; Lendrive</li>
+                    <li><span></span>Folder Watcher</li>
+                    <li><span></span>Title Mappings</li>
+                    <li><span></span>Manual Resolution</li>
+                </ul>
+            </article>
+
+            <article class="about-bento-card about-bento-card--half">
+                <span class="about-card-index">05 / Maintenance &amp; Backup</span>
+                <div>
+                    <h3>Storage Care &amp; Selective Backup</h3>
+                    <p>Inspect cache sizes, clear orphan thumbnails or subtitles, vacuum SQLite, and export or selectively restore settings, watch history, mappings, and reviews in JSON.</p>
+                </div>
+                <ul class="about-chip-list">
+                    <li><span></span>Orphan Cleanup</li>
+                    <li><span></span>SQLite Vacuum</li>
+                    <li><span></span>JSON Backup v2</li>
+                </ul>
+            </article>
+
+            <article class="about-bento-card about-bento-card--half">
+                <span class="about-card-index">06 / Desktop &amp; Presence</span>
+                <div>
+                    <h3>Native Shell, Themes &amp; Discord RPC</h3>
+                    <p>Run AniBase as a standalone desktop app with built-in release update checks, switch obsidian accent themes live, and optionally share what you're watching on Discord.</p>
+                </div>
+                <ul class="about-chip-list">
+                    <li><span></span>Desktop Updater</li>
+                    <li><span></span>3 Obsidian Themes</li>
+                    <li><span></span>Discord Rich Presence</li>
                 </ul>
             </article>
         </div>
     </section>
 
+    <!-- Private LAN Section -->
     <section class="about-local" aria-labelledby="about-local-title">
         <div class="about-local-visual" aria-hidden="true">
             <div class="about-orbit about-orbit--one"></div>
             <div class="about-orbit about-orbit--two"></div>
-            <div class="about-local-core"><span>AB</span></div>
-            <span class="about-node about-node--desktop">Desktop</span>
-            <span class="about-node about-node--mobile">Mobile</span>
-            <span class="about-node about-node--player">Player</span>
+            <div class="about-local-core"><span>AniBase</span></div>
+            <span class="about-node about-node--desktop">Desktop App</span>
+            <span class="about-node about-node--mobile">LAN Mobile</span>
+            <span class="about-node about-node--player">Mini Player</span>
         </div>
         <div class="about-local-copy">
             <p class="about-kicker">Private by design</p>
             <h2 id="about-local-title">Your home network.<br>Your collection.</h2>
             <p>
-                AniBase is made for your own computer and trusted LAN—not public internet hosting. There is no account layer between you and the files you already own.
+                AniBase is crafted for your personal machine and trusted local network—never public cloud hosting. Tokens are encrypted locally, actions are CSRF-protected, and your library remains 100% yours.
             </p>
             <div class="about-local-points">
-                <span><i></i> Files remain on your machine</span>
-                <span><i></i> Nearby-device streaming</span>
-                <span><i></i> Protected local actions</span>
+                <span><i></i> Files remain untouched on your local storage</span>
+                <span><i></i> Smooth streaming across phones, tablets &amp; PCs on LAN</span>
+                <span><i></i> Encrypted local credentials &amp; protected action tokens</span>
             </div>
         </div>
     </section>
 
+    <!-- Under the Surface Architecture -->
     <section class="about-foundation" aria-labelledby="about-foundation-title">
         <header class="about-section-heading">
             <div>
                 <p class="about-kicker">Under the surface</p>
-                <h2 id="about-foundation-title">Simple foundations,<br>useful integrations.</h2>
+                <h2 id="about-foundation-title">Pragmatic stack,<br>modular architecture.</h2>
             </div>
-            <p>The technology stays practical so the experience can remain fast, understandable, and easy to maintain.</p>
+            <p>Lightweight, inspectable local components engineered to stay responsive even on large multi-drive anime libraries.</p>
         </header>
         <div class="about-foundation-grid">
             <article>
                 <span>CORE</span>
-                <h3>Flask + Jinja</h3>
-                <p>Server-rendered pages and straightforward local routes.</p>
+                <h3>Flask + Jinja2</h3>
+                <p>Modular blueprint routes, fast server-rendered templates, and clean JSON APIs.</p>
             </article>
             <article>
-                <span>LIBRARY</span>
-                <h3>SQLite + JSON</h3>
-                <p>A local index, settings, mappings, and lightweight caches.</p>
+                <span>DATA &amp; SECURITY</span>
+                <h3>SQLite + Crypto</h3>
+                <p>Local watch history, metadata index, selective backups, and encrypted token storage.</p>
             </article>
             <article>
                 <span>METADATA</span>
-                <h3>AniList enrichment</h3>
-                <p>Artwork and information that make folders easier to explore.</p>
+                <h3>AniList + Jikan + Tenrai</h3>
+                <p>Multi-provider enrichment with automatic fallback for artwork, cast, studios, and schedules.</p>
             </article>
             <article>
-                <span>PLAYBACK</span>
-                <h3>Plyr + native apps</h3>
-                <p>Watch in-browser or hand playback to a supported player.</p>
+                <span>MEDIA ENGINE</span>
+                <h3>Plyr + FFmpeg + AniSkip</h3>
+                <p>Subtitle extraction, thumbnail generation, OP/ED skip markers, and external player handoff.</p>
             </article>
             <article>
-                <span>PRESENCE</span>
-                <h3>Discord RPC</h3>
-                <p>Optional activity sharing while you watch.</p>
+                <span>ECOSYSTEM</span>
+                <h3>MAL OAuth + Discord RPC</h3>
+                <p>Resilient auto-scrobbling with offline queue resync and optional Rich Presence.</p>
+            </article>
+            <article>
+                <span>DESKTOP &amp; AUTOMATION</span>
+                <h3>Desktop Shell + Watcher</h3>
+                <p>Native window wrapper, update checker, background Download Hub, and Auto Import.</p>
             </article>
         </div>
     </section>
 
+    <!-- Closing CTA -->
     <section class="about-closing" aria-labelledby="about-closing-title">
         <p class="about-kicker">Built for the collection you care about</p>
-        <h2 id="about-closing-title">A personal streaming shelf.<br><em>Not another platform.</em></h2>
-        <p>Comfortable for everyday watching, transparent enough to stay yours.</p>
-        <a class="about-button about-button--primary" href="{{ url_for('index') }}">Enter AniBase <span aria-hidden="true">&#8594;</span></a>
+        <h2 id="about-closing-title">A personal screening room.<br><em>Not another platform.</em></h2>
+        <p>Fast for everyday watching, rich when you want to explore, and always completely yours.</p>
+        <div class="about-actions about-actions--center">
+            <a class="about-button about-button--primary" href="{{ url_for('index') }}">
+                <span>Enter AniBase</span>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+            </a>
+            <a class="about-button" href="{{ url_for('mal_profile_page') }}">
+                <span>MAL Profile</span>
+            </a>
+        </div>
     </section>
-</main>
+</div>
 {% endblock %}

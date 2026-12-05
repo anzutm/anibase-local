@@ -3,35 +3,103 @@
 {% block body_class %}setup-body setup-loading-body{% endblock %}
 {% block topbar %}{% endblock %}
 {% block footer %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='setup-loading.css', v='2') }}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='setup-loading.css', v='3') }}">{% endblock %}
+
 {% block content %}
 <section class="preparation" id="setupPreparation" data-sync-url="{{ url_for('setup_sync') }}" data-home-url="{{ url_for('index') }}" aria-labelledby="preparationTitle">
-    <header class="prep-brand"><span aria-hidden="true">A</span> AniBase <small>YOUR PRIVATE SCREENING ROOM</small></header>
+    <div class="prep-ambient" aria-hidden="true"></div>
+
+    <header class="prep-brand">
+        <span class="prep-wordmark">Ani<span>Base</span></span>
+        <span class="prep-brand-pill">YOUR PRIVATE SCREENING ROOM</span>
+    </header>
+
     <div class="prep-layout">
         <div class="prep-intro">
             <p class="prep-eyebrow">MAKE YOURSELF AT HOME</p>
             <h1 id="preparationTitle">Your next escape.<br><em>Almost ready.</em></h1>
-            <p class="prep-description">A little preparation for a lot of good stories. We're bringing your local anime collection together.</p>
-            <div class="prep-art" aria-hidden="true"><i></i><i></i><i>&#9654;</i></div>
-            <p class="prep-privacy">Your files stay right where they are.</p>
+            <p class="prep-description">A moment of preparation for a lot of great stories. We're indexing your local anime folders and matching artwork.</p>
+
+            <div class="prep-art" aria-hidden="true">
+                <div class="prep-art-card card-back"></div>
+                <div class="prep-art-card card-mid"></div>
+                <div class="prep-art-card card-front">
+                    <span class="prep-play-disc">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                    </span>
+                    <div class="prep-art-bars">
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="prep-privacy">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                <span>Your files stay right where they are.</span>
+            </div>
         </div>
+
         <div class="prep-panel">
-            <div class="prep-head"><span class="prep-eyebrow">LIBRARY PREPARATION</span><span id="setupState">In progress</span></div>
+            <div class="prep-head">
+                <span class="prep-eyebrow">LIBRARY PREPARATION</span>
+                <span class="prep-state-pill" id="setupState">In progress</span>
+            </div>
+
             <h2 id="setupProgressLabel" role="status" aria-live="polite">Getting things ready</h2>
             <p id="setupLoadingText">Connecting to your library scanner.</p>
-            <div class="prep-metrics"><strong id="setupProgressPercent">—</strong><span id="setupProgressCount">Waiting for scan</span></div>
-            <div class="prep-track" id="setupProgressBar" role="progressbar" aria-label="Library preparation" aria-valuemin="0" aria-valuemax="100"><span id="setupProgressFill"></span></div>
+
+            <div class="prep-metrics">
+                <strong id="setupProgressPercent">—</strong>
+                <span class="prep-count-pill" id="setupProgressCount">Waiting for scan</span>
+            </div>
+
+            <div class="prep-track" id="setupProgressBar" role="progressbar" aria-label="Library preparation" aria-valuemin="0" aria-valuemax="100">
+                <span id="setupProgressFill"></span>
+            </div>
+
             <ol class="prep-steps" aria-label="Preparation stages">
-                <li aria-current="step"><span>01</span><div><strong>Find your collection</strong><small>Read folders and discover anime.</small></div></li>
-                <li><span>02</span><div><strong>Bring the details together</strong><small>Match titles, artwork, and anime information.</small></div></li>
-                <li><span>03</span><div><strong>Welcome to your library</strong><small>Everything in one place. Ready to explore.</small></div></li>
+                <li aria-current="step">
+                    <span class="prep-step-badge">01</span>
+                    <div>
+                        <strong>Find your collection</strong>
+                        <small>Read folders and discover local anime.</small>
+                    </div>
+                </li>
+                <li>
+                    <span class="prep-step-badge">02</span>
+                    <div>
+                        <strong>Bring the details together</strong>
+                        <small>Match titles, posters, and episode metadata.</small>
+                    </div>
+                </li>
+                <li>
+                    <span class="prep-step-badge">03</span>
+                    <div>
+                        <strong>Welcome to your library</strong>
+                        <small>Everything organized in one place, ready to watch.</small>
+                    </div>
+                </li>
             </ol>
-            <div class="prep-actions" id="setupActions" hidden><button type="button" id="setupRetry">Try again</button><a href="{{ url_for('index') }}">Open library &#8594;</a></div>
-            <p class="prep-note">Artwork may continue loading after your library opens.</p>
-            <noscript><p>Enable JavaScript to show setup progress, or <a href="{{ url_for('index') }}">open your library</a>.</p></noscript>
+
+            <div class="prep-actions" id="setupActions" hidden>
+                <button type="button" id="setupRetry" class="prep-btn-primary">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                    <span>Try again</span>
+                </button>
+                <a href="{{ url_for('index') }}" class="prep-btn-secondary">
+                    <span>Open library</span>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                </a>
+            </div>
+
+            <p class="prep-note">Artwork may continue loading in the background after your library opens.</p>
+            <noscript><p class="prep-note">Enable JavaScript to show setup progress, or <a href="{{ url_for('index') }}">open your library</a>.</p></noscript>
         </div>
     </div>
-    <footer class="prep-footer">LOCAL FILES. YOUR COLLECTION. YOUR SPACE.</footer>
+
+    <footer class="prep-footer">LOCAL FILES &middot; YOUR COLLECTION &middot; YOUR SPACE</footer>
 </section>
 {% endblock %}
+
 {% block scripts %}<script src="{{ url_for('static', filename='setup-loading.js', v='1') }}" defer></script>{% endblock %}
