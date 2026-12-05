@@ -545,6 +545,11 @@
     }
 
     applyScheduleFilters();
-    window.setInterval(updateScheduleLiveState, 60000);
+    window.setInterval(function() {
+        if (!document.hidden) updateScheduleLiveState();
+    }, 60000);
+    document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) updateScheduleLiveState();
+    });
 </script>
 {% endblock %}

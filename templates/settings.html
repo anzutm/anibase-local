@@ -2873,62 +2873,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // 4. Test Lendrive Cookie & Connection
-    const btnTestLendrive = document.getElementById('btnTestLendriveCookie');
-    const lendriveCookieInput = document.getElementById('lendrive_cookie');
-    const lendriveBaseUrlInput = document.getElementById('lendrive_base_url');
-    const lendriveResult = document.getElementById('lendriveTestResult');
-
-    if (btnTestLendrive) {
-        btnTestLendrive.addEventListener('click', async () => {
-            btnTestLendrive.disabled = true;
-            const originalHtml = btnTestLendrive.innerHTML;
-            btnTestLendrive.innerHTML = `<span class="path-spinner"></span> Verifying...`;
-            if (lendriveResult) {
-                lendriveResult.hidden = false;
-                lendriveResult.className = 'settings-test-feedback loading';
-                lendriveResult.textContent = 'Menghubungi server Lendrive dan memvalidasi respon...';
-            }
-
-            try {
-                const cookieVal = lendriveCookieInput ? lendriveCookieInput.value.trim() : '';
-                const urlVal = lendriveBaseUrlInput ? lendriveBaseUrlInput.value.trim() : '';
-                const actionToken = getSettingsActionToken();
-                const resp = await fetch('/api/settings/test-lendrive', {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        ...(actionToken ? { 'X-AniBase-Action-Token': actionToken, 'X-Action-Token': actionToken } : {})
-                    },
-                    body: JSON.stringify({ cookie: cookieVal, base_url: urlVal, action_token: actionToken })
-                });
-                const data = await resp.json();
-                if (lendriveResult) {
-                    if (data.ok && data.valid) {
-                        lendriveResult.className = 'settings-test-feedback success';
-                        lendriveResult.innerHTML = `<strong>✓ Valid:</strong> ${escapeHtml(data.message)}`;
-                    } else if (data.ok && data.challenge) {
-                        lendriveResult.className = 'settings-test-feedback warning';
-                        lendriveResult.innerHTML = `<strong>⚠ WAF Proteksi Aktif:</strong> ${escapeHtml(data.message)}`;
-                    } else {
-                        lendriveResult.className = 'settings-test-feedback error';
-                        lendriveResult.innerHTML = `<strong>✗ Gagal:</strong> ${escapeHtml(data.message)}`;
-                    }
-                }
-            } catch (err) {
-                if (lendriveResult) {
-                    lendriveResult.className = 'settings-test-feedback error';
-                    lendriveResult.textContent = 'Gagal menghubungi endpoint uji Lendrive.';
-                }
-            } finally {
-                btnTestLendrive.disabled = false;
-                btnTestLendrive.innerHTML = originalHtml;
-            }
-        });
-    }
-
-    // 5. Desktop Window Reset
+    // 4. Desktop Window Reset
     const btnResetWindow = document.getElementById('btnResetWindowSize');
     const desktopResetFeedback = document.getElementById('desktopResetFeedback');
 

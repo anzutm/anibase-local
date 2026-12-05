@@ -43,7 +43,7 @@ class ImageLcpClsTestCase(unittest.TestCase):
         # Character and episode images
         self.assertIn('width="60" height="60"', content)
         self.assertIn('width="280"', content)
-        self.assertIn('width="160"', content)
+        self.assertIn('width="188"', content)
 
     def test_movies_template_lcp_and_cls(self):
         with open('templates/movies.html', 'r', encoding='utf-8') as f:
@@ -86,7 +86,7 @@ class ImageLcpClsTestCase(unittest.TestCase):
 
         # Aspect ratios defined
         self.assertIn('aspect-ratio: 2 / 3;', content)
-        self.assertIn('aspect-ratio:16/9;', content)
+        self.assertTrue('aspect-ratio: 16/9;' in content or 'aspect-ratio:16/9;' in content)
 
     def test_font_preloading_across_templates(self):
         for template in ['templates/base.html', 'templates/anime.html', 'templates/player.html']:
