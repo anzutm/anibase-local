@@ -44,7 +44,12 @@
 
     <!-- Profile Hero -->
     <div class="mal-hero">
-        <div class="mal-hero-backdrop"></div>
+        <div class="mal-hero-backdrop">
+            {% if user.picture %}
+            <img src="{{ user.picture }}" alt="" class="mal-hero-ambient-img" aria-hidden="true" decoding="async" />
+            {% endif %}
+            <div class="mal-hero-backdrop-scrim"></div>
+        </div>
         <div class="mal-hero-content">
             <div class="mal-user-identity">
                 <div class="mal-avatar-wrapper">
@@ -182,37 +187,62 @@
     </div>
     {% endif %}
 
-    <!-- Filter Tabs -->
-    <div class="mal-tabs-container">
-        <a href="{{ url_for('mal_profile_page', status='watching') }}" class="mal-tab-item {% if status_filter == 'watching' %}active{% endif %}">
-            <span>Currently Watching</span>
-            <span class="mal-tab-count">{{ stats.num_items_watching|default(0) }}</span>
-        </a>
-        <a href="{{ url_for('mal_profile_page', status='plan_to_watch') }}" class="mal-tab-item {% if status_filter == 'plan_to_watch' %}active{% endif %}">
-            <span>Plan to Watch</span>
-            <span class="mal-tab-count">{{ stats.num_items_plan_to_watch|default(0) }}</span>
-        </a>
-        <a href="{{ url_for('mal_profile_page', status='completed') }}" class="mal-tab-item {% if status_filter == 'completed' %}active{% endif %}">
-            <span>Completed</span>
-            <span class="mal-tab-count">{{ stats.num_items_completed|default(0) }}</span>
-        </a>
-        <a href="{{ url_for('mal_profile_page', status='on_hold') }}" class="mal-tab-item {% if status_filter == 'on_hold' %}active{% endif %}">
-            <span>On-Hold</span>
-            <span class="mal-tab-count">{{ stats.num_items_on_hold|default(0) }}</span>
-        </a>
-        <a href="{{ url_for('mal_profile_page', status='dropped') }}" class="mal-tab-item {% if status_filter == 'dropped' %}active{% endif %}">
-            <span>Dropped</span>
-            <span class="mal-tab-count">{{ stats.num_items_dropped|default(0) }}</span>
-        </a>
-        <a href="{{ url_for('mal_profile_page', status='all') }}" class="mal-tab-item {% if status_filter == 'all' %}active{% endif %}">
-            <span>All Entries</span>
-            <span class="mal-tab-count">{{ total_items }}</span>
-        </a>
+    <!-- Collection Toolbar: Tabs + Instant Search/Filter/Sort -->
+    <div class="mal-collection-controls">
+        <div class="mal-tabs-container">
+            <a href="{{ url_for('mal_profile_page', status='watching') }}" class="mal-tab-item {% if status_filter == 'watching' %}active{% endif %}">
+                <span>Currently Watching</span>
+                <span class="mal-tab-count">{{ stats.num_items_watching|default(0) }}</span>
+            </a>
+            <a href="{{ url_for('mal_profile_page', status='plan_to_watch') }}" class="mal-tab-item {% if status_filter == 'plan_to_watch' %}active{% endif %}">
+                <span>Plan to Watch</span>
+                <span class="mal-tab-count">{{ stats.num_items_plan_to_watch|default(0) }}</span>
+            </a>
+            <a href="{{ url_for('mal_profile_page', status='completed') }}" class="mal-tab-item {% if status_filter == 'completed' %}active{% endif %}">
+                <span>Completed</span>
+                <span class="mal-tab-count">{{ stats.num_items_completed|default(0) }}</span>
+            </a>
+            <a href="{{ url_for('mal_profile_page', status='on_hold') }}" class="mal-tab-item {% if status_filter == 'on_hold' %}active{% endif %}">
+                <span>On-Hold</span>
+                <span class="mal-tab-count">{{ stats.num_items_on_hold|default(0) }}</span>
+            </a>
+            <a href="{{ url_for('mal_profile_page', status='dropped') }}" class="mal-tab-item {% if status_filter == 'dropped' %}active{% endif %}">
+                <span>Dropped</span>
+                <span class="mal-tab-count">{{ stats.num_items_dropped|default(0) }}</span>
+            </a>
+            <a href="{{ url_for('mal_profile_page', status='all') }}" class="mal-tab-item {% if status_filter == 'all' %}active{% endif %}">
+                <span>All Entries</span>
+                <span class="mal-tab-count">{{ total_items }}</span>
+            </a>
+        </div>
+
+        {% if animelist and animelist|length > 0 %}
+        <div class="mal-toolbar-row">
+            <div class="mal-search-wrap">
+                <svg class="mal-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="search" id="malSearchInput" class="mal-search-input" placeholder="Filter anime in this tab..." autocomplete="off" />
+            </div>
+            <div class="mal-filter-chips" role="group" aria-label="Library availability filter">
+                <button type="button" class="mal-filter-chip active" data-lib-filter="all">All</button>
+                <button type="button" class="mal-filter-chip" data-lib-filter="local">In Library</button>
+                <button type="button" class="mal-filter-chip" data-lib-filter="external">External</button>
+            </div>
+            <div class="mal-toolbar-right">
+                <span class="mal-visible-count" id="malVisibleCount">{{ animelist|length }} titles</span>
+                <select id="malSortSelect" class="mal-sort-select" aria-label="Sort collection">
+                    <option value="default">Sort: Default</option>
+                    <option value="score-desc">Sort: Highest Score</option>
+                    <option value="title-asc">Sort: Title A–Z</option>
+                    <option value="progress-desc">Sort: Most Progress</option>
+                </select>
+            </div>
+        </div>
+        {% endif %}
     </div>
 
     <!-- Anime List Grid -->
     {% if animelist and animelist|length > 0 %}
-    <div class="mal-anime-grid">
+    <div class="mal-anime-grid" id="malAnimeGrid">
         {% for item in animelist %}
         {% set node = item.node %}
         {% set list_status = item.list_status %}
@@ -220,9 +250,16 @@
         {% set poster = (node.main_picture.large or node.main_picture.medium) if node.main_picture else '' %}
         {% set total_ep = node.num_episodes or 0 %}
         {% set watched_ep = list_status.num_episodes_watched or 0 %}
-        {% set progress_pct = (watched_ep / total_ep * 100) if total_ep > 0 else 0 %}
+        {% set progress_pct = ((watched_ep / total_ep * 100)|round(1)) if total_ep > 0 else 0 %}
 
-        <div class="mal-card" data-mal-id="{{ mal_id }}">
+        <div class="mal-card"
+             data-mal-id="{{ mal_id }}"
+             data-index="{{ loop.index0 }}"
+             data-title="{{ node.title|lower }}"
+             data-score="{{ list_status.score or 0 }}"
+             data-progress="{{ progress_pct }}"
+             data-total-ep="{{ total_ep }}"
+             data-in-library="{{ '1' if item.in_library else '0' }}">
             <div class="mal-poster-wrap">
                 {% if poster %}
                 <img src="{{ poster }}" alt="{{ node.title }}" class="mal-poster-img" loading="lazy" decoding="async" width="160" height="230" />
@@ -292,6 +329,10 @@
             </div>
         </div>
         {% endfor %}
+    </div>
+    <div class="mal-empty-state" id="malFilterEmptyState" hidden>
+        <div class="mal-empty-title">No matching anime found</div>
+        <p class="mal-empty-desc">Try clearing the title search or switching the library filter.</p>
     </div>
 
     {% else %}
@@ -390,6 +431,16 @@ document.addEventListener("DOMContentLoaded", function () {
                     if (countElem) {
                         countElem.textContent = newEp;
                     }
+                    const card = btn.closest('.mal-card');
+                    if (card) {
+                        const totalEp = parseInt(card.getAttribute('data-total-ep') || '0', 10);
+                        if (totalEp > 0) {
+                            const pct = Math.min(100, Math.round((newEp / totalEp) * 1000) / 10);
+                            card.setAttribute('data-progress', pct);
+                            const fill = card.querySelector('.mal-ep-progress-fill');
+                            if (fill) fill.style.width = pct + '%';
+                        }
+                    }
                 } else {
                     alert("Failed to update episode: " + (result.error || ""));
                     btn.textContent = "+1";
@@ -402,6 +453,78 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     });
+
+    // Client-side search, library filter, and sort
+    const animeGrid = document.getElementById("malAnimeGrid");
+    const searchInput = document.getElementById("malSearchInput");
+    const sortSelect = document.getElementById("malSortSelect");
+    const filterChips = document.querySelectorAll(".mal-filter-chip[data-lib-filter]");
+    const visibleCountEl = document.getElementById("malVisibleCount");
+    const filterEmptyEl = document.getElementById("malFilterEmptyState");
+
+    if (animeGrid) {
+        let activeLibFilter = "all";
+        const allCards = Array.from(animeGrid.querySelectorAll(".mal-card"));
+
+        function applyCollectionFilters() {
+            const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+            const sortMode = sortSelect ? sortSelect.value : "default";
+
+            const sorted = [...allCards].sort((a, b) => {
+                if (sortMode === "score-desc") {
+                    return (parseFloat(b.dataset.score || "0") - parseFloat(a.dataset.score || "0"))
+                        || (parseInt(a.dataset.index || "0", 10) - parseInt(b.dataset.index || "0", 10));
+                }
+                if (sortMode === "title-asc") {
+                    return (a.dataset.title || "").localeCompare(b.dataset.title || "");
+                }
+                if (sortMode === "progress-desc") {
+                    return (parseFloat(b.dataset.progress || "0") - parseFloat(a.dataset.progress || "0"))
+                        || (parseInt(a.dataset.index || "0", 10) - parseInt(b.dataset.index || "0", 10));
+                }
+                return parseInt(a.dataset.index || "0", 10) - parseInt(b.dataset.index || "0", 10);
+            });
+
+            let shown = 0;
+            const frag = document.createDocumentFragment();
+            sorted.forEach(card => {
+                const matchesQuery = !query || (card.dataset.title || "").includes(query);
+                const isLocal = card.dataset.inLibrary === "1";
+                const matchesLib =
+                    activeLibFilter === "all" ||
+                    (activeLibFilter === "local" && isLocal) ||
+                    (activeLibFilter === "external" && !isLocal);
+
+                const visible = matchesQuery && matchesLib;
+                card.hidden = !visible;
+                if (visible) shown += 1;
+                frag.appendChild(card);
+            });
+            animeGrid.appendChild(frag);
+
+            if (visibleCountEl) {
+                visibleCountEl.textContent = `${shown} ${shown === 1 ? "title" : "titles"}`;
+            }
+            if (filterEmptyEl) {
+                filterEmptyEl.hidden = shown > 0;
+            }
+        }
+
+        if (searchInput) {
+            searchInput.addEventListener("input", applyCollectionFilters);
+        }
+        if (sortSelect) {
+            sortSelect.addEventListener("change", applyCollectionFilters);
+        }
+        filterChips.forEach(chip => {
+            chip.addEventListener("click", () => {
+                filterChips.forEach(c => c.classList.remove("active"));
+                chip.classList.add("active");
+                activeLibFilter = chip.dataset.libFilter || "all";
+                applyCollectionFilters();
+            });
+        });
+    }
 });
 </script>
 {% endblock %}

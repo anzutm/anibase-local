@@ -1015,7 +1015,7 @@
     width: 38px;
     height: 38px;
     border-radius: 8px;
-    background: #0284c7;
+    background: var(--primary, #0284c7);
     color: #ffffff;
     display: flex;
     align-items: center;

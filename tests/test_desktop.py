@@ -447,7 +447,7 @@ class DesktopWebIntegrationTests(unittest.TestCase):
         html = resp.get_data(as_text=True)
         self.assertIn('id="settings-desktop"', html)
         self.assertIn('name="desktop_minimize_to_tray"', html)
-        self.assertIn('name="desktop_start_minimized"', html)
+        self.assertNotIn('name="desktop_start_minimized"', html)
 
     def test_settings_post_updates_desktop_preferences(self):
         with self.app.test_request_context():

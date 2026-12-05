@@ -470,12 +470,14 @@
             bottom: 24px;
             right: 24px;
             z-index: 100000;
-            background: #1e293b;
-            color: #f8fafc;
-            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: color-mix(in srgb, var(--bg2, #03050a) 94%, transparent);
+            color: var(--text, #f8fafc);
+            border: 1px solid color-mix(in srgb, var(--cyan, #00d8ff) 35%, var(--border, rgba(255, 255, 255, 0.15)));
             padding: 12px 18px;
             border-radius: 10px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), 0 0 20px var(--glow-cyan, rgba(0, 216, 255, 0.18));
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
             font-size: 0.9rem;
             font-weight: 500;
             display: flex;
