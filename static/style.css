@@ -537,11 +537,7 @@ body{
 }
 
 .section-line{
-    width:5px;
-    height:35px;
-    border-radius:999px;
-    background: var(--primary-gradient);
-    box-shadow: 0 0 20px rgba(0, 149, 255, 0.6);
+    display: none;
 }
 
 .episode-overlay{

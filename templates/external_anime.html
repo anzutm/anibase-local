@@ -179,7 +179,6 @@
         <aside class="ext-sidebar-col">
             <div class="ext-card-section ext-details-card">
                 <div class="ext-section-header">
-                    <div class="section-line"></div>
                     <h3>Information</h3>
                 </div>
 
@@ -246,7 +245,6 @@
             {% if anime.tags %}
             <div class="ext-card-section ext-tags-card">
                 <div class="ext-section-header">
-                    <div class="section-line"></div>
                     <h3>Tags &amp; Themes</h3>
                 </div>
                 <div class="ext-tags-cloud">
@@ -282,7 +280,6 @@
             <div class="ext-tab-panel" data-ext-panel="overview">
                 <section class="ext-card-section" aria-labelledby="synopsisHeading">
                     <div class="ext-section-header">
-                        <div class="section-line"></div>
                         <h2 id="synopsisHeading">Story Synopsis</h2>
                     </div>
                     <div class="ext-synopsis-body">
@@ -301,7 +298,6 @@
                 {% if anime.trailer and anime.trailer.embed_url %}
                 <section class="ext-card-section" aria-labelledby="trailerHeading">
                     <div class="ext-section-header">
-                        <div class="section-line"></div>
                         <h2 id="trailerHeading">Official Trailer</h2>
                     </div>
                     <div class="ext-trailer-wrapper">
@@ -322,7 +318,6 @@
             <div class="ext-tab-panel" data-ext-panel="cast" hidden>
                 <section class="ext-card-section" aria-labelledby="charactersHeading">
                     <div class="ext-section-header">
-                        <div class="section-line"></div>
                         <h2 id="charactersHeading">Characters &amp; Voice Actors (Seiyuu)</h2>
                         <span class="ext-count-pill">{{ anime.characters|length }} Character{% if anime.characters|length != 1 %}s{% endif %}</span>
                     </div>
@@ -373,7 +368,6 @@
                 {% if relations %}
                 <section class="ext-card-section" aria-labelledby="relationsHeading">
                     <div class="ext-section-header">
-                        <div class="section-line"></div>
                         <h2 id="relationsHeading">Franchise Relations</h2>
                         <span class="ext-count-pill">{{ relations|length }} Connected</span>
                     </div>
@@ -411,7 +405,6 @@
                 {% if recommendations %}
                 <section class="ext-card-section" aria-labelledby="recsHeading">
                     <div class="ext-section-header">
-                        <div class="section-line"></div>
                         <h2 id="recsHeading">Similar Anime &amp; Recommendations</h2>
                     </div>
 
