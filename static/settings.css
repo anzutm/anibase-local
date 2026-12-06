@@ -3741,6 +3741,65 @@ body.settings-body {
     font-weight: 560;
 }
 
+.settings-page .desktop-update-release-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.settings-page .desktop-update-install-btn:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+    filter: grayscale(0.25);
+}
+
+.settings-page .desktop-update-auto-note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: rgba(251, 191, 36, 0.88);
+}
+
+.settings-page .desktop-update-progress {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(5, 8, 16, 0.56);
+}
+
+.settings-page .desktop-update-progress-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+    color: #e2e8f0;
+    margin-bottom: 8px;
+}
+
+.settings-page .desktop-update-progress-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+
+.settings-page .desktop-update-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--settings-accent, #22c55e), color-mix(in srgb, var(--settings-accent, #22c55e) 70%, #ffffff));
+    transition: width 0.2s ease;
+}
+
+.settings-page .desktop-update-progress-detail {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: rgba(148, 163, 184, 0.88);
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1000px) {

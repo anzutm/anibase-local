@@ -220,5 +220,94 @@ class TestUpdaterHardening(unittest.TestCase):
         self.assertIn("404", res["error"])
 
 
+class TestOneClickAutoUpdater(unittest.TestCase):
+    def setUp(self):
+        self.tmp_dir = tempfile.TemporaryDirectory()
+        self.patcher_dir = patch(
+            "anibase.desktop.updater.get_user_data_dir",
+            return_value=self.tmp_dir.name,
+        )
+        self.patcher_dir.start()
+
+    def tearDown(self):
+        self.patcher_dir.stop()
+        self.tmp_dir.cleanup()
+
+    def test_select_release_asset_windows_and_linux(self):
+        assets = [
+            {
+                "name": "AniBase-v1.6.0-win64-source.zip",
+                "browser_download_url": "https://github.com/anzutm/anibase-local/releases/download/v1.6.0/AniBase-v1.6.0-win64-source.zip",
+                "size": 3_500_000,
+            },
+            {
+                "name": "AniBase-v1.6.0-win64.zip",
+                "browser_download_url": "https://github.com/anzutm/anibase-local/releases/download/v1.6.0/AniBase-v1.6.0-win64.zip",
+                "size": 190_000_000,
+            },
+            {
+                "name": "AniBase-v1.6.0-arch-linux-x86_64.zip",
+                "browser_download_url": "https://github.com/anzutm/anibase-local/releases/download/v1.6.0/AniBase-v1.6.0-arch-linux-x86_64.zip",
+                "size": 152_000_000,
+            },
+            {
+                "name": "AniBase-v1.6.0-evil-win64.zip",
+                "browser_download_url": "https://evil.example.com/payload.zip",
+                "size": 1000,
+            },
+        ]
+        win_asset = updater.select_release_asset(assets, target_os="windows")
+        self.assertEqual(win_asset["name"], "AniBase-v1.6.0-win64.zip")
+        self.assertEqual(win_asset["size"], 190_000_000)
+
+        linux_asset = updater.select_release_asset(assets, target_os="linux")
+        self.assertEqual(linux_asset["name"], "AniBase-v1.6.0-arch-linux-x86_64.zip")
+        self.assertEqual(linux_asset["size"], 152_000_000)
+
+    def test_detect_install_directory_blocks_git_repo_and_allows_release_dir(self):
+        dev_dir = os.path.join(self.tmp_dir.name, "dev_repo")
+        os.makedirs(os.path.join(dev_dir, ".git"), exist_ok=True)
+        with patch.object(updater, "APP_DIR", dev_dir), patch.object(updater.sys, "frozen", False, create=True):
+            _, can_update, reason = updater.detect_install_directory()
+            self.assertFalse(can_update)
+            self.assertIn(".git", reason)
+
+        rel_dir = os.path.join(self.tmp_dir.name, "release_dir")
+        os.makedirs(rel_dir, exist_ok=True)
+        bin_name = "AniBase.exe" if os.name == "nt" else "AniBase"
+        with open(os.path.join(rel_dir, bin_name), "wb") as handle:
+            handle.write(b"binary")
+        with patch.object(updater, "APP_DIR", rel_dir), patch.object(updater.sys, "frozen", False, create=True):
+            found_dir, can_update, reason = updater.detect_install_directory()
+            self.assertTrue(can_update)
+            self.assertEqual(reason, "")
+            self.assertEqual(os.path.realpath(found_dir), os.path.realpath(rel_dir))
+
+    def test_safe_extract_update_zip_strips_wrapper_and_blocks_zip_slip(self):
+        import zipfile
+
+        good_zip = os.path.join(self.tmp_dir.name, "good.zip")
+        with zipfile.ZipFile(good_zip, "w") as zf:
+            zf.writestr("AniBase v1.6.0/AniBase.exe", b"MZ-fake-exe")
+            zf.writestr("AniBase v1.6.0/README.txt", b"hello")
+
+        extract_dir = os.path.join(self.tmp_dir.name, "staged_good")
+        payload_root = updater.safe_extract_update_zip(good_zip, extract_dir, is_windows=True)
+        self.assertTrue((payload_root / "AniBase.exe").is_file())
+        self.assertTrue((payload_root / "README.txt").is_file())
+
+        evil_zip = os.path.join(self.tmp_dir.name, "evil.zip")
+        with zipfile.ZipFile(evil_zip, "w") as zf:
+            zf.writestr("AniBase v1.6.0/../../escape.txt", b"bad")
+        with self.assertRaises(ValueError):
+            updater.safe_extract_update_zip(evil_zip, os.path.join(self.tmp_dir.name, "staged_evil"), is_windows=True)
+
+        missing_bin_zip = os.path.join(self.tmp_dir.name, "nobin.zip")
+        with zipfile.ZipFile(missing_bin_zip, "w") as zf:
+            zf.writestr("AniBase v1.6.0/README.txt", b"no exe")
+        with self.assertRaises(ValueError):
+            updater.safe_extract_update_zip(missing_bin_zip, os.path.join(self.tmp_dir.name, "staged_nobin"), is_windows=True)
+
+
 if __name__ == "__main__":
     unittest.main()
