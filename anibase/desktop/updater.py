@@ -16,11 +16,20 @@ import urllib.request
 from typing import Any, Dict, Optional, Tuple
 
 from anibase.constants import APP_NAME, APP_VERSION
-from anibase.utils import app_log, atomic_write_json_file, get_user_data_dir
+from anibase.utils import (
+    app_log,
+    atomic_write_json_file,
+    get_user_data_dir,
+    is_shutdown_requested,
+    wait_for_shutdown,
+)
 
 GITHUB_REPO = "anzutm/anibase-local"
 CHECK_INTERVAL_SECONDS = 4 * 3600  # 4 hours
 _VERSION_STATE_LOCK = threading.Lock()
+_GITHUB_CHECK_LOCK = threading.Lock()
+_UPDATE_CHECKER_LOCK = threading.Lock()
+_UPDATE_CHECKER_THREAD = None
 
 
 def _safe_release_url(candidate: Any, repo: str = GITHUB_REPO) -> str:
@@ -289,6 +298,15 @@ def check_github_release(
     Checks GitHub Releases API for a newer version.
     Returns release information and triggers desktop notification if a newer version is found.
     """
+    with _GITHUB_CHECK_LOCK:
+        return _check_github_release_locked(force=force, repo=repo, notify=notify)
+
+
+def _check_github_release_locked(
+    force: bool = False,
+    repo: str = GITHUB_REPO,
+    notify: bool = True,
+) -> Dict[str, Any]:
     state = load_version_state()
     now = time.time()
     last_check = float(state.get("last_check_timestamp") or 0)
@@ -406,20 +424,29 @@ def start_update_checker_service(initial_delay_sec: float = 3.0, poll_interval_s
     2. Checks GitHub releases for new updates and notifies if available.
     3. Runs periodically in the background.
     """
-    def _worker():
-        time.sleep(initial_delay_sec)
-        try:
-            check_post_update_notification()
-        except Exception as e:
-            app_log(f"Error in post-update notification check: {e}", "WARN")
+    global _UPDATE_CHECKER_THREAD
 
-        while True:
+    with _UPDATE_CHECKER_LOCK:
+        if _UPDATE_CHECKER_THREAD is not None and _UPDATE_CHECKER_THREAD.is_alive():
+            return _UPDATE_CHECKER_THREAD
+
+        def _worker():
+            if wait_for_shutdown(initial_delay_sec):
+                return
             try:
-                check_github_release(force=False, notify=True)
+                check_post_update_notification()
             except Exception as e:
-                app_log(f"Error checking GitHub release in background: {e}", "DEBUG")
-            time.sleep(poll_interval_sec)
+                app_log(f"Error in post-update notification check: {e}", "WARN")
 
-    thread = threading.Thread(target=_worker, name="update-checker-service", daemon=True)
-    thread.start()
-    return thread
+            while not is_shutdown_requested():
+                try:
+                    check_github_release(force=False, notify=True)
+                except Exception as e:
+                    app_log(f"Error checking GitHub release in background: {e}", "DEBUG")
+                if wait_for_shutdown(poll_interval_sec):
+                    break
+
+        thread = threading.Thread(target=_worker, name="update-checker-service", daemon=True)
+        _UPDATE_CHECKER_THREAD = thread
+        thread.start()
+        return thread

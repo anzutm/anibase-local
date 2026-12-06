@@ -828,7 +828,6 @@ def sync_anime_to_db(anime_name, trigger_label=None):
                 }
 
             with db_connection() as conn:
-                conn.execute("PRAGMA journal_mode=WAL")
                 conn.execute("DELETE FROM anime_library WHERE name = ?", (anime_name,))
                 delete_anime_fts(conn, anime_name)
             summary = cleanup_anime_cache(anime_name)

@@ -17,6 +17,8 @@ def db_connection(path=None):
     try:
         conn.execute("PRAGMA busy_timeout = 30000")
         conn.execute("PRAGMA synchronous = NORMAL")
+        conn.execute("PRAGMA temp_store = MEMORY")
+        conn.execute("PRAGMA cache_size = -16000")
     except Exception:
         pass
     try:
@@ -160,6 +162,7 @@ def init_db(db_path=None):
         """)
         conn.execute("CREATE INDEX IF NOT EXISTS idx_ep_notif_created ON episode_release_notifications(created_at DESC)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_ep_notif_read ON episode_release_notifications(is_read)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_ep_notif_read_created ON episode_release_notifications(is_read, created_at DESC)")
 
         # Inisialisasi virtual table FTS5 untuk pencarian teks penuh (Full-Text Search)
         try:

@@ -54,6 +54,7 @@ from anibase.watch import (
     load_watch_status,
     get_episode_watch_status,
 )
+_DEFAULT_GET_EPISODE_WATCH_STATUS = get_episode_watch_status
 from anibase.ffmpeg import get_media_dependency_diagnostics
 from anibase.metadata import (
     get_cached_metadata_only,
@@ -742,41 +743,44 @@ def get_anime():
     """Mengambil daftar anime dari database SQLite (Instan)."""
     anime_list = []
     status_data = load_watch_status()
+    rows = []
     try:
         with db_connection() as conn:
             conn.row_factory = sqlite3.Row
             cursor = conn.execute("SELECT * FROM anime_library ORDER BY name COLLATE NOCASE")
-            for row in cursor:
-                item = dict(row)
-                if is_configured_movie_folder_name(item["name"]):
-                    continue
-
-                watch_summary = get_anime_watch_summary(
-                    item["name"],
-                    item["episodes"],
-                    anime_status=item.get("status"),
-                    status_data=status_data
-                )
-                metadata = get_cached_metadata_only(item["name"]) or {}
-                if (
-                    (item.get("status") or "").upper() == "RELEASING"
-                    and not metadata.get("next_airing")
-                ):
-                    metadata = get_cached_anilist_info(item["name"]) or metadata
-
-                anime_list.append({
-                    "name": item["name"],
-                    "episodes": item["episodes"],
-                    "score": item["score"],
-                    "year": item["year"],
-                    "season": item["season"],
-                    "status": item["status"],
-                    "format": metadata.get("format"),
-                    "next_airing": metadata.get("next_airing"),
-                    **watch_summary
-                })
+            rows = [dict(row) for row in cursor]
     except Exception as e:
         app_log(f"Database query error: {e}", "ERROR")
+        return anime_list
+
+    for item in rows:
+        if is_configured_movie_folder_name(item["name"]):
+            continue
+
+        watch_summary = get_anime_watch_summary(
+            item["name"],
+            item["episodes"],
+            anime_status=item.get("status"),
+            status_data=status_data
+        )
+        metadata = get_cached_metadata_only(item["name"]) or {}
+        if (
+            (item.get("status") or "").upper() == "RELEASING"
+            and not metadata.get("next_airing")
+        ):
+            metadata = get_cached_anilist_info(item["name"]) or metadata
+
+        anime_list.append({
+            "name": item["name"],
+            "episodes": item["episodes"],
+            "score": item["score"],
+            "year": item["year"],
+            "season": item["season"],
+            "status": item["status"],
+            "format": metadata.get("format"),
+            "next_airing": metadata.get("next_airing"),
+            **watch_summary
+        })
     return anime_list
 
 
@@ -787,11 +791,24 @@ def get_movies():
     if not movie_path or not os.path.isdir(movie_path):
         return movies
 
+    use_bulk_status = (get_episode_watch_status is _DEFAULT_GET_EPISODE_WATCH_STATUS)
+    movies_status = {}
+    if use_bulk_status:
+        all_status = load_watch_status()
+        raw_movies_status = all_status.get("Movies", {}) if isinstance(all_status, dict) else {}
+        if isinstance(raw_movies_status, dict):
+            movies_status = raw_movies_status
+
     for file in os.listdir(movie_path):
         if file.lower().endswith(VIDEO_EXTENSIONS):
             clean_title = clean_movie_title(file)
             movie_info = get_cached_anilist_info(clean_title)
-            episode_status = get_episode_watch_status("Movies", file)
+            if use_bulk_status:
+                episode_status = movies_status.get(file, {})
+                if not isinstance(episode_status, dict):
+                    episode_status = {}
+            else:
+                episode_status = get_episode_watch_status("Movies", file)
             progress = float(episode_status.get("progress", 0) or 0)
             watched = bool(
                 episode_status.get("watched")
