@@ -2375,9 +2375,9 @@ body.player-body .player-status-bar {
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    gap: 12px !important;
+    gap: 8px !important;
     flex-wrap: wrap;
-    padding: 12px 16px !important;
+    padding: 10px 14px !important;
     border-top: 1px solid rgba(255, 255, 255, 0.075) !important;
     background: linear-gradient(180deg, rgba(12, 16, 27, 0.94) 0%, rgba(7, 10, 17, 0.98) 100%) !important;
 }
@@ -2386,7 +2386,7 @@ body.player-body .status-left {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 7px !important;
+    gap: 6px !important;
 }
 
 body.player-body .live-badge {
@@ -2506,6 +2506,10 @@ body.player-body .player-navigation .nav-btn {
     box-shadow: none !important;
     text-decoration: none;
     transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, filter 0.18s ease !important;
+}
+
+body.player-body .player-navigation .nav-btn[hidden] {
+    display: none !important;
 }
 
 body.player-body .player-navigation .nav-btn:hover {
