@@ -5,7 +5,7 @@ import os
 import argparse
 from pathlib import Path
 
-from build import validate_assets
+from build_arch_linux import validate_assets
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -19,7 +19,7 @@ REQUIRED_PORTABLE_TOOLS = (
     f"tools/ffprobe{TOOL_SUFFIX}",
     "tools/FFMPEG_LICENSE.txt",
 )
-COMPILE_TARGETS = ("main.py", "tray_ui.py", "build.py", "release_check.py")
+COMPILE_TARGETS = ("main.py", "tray_ui.py", "build_arch_linux.py", "build_windows.py", "release_check.py")
 PRIVATE_RUNTIME_FILES = {
     "settings.json",
     "library.db",

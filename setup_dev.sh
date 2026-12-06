@@ -138,10 +138,10 @@ echo ""
 echo "[5/5] Validating AniBase prerequisites & assets..."
 "$VENV_PY" -m pip check
 if "$VENV_PY" -c "import sys; sys.exit(0 if sys.version_info[:2] == (3, 12) else 1)" 2>/dev/null; then
-    "$VENV_PY" build.py --check
+    "$VENV_PY" build_arch_linux.py --check
 else
     echo "  Notice: Python $PY_FULL_VER detected (standalone release packaging requires Python 3.12.x)."
-    "$VENV_PY" -c "from build import validate_assets, PROJECT_ROOT; validate_assets(PROJECT_ROOT)"
+    "$VENV_PY" -c "from build_arch_linux import validate_assets, PROJECT_ROOT; validate_assets(PROJECT_ROOT)"
     echo "  Checks passed. Static and template assets validated."
 fi
 

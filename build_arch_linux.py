@@ -1386,39 +1386,20 @@ def main():
                 print(f"Archive complete: {archive_path}")
                 outputs.append(("Host Archive", archive_path))
     else:
-        # Default 3-output build:
-        # 1. Host build folder (releases/AniBase v<ver>/)
-        # 2. Arch Linux ZIP (compiled executable on Arch Linux host, or source package on Windows host)
-        # 3. Windows ZIP (compiled executable on Windows host, or offline Windows source package on Linux host)
-        if os.name == "nt":
-            win_archive = create_release_archive(
-                release_dir, version, archive_format="zip", platform_name=win_tag
+        # Default Arch Linux release build (2 outputs):
+        # 1. Build folder (releases/AniBase v<ver>/)
+        # 2. Arch Linux ZIP (releases/AniBase-v<ver>-arch-linux-x86_64.zip)
+        # Windows standalone AniBase.exe builds are handled separately by build_windows.py.
+        arch_archive = create_release_archive(
+            release_dir, version, archive_format="zip", platform_name=arch_linux_tag
+        )
+        print(f"Arch Linux Zip Archive complete: {arch_archive}")
+        outputs.append(("Arch Linux ZIP", arch_archive))
+        if args.tar:
+            arch_tar = create_release_archive(
+                release_dir, version, archive_format="gztar", platform_name=arch_linux_tag
             )
-            print(f"Windows Zip Archive complete: {win_archive}")
-            outputs.append(("Windows ZIP", win_archive))
-
-            arch_archive = build_local_companion_zip(
-                version, target_os="linux", platform_name="arch-linux-x86_64"
-            )
-            print(f"Arch Linux Zip Archive complete: {arch_archive}")
-            outputs.append(("Arch Linux ZIP", arch_archive))
-        else:
-            arch_archive = create_release_archive(
-                release_dir, version, archive_format="zip", platform_name=arch_linux_tag
-            )
-            print(f"Arch Linux Zip Archive complete: {arch_archive}")
-            outputs.append(("Arch Linux ZIP", arch_archive))
-            if args.tar:
-                arch_tar = create_release_archive(
-                    release_dir, version, archive_format="gztar", platform_name=arch_linux_tag
-                )
-                print(f"Arch Linux Tarball complete: {arch_tar}")
-
-            win_archive = build_local_companion_zip(
-                version, target_os="windows", platform_name=win_tag
-            )
-            print(f"Windows Zip Archive complete: {win_archive}")
-            outputs.append(("Windows ZIP", win_archive))
+            print(f"Arch Linux Tarball complete: {arch_tar}")
 
     print(f"\n=== Build Summary ({len(outputs)} outputs) ===")
     for idx, (label, path) in enumerate(outputs, 1):

@@ -3,7 +3,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-import build
+import build_arch_linux as build
 
 
 class BuildPythonVersionTests(unittest.TestCase):
@@ -253,7 +253,7 @@ class BuildPackagingTests(unittest.TestCase):
         self.assertFalse((win_rel_dir / "anibase.png").exists())
 
     def test_pyinstaller_command_windows_options(self):
-        with patch("build.os.name", "nt"), \
+        with patch("build_arch_linux.os.name", "nt"), \
              patch.object(build, "BUILD_DIR", self.root / "build"), \
              patch.object(build.subprocess, "run") as run:
             build.run_pyinstaller("v1.5.5")
@@ -270,7 +270,7 @@ class BuildPackagingTests(unittest.TestCase):
         )
 
     def test_pyinstaller_command_linux_options(self):
-        with patch("build.os.name", "posix"), \
+        with patch("build_arch_linux.os.name", "posix"), \
              patch.object(build, "BUILD_DIR", self.root / "build"), \
              patch.object(build.subprocess, "run") as run:
             build.run_pyinstaller("v1.5.3")
@@ -402,29 +402,24 @@ class BuildPackagingTests(unittest.TestCase):
             mock_archive.assert_called_once()
             mock_remote.assert_called_once()
 
-    def test_default_build_produces_three_outputs_folder_arch_zip_and_windows_zip(self):
-        with patch("build.os.name", "posix"), \
+    def test_default_build_produces_arch_linux_folder_and_zip(self):
+        with patch("build_arch_linux.os.name", "posix"), \
              patch.object(build, "is_arch_linux", return_value=True), \
              patch.object(build.platform, "machine", return_value="x86_64"), \
-             patch.object(build.sys, "argv", ["build.py", "v1.5.6"]), \
+             patch.object(build.sys, "argv", ["build.py", "v1.5.7"]), \
              patch.object(build, "RELEASES_DIR", self.root), \
              patch.object(build, "preflight"), \
              patch.object(build, "build_exe_release", return_value=True), \
              patch.object(build, "validate_packaged_assets"), \
              patch.object(build, "publish_release") as mock_publish, \
-             patch.object(build, "create_release_archive", side_effect=[
-                 self.root / "AniBase-v1.5.6-arch-linux-x86_64.zip",
-                 self.root / "AniBase-v1.5.6-win64.zip",
-             ]) as mock_archive, \
+             patch.object(build, "create_release_archive", return_value=self.root / "AniBase-v1.5.7-arch-linux-x86_64.zip") as mock_archive, \
              patch.object(build, "create_platform_source_release") as mock_companion, \
              patch.object(build, "build_remote_platform_zip") as mock_remote:
             self.assertEqual(build.main(), 0)
             mock_publish.assert_called_once()
-            self.assertEqual(mock_archive.call_count, 2)
-            tags = [call.kwargs.get("platform_name") for call in mock_archive.call_args_list]
-            self.assertEqual(tags, ["arch-linux-x86_64", "win64"])
-            mock_companion.assert_called_once()
-            self.assertEqual(mock_companion.call_args.kwargs.get("target_os"), "windows")
+            mock_archive.assert_called_once()
+            self.assertEqual(mock_archive.call_args.kwargs.get("platform_name"), "arch-linux-x86_64")
+            mock_companion.assert_not_called()
             mock_remote.assert_not_called()
 
     def test_windows_platform_source_release_excludes_linux_only_files(self):
