@@ -6,6 +6,7 @@ import sys
 import re
 import json
 import gzip
+import time
 import shutil
 import sqlite3
 import secrets
@@ -60,6 +61,11 @@ from anibase.metadata import (
     get_cached_metadata_only,
     get_cached_anilist_info,
 )
+_DEFAULT_GET_CACHED_ANILIST_INFO = get_cached_anilist_info
+_BG_META_LOCK = threading.Lock()
+_BG_META_INFLIGHT = set()
+_BG_META_LAST_ATTEMPT = {}
+_BG_META_COOLDOWN_SECONDS = 300.0
 from anibase.integrations.mal import load_mal_auth
 from anibase.integrations.discord import reset_discord_rpc
 from anibase.scanner import is_configured_movie_folder_name
@@ -827,6 +833,32 @@ def get_anime_watch_summary(anime_name, total_episodes, anime_status=None, statu
     }
 
 
+def _schedule_metadata_refresh(anime_name):
+    """Refresh missing/expired AniList metadata asynchronously so page loads stay instant."""
+    if not anime_name or is_shutdown_requested():
+        return
+    now = time.time()
+    with _BG_META_LOCK:
+        if anime_name in _BG_META_INFLIGHT:
+            return
+        last_try = _BG_META_LAST_ATTEMPT.get(anime_name, 0.0)
+        if now - last_try < _BG_META_COOLDOWN_SECONDS:
+            return
+        _BG_META_INFLIGHT.add(anime_name)
+        _BG_META_LAST_ATTEMPT[anime_name] = now
+
+    def _worker():
+        try:
+            get_cached_anilist_info(anime_name)
+        except Exception as err:
+            app_log(f"Background metadata refresh failed for {anime_name}: {err}", "DEBUG")
+        finally:
+            with _BG_META_LOCK:
+                _BG_META_INFLIGHT.discard(anime_name)
+
+    threading.Thread(target=_worker, name="bg-meta-refresh", daemon=True).start()
+
+
 def get_anime():
     """Mengambil daftar anime dari database SQLite (Instan)."""
     anime_list = []
@@ -841,6 +873,7 @@ def get_anime():
         app_log(f"Database query error: {e}", "ERROR")
         return anime_list
 
+    async_refresh = (get_cached_anilist_info is _DEFAULT_GET_CACHED_ANILIST_INFO)
     for item in rows:
         if is_configured_movie_folder_name(item["name"]):
             continue
@@ -856,7 +889,10 @@ def get_anime():
             (item.get("status") or "").upper() == "RELEASING"
             and not metadata.get("next_airing")
         ):
-            metadata = get_cached_anilist_info(item["name"]) or metadata
+            if async_refresh:
+                _schedule_metadata_refresh(item["name"])
+            else:
+                metadata = get_cached_anilist_info(item["name"]) or metadata
 
         anime_list.append({
             "name": item["name"],
@@ -880,6 +916,7 @@ def get_movies():
         return movies
 
     use_bulk_status = (get_episode_watch_status is _DEFAULT_GET_EPISODE_WATCH_STATUS)
+    async_refresh = (get_cached_anilist_info is _DEFAULT_GET_CACHED_ANILIST_INFO)
     movies_status = {}
     if use_bulk_status:
         all_status = load_watch_status()
@@ -890,7 +927,12 @@ def get_movies():
     for file in os.listdir(movie_path):
         if file.lower().endswith(VIDEO_EXTENSIONS):
             clean_title = clean_movie_title(file)
-            movie_info = get_cached_anilist_info(clean_title)
+            if async_refresh:
+                movie_info = get_cached_metadata_only(clean_title)
+                if not movie_info:
+                    _schedule_metadata_refresh(clean_title)
+            else:
+                movie_info = get_cached_anilist_info(clean_title)
             if use_bulk_status:
                 episode_status = movies_status.get(file, {})
                 if not isinstance(episode_status, dict):
