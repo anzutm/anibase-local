@@ -3,7 +3,7 @@
 {% block title %}Settings - AniBase{% endblock %}
 {% block meta_description %}Manage library paths, playback, integrations, and automation on AniBase.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='settings.css', v='9') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='settings.css', v='10') }}">
 {% endblock %}
 {% block body_class %}settings-body{% endblock %}
 
@@ -3286,6 +3286,25 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
         });
+
+        fetch('/api/desktop/update/status', { cache: 'no-store' })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((st) => {
+                if (!st || !st.ok) return;
+                const activeStates = new Set(['downloading', 'extracting', 'verifying', 'applying', 'restarting']);
+                if (activeStates.has(st.state)) {
+                    if (updateReleaseDetails) updateReleaseDetails.hidden = false;
+                    btnInstallUpdate.disabled = true;
+                    if (btnCheckUpdates) btnCheckUpdates.disabled = true;
+                    renderAutoUpdateProgress(st);
+                    if (st.state === 'restarting') {
+                        waitForRestartAndReload();
+                    } else {
+                        pollAutoUpdateProgress();
+                    }
+                }
+            })
+            .catch(() => {});
     }
 
     function getSettingsActionToken() {

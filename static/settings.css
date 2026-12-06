@@ -3225,6 +3225,8 @@ body.settings-body {
     display: block;
     position: fixed;
     inset: 0 0 auto 0;
+    width: 100%;
+    max-width: none;
     height: 440px;
     background: radial-gradient(ellipse 64% 56% at 16% 0%, color-mix(in srgb, var(--settings-accent) 16%, transparent) 0%, transparent 72%),
         radial-gradient(ellipse 48% 42% at 86% 6%, rgba(56, 189, 248, 0.07) 0%, transparent 74%);

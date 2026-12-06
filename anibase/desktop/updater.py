@@ -748,14 +748,18 @@ def _write_and_launch_update_helper(
     updates_root.mkdir(parents=True, exist_ok=True)
 
     if os.name == "nt":
+        def _bat_escape(val: str) -> str:
+            return val.replace("%", "%%")
+
         helper_path = updates_root / f"apply_update_{pid}.bat"
-        src = str(payload_dir)
-        dst = str(install_dir)
-        stg = str(staging_root)
-        arc = str(archive_path)
-        exe = str(install_dir / "AniBase.exe")
+        src = _bat_escape(str(payload_dir))
+        dst = _bat_escape(str(install_dir))
+        stg = _bat_escape(str(staging_root))
+        arc = _bat_escape(str(archive_path))
+        exe = _bat_escape(str(install_dir / "AniBase.exe"))
         script = (
             "@echo off\r\n"
+            "chcp 65001 >nul\r\n"
             "setlocal\r\n"
             f'set "TARGET_PID={pid}"\r\n'
             f'set "SRC={src}"\r\n'
@@ -773,7 +777,12 @@ def _write_and_launch_update_helper(
             "goto waitloop\r\n"
             ":apply\r\n"
             "timeout /t 1 /nobreak >nul\r\n"
-            'robocopy "%SRC%" "%DST%" /MIR /R:5 /W:1 /NFL /NDL /NJH /NJS /NP '
+            "for %%D in (_internal python anibase static templates tools) do (\r\n"
+            '  if exist "%SRC%\\%%D" (\r\n'
+            '    robocopy "%SRC%\\%%D" "%DST%\\%%D" /MIR /R:5 /W:1 /NFL /NDL /NJH /NJS /NP >nul 2>&1\r\n'
+            "  )\r\n"
+            ")\r\n"
+            'robocopy "%SRC%" "%DST%" /E /R:5 /W:1 /NFL /NDL /NJH /NJS /NP '
             '/XD cache logs /XF settings.json library.db library.db-wal library.db-shm '
             'mal_auth.json .vault_key watch_history.json watch_status.json >nul 2>&1\r\n'
             'if exist "%EXE%" start "" /D "%DST%" "%EXE%"\r\n'
@@ -804,6 +813,15 @@ def _write_and_launch_update_helper(
     self_q = shlex.quote(str(helper_path))
     script = (
         "#!/bin/sh\n"
+        "if [ -n \"${LD_LIBRARY_PATH_ORIG+x}\" ]; then\n"
+        "  if [ -n \"$LD_LIBRARY_PATH_ORIG\" ]; then\n"
+        "    export LD_LIBRARY_PATH=\"$LD_LIBRARY_PATH_ORIG\"\n"
+        "  else\n"
+        "    unset LD_LIBRARY_PATH\n"
+        "  fi\n"
+        "else\n"
+        "  unset LD_LIBRARY_PATH\n"
+        "fi\n"
         f"TARGET_PID={int(pid)}\n"
         "TRIES=0\n"
         "while kill -0 \"$TARGET_PID\" 2>/dev/null; do\n"
@@ -813,7 +831,13 @@ def _write_and_launch_update_helper(
         "done\n"
         "sleep 0.5\n"
         "if command -v rsync >/dev/null 2>&1; then\n"
-        "  rsync -a --delete "
+        "  for SUB in _internal python anibase static templates tools; do\n"
+        f"    if [ -d {src_q}/\"$SUB\" ]; then\n"
+        f"      mkdir -p {dst_q}/\"$SUB\"\n"
+        f"      rsync -a --delete {src_q}/\"$SUB\"/ {dst_q}/\"$SUB\"/\n"
+        "    fi\n"
+        "  done\n"
+        "  rsync -a "
         "--exclude='cache' --exclude='logs' --exclude='settings.json' "
         "--exclude='library.db*' --exclude='mal_auth.json' "
         "--exclude='.vault_key' --exclude='watch_*.json' "
@@ -830,12 +854,28 @@ def _write_and_launch_update_helper(
     )
     helper_path.write_text(script, encoding="utf-8", newline="\n")
     os.chmod(helper_path, 0o700)
+
+    helper_env = os.environ.copy()
+    if "LD_LIBRARY_PATH_ORIG" in helper_env:
+        orig_lp = helper_env.get("LD_LIBRARY_PATH_ORIG") or ""
+        if orig_lp:
+            helper_env["LD_LIBRARY_PATH"] = orig_lp
+        else:
+            helper_env.pop("LD_LIBRARY_PATH", None)
+    elif "LD_LIBRARY_PATH" in helper_env:
+        cleaned_lp = [p for p in helper_env["LD_LIBRARY_PATH"].split(":") if p and "_internal" not in p]
+        if cleaned_lp:
+            helper_env["LD_LIBRARY_PATH"] = ":".join(cleaned_lp)
+        else:
+            helper_env.pop("LD_LIBRARY_PATH", None)
+
     subprocess.Popen(
         ["/bin/sh", str(helper_path)],
         start_new_session=True,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         close_fds=True,
+        env=helper_env,
     )
     return helper_path
 
