@@ -632,7 +632,95 @@ def _pick_path_linux(picker_type: str) -> str:
 
 
 def _pick_path_windows(picker_type: str) -> str:
-    """Opens a native Windows file/folder picker via tkinter. Returns selected path or ''."""
+    """Opens a native Windows file/folder picker safely from a background thread.
+
+    Tries in order:
+    1. Isolated PySide6 QFileDialog subprocess (modern Win10/11 Explorer dialog, when not frozen).
+    2. PowerShell STA System.Windows.Forms dialog (built into Windows, works in frozen & portable builds).
+    3. tkinter fallback (if available).
+    """
+    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+    # 1. Isolated PySide6 QFileDialog subprocess (modern Windows Explorer picker, zero tkinter)
+    if not getattr(sys, "frozen", False):
+        py_exec = sys.executable or ""
+        # pythonw.exe suppresses stdout on Windows; prefer sibling python.exe with CREATE_NO_WINDOW
+        if py_exec.lower().endswith("pythonw.exe"):
+            sibling_py = os.path.join(os.path.dirname(py_exec), "python.exe")
+            if os.path.isfile(sibling_py):
+                py_exec = sibling_py
+        if py_exec and os.path.isfile(py_exec):
+            if picker_type == "file":
+                qt_script = (
+                    "import sys; from PySide6.QtWidgets import QApplication, QFileDialog; "
+                    "from PySide6.QtCore import Qt; "
+                    "app = QApplication(sys.argv); "
+                    "p, _ = QFileDialog.getOpenFileName(None, 'Select Player Executable', '', "
+                    "'Executable files (*.exe *.bat *.cmd);;All files (*.*)'); "
+                    "sys.stdout.buffer.write((p or '').encode('utf-8'))"
+                )
+            else:
+                qt_script = (
+                    "import sys; from PySide6.QtWidgets import QApplication, QFileDialog; "
+                    "app = QApplication(sys.argv); "
+                    "p = QFileDialog.getExistingDirectory(None, 'Select Anime Library Folder'); "
+                    "sys.stdout.buffer.write((p or '').encode('utf-8'))"
+                )
+            try:
+                res = subprocess.run(
+                    [py_exec, "-c", qt_script],
+                    capture_output=True,
+                    timeout=180,
+                    creationflags=creationflags,
+                )
+                if res.returncode == 0:
+                    return res.stdout.decode("utf-8", errors="replace").strip()
+            except Exception as e:
+                app_log(f"PySide6 Windows picker failed, falling back to PowerShell: {e}", "WARN")
+
+    # 2. PowerShell STA native Windows Forms dialog (built-in on all Windows 10/11 PCs)
+    powershell = shutil.which("powershell.exe") or shutil.which("powershell")
+    if powershell:
+        if picker_type == "file":
+            ps_script = (
+                "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
+                "Add-Type -AssemblyName System.Windows.Forms; "
+                "$owner = New-Object System.Windows.Forms.Form; "
+                "$owner.TopMost = $true; $owner.StartPosition = 'CenterScreen'; "
+                "$dlg = New-Object System.Windows.Forms.OpenFileDialog; "
+                "$dlg.Title = 'Select Player Executable'; "
+                "$dlg.Filter = 'Executable files (*.exe;*.bat;*.cmd)|*.exe;*.bat;*.cmd|All files (*.*)|*.*'; "
+                "if ($dlg.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { "
+                "[Console]::Write($dlg.FileName) }; "
+                "$owner.Dispose()"
+            )
+        else:
+            ps_script = (
+                "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
+                "Add-Type -AssemblyName System.Windows.Forms; "
+                "$owner = New-Object System.Windows.Forms.Form; "
+                "$owner.TopMost = $true; $owner.StartPosition = 'CenterScreen'; "
+                "$dlg = New-Object System.Windows.Forms.FolderBrowserDialog; "
+                "$dlg.Description = 'Select Anime Library Folder'; "
+                "$dlg.UseDescriptionForTitle = $true; "
+                "$dlg.ShowNewFolderButton = $true; "
+                "if ($dlg.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { "
+                "[Console]::Write($dlg.SelectedPath) }; "
+                "$owner.Dispose()"
+            )
+        try:
+            res = subprocess.run(
+                [powershell, "-NoProfile", "-STA", "-WindowStyle", "Hidden", "-Command", ps_script],
+                capture_output=True,
+                timeout=180,
+                creationflags=creationflags,
+            )
+            if res.returncode == 0:
+                return res.stdout.decode("utf-8", errors="replace").strip()
+        except Exception as e:
+            app_log(f"PowerShell Windows picker failed, falling back to tkinter: {e}", "WARN")
+
+    # 3. Last-resort tkinter fallback
     import tkinter as tk
     from tkinter import filedialog
 

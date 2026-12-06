@@ -2712,53 +2712,114 @@ function clearPersistentMiniPlayerState() {
     } catch (_) {}
 }
 
+function isStandardPipSupported() {
+    return Boolean(
+        videoElement
+        && document.pictureInPictureEnabled
+        && typeof videoElement.requestPictureInPicture === 'function'
+        && !videoElement.disablePictureInPicture
+    );
+}
+
+function isWebkitPipSupported() {
+    return Boolean(
+        videoElement
+        && typeof videoElement.webkitSupportsPresentationMode === 'function'
+        && typeof videoElement.webkitSetPresentationMode === 'function'
+        && videoElement.webkitSupportsPresentationMode('picture-in-picture')
+    );
+}
+
 function isPipSupported() {
-    return Boolean(document.pictureInPictureEnabled && !videoElement.disablePictureInPicture);
+    return isStandardPipSupported() || isWebkitPipSupported();
+}
+
+function isPipActive() {
+    if (!videoElement) return false;
+    if (document.pictureInPictureElement && document.pictureInPictureElement === videoElement) {
+        return true;
+    }
+    if (videoElement.webkitPresentationMode === 'picture-in-picture') {
+        return true;
+    }
+    return false;
 }
 
 function updatePipButtonUI() {
     if (!pipBtn) return;
-    const isPip = Boolean(document.pictureInPictureElement && document.pictureInPictureElement === videoElement);
+    const isPip = isPipActive();
     pipBtn.classList.toggle('is-active', isPip);
     pipBtn.setAttribute('aria-pressed', isPip ? 'true' : 'false');
     const label = pipBtn.querySelector('span:not(.sub-icon)');
     if (label) label.textContent = isPip ? 'In PiP' : 'PiP';
 }
 
-function togglePictureInPicture() {
+async function togglePictureInPicture() {
     if (!isPipSupported()) {
         showScreenshotToast('Picture-in-Picture not supported in this browser; opening Mini Player instead.', { icon: '&#128250;', duration: 2500 });
-        toggleMiniPlayer(true);
+        toggleMiniPlayer(true, true);
         return;
     }
 
-    if (document.pictureInPictureElement) {
-        document.exitPictureInPicture().catch(() => {});
-    } else {
-        if (isMiniFloating) {
-            toggleMiniPlayer(false);
+    if (isPipActive()) {
+        try {
+            if (document.pictureInPictureElement) {
+                await document.exitPictureInPicture();
+            } else if (isWebkitPipSupported()) {
+                videoElement.webkitSetPresentationMode('inline');
+            }
+        } catch (_) {}
+        return;
+    }
+
+    if (videoElement.readyState < 1) {
+        showScreenshotToast('Wait for video metadata to load before entering PiP.', { icon: '&#9888;', duration: 2000 });
+        return;
+    }
+
+    if (isMiniFloating) {
+        toggleMiniPlayer(false);
+    }
+
+    if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+        try {
+            await document.exitFullscreen();
+        } catch (_) {}
+    }
+
+    try {
+        if (isStandardPipSupported()) {
+            await videoElement.requestPictureInPicture();
+        } else if (isWebkitPipSupported()) {
+            videoElement.webkitSetPresentationMode('picture-in-picture');
         }
-        videoElement.requestPictureInPicture().catch((err) => {
-            showScreenshotToast('Unable to enter PiP: ' + (err.message || 'error'), { icon: '&#9888;', duration: 2500 });
-        });
+    } catch (err) {
+        showScreenshotToast('Unable to enter PiP: ' + ((err && err.message) || 'error'), { icon: '&#9888;', duration: 2500 });
     }
 }
 
-videoElement.addEventListener('enterpictureinpicture', () => {
-    updatePipButtonUI();
-    showScreenshotToast('Picture-in-Picture active', { icon: '&#128250;', duration: 1800 });
-});
+if (videoElement) {
+    videoElement.addEventListener('enterpictureinpicture', () => {
+        updatePipButtonUI();
+        showScreenshotToast('Picture-in-Picture active', { icon: '&#128250;', duration: 1800 });
+    });
 
-videoElement.addEventListener('leavepictureinpicture', () => {
-    updatePipButtonUI();
-    showScreenshotToast('Exited Picture-in-Picture', { icon: '&#128250;', duration: 1400 });
-});
+    videoElement.addEventListener('leavepictureinpicture', () => {
+        updatePipButtonUI();
+        showScreenshotToast('Exited Picture-in-Picture', { icon: '&#128250;', duration: 1400 });
+    });
+
+    videoElement.addEventListener('webkitpresentationmodechanged', () => {
+        updatePipButtonUI();
+    });
+}
 
 if (pipBtn) {
     pipBtn.addEventListener('click', (e) => {
         e.preventDefault();
         togglePictureInPicture();
     });
+    updatePipButtonUI();
 }
 
 function updateMiniPlayerSubtitle(text) {

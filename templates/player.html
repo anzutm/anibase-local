@@ -37,7 +37,7 @@
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="preload" href="{{ url_for('static', filename='vendor/subtitles-octopus/InterVariable.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='16') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='player-redesign.css', v='22') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='player-redesign.css', v='23') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='5') }}">
 </head>
 
@@ -178,6 +178,16 @@
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg>
                         </span>
                         <span id="playerAutoSkipLabel">Auto-Skip: OFF</span>
+                    </button>
+
+                    <button type="button" id="playerPipBtn" class="player-sub-btn player-pip-btn" title="Picture-in-Picture ({{ player_shortcuts.toggle_pip|default('p') }})" aria-label="Picture-in-Picture" aria-pressed="false">
+                        <span class="sub-icon" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                                <rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor" fill-opacity="0.25"></rect>
+                            </svg>
+                        </span>
+                        <span>PiP</span>
                     </button>
 
                     <button type="button" id="playerMiniFloatBtn" class="player-sub-btn player-mini-float-btn" title="Mini Floating Player ({{ player_shortcuts.toggle_mini_player|default('i') }})" aria-label="Mini Floating Player">
@@ -534,7 +544,7 @@
 </script>
 <script src="{{ url_for('static', filename='subtitles.js', v='1') }}"></script>
 <script src="{{ url_for('static', filename='discord-presence.js', v='1') }}"></script>
-<script src="{{ url_for('static', filename='player.js', v='player-ui-29') }}"></script>
+<script src="{{ url_for('static', filename='player.js', v='player-ui-30') }}"></script>
 <script src="{{ url_for('static', filename='episode-thumbnails.js', v='2') }}"></script>
 
 <script src="{{ url_for('static', filename='desktop-titlebar.js', v='4') }}"></script>

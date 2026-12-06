@@ -227,7 +227,8 @@ body.player-body .player-sub-btn {
 }
 
 body.player-body .player-sub-btn:hover,
-body.player-body .player-sub-btn[aria-expanded="true"] {
+body.player-body .player-sub-btn[aria-expanded="true"],
+body.player-body .player-sub-btn.is-active {
     background: color-mix(in srgb, var(--player-accent-hover) 14%, rgba(255, 255, 255, .05));
     border-color: color-mix(in srgb, var(--player-accent-hover) 45%, transparent);
     color: #fff;
