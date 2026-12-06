@@ -39,6 +39,9 @@ REQUIRED_ASSETS = (
     'static/style.css', 'static/topbar.css', 'static/footer.css',
     'static/home-motion.js', 'static/home.css', 'static/player.js',
     'static/anime-redesign.css', 'static/player-redesign.css', 'static/settings.css',
+    'static/movies-redesign.css', 'static/movie-detail.css', 'static/schedule-redesign.css',
+    'static/external-anime.css', 'static/mal-profile.css',
+    'static/samehadaku-downloader.css', 'static/samehadaku-downloader.js',
     'static/discord-presence.js', 'static/episode-thumbnails.js',
     'templates/_global_mini_player.html',
     'static/spotlight.js', 'static/spotlight.css',
@@ -485,6 +488,22 @@ def run_pyinstaller(version="0.0.0"):
     for mod in COMMON_EXCLUDED_MODULES + QT_EXCLUDED_MODULES:
         command[-1:-1] = ["--exclude-module", mod]
 
+    foreign_webview_modules = [
+        "webview.platforms.cocoa",
+        "webview.platforms.android",
+        "webview.platforms.qt",
+    ]
+    if os.name == "nt":
+        foreign_webview_modules.append("webview.platforms.gtk")
+    else:
+        foreign_webview_modules.extend([
+            "webview.platforms.edgechromium",
+            "webview.platforms.mshtml",
+            "webview.platforms.winforms",
+        ])
+    for mod in foreign_webview_modules:
+        command[-1:-1] = ["--exclude-module", mod]
+
     command[-1:-1] = [
         "--hidden-import",
         "PySide6",
@@ -661,10 +680,52 @@ def _is_windows_host():
     return os.name == "nt"
 
 
+def prune_unused_qt_artifacts(release_dir):
+    """Trim unused Qt translations and excluded QML/Quick/PDF plugins from onedir output."""
+    internal_dir = release_dir / "_internal"
+    if not internal_dir.is_dir():
+        return
+
+    translations_dir = internal_dir / "PySide6" / "Qt" / "translations"
+    if translations_dir.is_dir():
+        for qm_file in translations_dir.glob("*.qm"):
+            if not (qm_file.name.endswith("_en.qm") or "_en_" in qm_file.name):
+                try:
+                    qm_file.unlink()
+                except OSError:
+                    pass
+
+    plugins_dir = internal_dir / "PySide6" / "Qt" / "plugins"
+    if plugins_dir.is_dir():
+        for unused_dir in ("qmltooling", "qmllint", "multimedia", "geoservices", "position", "sensors"):
+            target = plugins_dir / unused_dir
+            if target.is_dir():
+                shutil.rmtree(target, ignore_errors=True)
+        for pattern in ("imageformats/*qpdf*", "imageformats/*pdf*"):
+            for match in plugins_dir.glob(pattern):
+                if match.is_file():
+                    try:
+                        match.unlink()
+                    except OSError:
+                        pass
+
+    for lib_root in (internal_dir, internal_dir / "PySide6" / "Qt" / "lib"):
+        if not lib_root.is_dir():
+            continue
+        for pattern in ("libQt6Pdf*", "libQt6Qml*", "libQt6Quick*", "Qt6Pdf*.dll", "Qt6Qml*.dll", "Qt6Quick*.dll"):
+            for match in lib_root.glob(pattern):
+                if match.is_file() or match.is_symlink():
+                    try:
+                        match.unlink()
+                    except OSError:
+                        pass
+
+
 def copy_exe_release_files(source_dir, release_dir):
     remove_path(release_dir)
     release_dir.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(source_dir, release_dir)
+    prune_unused_qt_artifacts(release_dir)
 
     for filename in ("README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "requirements.txt"):
         source = PROJECT_ROOT / filename

@@ -3,10 +3,12 @@
 
 import os
 import re
+import copy
 import json
 import time
 import html
 import shutil
+import threading
 import requests
 from difflib import SequenceMatcher
 from datetime import datetime, timedelta
@@ -16,6 +18,7 @@ import anibase.constants as _constants
 from anibase.logging import app_log, debug_log
 from anibase.utils import (
     safe_cache_name,
+    is_resolved_path_inside,
     remove_file_quietly,
     atomic_write_json_file,
     normalize_episode_path_key,
@@ -28,6 +31,10 @@ from anibase.settings import load_settings, save_settings
 SEASON_TITLE_PATTERN = re.compile(
     r"\b(?:season\s*|s)(\d+)\b|\b(\d+)(?:st|nd|rd|th)\s+season\b", re.I
 )
+
+_METADATA_ONLY_CACHE_LOCK = threading.Lock()
+_METADATA_ONLY_CACHE = {}
+_METADATA_ONLY_CACHE_MAX = 512
 
 
 def normalize_provider_id(value):
@@ -218,6 +225,9 @@ def remove_anilist_mapping(anime_name):
 def invalidate_anilist_cache(anime_name):
     safe_name = safe_cache_name(anime_name)
     removed = False
+    meta_path = os.path.abspath(os.path.join(_constants.METADATA_CACHE, f"{safe_name}.json"))
+    with _METADATA_ONLY_CACHE_LOCK:
+        _METADATA_ONLY_CACHE.pop(meta_path, None)
     for path in (
         os.path.join(_constants.METADATA_CACHE, f"{safe_name}.json"),
         os.path.join(_constants.POSTER_CACHE, f"{safe_name}.jpg"),
@@ -811,25 +821,44 @@ def is_anilist_seiyuu_payload(payload):
 def get_cached_metadata_only(anime_name):
     safe_name = safe_cache_name(anime_name)
     cache_file = os.path.join(_constants.METADATA_CACHE, f"{safe_name}.json")
-    if not os.path.exists(cache_file):
-        return None
-
+    abs_cache_file = os.path.abspath(cache_file)
     try:
-        with open(cache_file, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    except (json.JSONDecodeError, OSError):
+        st = os.stat(abs_cache_file)
+    except OSError:
+        with _METADATA_ONLY_CACHE_LOCK:
+            _METADATA_ONLY_CACHE.pop(abs_cache_file, None)
         return None
 
-    if not isinstance(data, dict):
-        return None
+    sig = (st.st_mtime_ns, st.st_size)
+    data = None
+    with _METADATA_ONLY_CACHE_LOCK:
+        cached_entry = _METADATA_ONLY_CACHE.get(abs_cache_file)
+        if cached_entry is not None and cached_entry[0] == sig:
+            data = copy.deepcopy(cached_entry[1])
+
+    if data is None:
+        try:
+            with open(abs_cache_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except (json.JSONDecodeError, OSError):
+            return None
+
+        if not isinstance(data, dict):
+            return None
 
     data, expired_next_airing = remove_expired_next_airing(data)
     if expired_next_airing:
         try:
-            with open(cache_file, "w", encoding="utf-8") as f:
-                json.dump(data, f, ensure_ascii=False, indent=4)
+            atomic_write_json_file(abs_cache_file, data, "Anime metadata", ensure_ascii=False)
+            st = os.stat(abs_cache_file)
+            sig = (st.st_mtime_ns, st.st_size)
         except OSError as e:
             app_log(f"Unable to prune expired cached metadata for {anime_name}: {e}", "WARN")
+
+    with _METADATA_ONLY_CACHE_LOCK:
+        if len(_METADATA_ONLY_CACHE) >= _METADATA_ONLY_CACHE_MAX and abs_cache_file not in _METADATA_ONLY_CACHE:
+            _METADATA_ONLY_CACHE.pop(next(iter(_METADATA_ONLY_CACHE)))
+        _METADATA_ONLY_CACHE[abs_cache_file] = (sig, copy.deepcopy(data))
 
     return data
 
@@ -893,8 +922,7 @@ def get_cached_anilist_info(anime_name):
                 ):
                     stale_fallback_info = pruned_info
                     try:
-                        with open(cache_file, "w", encoding="utf-8") as f:
-                            json.dump(pruned_info, f, ensure_ascii=False, indent=4)
+                        atomic_write_json_file(cache_file, pruned_info, "Anime metadata", ensure_ascii=False)
                     except OSError as e:
                         app_log(f"Unable to prune expired airing metadata for {anime_name}: {e}", "WARN")
 
