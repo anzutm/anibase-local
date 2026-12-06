@@ -133,21 +133,23 @@ The setup script installs dependencies and checks FFmpeg/FFprobe. Recreate an ex
 Use the development environment above with PyInstaller **6.11+ (below 7)** and FFmpeg/FFprobe on `PATH`. Build on the target operating system.
 
 ```powershell
-python build.py --check
-python build.py v1.5.5 --exe-only
-python build.py v1.5.5 --all-platforms   # build local .zip + build/fetch remote OS .zip via gh
+python build_arch_linux.py --check
+python build_arch_linux.py v1.5.7           # build Arch Linux folder + ZIP
+python build_windows.py v1.5.7              # build standalone Windows AniBase.exe ZIP locally
 python release_check.py
 ```
 
-Replace `v1.5.5` with your version (or omit it to use `APP_VERSION`). `--check` validates prerequisites without creating output. The release checker inspects the latest executable release; launch it and test playback before distributing.
+Replace `v1.5.7` with your version (or omit it to use `APP_VERSION`). `--check` validates prerequisites without creating output. The release checker inspects the latest executable release; launch it and test playback before distributing.
 
-Output: `releases/AniBase v<version>/` plus a platform `.zip` (`AniBase-<version>-linux-x86_64.zip` and/or `AniBase-<version>-win64.zip`). With `--all-platforms`, `build.py` creates the local OS `.zip` and triggers/downloads the real compiled counterpart `.zip` via GitHub Actions (`gh` CLI), extracting the Windows build into `releases/Windows-AniBase-<version>/`. Pushing a `v*` tag automatically runs `.github/workflows/build-release.yml` to build both Linux and Windows `.zip` packages.
+Output:
+- **Arch Linux** (`build_arch_linux.py`): `releases/AniBase v<version>/` + `releases/AniBase-<version>-arch-linux-x86_64.zip`
+- **Windows** (`build_windows.py`): `releases/AniBase-<version>-win64.zip` (berisi binary native `AniBase.exe` + Python 3.12 Embeddable + FFmpeg/FFprobe)
 
 **Compilation succeeded, but packaging failed?** Reuse `dist/AniBase` without compiling again:
 
 ```powershell
-python build.py v1.3.4 --package-existing --check
-python build.py v1.3.4 --package-existing
+python build_arch_linux.py v1.5.7 --package-existing --check
+python build_arch_linux.py v1.5.7 --package-existing
 ```
 
 | Option | Purpose |

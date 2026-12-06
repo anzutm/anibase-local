@@ -125,3 +125,4 @@ releases/
 *.tmp
 *.temp
 *.bak
+.cache/

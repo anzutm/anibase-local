@@ -56,9 +56,9 @@ jobs:
         run: |
           $ver = "${{ inputs.version }}".Trim()
           if (-not $ver) {
-            $ver = python -c "import build; print(build.default_version())"
+            $ver = python -c "import build_arch_linux as build; print(build.default_version())"
           } else {
-            $ver = python -c "import build, sys; print(build.normalize_version(sys.argv[1]))" "$ver"
+            $ver = python -c "import build_arch_linux as build, sys; print(build.normalize_version(sys.argv[1]))" "$ver"
           }
           echo "version=$ver" >> $env:GITHUB_OUTPUT
           echo "Resolved version: $ver"
@@ -66,7 +66,7 @@ jobs:
       - name: Build AniBase Windows EXE ZIP
         shell: pwsh
         run: |
-          python build.py "${{ steps.meta.outputs.version }}" --exe-only
+          python build_arch_linux.py "${{ steps.meta.outputs.version }}" --exe-only
 
       - name: Upload Windows EXE artifact
         uses: actions/upload-artifact@v4
@@ -105,16 +105,16 @@ jobs:
         run: |
           VER="${{ inputs.version }}"
           if [ -z "$VER" ]; then
-            VER="$(python -c 'import build; print(build.default_version())')"
+            VER="$(python -c 'import build_arch_linux as build; print(build.default_version())')"
           else
-            VER="$(python -c 'import build, sys; print(build.normalize_version(sys.argv[1]))' "$VER")"
+            VER="$(python -c 'import build_arch_linux as build, sys; print(build.normalize_version(sys.argv[1]))' "$VER")"
           fi
           echo "version=$VER" >> "$GITHUB_OUTPUT"
           echo "Resolved version: $VER"
 
       - name: Build AniBase Linux EXE ZIP
         run: |
-          python build.py "${{ steps.meta.outputs.version }}" --exe-only
+          python build_arch_linux.py "${{ steps.meta.outputs.version }}" --exe-only
 
       - name: Upload Linux EXE artifact
         uses: actions/upload-artifact@v4
