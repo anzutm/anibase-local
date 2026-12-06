@@ -3194,6 +3194,10 @@ def api_desktop_status():
         "update_available": update_info["update_available"],
         "release_url": update_info["release_url"],
         "release_notes": update_info["release_notes"],
+        "download_asset_name": update_info.get("download_asset_name", ""),
+        "download_asset_size": update_info.get("download_asset_size", 0),
+        "can_auto_update": bool(update_info.get("can_auto_update")),
+        "auto_update_reason": update_info.get("auto_update_reason", ""),
         "last_checked_at": update_info["last_checked_at"],
         "has_checked": update_info["has_checked"],
         "github_repo": update_info["github_repo"],
@@ -3215,6 +3219,28 @@ def api_desktop_check_update():
         return jsonify(check_github_release(force=force, notify=True))
 
     return jsonify(check_github_release(force=False, notify=False))
+
+
+@host_only
+@require_action_token
+def api_desktop_install_update():
+    """Memulai unduhan 1-klik, ekstraksi aman, penggantian folder instalasi, dan restart otomatis."""
+    from anibase.desktop.updater import start_auto_update
+    result = start_auto_update()
+    if not result.get("ok"):
+        return json_error(
+            "auto_update_failed",
+            result.get("error") or "Gagal memulai pembaruan otomatis.",
+            400,
+        )
+    return jsonify(result)
+
+
+@host_only
+def api_desktop_update_status():
+    """Mengembalikan progres pembaruan otomatis 1-klik yang sedang berjalan."""
+    from anibase.desktop.updater import get_auto_update_status
+    return jsonify({"ok": True, **get_auto_update_status()})
 
 
 @host_only
@@ -3834,4 +3860,6 @@ def register_api_routes(app):
     app.add_url_rule("/api/desktop/shutdown", endpoint="api_desktop_shutdown", view_func=api_desktop_shutdown, methods=["POST"])
     app.add_url_rule("/api/desktop/status", endpoint="api_desktop_status", view_func=api_desktop_status, methods=["GET"])
     app.add_url_rule("/api/desktop/check-update", endpoint="api_desktop_check_update", view_func=api_desktop_check_update, methods=["GET", "POST"])
+    app.add_url_rule("/api/desktop/update/install", endpoint="api_desktop_install_update", view_func=api_desktop_install_update, methods=["POST"])
+    app.add_url_rule("/api/desktop/update/status", endpoint="api_desktop_update_status", view_func=api_desktop_update_status, methods=["GET"])
     app.add_url_rule("/clear_rpc", endpoint="clear_rpc_route", view_func=clear_rpc_route, methods=["POST"])

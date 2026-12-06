@@ -3,7 +3,7 @@
 {% block title %}Settings - AniBase{% endblock %}
 {% block meta_description %}Manage library paths, playback, integrations, and automation on AniBase.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='settings.css', v='8') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='settings.css', v='9') }}">
 {% endblock %}
 {% block body_class %}settings-body{% endblock %}
 
@@ -1037,9 +1037,37 @@
                                     </div>
                                     <pre id="updateReleaseNotes" class="desktop-update-notes">{{ update_info.release_notes or 'Rilis baru tersedia untuk diunduh di halaman GitHub Releases.' }}</pre>
                                     <div class="desktop-update-release-actions">
+                                        <button
+                                            type="button"
+                                            id="btnInstallUpdate"
+                                            class="action-btn-primary desktop-update-install-btn"
+                                            {% if not update_info.can_auto_update %}disabled title="{{ update_info.auto_update_reason or 'Update otomatis tidak tersedia di mode ini' }}"{% endif %}
+                                        >
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                                <polyline points="7 10 12 15 17 10"></polyline>
+                                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                                            </svg>
+                                            <span id="btnInstallUpdateLabel">
+                                                Update Sekarang{% if update_info.download_asset_size %} ({{ '%.0f'|format(update_info.download_asset_size / 1048576) }} MB){% endif %}
+                                            </span>
+                                        </button>
                                         <a id="updateDownloadLink" class="action-btn-secondary desktop-update-download-btn" href="{{ update_info.release_url }}" target="_blank" rel="noopener noreferrer">
-                                            Unduh Rilis Terbaru di GitHub
+                                            Unduh Manual di GitHub
                                         </a>
+                                    </div>
+                                    <p id="updateAutoNote" class="settings-help desktop-update-auto-note" {% if update_info.can_auto_update or not update_info.auto_update_reason %}hidden{% endif %}>
+                                        {{ update_info.auto_update_reason }}
+                                    </p>
+                                    <div id="updateInstallProgress" class="desktop-update-progress" hidden>
+                                        <div class="desktop-update-progress-head">
+                                            <span id="updateProgressLabel">Menyiapkan pembaruan...</span>
+                                            <strong id="updateProgressPercent">0%</strong>
+                                        </div>
+                                        <div class="desktop-update-progress-track">
+                                            <div id="updateProgressFill" class="desktop-update-progress-fill" style="width: 0%;"></div>
+                                        </div>
+                                        <div id="updateProgressDetail" class="desktop-update-progress-detail"></div>
                                     </div>
                                 </div>
 
@@ -2935,6 +2963,14 @@ document.addEventListener('DOMContentLoaded', function() {
     const updateReleaseDate = document.getElementById('updateReleaseDate');
     const updateReleaseNotes = document.getElementById('updateReleaseNotes');
     const updateDownloadLink = document.getElementById('updateDownloadLink');
+    const btnInstallUpdate = document.getElementById('btnInstallUpdate');
+    const btnInstallUpdateLabel = document.getElementById('btnInstallUpdateLabel');
+    const updateAutoNote = document.getElementById('updateAutoNote');
+    const updateInstallProgress = document.getElementById('updateInstallProgress');
+    const updateProgressLabel = document.getElementById('updateProgressLabel');
+    const updateProgressPercent = document.getElementById('updateProgressPercent');
+    const updateProgressFill = document.getElementById('updateProgressFill');
+    const updateProgressDetail = document.getElementById('updateProgressDetail');
     const btnViewReleases = document.getElementById('btnViewReleases');
     const updateCheckFeedback = document.getElementById('updateCheckFeedback');
     const navUpdateBadge = document.getElementById('navUpdateBadge');
@@ -3030,6 +3066,24 @@ document.addEventListener('DOMContentLoaded', function() {
                         ? (notes.length > 900 ? `${notes.slice(0, 900)}...` : notes)
                         : 'Rilis baru tersedia untuk diunduh di halaman GitHub Releases.';
                 }
+                if (btnInstallUpdate) {
+                    const canAuto = Boolean(data.can_auto_update && data.download_asset_url);
+                    btnInstallUpdate.disabled = !canAuto;
+                    btnInstallUpdate.title = canAuto
+                        ? `Unduh & pasang otomatis ${data.download_asset_name || ''}`
+                        : (data.auto_update_reason || 'Update otomatis tidak tersedia di mode ini');
+                    if (btnInstallUpdateLabel) {
+                        const mb = data.download_asset_size ? ` (${Math.round(Number(data.download_asset_size) / 1048576)} MB)` : '';
+                        btnInstallUpdateLabel.textContent = `Update Sekarang${mb}`;
+                    }
+                }
+                if (updateAutoNote) {
+                    const showReason = !Boolean(data.can_auto_update && data.download_asset_url) && Boolean(data.auto_update_reason);
+                    updateAutoNote.hidden = !showReason;
+                    if (showReason) {
+                        updateAutoNote.textContent = data.auto_update_reason;
+                    }
+                }
             }
         }
 
@@ -3097,6 +3151,141 @@ document.addEventListener('DOMContentLoaded', function() {
                 })
                 .catch(() => {});
         }
+    }
+
+    function formatBytesMb(bytes) {
+        const val = Number(bytes) || 0;
+        if (val <= 0) return '0 MB';
+        return `${(val / 1048576).toFixed(1)} MB`;
+    }
+
+    let updatePollTimer = null;
+    function waitForRestartAndReload() {
+        let attempts = 0;
+        const reconnectTimer = setInterval(async () => {
+            attempts += 1;
+            if (attempts > 45) {
+                clearInterval(reconnectTimer);
+                return;
+            }
+            try {
+                const probe = await fetch('/api/desktop/status', { cache: 'no-store' });
+                if (probe.ok) {
+                    clearInterval(reconnectTimer);
+                    window.location.reload();
+                }
+            } catch (_err) {
+                // Server is still restarting; keep waiting
+            }
+        }, 1500);
+    }
+
+    function renderAutoUpdateProgress(st) {
+        if (!st || !updateInstallProgress) return;
+        updateInstallProgress.hidden = false;
+        const pct = Math.max(0, Math.min(100, Number(st.progress_percent) || 0));
+        if (updateProgressLabel) {
+            updateProgressLabel.textContent = st.message || 'Memproses pembaruan...';
+        }
+        if (updateProgressPercent) {
+            updateProgressPercent.textContent = st.state === 'restarting' ? '100%' : `${Math.round(pct)}%`;
+        }
+        if (updateProgressFill) {
+            updateProgressFill.style.width = `${st.state === 'restarting' ? 100 : pct}%`;
+        }
+        if (updateProgressDetail) {
+            if (st.state === 'downloading' && st.total_bytes > 0) {
+                updateProgressDetail.textContent = `${st.asset_name || ''} — ${formatBytesMb(st.downloaded_bytes)} / ${formatBytesMb(st.total_bytes)}`;
+            } else if (st.state === 'restarting') {
+                updateProgressDetail.textContent = 'AniBase sedang ditutup, folder aplikasi diperbarui, lalu akan terbuka otomatis...';
+            } else if (st.state === 'error') {
+                updateProgressDetail.textContent = st.error || 'Terjadi kesalahan saat pembaruan.';
+            } else {
+                updateProgressDetail.textContent = st.asset_name || '';
+            }
+        }
+    }
+
+    function pollAutoUpdateProgress() {
+        if (updatePollTimer) {
+            clearInterval(updatePollTimer);
+        }
+        updatePollTimer = setInterval(async () => {
+            try {
+                const res = await fetch('/api/desktop/update/status', { cache: 'no-store' });
+                if (!res.ok) return;
+                const st = await res.json();
+                renderAutoUpdateProgress(st);
+                if (st.state === 'restarting') {
+                    clearInterval(updatePollTimer);
+                    updatePollTimer = null;
+                    if (updateCheckFeedback) {
+                        updateCheckFeedback.hidden = false;
+                        updateCheckFeedback.className = 'settings-test-feedback success';
+                        updateCheckFeedback.textContent = st.message || 'Pembaruan siap! Menjalankan ulang AniBase...';
+                    }
+                    setTimeout(waitForRestartAndReload, 2500);
+                } else if (st.state === 'error') {
+                    clearInterval(updatePollTimer);
+                    updatePollTimer = null;
+                    if (btnInstallUpdate) btnInstallUpdate.disabled = false;
+                    if (btnCheckUpdates) btnCheckUpdates.disabled = false;
+                    if (updateCheckFeedback) {
+                        updateCheckFeedback.hidden = false;
+                        updateCheckFeedback.className = 'settings-test-feedback error';
+                        updateCheckFeedback.textContent = st.error || 'Gagal memperbarui aplikasi.';
+                    }
+                }
+            } catch (_err) {
+                // Connection dropped likely because AniBase is restarting
+                clearInterval(updatePollTimer);
+                updatePollTimer = null;
+                waitForRestartAndReload();
+            }
+        }, 450);
+    }
+
+    if (btnInstallUpdate) {
+        btnInstallUpdate.addEventListener('click', async () => {
+            if (btnInstallUpdate.disabled) return;
+            btnInstallUpdate.disabled = true;
+            if (btnCheckUpdates) btnCheckUpdates.disabled = true;
+            renderAutoUpdateProgress({
+                state: 'downloading',
+                progress_percent: 0,
+                message: 'Memulai unduhan pembaruan...',
+            });
+            try {
+                const token = getSettingsActionToken();
+                const res = await fetch('/api/desktop/update/install', {
+                    method: 'POST',
+                    headers: {
+                        'X-AniBase-Action-Token': token,
+                        'X-Action-Token': token,
+                    },
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    throw new Error(data.message || data.error || 'Gagal memulai pembaruan otomatis.');
+                }
+                renderAutoUpdateProgress(data);
+                pollAutoUpdateProgress();
+            } catch (err) {
+                btnInstallUpdate.disabled = false;
+                if (btnCheckUpdates) btnCheckUpdates.disabled = false;
+                renderAutoUpdateProgress({
+                    state: 'error',
+                    progress_percent: 0,
+                    message: 'Pembaruan gagal',
+                    error: err.message || 'Gagal memulai pembaruan otomatis.',
+                });
+                if (updateCheckFeedback) {
+                    updateCheckFeedback.hidden = false;
+                    updateCheckFeedback.className = 'settings-test-feedback error';
+                    updateCheckFeedback.textContent = err.message || 'Gagal memulai pembaruan otomatis.';
+                }
+            }
+        });
     }
 
     function getSettingsActionToken() {
