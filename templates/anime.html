@@ -52,19 +52,20 @@
             font-display: swap;
             src: url("{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}") format('opentype');
         }
-        html,body{background-color:#08090b;color:#F3F4F5;font-family:'Neue Montreal',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
+        html,body{background-color:#040607;color:#f4f4f5;font-family:'Neue Montreal',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
     </style>
-    <meta name="theme-color" content="#08090b">
+    <meta name="theme-color" content="#040607">
 
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Regular.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="preload" as="image" href="{{ (anime_info.banner or anime_info.poster) if anime_info else url_for('banner', anime_name=anime_name) }}" fetchpriority="high">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='17') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='93') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='2') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='16') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='120') }}">
     {% if is_movie %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='movie-detail.css', v='27') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='movie-detail.css', v='29') }}">
     {% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='spotlight.css', v='3') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='global-mini-player.css', v='4') }}">
@@ -72,29 +73,71 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='6') }}">
 </head>
 
-<body class="anime-detail-body{% if is_movie %} movie-detail-body{% endif %} {% if is_linux %}titlebar-macos{% else %}titlebar-windows{% endif %}">
+<body class="anime-detail-body anime-v2{% if is_movie %} movie-detail-body{% endif %} {% if is_linux %}titlebar-macos{% else %}titlebar-windows{% endif %}">
 {% include "_desktop_titlebar.html" %}
-<a
-    href="{{ url_for('movies') if is_movie else url_for('index') }}"
-    class="back-btn anime-floating-back"
-    aria-label="{{ 'Back to movies' if is_movie else 'Back to home' }}"
->
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
-    <span>Back</span>
-</a>
-<button
-    type="button"
-    class="anime-floating-spotlight"
-    onclick="window.AniBaseSpotlight?.open()"
-    aria-label="Search library (Ctrl+K)"
-    title="Search library (Ctrl+K)"
->
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="8"></circle>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-    </svg>
-    <span>Ctrl K</span>
-</button>
+<div class="anime-film-grain" aria-hidden="true"></div>
+<header class="home-micro-nav anime-micro-nav" id="anibaseTopbar" aria-label="Primary navigation">
+    <a
+        href="{{ url_for('movies') if is_movie else url_for('index') }}"
+        class="home-micro-brand anime-topbar-back"
+        aria-label="{{ 'Back to movies' if is_movie else 'Back to home' }}"
+    >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span class="home-brand-word"><b>{{ 'Movies' if is_movie else 'Back' }}</b></span>
+    </a>
+
+    <div class="home-micro-pill">
+        <nav class="home-micro-links" aria-label="Main navigation">
+            <a href="{{ url_for('index') }}" class="home-micro-link">Home</a>
+            <a href="{{ url_for('movies') }}" class="home-micro-link{% if is_movie %} active{% endif %}">Movies</a>
+            <a href="{{ url_for('schedule') }}" class="home-micro-link">Schedule</a>
+        </nav>
+
+        <span class="home-micro-sep" aria-hidden="true"></span>
+
+        <button
+            type="button"
+            class="home-micro-btn"
+            onclick="window.AniBaseSpotlight?.open()"
+            aria-label="Search library (Ctrl+K)"
+            title="Search library (Ctrl+K)"
+        >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span>Search</span>
+            <kbd>Ctrl K</kbd>
+        </button>
+
+        <span class="home-micro-sep" aria-hidden="true"></span>
+
+        <div class="home-micro-utils">
+            {% if not is_movie %}
+            <button
+                type="button"
+                class="home-micro-icon"
+                data-samehadaku-trigger
+                data-anime-title="{{ (anime_info.title or anime_name) if anime_info else anime_name }}"
+                aria-label="Download episodes"
+                title="Download episodes"
+            >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+            </button>
+            {% endif %}
+            <a href="{{ url_for('settings_page') }}" class="home-micro-icon" aria-label="Settings" title="Settings">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </a>
+        </div>
+    </div>
+</header>
 
 {% if is_movie %}
 <header class="cinema-hero">
@@ -126,7 +169,7 @@
             {% if episodes and resume_time %}<p class="cinema-resume">Continue from {{ (resume_time / 60)|int }} min &middot; Your progress is saved automatically</p>{% endif %}
         </div>
         <div class="cinema-poster">
-            <img src="{{ anime_info.poster if anime_info and anime_info.poster else url_for('poster', anime_name=anime_name) }}" alt="Poster for {{ anime_name }}" fetchpriority="high" decoding="async" width="220" height="330">
+            <img class="hero-poster" src="{{ anime_info.poster if anime_info and anime_info.poster else url_for('poster', anime_name=anime_name) }}" alt="Poster for {{ anime_name }}" fetchpriority="high" decoding="async" width="220" height="330">
             <span>FROM YOUR LOCAL COLLECTION</span>
         </div>
     </div>
@@ -146,35 +189,54 @@
     </dl>
 </section>
 {% else %}
-<div class="hero">
+{% set hero_scene_ep = resume_episode if resume_episode else (episodes[0] if episodes else none) %}
+<div class="hero hero-parallax-shell" data-parallax-layers data-anime-key="{{ anime_name | e }}">
+    <div class="parallax__black-line-overflow" aria-hidden="true"></div>
 
-    <img
-        class="hero-banner"
-        src="{{ (anime_info.banner or anime_info.poster) if anime_info else url_for('banner', anime_name=anime_name) }}"
-        alt="{{ anime_name }}"
-        fetchpriority="high"
-        decoding="async"
-    >
+    <!-- Layer 1 (yPercent 70): Episode Scene HD 16:9 (zero AniList banner flash) -->
+    <div class="hero-px-layer hero-px-layer--bg" data-parallax-layer="1">
+        {% if hero_scene_ep %}
+        <img
+            class="hero-banner hero-scene-banner"
+            id="heroSceneBanner"
+            src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
+            data-hero-scene-base="{{ url_for('hero_frame', anime_name=anime_name, episode=hero_scene_ep.file) }}"
+            data-hero-frame-prefix="{{ url_for('hero_frame', anime_name=anime_name, episode='__EP_PLACEHOLDER__') }}"
+            data-scene-index="0"
+            alt="{{ anime_name }}"
+            fetchpriority="high"
+            decoding="async"
+        >
+        {% else %}
+        <img
+            class="hero-banner"
+            src="{{ (anime_info.banner or anime_info.poster) if anime_info else url_for('banner', anime_name=anime_name) }}"
+            alt="{{ anime_name }}"
+            fetchpriority="high"
+            decoding="async"
+        >
+        {% endif %}
+    </div>
+
+    <!-- Layer 2 (yPercent 55): Atmospheric Midground Depth Mark -->
+    <div class="hero-px-layer hero-px-layer--mid" data-parallax-layer="2" aria-hidden="true">
+        <span class="hero-px-ghost-mark">
+            {% if hero_scene_ep %}
+            EP {{ '%02d'|format(hero_scene_ep.list_position|int) }}
+            {% elif anime_info and anime_info.year %}
+            {{ anime_info.year }}
+            {% endif %}
+        </span>
+    </div>
 
     <div class="hero-overlay">
 
-        <div class="detail-page-container hero-foreground">
+        <!-- Layer 3 (yPercent 40): Editorial Title & Actions -->
+        <div class="detail-page-container hero-foreground" data-parallax-layer="3">
 
         {% if anime_info %}
 
         <div class="hero-content detail-hero-content">
-
-            <div class="hero-poster-shell">
-                <img
-                    class="hero-poster"
-                    src="{{ anime_info.poster if anime_info and anime_info.poster else url_for('poster', anime_name=anime_name) }}"
-                    alt="{{ anime_info.title or anime_name }}"
-                    fetchpriority="high"
-                    decoding="async"
-                    width="230"
-                    height="345"
-                >
-            </div>
 
             <div class="hero-details">
 
@@ -186,6 +248,15 @@
                             <span>{{ anime_info.status.replace('_', ' ') }}</span>
                         </span>
                         {% endif %}
+                        {% if anime_info.format %}
+                        <span class="hero-provider-tag">{{ anime_info.format }}</span>
+                        {% endif %}
+                        {% if anime_info.year %}
+                        <span class="hero-provider-tag">{{ anime_info.year }}</span>
+                        {% endif %}
+                        {% if anime_info.score %}
+                        <span class="hero-airing-pill hero-eyebrow-score">&#9733; {{ "%.1f"|format((anime_info.score or 0) / 10) }}</span>
+                        {% endif %}
                         {% if not is_movie and anime_info.status == 'RELEASING' and anime_info.next_airing %}
                         <span
                             class="detail-airing-card hero-airing-pill"
@@ -196,38 +267,22 @@
                             <strong data-airing-countdown>soon</strong>
                         </span>
                         {% endif %}
-                        <span class="hero-provider-tag">{{ "Tenrai" if anime_info.metadata_provider == "tenrai" else "AniList" }}</span>
                     </div>
-                    {% if not is_movie %}
-                    <button type="button" class="metadata-match-trigger hero-match-btn" data-metadata-match-open>
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-                        <span>{{ "Change Match" if metadata_mapping else "Fix Match" }}</span>
-                    </button>
-                    {% endif %}
                 </div>
 
                 <h1 class="hero-title">{{ anime_info.title }}</h1>
 
                 <div class="hero-fact-strip" aria-label="Anime details">
-                    {% if anime_info.score %}
-                    <span class="hero-fact-item hero-fact-score">
-                        <span class="hero-star" aria-hidden="true">&#9733;</span>
-                        <strong>{{ "%.1f"|format((anime_info.score or 0) / 10) }}</strong>
-                    </span>
-                    {% endif %}
-                    {% if anime_info.season or anime_info.year %}
-                    <span class="hero-fact-item">
-                        {{ (anime_info.season|title ~ ' ' ~ anime_info.year) if (anime_info.season and anime_info.year) else (anime_info.year or anime_info.season|title) }}
-                    </span>
-                    {% endif %}
-                    {% if anime_info.format %}
-                    <span class="hero-fact-item">{{ anime_info.format }}</span>
-                    {% endif %}
                     {% if anime_info.episodes %}
                     <span class="hero-fact-item">{{ anime_info.episodes }} Episodes</span>
                     {% endif %}
                     {% if anime_info.duration %}
                     <span class="hero-fact-item">{{ anime_info.duration }} min</span>
+                    {% endif %}
+                    {% if anime_info.season or anime_info.year %}
+                    <span class="hero-fact-item">
+                        {{ (anime_info.season|title ~ ' ' ~ anime_info.year) if (anime_info.season and anime_info.year) else (anime_info.year or anime_info.season|title) }}
+                    </span>
                     {% endif %}
                     {% if anime_info.studio %}
                     <a
@@ -241,15 +296,18 @@
                 </div>
 
                 {% if anime_info.genres %}
-                <div class="genre-list hero-genre-list" aria-label="Genres">
+                <div class="overview-inline-meta hero-inline-genres" aria-label="Genres">
                     {% for genre in anime_info.genres %}
-                    <span class="genre-tag">{{ genre }}</span>
+                    <span>{{ genre }}</span>
                     {% endfor %}
                 </div>
                 {% endif %}
 
                 {% if anime_info.description %}
-                <p class="anime-description hero-synopsis">{{ anime_info.description | striptags }}</p>
+                <div class="hero-synopsis-wrap hero-inline-synopsis">
+                    <p class="anime-description hero-synopsis">{{ anime_info.description | striptags }}</p>
+                    <button type="button" class="hero-synopsis-toggle" hidden aria-expanded="false">Read more</button>
+                </div>
                 {% endif %}
 
                 <div class="detail-info-grid hero-action-bar">
@@ -265,10 +323,52 @@
                     </button>
                     {% endif %}
 
+                    {% if anime_info and anime_info.trailer and anime_info.trailer.watch_url %}
+                    <a
+                        href="{{ anime_info.trailer.watch_url }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="hero-secondary-cta hero-trailer-btn"
+                        title="Watch official trailer"
+                    >
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"></polygon></svg>
+                        <span>Trailer</span>
+                    </a>
+                    {% endif %}
+
+                    {% if not is_movie and hero_scene_ep %}
+                    <button
+                        type="button"
+                        id="heroSceneCycleBtn"
+                        class="hero-icon-btn hero-scene-cycle-btn"
+                        title="Switch Hero Scene (Episode Frame / Banner)"
+                        aria-label="Switch Hero Scene"
+                    >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="1.5"></circle><path d="m21 16-5-5-4 4-2-2-5 5"></path></svg>
+                    </button>
+                    {% endif %}
+
                     {% if not is_movie %}
-                    <button type="button" id="movieDeleteBtn" class="detail-delete-card hero-delete-btn" title="Delete this anime from your local library">
+                    <button
+                        type="button"
+                        class="metadata-match-trigger hero-icon-btn"
+                        data-metadata-match-open
+                        title="{{ 'Change Metadata Match' if metadata_mapping else 'Fix Metadata Match' }}"
+                        aria-label="{{ 'Change Metadata Match' if metadata_mapping else 'Fix Metadata Match' }}"
+                    >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                    </button>
+                    {% endif %}
+
+                    {% if not is_movie %}
+                    <button
+                        type="button"
+                        id="movieDeleteBtn"
+                        class="detail-delete-card hero-icon-btn hero-delete-btn"
+                        title="Delete this anime from your local library"
+                        aria-label="Delete anime"
+                    >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
-                        <span>Delete</span>
                     </button>
                     {% endif %}
                 </div>
@@ -294,6 +394,9 @@
         </div>
 
     </div> <!-- End hero-overlay -->
+
+    <!-- Layer 4 (yPercent 10): Foreground Seamless Bottom Horizon Fade -->
+    <div class="hero-px-layer hero-px-layer--fade" data-parallax-layer="4" aria-hidden="true"></div>
 </div> <!-- End hero -->
 {% endif %}
 
@@ -424,136 +527,59 @@
 </section>
 {% endif %}
 
-<div class="character-section">
-    <div class="section-title">
-            <div class="section-line"></div>
-            <div>
-                <h2>Characters & Voice Actors</h2>
-            <p class="section-subtitle">{{ 'Meet the voices behind the story.' if is_movie else 'Cast highlights pulled into a cleaner streaming-style panel.' }}</p>
-        </div>
-    </div>
-    
-    {% if anime_info and anime_info.characters %}
-    <div class="character-grid">
-        {% for char in anime_info.characters %}
-        <div class="character-card">
-            <div class="char-side character-profile character-main">
-                <div class="character-image-wrap">
-                    <img src="{{ url_for('character_img', anime_name=anime_info.character_cache_name or anime_name, filename=char.image_local) }}" alt="{{ char.name }}" loading="lazy" decoding="async" width="60" height="60">
-                </div>
-                <div class="char-info">
-                    <span class="char-name">{{ char.name }}</span>
-                    <span class="char-role" data-role="{{ char.role|lower }}">{{ char.role }}</span>
-                </div>
+{% set rec_items = anime_info.recommendations if (anime_info and anime_info.recommendations) else [] %}
+{% set rel_items = anime_info.relations if (anime_info and anime_info.relations) else [] %}
+{% set cast_items = anime_info.characters if (anime_info and anime_info.characters) else [] %}
+{% set default_discovery_tab = 'recommended' if (rec_items or not rel_items) else 'related' %}
+
+<div class="detail-scroll-flow" id="detailScrollFlow">
+    {% if not is_movie %}
+    <section class="detail-section detail-episodes-section" id="episodeSection" aria-labelledby="episodesHeading">
+        <div class="detail-section-head">
+            <div class="detail-section-title">
+                <span class="detail-section-dot" aria-hidden="true"></span>
+                <h2 id="episodesHeading">Episodes</h2>
+                {% if episodes %}
+                <span class="detail-section-count" id="episodeCountPill">{{ episodes | length }}</span>
+                {% endif %}
             </div>
-            
-            {% if char.va_name %}
-            {% set va_profile_id = char.va_staff_id or char.va_mal_id %}
-            {% set va_provider = 'anilist' if char.va_staff_id else 'tenrai' %}
-            <div class="va-side character-profile voice-profile">
-                <div class="character-image-wrap voice-image-wrap">
-                    {% if va_profile_id %}
-                    <a href="{{ url_for('seiyuu_page', staff_id=va_profile_id, provider=va_provider, name=char.va_name, return_to=request.path) }}" class="va-image-link" aria-label="Open seiyuu profile for {{ char.va_name }}">
-                    <img src="{{ url_for('character_img', anime_name=anime_info.character_cache_name or anime_name, filename=char.va_image_local) }}" alt="{{ char.va_name }}" loading="lazy" decoding="async" width="60" height="60">
-                    </a>
-                    {% else %}
-                    <img src="{{ url_for('character_img', anime_name=anime_info.character_cache_name or anime_name, filename=char.va_image_local) }}" alt="{{ char.va_name }}" loading="lazy" decoding="async" width="60" height="60">
-                    {% endif %}
-                </div>
-                <div class="va-info">
-                    {% if va_profile_id %}
-                    <a href="{{ url_for('seiyuu_page', staff_id=va_profile_id, provider=va_provider, name=char.va_name, return_to=request.path) }}" class="va-name-link">
-                        <span class="va-name">{{ char.va_name }}</span>
-                    </a>
-                    {% else %}
-                    <span class="va-name">{{ char.va_name }}</span>
-                    {% endif %}
-                    <span class="va-role">Seiyuu</span>
-                </div>
-            </div>
-            {% endif %}
-        </div>
-        {% endfor %}
-    </div>
-    {% else %}
-    <div class="compact-empty-state">
-        <span aria-hidden="true">?</span>
-        <p>No characters available.</p>
-    </div>
-    {% endif %}
-</div>
 
-{% if not is_movie %}
-<div class="anime-header">
-
-    <div class="episode-header">
-
-        <div class="section-title">
-            <div class="section-line"></div>
-            <div>
-                <h2>Episode List</h2>
-                <p class="section-subtitle">Choose an episode and jump straight into playback.</p>
-            </div>
-        </div>
-
-        <div class="episode-list-controls" aria-label="Episode list controls">
-            {% if seasons %}
-            <nav class="season-switcher" aria-label="Choose season">
-                <span class="season-switcher-label">Season</span>
-                <div class="season-switcher-tabs">
-                    {% for season in seasons %}
-                    <a
-                        href="{{ url_for('anime_detail', anime_name=anime_name, season=season.name) }}"
-                        class="season-switcher-tab{% if season.name == selected_season %} active{% endif %}"
-                        {% if season.name == selected_season %}aria-current="page"{% endif %}
-                    >
-                        <span>{{ season.label }}</span>
-                        {% if season.name == selected_season %}<i aria-hidden="true">Now</i>{% endif %}
-                    </a>
-                    {% endfor %}
-                </div>
-            </nav>
-            {% endif %}
-
-            <div class="episode-control-group">
+            <div class="episode-list-controls anime-header" aria-label="Episode list controls">
                 <div class="episode-filter-tabs" role="group" aria-label="Episode filter">
                     <button type="button" class="episode-filter-btn active" data-episode-filter="all">All</button>
                     <button type="button" class="episode-filter-btn" data-episode-filter="unwatched">Unwatched</button>
-                    <button type="button" class="episode-filter-btn" data-episode-filter="progress">In Progress</button>
+                    <button type="button" class="episode-filter-btn" data-episode-filter="progress">Watching</button>
                     <button type="button" class="episode-filter-btn" data-episode-filter="watched">Watched</button>
                 </div>
-            </div>
 
-            <div class="episode-control-group episode-search-group">
-                <div class="episode-search-wrapper">
-                    <svg class="episode-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
-                    <input type="text" id="episodeSearchInput" class="episode-search-input" placeholder="Search ep # or title..." aria-label="Search episodes">
+                <span class="detail-tools-sep" aria-hidden="true"></span>
+
+                <div class="episode-search-wrapper" id="episodeSearchBox">
+                    <button type="button" class="episode-tool-icon" id="episodeSearchToggle" title="Search episodes" aria-label="Search episodes">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </button>
+                    <input type="text" id="episodeSearchInput" class="episode-search-input" placeholder="Search episode..." aria-label="Search episodes">
                     <button type="button" id="episodeClearSearch" class="episode-clear-search-btn" hidden aria-label="Clear search">&times;</button>
                 </div>
-            </div>
 
-            <div class="episode-control-group">
-                <div class="episode-sort-toggle" role="group" aria-label="Episode sort">
-                    <button type="button" class="episode-sort-btn active" data-episode-sort="asc">Asc</button>
-                    <button type="button" class="episode-sort-btn" data-episode-sort="desc">Desc</button>
-                </div>
-            </div>
+                <button type="button" class="episode-tool-icon episode-sort-btn active" data-episode-sort="asc" data-sort-toggle title="Sort order: Ascending (click to reverse)" aria-label="Toggle sort order">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5h10"></path><path d="M11 9h7"></path><path d="M11 13h4"></path><path d="m3 17 3 3 3-3"></path><path d="M6 18V4"></path></svg>
+                </button>
 
-            <div class="episode-control-group">
                 <div class="episode-view-toggle" role="group" aria-label="Episode view mode">
-                    <button type="button" class="episode-view-btn active" data-episode-view="grid" title="Grid View" aria-label="Grid view">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <button type="button" class="episode-tool-icon episode-view-btn active" data-episode-view="grid" title="Grid View" aria-label="Grid view">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <rect x="3" y="3" width="7" height="7"></rect>
                             <rect x="14" y="3" width="7" height="7"></rect>
                             <rect x="14" y="14" width="7" height="7"></rect>
                             <rect x="3" y="14" width="7" height="7"></rect>
                         </svg>
                     </button>
-                    <button type="button" class="episode-view-btn" data-episode-view="list" title="Compact List View" aria-label="Compact list view">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <button type="button" class="episode-tool-icon episode-view-btn" data-episode-view="list" title="Compact List View" aria-label="Compact list view">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <line x1="8" y1="6" x2="21" y2="6"></line>
                             <line x1="8" y1="12" x2="21" y2="12"></line>
                             <line x1="8" y1="18" x2="21" y2="18"></line>
@@ -563,296 +589,346 @@
                         </svg>
                     </button>
                 </div>
-            </div>
 
-            <div class="episode-control-group">
                 <button
                     type="button"
-                    class="episode-download-btn"
+                    class="episode-tool-icon episode-download-btn"
                     data-samehadaku-trigger
                     data-anime-title="{{ (anime_info.title or anime_name) if anime_info else anime_name }}"
                     title="Download episodes"
+                    aria-label="Download episodes"
                 >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                    <span>Download</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                 </button>
             </div>
         </div>
 
-    </div>
+        {% if seasons %}
+        <nav class="season-switcher" aria-label="Choose season">
+            <span class="season-switcher-label">Season</span>
+            <div class="season-switcher-tabs">
+                {% for season in seasons %}
+                <a
+                    href="{{ url_for('anime_detail', anime_name=anime_name, season=season.name) }}"
+                    class="season-switcher-tab{% if season.name == selected_season %} active{% endif %}"
+                    {% if season.name == selected_season %}aria-current="page"{% endif %}
+                >
+                    <span>{{ season.label }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </nav>
+        {% endif %}
 
-</div>
-{% endif %}
-
-{% if not is_movie %}
-<div id="episodeListContent">
-{% if episodes %}
-<div
-    class="episode-grid"
-    id="episodeGrid"
->
-
-{% for ep in episodes %}
-
-<div
-    class="episode-card"
-    role="button"
-    tabindex="0"
-    aria-label="Play {{ ep.display_name }}"
-    data-episode-index="{{ ep.list_position }}"
-    data-watch-state="{% if ep.watched %}watched{% elif ep.progress and ep.progress > 0 %}progress{% else %}unwatched{% endif %}"
-    data-episode-kind="{{ ep.episode_kind }}"
-    data-episode-file="{{ ep.file | e }}"
->
-    <div class="episode-card-shell">
-
-    <div
-        class="thumbnail-wrapper"
-        data-file="{{ ep.file }}"
-    >
-
-        <img
-            class="episode-thumbnail"
-            src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
-            data-thumbnail-src="{{ ep.thumbnail }}"
-            alt="{{ ep.display_name }}"
-            loading="lazy"
-            decoding="async"
-            width="280"
-            height="158"
+        <div id="episodeListContent">
+        {% if episodes %}
+        <div
+            class="episode-grid"
+            id="episodeGrid"
         >
 
-        <div class="duration-badge">
-            {{ ep.duration }}
-        </div>
+        {% for ep in episodes %}
 
-        <div class="resolution-badge">
-            {{ ep.resolution }}
-        </div>
+        <div
+            class="episode-card"
+            role="button"
+            tabindex="0"
+            aria-label="Play {{ ep.display_name }}"
+            data-episode-index="{{ ep.list_position }}"
+            data-watch-state="{% if ep.watched %}watched{% elif ep.progress and ep.progress > 0 %}progress{% else %}unwatched{% endif %}"
+            data-episode-kind="{{ ep.episode_kind }}"
+            data-episode-file="{{ ep.file | e }}"
+        >
+            <div class="episode-card-shell">
 
-        <div class="episode-overlay">
-
-            <div class="play-circle">
-                ▶
-            </div>
-
-            <div class="episode-meta">
-
-                <p>
-                    {{ 'Resume' if ep.progress and ep.progress > 0 and not ep.watched else 'Play episode' }}
-                </p>
-
-            </div>
-
-        </div>
-
-    </div>
-
-    {% if ep.progress and ep.progress > 0 and not ep.watched %}
-    <div class="episode-resume-progress" data-progress="{{ [100, [0, ep.progress|float]|max]|min }}" role="progressbar" aria-label="Watch progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [100, [0, ep.progress|float]|max]|min }}">
-        <span></span>
-    </div>
-    {% endif %}
-
-    <div class="episode-card-footer">
-        <div class="episode-footer-row">
-            <div class="episode-title-block">
-                <strong class="episode-display-name">{{ ep.display_name }}</strong>
-                {% if ep.episode_kind != 'episode' %}
-                <span class="episode-kind-badge">{{ ep.episode_kind }}</span>
-                {% endif %}
-            </div>
-
-            {% if ep.watched %}
-            <span class="watch-status-badge">
-                Watched
-            </span>
-            {% elif ep.progress and ep.progress > 0 %}
-            <span class="watch-progress-badge">
-                Resume · {{ ep.progress }}%
-            </span>
-            {% endif %}
-            <button
-                type="button"
-                class="episode-rename-trigger{% if ep.display_name_custom %} is-custom{% endif %}"
-                aria-label="Edit display name for {{ ep.display_name }}"
-                title="Rename display only"
+            <div
+                class="thumbnail-wrapper"
+                data-file="{{ ep.file }}"
             >
-                &#9998;
-            </button>
-        </div>
-        <form class="episode-rename-form" hidden>
-            <label>
-                Display name
-                <input
-                    type="text"
-                    value="{{ ep.display_name | e }}"
-                    data-default-name="{{ ep.default_display_name | e }}"
-                    maxlength="120"
-                    autocomplete="off"
+
+                <img
+                    class="episode-thumbnail"
+                    src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
+                    data-thumbnail-src="{{ ep.thumbnail }}"
+                    alt="{{ ep.display_name }}"
+                    loading="lazy"
+                    decoding="async"
+                    width="280"
+                    height="158"
                 >
-            </label>
-            <div class="episode-rename-actions">
-                <button type="submit">Save</button>
-                <button type="button" data-episode-name-reset{% if not ep.display_name_custom %} hidden{% endif %}>Use detected name</button>
-                <button type="button" data-episode-name-cancel>Cancel</button>
-            </div>
-            <small>The media filename will not be changed.</small>
-        </form>
-    </div>
 
-    </div>
+                <div class="duration-badge">
+                    {{ ep.duration }}
+                </div>
 
-</div>
+                <div class="resolution-badge">
+                    {{ ep.resolution }}
+                </div>
 
-{% endfor %}
+                <div class="episode-overlay">
 
-</div>
+                    <div class="play-circle">
+                        ▶
+                    </div>
 
-<div class="episode-filter-empty" id="episodeFilterEmpty" hidden>
-    <span id="episodeFilterEmptyText">No episodes match this filter.</span>
-    <button type="button" class="empty-inline-action" id="episodeResetFilter">Reset Filter</button>
-</div>
-{% else %}
-<div class="compact-empty-state episode-empty-state">
-    <span aria-hidden="true">!</span>
-    <p>No episodes found in this folder.</p>
-    <div style="display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 10px; flex-wrap: wrap;">
-        <a href="{{ url_for('settings_page') }}" class="empty-inline-action">Go to Settings</a>
-        <button type="button" class="empty-inline-action" data-samehadaku-trigger data-anime-title="{{ (anime_info.title or anime_name) if anime_info else anime_name }}" style="background: linear-gradient(135deg, var(--primary-hover, #00b7e0), var(--primary, #0077b6)); color: #fff; border: none;">
-            Download Episodes
-        </button>
-    </div>
-</div>
-{% endif %}
-</div>
-{% endif %}
+                    <div class="episode-meta">
 
-<div class="related-section recommendation-section">
-    <div class="section-title shelf-header">
-        <div class="shelf-heading-group">
-            <div class="shelf-title-row">
-                <h2>Recommended Anime</h2>
-                {% if anime_info and anime_info.recommendations %}
-                <span class="shelf-count-pill">{{ anime_info.recommendations | length }} Titles</span>
+                        <p>
+                            {{ 'Resume' if ep.progress and ep.progress > 0 and not ep.watched else 'Play episode' }}
+                        </p>
+
+                    </div>
+
+                </div>
+
+                {% if ep.progress and ep.progress > 0 and not ep.watched %}
+                <div class="episode-resume-progress" data-progress="{{ [100, [0, ep.progress|float]|max]|min }}" role="progressbar" aria-label="Watch progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [100, [0, ep.progress|float]|max]|min }}">
+                    <span></span>
+                </div>
                 {% endif %}
+
             </div>
-            <p class="shelf-subtitle">More anime with a similar tone and story.</p>
+
+            <div class="episode-card-footer">
+                <div class="episode-footer-row">
+                    <div class="episode-title-block">
+                        <strong class="episode-display-name">{{ ep.display_name }}</strong>
+                        {% if ep.episode_kind != 'episode' %}
+                        <span class="episode-kind-badge">{{ ep.episode_kind }}</span>
+                        {% endif %}
+                    </div>
+
+                    {% if ep.watched %}
+                    <span class="watch-status-badge">
+                        Watched
+                    </span>
+                    {% elif ep.progress and ep.progress > 0 %}
+                    <span class="watch-progress-badge">
+                        {{ ep.progress }}%
+                    </span>
+                    {% endif %}
+                    <button
+                        type="button"
+                        class="episode-rename-trigger{% if ep.display_name_custom %} is-custom{% endif %}"
+                        aria-label="Edit display name for {{ ep.display_name }}"
+                        title="Rename display only"
+                    >
+                        &#9998;
+                    </button>
+                </div>
+                <form class="episode-rename-form" hidden>
+                    <label>
+                        Display name
+                        <input
+                            type="text"
+                            value="{{ ep.display_name | e }}"
+                            data-default-name="{{ ep.default_display_name | e }}"
+                            maxlength="120"
+                            autocomplete="off"
+                        >
+                    </label>
+                    <div class="episode-rename-actions">
+                        <button type="submit">Save</button>
+                        <button type="button" data-episode-name-reset{% if not ep.display_name_custom %} hidden{% endif %}>Use detected name</button>
+                        <button type="button" data-episode-name-cancel>Cancel</button>
+                    </div>
+                    <small>The media filename will not be changed.</small>
+                </form>
+            </div>
+
+            </div>
+
         </div>
-        {% if anime_info and anime_info.recommendations %}
-        <div class="shelf-nav-controls" aria-label="Scroll recommended anime">
-            <button type="button" class="shelf-nav-btn" data-shelf-dir="-1" aria-label="Scroll left">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            </button>
-            <button type="button" class="shelf-nav-btn" data-shelf-dir="1" aria-label="Scroll right">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
+
+        {% endfor %}
+
+        </div>
+
+        <div class="episode-filter-empty" id="episodeFilterEmpty" hidden>
+            <span id="episodeFilterEmptyText">No episodes match this filter.</span>
+            <button type="button" class="empty-inline-action" id="episodeResetFilter">Reset Filter</button>
+        </div>
+        {% else %}
+        <div class="compact-empty-state episode-empty-state">
+            <span aria-hidden="true">!</span>
+            <p>No episodes found in this folder.</p>
+            <div style="display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 10px; flex-wrap: wrap;">
+                <a href="{{ url_for('settings_page') }}" class="empty-inline-action">Go to Settings</a>
+                <button type="button" class="empty-inline-action" data-samehadaku-trigger data-anime-title="{{ (anime_info.title or anime_name) if anime_info else anime_name }}">
+                    Download Episodes
+                </button>
+            </div>
         </div>
         {% endif %}
-    </div>
+        </div>
+    </section>
+    {% endif %}
 
-    {% if anime_info and anime_info.recommendations %}
-    <div class="shelf-track-wrap">
-        <div class="related-grid shelf-track">
-            {% for rec in anime_info.recommendations %}
-            <article class="related-card">
-                <div class="rel-poster-wrapper">
-                    <img src="{{ url_for('poster', anime_name=rec.title) }}" alt="{{ rec.title }}" loading="lazy" decoding="async" width="188" height="282">
-                    <div class="rel-hover-actions">
+    <section class="detail-section character-section" id="castSection" aria-labelledby="castHeading">
+        <div class="detail-section-head">
+            <div class="detail-section-title">
+                <span class="detail-section-dot" aria-hidden="true"></span>
+                <h2 id="castHeading">Cast</h2>
+                {% if cast_items %}
+                <span class="detail-section-count">{{ cast_items | length }}</span>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if cast_items %}
+        <div class="character-grid" data-parallax-grid="cast">
+            {% for char in cast_items %}
+            <div class="character-card px-reveal" data-px-index="{{ loop.index0 }}">
+                <div class="char-side character-profile character-main">
+                    <div class="character-image-wrap">
+                        <img src="{{ url_for('character_img', anime_name=anime_info.character_cache_name or anime_name, filename=char.image_local) }}" alt="{{ char.name }}" loading="lazy" decoding="async" width="60" height="60">
+                    </div>
+                    <div class="char-info">
+                        <span class="char-name">{{ char.name }}</span>
+                        <span class="char-role" data-role="{{ char.role|lower }}">{{ char.role }}</span>
+                    </div>
+                </div>
+
+                {% if char.va_name %}
+                {% set va_profile_id = char.va_staff_id or char.va_mal_id %}
+                {% set va_provider = 'anilist' if char.va_staff_id else 'tenrai' %}
+                <div class="va-side character-profile voice-profile">
+                    <div class="character-image-wrap voice-image-wrap">
+                        {% if va_profile_id %}
+                        <a href="{{ url_for('seiyuu_page', staff_id=va_profile_id, provider=va_provider, name=char.va_name, return_to=request.path) }}" class="va-image-link" aria-label="Open seiyuu profile for {{ char.va_name }}">
+                        <img src="{{ url_for('character_img', anime_name=anime_info.character_cache_name or anime_name, filename=char.va_image_local) }}" alt="{{ char.va_name }}" loading="lazy" decoding="async" width="60" height="60">
+                        </a>
+                        {% else %}
+                        <img src="{{ url_for('character_img', anime_name=anime_info.character_cache_name or anime_name, filename=char.va_image_local) }}" alt="{{ char.va_name }}" loading="lazy" decoding="async" width="60" height="60">
+                        {% endif %}
+                    </div>
+                    <div class="va-info">
+                        {% if va_profile_id %}
+                        <a href="{{ url_for('seiyuu_page', staff_id=va_profile_id, provider=va_provider, name=char.va_name, return_to=request.path) }}" class="va-name-link">
+                            <span class="va-name">{{ char.va_name }}</span>
+                        </a>
+                        {% else %}
+                        <span class="va-name">{{ char.va_name }}</span>
+                        {% endif %}
+                        <span class="va-role">Seiyuu</span>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="compact-empty-state">
+            <span aria-hidden="true">?</span>
+            <p>No characters available.</p>
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="detail-section related-section discovery-section" id="discoverySection" aria-labelledby="discoveryHeading">
+        <div class="detail-section-head">
+            <div class="detail-section-title">
+                <span class="detail-section-dot" aria-hidden="true"></span>
+                <h2 id="discoveryHeading">More Like This</h2>
+            </div>
+
+            <div class="discovery-switcher" id="discoverySwitcher" role="tablist" aria-label="More Like This category">
+                <button
+                    type="button"
+                    role="tab"
+                    class="discovery-tab-btn{% if default_discovery_tab == 'recommended' %} active{% endif %}"
+                    data-discovery-tab="recommended"
+                    aria-selected="{{ 'true' if default_discovery_tab == 'recommended' else 'false' }}"
+                >
+                    <span>Recommended</span>
+                    <small>{{ rec_items | length }}</small>
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    class="discovery-tab-btn{% if default_discovery_tab == 'related' %} active{% endif %}"
+                    data-discovery-tab="related"
+                    aria-selected="{{ 'true' if default_discovery_tab == 'related' else 'false' }}"
+                >
+                    <span>Related</span>
+                    <small>{{ rel_items | length }}</small>
+                </button>
+            </div>
+        </div>
+
+        <div class="discovery-panel" data-discovery-panel="recommended" role="tabpanel"{% if default_discovery_tab != 'recommended' %} hidden{% endif %}>
+            {% if rec_items %}
+            <div class="related-grid discovery-grid" data-parallax-grid="discovery">
+                {% for rec in rec_items %}
+                <article class="related-card px-reveal" data-px-index="{{ loop.index0 }}">
+                    <div class="rel-poster-wrapper">
+                        <img src="{{ url_for('poster', anime_name=rec.title) }}" alt="{{ rec.title }}" loading="lazy" decoding="async" width="188" height="282">
                         <button
                             type="button"
-                            class="rel-quick-dl-btn"
+                            class="rel-quick-dl-icon"
                             data-anime-title="{{ rec.title | e }}"
                             onclick="if (window.openSamehadakuModal) window.openSamehadakuModal(this.dataset.animeTitle)"
                             title="Cari &amp; unduh {{ rec.title }}"
+                            aria-label="Download {{ rec.title }}"
                         >
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                            <span>Download</span>
                         </button>
                     </div>
-                </div>
-                <div class="rel-info">
-                    <h3 class="rel-title" title="{{ rec.title }}">{{ rec.title }}</h3>
-                    <div class="rel-meta">
+                    <div class="rel-info">
+                        <h3 class="rel-title" title="{{ rec.title }}">{{ rec.title }}</h3>
                         <span class="rel-status {{ rec.status.lower() if rec.status else '' }}">
-                            {{ rec.status.replace('_', ' ').title() if rec.status else 'Unknown' }}
+                            {{ rec.status.replace('_', ' ').title() if rec.status else 'Anime' }}
                         </span>
                     </div>
-                </div>
-            </article>
-            {% endfor %}
-        </div>
-    </div>
-    {% else %}
-    <div class="compact-empty-state">
-        <span aria-hidden="true">*</span>
-        <p>No recommendations found yet.</p>
-    </div>
-    {% endif %}
-</div>
-
-<div class="related-section relation-section">
-    <div class="section-title shelf-header">
-        <div class="shelf-heading-group">
-            <div class="shelf-title-row">
-                <h2>Related Anime</h2>
-                {% if anime_info and anime_info.relations %}
-                <span class="shelf-count-pill">{{ anime_info.relations | length }} Titles</span>
-                {% endif %}
+                </article>
+                {% endfor %}
             </div>
-            <p class="shelf-subtitle">Prequels, sequels, specials, and side stories in this series.</p>
+            {% else %}
+            <div class="compact-empty-state">
+                <span aria-hidden="true">*</span>
+                <p>No recommendations found yet.</p>
+            </div>
+            {% endif %}
         </div>
-        {% if anime_info and anime_info.relations %}
-        <div class="shelf-nav-controls" aria-label="Scroll related anime">
-            <button type="button" class="shelf-nav-btn" data-shelf-dir="-1" aria-label="Scroll left">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            </button>
-            <button type="button" class="shelf-nav-btn" data-shelf-dir="1" aria-label="Scroll right">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
-        </div>
-        {% endif %}
-    </div>
 
-    {% if anime_info and anime_info.relations %}
-    <div class="shelf-track-wrap">
-        <div class="related-grid shelf-track">
-            {% for rel in anime_info.relations %}
-            <article class="related-card">
-                <div class="rel-poster-wrapper">
-                    <img src="{{ url_for('poster', anime_name=rel.title) }}" alt="{{ rel.title }}" loading="lazy" decoding="async" width="188" height="282">
-                    <div class="rel-type-badge">{{ rel.type }}</div>
-                    <div class="rel-hover-actions">
+        <div class="discovery-panel" data-discovery-panel="related" role="tabpanel"{% if default_discovery_tab != 'related' %} hidden{% endif %}>
+            {% if rel_items %}
+            <div class="related-grid discovery-grid" data-parallax-grid="discovery">
+                {% for rel in rel_items %}
+                <article class="related-card px-reveal" data-px-index="{{ loop.index0 }}">
+                    <div class="rel-poster-wrapper">
+                        <img src="{{ url_for('poster', anime_name=rel.title) }}" alt="{{ rel.title }}" loading="lazy" decoding="async" width="188" height="282">
+                        {% if rel.type %}
+                        <div class="rel-type-badge">{{ rel.type }}</div>
+                        {% endif %}
                         <button
                             type="button"
-                            class="rel-quick-dl-btn"
+                            class="rel-quick-dl-icon"
                             data-anime-title="{{ rel.title | e }}"
                             onclick="if (window.openSamehadakuModal) window.openSamehadakuModal(this.dataset.animeTitle)"
                             title="Cari &amp; unduh {{ rel.title }}"
+                            aria-label="Download {{ rel.title }}"
                         >
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                            <span>Download</span>
                         </button>
                     </div>
-                </div>
-                <div class="rel-info">
-                    <h3 class="rel-title" title="{{ rel.title }}">{{ rel.title }}</h3>
-                    <div class="rel-meta">
+                    <div class="rel-info">
+                        <h3 class="rel-title" title="{{ rel.title }}">{{ rel.title }}</h3>
                         <span class="rel-status {{ rel.status.lower() if rel.status else '' }}">
-                            {{ rel.status.replace('_', ' ').title() if rel.status else 'Unknown' }}
+                            {{ rel.status.replace('_', ' ').title() if rel.status else 'Anime' }}
                         </span>
                     </div>
-                </div>
-            </article>
-            {% endfor %}
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="compact-empty-state">
+                <span aria-hidden="true">&harr;</span>
+                <p>No related anime available.</p>
+            </div>
+            {% endif %}
         </div>
-    </div>
-    {% else %}
-    <div class="compact-empty-state">
-        <span aria-hidden="true">&harr;</span>
-        <p>No related anime available.</p>
-    </div>
-    {% endif %}
+    </section>
 </div>
 
 {% if is_movie and episodes %}
@@ -1021,14 +1097,18 @@ function initializeAnimeDetailContent() {
     const emptyStateText = document.getElementById('episodeFilterEmptyText');
     const searchInput = document.getElementById('episodeSearchInput');
     const clearSearchBtn = document.getElementById('episodeClearSearch');
+    const countPill = document.getElementById('episodeCountPill');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
     let currentFilter = 'all';
     let currentSort = 'asc';
     let currentSearch = '';
+    let viewSwitchToken = 0;
+    let viewSwitchTimer = null;
 
-    function applyViewMode(mode) {
+    function applyViewMode(mode, { animate = false } = {}) {
         const targetMode = mode === 'list' ? 'list' : 'grid';
-        grid.classList.toggle('is-compact-view', targetMode === 'list');
+        const alreadyInMode = grid.classList.contains('is-compact-view') === (targetMode === 'list');
         viewButtons.forEach((btn) => {
             const isActive = btn.dataset.episodeView === targetMode;
             btn.classList.toggle('active', isActive);
@@ -1037,9 +1117,35 @@ function initializeAnimeDetailContent() {
         try {
             localStorage.setItem('anibase_episode_view_mode', targetMode);
         } catch (_) {}
-        if (window.initEpisodeThumbnails) {
-            window.initEpisodeThumbnails(grid);
+
+        const commit = () => {
+            grid.classList.remove('is-view-switching');
+            grid.classList.toggle('is-compact-view', targetMode === 'list');
+            if (window.initEpisodeThumbnails) {
+                window.initEpisodeThumbnails(grid);
+            }
+            if (animate && !reducedMotion.matches) {
+                requestAnimationFrame(() => animateAnimeEpisodeCards());
+            }
+        };
+
+        viewSwitchToken += 1;
+        const token = viewSwitchToken;
+        if (viewSwitchTimer !== null) {
+            clearTimeout(viewSwitchTimer);
+            viewSwitchTimer = null;
         }
+
+        if (!animate || alreadyInMode || reducedMotion.matches) {
+            commit();
+            return;
+        }
+
+        grid.classList.add('is-view-switching');
+        viewSwitchTimer = setTimeout(() => {
+            viewSwitchTimer = null;
+            if (token === viewSwitchToken) commit();
+        }, 140);
     }
 
     const savedViewMode = (() => {
@@ -1049,15 +1155,15 @@ function initializeAnimeDetailContent() {
             return 'grid';
         }
     })();
-    applyViewMode(savedViewMode);
+    applyViewMode(savedViewMode, { animate: false });
 
     viewButtons.forEach((button) => {
         button.addEventListener('click', function() {
-            applyViewMode(this.dataset.episodeView);
+            applyViewMode(this.dataset.episodeView, { animate: true });
         });
     });
 
-    function applyEpisodeControls() {
+    function applyEpisodeControls({ animateWave = false } = {}) {
         const sortedCards = [...cards].sort((a, b) => {
             const aIndex = Number(a.dataset.episodeIndex || 0);
             const bIndex = Number(b.dataset.episodeIndex || 0);
@@ -1092,6 +1198,13 @@ function initializeAnimeDetailContent() {
             grid.appendChild(card);
         });
 
+        if (countPill) {
+            const total = cards.length;
+            countPill.textContent = visibleCount === total
+                ? `${total}`
+                : `${visibleCount}/${total}`;
+        }
+
         if (emptyState) {
             emptyState.hidden = visibleCount > 0;
             if (emptyStateText) {
@@ -1107,6 +1220,28 @@ function initializeAnimeDetailContent() {
         if (window.initEpisodeThumbnails) {
             window.initEpisodeThumbnails(grid);
         }
+        if (animateWave) {
+            animateAnimeEpisodeCards();
+        }
+    }
+
+    const searchBox = document.getElementById('episodeSearchBox');
+    const searchToggleBtn = document.getElementById('episodeSearchToggle');
+
+    if (searchToggleBtn && searchBox && searchInput) {
+        searchToggleBtn.addEventListener('click', function() {
+            const isOpen = searchBox.classList.toggle('is-open');
+            if (isOpen) {
+                searchInput.focus();
+            } else if (!searchInput.value.trim()) {
+                searchInput.blur();
+            }
+        });
+        searchInput.addEventListener('blur', function() {
+            if (!this.value.trim()) {
+                searchBox.classList.remove('is-open');
+            }
+        });
     }
 
     if (searchInput) {
@@ -1123,6 +1258,7 @@ function initializeAnimeDetailContent() {
                 this.value = '';
                 currentSearch = '';
                 if (clearSearchBtn) clearSearchBtn.hidden = true;
+                if (searchBox) searchBox.classList.remove('is-open');
                 applyEpisodeControls();
                 this.blur();
             }
@@ -1145,15 +1281,24 @@ function initializeAnimeDetailContent() {
         button.addEventListener('click', function() {
             currentFilter = this.dataset.episodeFilter || 'all';
             filterButtons.forEach((item) => item.classList.toggle('active', item === this));
-            applyEpisodeControls();
+            applyEpisodeControls({ animateWave: true });
         });
     });
 
     sortButtons.forEach((button) => {
         button.addEventListener('click', function() {
-            currentSort = this.dataset.episodeSort || 'asc';
-            sortButtons.forEach((item) => item.classList.toggle('active', item === this));
-            applyEpisodeControls();
+            if (this.hasAttribute('data-sort-toggle')) {
+                currentSort = currentSort === 'asc' ? 'desc' : 'asc';
+                this.dataset.episodeSort = currentSort;
+                this.classList.toggle('is-desc', currentSort === 'desc');
+                this.title = currentSort === 'asc'
+                    ? 'Sort order: Ascending (click to reverse)'
+                    : 'Sort order: Descending (click to reverse)';
+            } else {
+                currentSort = this.dataset.episodeSort || 'asc';
+                sortButtons.forEach((item) => item.classList.toggle('active', item === this));
+            }
+            applyEpisodeControls({ animateWave: true });
         });
     });
 
@@ -1164,8 +1309,9 @@ function initializeAnimeDetailContent() {
             currentSearch = '';
             if (searchInput) searchInput.value = '';
             if (clearSearchBtn) clearSearchBtn.hidden = true;
+            if (searchBox) searchBox.classList.remove('is-open');
             filterButtons.forEach((item) => item.classList.toggle('active', item.dataset.episodeFilter === 'all'));
-            applyEpisodeControls();
+            applyEpisodeControls({ animateWave: true });
         });
     }
 
@@ -1254,13 +1400,40 @@ function initializeAnimeDetailContent() {
     applyEpisodeControls();
 }
 
+let episodeWaveAnimations = [];
 function animateAnimeEpisodeCards() {
-    document.querySelectorAll('.episode-card').forEach((card, i) => {
-        card.style.opacity = '0';
-        setTimeout(() => {
-            const delay = Math.min(i * 0.04, 1.2);
-            card.style.animation = `slideUpReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) ${delay}s forwards`;
-        }, 100);
+    episodeWaveAnimations.forEach((anim) => {
+        try { anim.cancel(); } catch (_) {}
+    });
+    episodeWaveAnimations = [];
+    if (typeof window.scatterRevealEpisodes === 'function') {
+        window.scatterRevealEpisodes(document.getElementById('episodeGrid'));
+        return;
+    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cards = Array.from(document.querySelectorAll('#episodeGrid .episode-card')).filter((c) => !c.hidden);
+    if (!cards.length) return;
+    const vh = window.innerHeight || 900;
+    const inView = cards.filter((card) => {
+        const rect = card.getBoundingClientRect();
+        return rect.bottom >= -120 && rect.top <= vh + 240;
+    });
+    const targets = (inView.length ? inView : cards).slice(0, 24);
+    targets.forEach((card, i) => {
+        if (typeof card.animate !== 'function') return;
+        const anim = card.animate(
+            [
+                { opacity: 0, transform: 'translate3d(0, 14px, 0) scale(0.965)' },
+                { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+            ],
+            {
+                duration: 380,
+                delay: Math.min(i * 16, 220),
+                easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+                fill: 'backwards',
+            },
+        );
+        episodeWaveAnimations.push(anim);
     });
 }
 
@@ -1270,12 +1443,7 @@ const seasonViewCache = new Map();
 const seasonViewSelectors = [
     '.hero',
     '.metadata-match-modal',
-    '.character-section',
-    '.anime-header',
-    '.season-switcher',
-    '#episodeListContent',
-    '.recommendation-section',
-    '.relation-section'
+    '.detail-scroll-flow'
 ];
 
 function seasonCacheKey(url) {
@@ -1323,6 +1491,8 @@ function restoreSeasonView(url) {
     initializeAnimeDetailContent();
     if (window.initEpisodeThumbnails) window.initEpisodeThumbnails();
     if (window.initializeMetadataMatch) window.initializeMetadataMatch();
+    if (window.initAnimeHeroMotion) window.initAnimeHeroMotion();
+    if (window.initDetailTabs) window.initDetailTabs();
     animateAnimeEpisodeCards();
     return true;
 }
@@ -1368,6 +1538,8 @@ async function loadAnimeSeason(url, pushHistory = true) {
         initializeAnimeDetailContent();
         if (window.initEpisodeThumbnails) window.initEpisodeThumbnails();
         if (window.initializeMetadataMatch) window.initializeMetadataMatch();
+        if (window.initAnimeHeroMotion) window.initAnimeHeroMotion();
+        if (window.initDiscoveryTabs) window.initDiscoveryTabs();
         animateAnimeEpisodeCards();
         cacheCurrentSeasonView(targetUrl);
     } catch (error) {
@@ -1726,55 +1898,51 @@ window.initializeMetadataMatch();
 </script>
 <script>
 (function() {
-    function syncShelfButtons(section) {
+    function initDetailTabs() {
+        const section = document.getElementById('discoverySection');
         if (!section) return;
-        const track = section.querySelector('.shelf-track');
-        const prevBtn = section.querySelector('.shelf-nav-btn[data-shelf-dir="-1"]');
-        const nextBtn = section.querySelector('.shelf-nav-btn[data-shelf-dir="1"]');
-        if (!track || !prevBtn || !nextBtn) return;
-        const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-        const isOverflowing = maxScroll > 4;
-        const controls = section.querySelector('.shelf-nav-controls');
-        if (controls) controls.style.display = isOverflowing ? 'inline-flex' : 'none';
-        prevBtn.disabled = track.scrollLeft <= 2;
-        nextBtn.disabled = track.scrollLeft >= maxScroll - 2;
-    }
 
-    function bindAllShelves() {
-        document.querySelectorAll('.related-section').forEach((section) => {
-            const track = section.querySelector('.shelf-track');
-            if (!track) return;
-            syncShelfButtons(section);
-            if (!track.dataset.shelfBound) {
-                track.dataset.shelfBound = '1';
-                track.addEventListener('scroll', () => syncShelfButtons(section), { passive: true });
-            }
+        const switcher = section.querySelector('#discoverySwitcher');
+        const subTabs = switcher ? Array.from(switcher.querySelectorAll('.discovery-tab-btn[data-discovery-tab]')) : [];
+        const subPanels = Array.from(section.querySelectorAll('.discovery-panel[data-discovery-panel]'));
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+        subTabs.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (btn.classList.contains('active')) return;
+                const target = btn.dataset.discoveryTab;
+                subTabs.forEach((item) => {
+                    const active = item === btn;
+                    item.classList.toggle('active', active);
+                    item.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                subPanels.forEach((panel) => {
+                    const match = panel.dataset.discoveryPanel === target;
+                    panel.hidden = !match;
+                    if (match) {
+                        if (typeof window.scatterRevealDiscovery === 'function') {
+                            requestAnimationFrame(() => window.scatterRevealDiscovery(panel));
+                        } else {
+                            panel.querySelectorAll('.px-reveal').forEach((card) => card.classList.add('is-revealed', 'is-settled'));
+                        }
+                    }
+                });
+                if (window.initAnimeHeroMotion) window.initAnimeHeroMotion();
+            });
         });
     }
 
-    document.addEventListener('click', (event) => {
-        const btn = event.target.closest('.shelf-nav-btn[data-shelf-dir]');
-        if (!btn) return;
-        const section = btn.closest('.related-section');
-        const track = section ? section.querySelector('.shelf-track') : null;
-        if (!track) return;
-        const dir = Number(btn.dataset.shelfDir) || 1;
-        const step = Math.max(240, Math.round(track.clientWidth * 0.78));
-        track.scrollBy({ left: dir * step, behavior: 'smooth' });
-    });
-
-    window.addEventListener('resize', bindAllShelves, { passive: true });
-    window.syncRelatedShelves = bindAllShelves;
+    window.initDetailTabs = initDetailTabs;
+    window.initDiscoveryTabs = initDetailTabs;
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', bindAllShelves);
+        document.addEventListener('DOMContentLoaded', initDetailTabs);
     } else {
-        bindAllShelves();
+        initDetailTabs();
     }
-    const observer = new MutationObserver(bindAllShelves);
-    observer.observe(document.body, { childList: true, subtree: false });
 })();
 </script>
 <script src="{{ url_for('static', filename='episode-thumbnails.js', v='2') }}"></script>
+<script src="{{ url_for('static', filename='anime-hero-motion.js', v='17') }}"></script>
 {% include "_spotlight.html" %}
 <script src="{{ url_for('static', filename='spotlight.js', v='1') }}"></script>
 {% include "_global_mini_player.html" %}

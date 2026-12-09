@@ -1249,7 +1249,7 @@ def apply_cache_headers(response):
             response.headers["Cache-Control"] = "public, max-age=2592000, immutable"
         else:
             response.headers["Cache-Control"] = "public, max-age=86400"
-    elif path.startswith(("/poster/", "/banner/", "/thumbnail/", "/character_img/", "/image-proxy", "/seek-preview/")):
+    elif path.startswith(("/poster/", "/banner/", "/thumbnail/", "/hero-frame/", "/character_img/", "/image-proxy", "/seek-preview/")):
         response.headers["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=604800"
 
     return response

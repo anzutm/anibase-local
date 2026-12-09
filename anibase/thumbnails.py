@@ -228,6 +228,155 @@ def get_thumbnail(video_path):
     return None
 
 
+def get_hero_frame_seek_points(video_path, variant=0):
+    slot = int(variant) % 4 if isinstance(variant, int) else 0
+    # Variant 0 matches the exact episode card thumbnail timestamp (20%) at full HD resolution
+    if slot == 0:
+        return get_thumbnail_seek_points(video_path)
+
+    duration_seconds = get_video_duration_seconds(video_path)
+    if duration_seconds <= 0:
+        defaults = [90, 180, 300, 45, 15, 3, 0]
+        return defaults[slot:] + defaults[:slot]
+
+    fractions = (0.20, 0.44, 0.64, 0.14)
+    rotated = fractions[slot:] + fractions[:slot]
+    candidates = [int(duration_seconds * frac) for frac in rotated] + [60, 30, 10, 3, 1, 0]
+
+    seek_points = []
+    for point in candidates:
+        if 0 <= point < max(1, duration_seconds - 1) and point not in seek_points:
+            seek_points.append(point)
+
+    return seek_points or [0]
+
+
+def get_hero_frame_cache_path(video_path, variant=0):
+    slot = int(variant) % 4 if isinstance(variant, int) else 0
+    filename = hashlib.md5(
+        video_path.encode("utf-8")
+    ).hexdigest() + f"_hero_v2_s{slot}"
+
+    return os.path.join(
+        _constants.THUMBNAIL_CACHE,
+        filename + ".jpg"
+    )
+
+
+def get_hero_frame_result(video_path, variant=0):
+    slot = int(variant) % 4 if isinstance(variant, int) else 0
+    frame_path = get_hero_frame_cache_path(video_path, variant=slot)
+
+    if is_valid_cache_file(frame_path):
+        return make_media_generation_result(
+            True,
+            frame_path,
+            "cached",
+            "Hero frame cache found."
+        )
+
+    fingerprint = media_source_fingerprint(video_path)
+    if fingerprint is None:
+        return make_media_generation_result(
+            False,
+            "",
+            "source_not_found",
+            "Media source was not found."
+        )
+
+    failure_key = ("hero_frame", frame_path, fingerprint)
+    cached_failure = get_ffmpeg_failure_cache(failure_key)
+    if cached_failure:
+        return cached_failure
+
+    lock = acquire_ffmpeg_media_lock(("hero_frame", frame_path))
+    if lock is None:
+        return make_media_generation_result(
+            False,
+            "",
+            "busy",
+            "Hero frame generation is already running."
+        )
+
+    last_error = None
+    last_status = "failed"
+    temp_path = ""
+
+    try:
+        if is_valid_cache_file(frame_path):
+            return make_media_generation_result(
+                True,
+                frame_path,
+                "cached",
+                "Hero frame cache found."
+            )
+
+        cached_failure = get_ffmpeg_failure_cache(failure_key)
+        if cached_failure:
+            return cached_failure
+
+        os.makedirs(os.path.dirname(frame_path), exist_ok=True)
+        seek_points = get_hero_frame_seek_points(video_path, variant=slot)
+        app_log(f"Starting HD hero frame generation for {os.path.basename(video_path)} (scene {slot})", "INFO")
+
+        for seek_point in seek_points:
+            temp_path = temporary_media_cache_path(frame_path, ".jpg")
+            cmd = [
+                "ffmpeg", "-y", "-threads", "1",
+                "-ss", format_timestamp(seek_point),
+                "-i", video_path,
+                "-frames:v", "1",
+                "-vf", "scale=1920:-2:force_original_aspect_ratio=decrease",
+                "-filter_threads", "1",
+                "-threads", "1",
+                "-q:v", "2",
+                temp_path,
+            ]
+            result = run_ffmpeg_command(
+                cmd,
+                timeout=_constants.THUMBNAIL_GENERATION_TIMEOUT_SECONDS
+            )
+
+            if result["ok"] and is_valid_cache_file(temp_path):
+                os.replace(temp_path, frame_path)
+                clear_ffmpeg_failure_cache(failure_key)
+                return make_media_generation_result(
+                    True,
+                    frame_path,
+                    "generated",
+                    "Hero frame generated."
+                )
+
+            remove_file_quietly(temp_path)
+            last_error = result.get("error") or last_error
+            last_status = result.get("status") or last_status
+            if last_status in {"missing_binary", "shutting_down", "timeout"}:
+                break
+
+        if last_error:
+            app_log(f"Hero frame generation failed for {os.path.basename(video_path)}: {last_error}", "WARN")
+        else:
+            app_log(f"Hero frame generation failed for {os.path.basename(video_path)}", "WARN")
+
+    except Exception as e:
+        app_log(f"Hero frame generation error: {e}", "ERROR")
+        last_error = "Hero frame generation failed."
+        last_status = "error"
+    finally:
+        remove_file_quietly(temp_path)
+        release_ffmpeg_media_lock(("hero_frame", frame_path), lock)
+
+    result = make_media_generation_result(
+        False,
+        "",
+        last_status,
+        last_error or "Hero frame was not generated."
+    )
+    if result["status"] not in {"busy", "shutting_down"}:
+        set_ffmpeg_failure_cache(failure_key, result)
+    return result
+
+
 def seek_preview_identity(video_path):
     fingerprint = media_source_fingerprint(video_path)
     if fingerprint is None:

@@ -17,13 +17,13 @@ body.home-page {
     --home-line: rgba(255, 255, 255, .1);
     --home-ink: #f4f4f5;
     --home-ink-dark: #09090b;
-    --home-accent: #10b981;
-    --home-accent-bright: #34d399;
-    --home-accent-soft: rgba(16, 185, 129, .14);
-    --home-accent-border: rgba(16, 185, 129, .42);
+    --home-accent: var(--v2-accent, #3b82f6);
+    --home-accent-bright: var(--v2-accent-bright, #60a5fa);
+    --home-accent-soft: var(--v2-accent-soft, rgba(59, 130, 246, .14));
+    --home-accent-border: var(--v2-accent-border, rgba(59, 130, 246, .42));
     --home-completed-dot: #38bdf8;
-    --home-cta-hover-bg: var(--primary-hover, #3333ff);
-    --home-cta-hover-ink: #ffffff;
+    --home-cta-hover-bg: var(--primary-hover, #60a5fa);
+    --home-cta-hover-ink: #041022;
     --home-font-display: 'Neue Montreal', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     --home-font-mono: 'Neue Montreal', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     background: var(--home-canvas) !important;
@@ -90,19 +90,6 @@ body.home-page {
     background: #000000;
     overflow: hidden;
     contain: layout paint;
-}
-
-/* Suppress legacy style.css dark overlay boxes on featured hero slides */
-.home-page .featured-anime::before,
-.home-page .featured-anime::after,
-.home-page .featured-anime:not(.movie-hero)::before,
-.home-page .featured-anime:not(.movie-hero)::after,
-.home-page .featured-anime:not(.movie-hero) .featured-slide::before,
-.home-page .featured-anime:not(.movie-hero) .featured-slide::after,
-.home-page .home-spotlight-slide::before,
-.home-page .home-spotlight-slide::after {
-    display: none !important;
-    content: none !important;
 }
 
 .home-page .parallax__visuals {
@@ -320,7 +307,7 @@ body.home-page {
     height: 6px;
     border-radius: 50%;
     background: var(--home-accent);
-    box-shadow: 0 0 8px rgba(16, 185, 129, .75);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-accent) 75%, transparent);
     flex-shrink: 0;
 }
 
@@ -460,7 +447,7 @@ body.home-page {
     position: absolute;
     inset: auto -10% -24px -10%;
     height: 120px;
-    background: radial-gradient(ellipse 52% 100% at 50% 100%, rgba(16, 185, 129, .05), transparent 72%);
+    background: radial-gradient(ellipse 52% 100% at 50% 100%, color-mix(in srgb, var(--home-accent) 5%, transparent), transparent 72%);
     opacity: .75;
 }
 
@@ -552,7 +539,7 @@ body.home-page {
     inset: auto 0 0 0;
     height: 2px;
     background: var(--home-accent);
-    box-shadow: 0 0 8px rgba(16, 185, 129, .7);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-accent) 70%, transparent);
     transform: scaleX(var(--slide-progress, 0));
     transform-origin: left;
     z-index: 2;
@@ -803,7 +790,7 @@ body.home-page {
     font-size: 9.5px;
     font-weight: 600;
     line-height: 1;
-    box-shadow: 0 0 10px rgba(16, 185, 129, .45);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--home-accent) 45%, transparent);
     font-variant-numeric: tabular-nums;
 }
 
@@ -961,9 +948,9 @@ body.home-page {
 }
 
 .home-page .home-dock-chip.active {
-    background: rgba(16, 185, 129, .16);
-    border-color: rgba(16, 185, 129, .45);
-    color: #6ee7b7;
+    background: color-mix(in srgb, var(--home-accent) 16%, transparent);
+    border-color: color-mix(in srgb, var(--home-accent) 45%, transparent);
+    color: var(--home-accent-bright);
 }
 
 .home-page .home-dock-pop-foot {
@@ -989,7 +976,7 @@ body.home-page {
     border: 0;
     border-radius: 999px;
     background: transparent;
-    color: #6ee7b7;
+    color: var(--home-accent-bright);
     font-family: var(--home-font-display);
     font-size: 11.5px;
     font-weight: 600;
@@ -1000,7 +987,7 @@ body.home-page {
 }
 
 .home-page .home-dock-pop-reset:hover {
-    background: rgba(16, 185, 129, .14);
+    background: color-mix(in srgb, var(--home-accent) 14%, transparent);
     color: #a7f3d0;
 }
 
@@ -1028,9 +1015,9 @@ body.home-page {
 }
 
 .home-page .home-dock-opt.active {
-    background: rgba(16, 185, 129, .16);
-    border-color: rgba(16, 185, 129, .45);
-    color: #6ee7b7;
+    background: color-mix(in srgb, var(--home-accent) 16%, transparent);
+    border-color: color-mix(in srgb, var(--home-accent) 45%, transparent);
+    color: var(--home-accent-bright);
     font-weight: 700;
 }
 
@@ -1113,8 +1100,8 @@ body.home-page {
     pointer-events: none;
     background: radial-gradient(
         ellipse 66% 56% at 50% 48%,
-        rgba(16, 185, 129, .055) 0%,
-        rgba(16, 185, 129, .02) 44%,
+        color-mix(in srgb, var(--home-accent) 5.5%, transparent) 0%,
+        color-mix(in srgb, var(--home-accent) 2%, transparent) 44%,
         transparent 74%
     );
 }
@@ -1130,7 +1117,7 @@ body.home-page {
     border-radius: 50%;
     background: radial-gradient(
         circle,
-        rgba(16, 185, 129, .075) 0%,
+        color-mix(in srgb, var(--home-accent) 7.5%, transparent) 0%,
         rgba(34, 197, 94, .025) 38%,
         transparent 68%
     );
@@ -1246,10 +1233,10 @@ body.home-page {
 .home-page .scatter-poster-card.is-focused .scatter-poster-frame,
 .home-page .scatter-poster-card:hover .scatter-poster-frame,
 .home-page .scatter-poster-card:focus-within .scatter-poster-frame {
-    border-color: rgba(16, 185, 129, .35);
+    border-color: color-mix(in srgb, var(--home-accent) 35%, transparent);
     box-shadow:
         0 24px 48px rgba(0, 0, 0, .75),
-        0 0 24px rgba(16, 185, 129, .22);
+        0 0 24px color-mix(in srgb, var(--home-accent) 22%, transparent);
 }
 
 .home-page .scatter-poster-img {
@@ -1302,7 +1289,7 @@ body.home-page {
 
 .home-page .scatter-poster-badge[data-status-kind="watching"] {
     color: #ffffff;
-    border-color: rgba(16, 185, 129, .42);
+    border-color: color-mix(in srgb, var(--home-accent) 42%, transparent);
 }
 
 .home-page .scatter-poster-badge[data-status-kind="watching"] .scatter-status-dot {
@@ -1404,7 +1391,7 @@ body.home-page {
     height: 100%;
     border-radius: 999px;
     background: linear-gradient(90deg, var(--home-accent) 0%, var(--home-accent-bright) 100%);
-    box-shadow: 0 0 8px rgba(16, 185, 129, .6);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-accent) 60%, transparent);
 }
 
 .home-page .scatter-poster-caption {
@@ -1531,10 +1518,10 @@ body.home-page {
 .home-page #animeCollectionGrid .card:hover,
 .home-page #animeCollectionGrid .card:focus-within {
     transform: translateY(-4px);
-    border-color: rgba(16, 185, 129, .38);
+    border-color: color-mix(in srgb, var(--home-accent) 38%, transparent);
     box-shadow:
         0 22px 44px rgba(0, 0, 0, .78),
-        0 0 22px rgba(16, 185, 129, .20);
+        0 0 22px color-mix(in srgb, var(--home-accent) 20%, transparent);
 }
 
 .home-page #animeCollectionGrid .card > a {
@@ -1599,7 +1586,7 @@ body.home-page {
 
 .home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="watching"] .anime-watch-corner-badge {
     color: #ffffff;
-    border-color: rgba(16, 185, 129, .42);
+    border-color: color-mix(in srgb, var(--home-accent) 42%, transparent);
 }
 
 .home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="watching"] .anime-watch-corner-badge::before {
@@ -1844,13 +1831,13 @@ body.home-page {
 .home-page .index-collection-section > #animeCollectionGrid .grid-ep-progress::-webkit-progress-value {
     border-radius: 999px;
     background: linear-gradient(90deg, var(--home-accent), var(--home-accent-bright));
-    box-shadow: 0 0 8px rgba(16, 185, 129, .62);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-accent) 62%, transparent);
 }
 
 .home-page .index-collection-section > #animeCollectionGrid .grid-ep-progress::-moz-progress-bar {
     border-radius: 999px;
     background: linear-gradient(90deg, var(--home-accent), var(--home-accent-bright));
-    box-shadow: 0 0 8px rgba(16, 185, 129, .62);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-accent) 62%, transparent);
 }
 
 /* ============================================================================
@@ -1889,7 +1876,7 @@ body.home-page {
     height: 6px;
     border-radius: 50%;
     background: var(--home-accent);
-    box-shadow: 0 0 8px rgba(16, 185, 129, .78);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-accent) 78%, transparent);
     flex-shrink: 0;
 }
 
@@ -1958,7 +1945,7 @@ body.home-page {
 }
 
 .home-page .home-resume-card:hover {
-    border-color: rgba(16, 185, 129, .4);
+    border-color: color-mix(in srgb, var(--home-accent) 40%, transparent);
     background: rgba(20, 24, 28, .84);
     transform: translateY(-2px);
 }
@@ -2027,7 +2014,7 @@ body.home-page {
     display: block;
     height: 100%;
     background: var(--home-accent);
-    box-shadow: 0 0 8px rgba(16, 185, 129, .7);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-accent) 70%, transparent);
 }
 
 .home-page .home-resume-info {
@@ -2065,7 +2052,7 @@ body.home-page {
 }
 
 .home-page .home-resume-ep-tag {
-    color: #6ee7b7;
+    color: var(--home-accent-bright);
     font-weight: 600;
     flex-shrink: 0;
 }

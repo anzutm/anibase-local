@@ -52,13 +52,13 @@
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Regular.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='17') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='2') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='6') }}">
     {% if request.endpoint in ['movies', 'studio_page', 'seiyuu_page', 'schedule', 'about', 'setup_loading', 'external_anime_detail'] %}
     <link rel="stylesheet" href="{{ url_for('static', filename='support-pages.css', v='7') }}">
     {% endif %}
     {% block extra_head %}{% endblock %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='15') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='16') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='spotlight.css', v='3') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='global-mini-player.css', v='4') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='5') }}">
@@ -70,7 +70,7 @@
         <a href="{{ url_for('index') }}" class="home-micro-brand" aria-label="AniBase home">
             <svg class="home-brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <rect x="2.25" y="3.25" width="19.5" height="17.5" rx="4.5" stroke="currentColor" stroke-opacity="0.3" stroke-width="1.5"></rect>
-                <circle class="home-brand-dot" cx="6.4" cy="7.5" r="1.4" fill="#10b981"></circle>
+                <circle class="home-brand-dot" cx="6.4" cy="7.5" r="1.4" fill="var(--topbar-accent, #3b82f6)"></circle>
                 <path d="M10.1 9.15C10.1 8.53 10.77 8.15 11.3 8.47L15.95 11.32C16.46 11.63 16.46 12.37 15.95 12.68L11.3 15.53C10.77 15.85 10.1 15.47 10.1 14.85V9.15Z" fill="currentColor"></path>
             </svg>
             <span class="home-brand-word">Ani<b>Base</b></span>
