@@ -841,6 +841,15 @@ class TestSettingsLibraryPaths(unittest.TestCase):
             self.assertIs(_constants.LIBRARY_SYNC_TIMERS.get("Frieren"), newer_timer)
             _constants.LIBRARY_SYNC_TIMERS.pop("Frieren", None)
 
+    def test_modular_api_routes_registered_uniquely(self):
+        import main
+        from anibase.web import routes_api
+        rules = [r for r in main.app.url_map.iter_rules() if r.endpoint != "static"]
+        route_keys = [(r.rule, r.endpoint) for r in rules]
+        self.assertEqual(len(route_keys), len(set(route_keys)))
+        self.assertGreaterEqual(len(route_keys), 118)
+        self.assertTrue(callable(routes_api.register_api_routes))
+
 
 if __name__ == "__main__":
     unittest.main()

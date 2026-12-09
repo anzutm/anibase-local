@@ -528,19 +528,25 @@ def _check_github_release_locked(
                 "notified": notified,
             }
     except urllib.error.HTTPError as e:
-        app_log(f"GitHub release check HTTP error: {e}", "DEBUG")
-        err_msg = (
-            "Belum ada release yang dipublikasikan di GitHub (HTTP 404)."
-            if e.code == 404
-            else f"GitHub API error (HTTP {e.code}): {e.reason}"
-        )
-        cached = get_cached_update_status(repo=repo)
-        return {
-            **cached,
-            "ok": False,
-            "cached": False,
-            "error": err_msg,
-        }
+        try:
+            app_log(f"GitHub release check HTTP error: {e}", "DEBUG")
+            err_msg = (
+                "Belum ada release yang dipublikasikan di GitHub (HTTP 404)."
+                if e.code == 404
+                else f"GitHub API error (HTTP {e.code}): {e.reason}"
+            )
+            cached = get_cached_update_status(repo=repo)
+            return {
+                **cached,
+                "ok": False,
+                "cached": False,
+                "error": err_msg,
+            }
+        finally:
+            try:
+                e.close()
+            except Exception:
+                pass
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         app_log(f"GitHub release check failed: {e}", "DEBUG")
         cached = get_cached_update_status(repo=repo)

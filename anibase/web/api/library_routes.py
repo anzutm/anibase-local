@@ -1,0 +1,505 @@
+# anibase/web/api/library_routes.py
+"""Library search, metadata matching, poster/banner/image proxy, and deletion endpoints."""
+
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import sys
+import threading
+from io import BytesIO
+from urllib.parse import urlparse
+
+import requests
+from flask import abort, jsonify, request, send_file
+
+from anibase.web.api._compat import routes_api as _api
+from anibase.web.helpers import (
+    get_json_body,
+    host_only,
+    json_error,
+    require_action_token,
+)
+
+
+@host_only
+def api_anilist_search():
+    api = _api()
+    query_text = request.args.get("q", "").strip()
+    media_type = request.args.get("media_type", "").strip().lower()
+    if len(query_text) < 2:
+        return json_error(
+            "invalid_search_query",
+            "Enter at least two characters to search AniList.",
+            400,
+        )
+    if len(query_text) > 120:
+        return json_error(
+            "invalid_search_query",
+            "Search query is too long.",
+            400,
+        )
+
+    results, error = api.search_anilist_anime(query_text)
+    provider = api.ANILIST_METADATA_PROVIDER
+    if error or not results:
+        fallback_results, fallback_error = api.search_tenrai_anime(query_text)
+        if fallback_results:
+            results = fallback_results
+            provider = api.TENRAI_METADATA_PROVIDER
+            error = None
+        elif error:
+            return json_error("metadata_search_failed", fallback_error or error, 502)
+    if media_type == "movie":
+        results = [item for item in results if str(item.get("format") or "").upper() == "MOVIE"]
+    return jsonify({"ok": True, "provider": provider, "results": results})
+
+
+@host_only
+def api_spotlight_search():
+    api = _api()
+    query = request.args.get("q", "").strip()
+    limit = max(1, min(50, request.args.get("limit", default=20, type=int)))
+    results = api.get_spotlight_results(query=query, limit=limit)
+    response = jsonify(results)
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
+@host_only
+@require_action_token
+def api_update_anime_metadata_match():
+    api = _api()
+    data, error_response = get_json_body()
+    if error_response:
+        return error_response
+
+    anime_name = str(data.get("anime_name") or "").strip()
+    is_movie = str(data.get("media_type") or "").strip().lower() == "movie"
+    movie_filename = str(data.get("movie_filename") or "").strip()
+    if is_movie:
+        movie_path = (
+            api.safe_join_media_path(api.constants.MOVIE_PATH, movie_filename)
+            if anime_name and movie_filename
+            else None
+        )
+        if (
+            not movie_path
+            or not os.path.isfile(movie_path)
+            or not movie_path.lower().endswith(api.VIDEO_EXTENSIONS)
+            or api.clean_movie_title(movie_filename) != anime_name
+        ):
+            return json_error("movie_not_found", "Movie file was not found.", 404)
+        anime_path = None
+    else:
+        anime_path = api.find_anime_path(anime_name) if anime_name else None
+        if not anime_path:
+            return json_error("anime_not_found", "Anime folder was not found.", 404)
+
+    season_name = str(data.get("season_name") or "").strip()
+    metadata_name = anime_name
+    if season_name and not is_movie:
+        season_path = api.safe_join_media_path(anime_path, season_name)
+        if (
+            not season_path
+            or not os.path.isdir(season_path)
+            or os.path.normcase(os.path.dirname(season_path)) != os.path.normcase(anime_path)
+        ):
+            return json_error("season_not_found", "Season folder was not found.", 404)
+        metadata_name = api.get_season_metadata_name(anime_name, season_name)
+
+    if data.get("automatic") is True:
+        removed = api.remove_anilist_mapping(metadata_name)
+        api.invalidate_anilist_cache(metadata_name)
+        return jsonify({
+            "ok": True,
+            "automatic": True,
+            "mapping_removed": removed,
+        })
+
+    provider = str(data.get("provider") or api.ANILIST_METADATA_PROVIDER).strip().lower()
+    if provider == api.TENRAI_METADATA_PROVIDER:
+        mal_id = api.normalize_provider_id(data.get("mal_id"))
+        if mal_id is None:
+            return json_error("invalid_mal_id", "Select a valid Tenrai title.", 400)
+        metadata = api.normalize_anime_metadata_identity(
+            api.get_tenrai_anime_info(metadata_name, mal_id=mal_id)
+        )
+        valid_match = (
+            metadata
+            and metadata.get("metadata_provider") == api.TENRAI_METADATA_PROVIDER
+            and metadata.get("mal_id") == mal_id
+        )
+    else:
+        provider = api.ANILIST_METADATA_PROVIDER
+        try:
+            anilist_id = int(data.get("anilist_id"))
+        except (TypeError, ValueError):
+            return json_error("invalid_anilist_id", "Select a valid AniList title.", 400)
+        if anilist_id <= 0:
+            return json_error("invalid_anilist_id", "Select a valid AniList title.", 400)
+        metadata = api.normalize_anime_metadata_identity(
+            api.get_anilist_info(metadata_name, anilist_id=anilist_id)
+        )
+        valid_match = metadata and metadata.get("anilist_id") == anilist_id
+    if not valid_match:
+        return json_error(
+            "metadata_fetch_failed",
+            f"{provider.title()} metadata could not be loaded for that title.",
+            502,
+        )
+
+    api.save_metadata_mapping(metadata_name, metadata, manual=True)
+    api.invalidate_anilist_cache(metadata_name)
+    cache_file = os.path.join(api.METADATA_CACHE, f"{metadata_name}.json")
+    api.atomic_write_json_file(cache_file, metadata, f"{provider.title()} metadata", ensure_ascii=False)
+
+    try:
+        with api.db_connection() as conn:
+            if not is_movie:
+                conn.execute(
+                    """
+                    UPDATE anime_library
+                    SET score = ?, genres = ?, year = ?, season = ?, status = ?
+                    WHERE name = ?
+                    """,
+                    (
+                        metadata.get("score"),
+                        json.dumps(metadata.get("genres")),
+                        metadata.get("year"),
+                        metadata.get("season"),
+                        metadata.get("status"),
+                        anime_name,
+                    ),
+                )
+            api.sync_anime_fts(
+                conn,
+                anime_name,
+                title=metadata.get("title") or anime_name,
+                genres=metadata.get("genres"),
+                synonyms=metadata.get("synonyms"),
+                description=metadata.get("description"),
+            )
+    except sqlite3.Error as error:
+        api.app_log(f"Unable to update matched metadata row for {anime_name}: {error}", "WARN")
+
+    return jsonify({
+        "ok": True,
+        "mapping": api.get_metadata_mapping(metadata_name),
+        "metadata": {
+            "anilist_id": metadata.get("anilist_id"),
+            "mal_id": metadata.get("mal_id"),
+            "provider": metadata.get("metadata_provider"),
+            "title": metadata.get("title"),
+        },
+    })
+
+
+@host_only
+@require_action_token
+def api_update_episode_display_name():
+    api = _api()
+    data, error_response = get_json_body()
+    if error_response:
+        return error_response
+
+    anime_name = str(data.get("anime_name") or "").strip()
+    episode_path = api.normalize_episode_path_key(data.get("episode"))
+    anime_path = api.find_anime_path(anime_name)
+    video_path = api.safe_join_media_path(anime_path, episode_path) if anime_path else None
+    if (
+        not anime_path
+        or not episode_path
+        or not video_path
+        or not os.path.isfile(video_path)
+        or not video_path.lower().endswith(api.VIDEO_EXTENSIONS)
+    ):
+        return json_error("episode_not_found", "Episode file was not found.", 404)
+
+    requested_name = data.get("display_name", "")
+    if not isinstance(requested_name, str):
+        return json_error("invalid_display_name", "Display name must be text.", 400)
+    if len(requested_name) > 500:
+        return json_error("invalid_display_name", "Display name is too long.", 400)
+
+    saved_name = api.save_episode_display_override(
+        anime_name,
+        episode_path,
+        requested_name,
+    )
+    default_name = api.get_episode_default_display_name(os.path.basename(episode_path))
+    return jsonify({
+        "ok": True,
+        "display_name": saved_name or default_name,
+        "custom": bool(saved_name),
+        "default_name": default_name,
+    })
+
+
+@host_only
+@require_action_token
+def refresh_library():
+    """Refresh the local index quickly, then enrich metadata in the background."""
+    api = _api()
+    sync_result = api.sync_all_library(
+        "Manual home library refresh",
+        enrich_metadata=False,
+    )
+    if sync_result.get("reason") == "sync_in_progress":
+        return jsonify({
+            "ok": False,
+            "error": "sync_in_progress",
+            "message": "A library refresh is already running. Try again shortly.",
+        }), 409
+
+    if not sync_result.get("ok"):
+        return json_error(
+            "library_refresh_failed",
+            "Library refresh could not be completed.",
+            500,
+        )
+
+    threading.Thread(
+        target=api.sync_all_library,
+        kwargs={"trigger_label": "Manual refresh metadata sync"},
+        name="manual-metadata-sync",
+        daemon=True,
+    ).start()
+
+    return jsonify({
+        "ok": True,
+        "anime_count": sync_result.get("anime_count", api.count_library_rows()),
+        "message": "Library refreshed. Metadata will continue loading in the background.",
+    })
+
+
+def poster(anime_name):
+    api = _api()
+    if not anime_name or anime_name in {".", ".."} or "/" in anime_name or "\\" in anime_name:
+        return "", 404
+    safe_name = re.sub(r'[<>:"/\\|?*]', '_', anime_name)
+    poster_path = os.path.join(api.POSTER_CACHE, f"{safe_name}.jpg")
+
+    if os.path.exists(poster_path):
+        return send_file(poster_path, max_age=86400)
+
+    poster_path = api.get_anilist_poster(anime_name)
+    if poster_path:
+        return send_file(poster_path, max_age=86400)
+
+    return "", 404
+
+
+def banner(anime_name):
+    api = _api()
+    if not anime_name or anime_name in {".", ".."} or "/" in anime_name or "\\" in anime_name:
+        return "", 404
+    safe_name = re.sub(r'[<>:"/\\|?*]', '_', anime_name)
+    banner_path = os.path.join(api.BANNER_CACHE, f"{safe_name}.jpg")
+
+    if os.path.exists(banner_path):
+        return send_file(banner_path, max_age=86400)
+
+    api.get_anilist_poster(anime_name)
+
+    if os.path.exists(banner_path):
+        return send_file(banner_path, max_age=86400)
+
+    poster_path = os.path.join(api.POSTER_CACHE, f"{safe_name}.jpg")
+    if os.path.exists(poster_path):
+        return send_file(poster_path, max_age=86400)
+
+    return "", 404
+
+
+def character_img(anime_name, filename):
+    api = _api()
+    img_path = api.get_character_image_cache_path(anime_name, filename)
+    if img_path and os.path.isfile(img_path):
+        return send_file(img_path, max_age=86400)
+    abort(404)
+
+
+def image_proxy():
+    """Serve provider images locally so browser CDN/hotlink issues do not break cards."""
+    api = _api()
+    image_url = api.sanitize_external_url(request.args.get("url"))
+    if not image_url:
+        abort(400)
+    parsed = urlparse(image_url)
+    allowed_hosts = {
+        "cdn.myanimelist.net",
+        "s4.anilist.co",
+        "img.anili.st",
+        "v2.samehadaku.how",
+        "samehadaku.email",
+    }
+    host = (parsed.hostname or "").casefold()
+    if host not in allowed_hosts:
+        abort(403)
+
+    cache_key = hashlib.sha256(image_url.encode("utf-8")).hexdigest()
+    extension = os.path.splitext(parsed.path)[1].lower()
+    if extension not in {".jpg", ".jpeg", ".png", ".webp", ".gif"}:
+        extension = ".img"
+    cache_path = os.path.join(api.IMAGE_PROXY_CACHE, cache_key + extension)
+    if os.path.isfile(cache_path) and os.path.getsize(cache_path) > 0:
+        return send_file(cache_path, max_age=86400)
+
+    max_bytes = 8 * 1024 * 1024
+    upstream = None
+    try:
+        upstream = api.safe_provider_get(
+            image_url,
+            timeout=12,
+            headers={"User-Agent": "AniBase/1.0 image proxy"},
+            allowed_hosts=allowed_hosts,
+            max_redirects=3,
+            stream=True,
+            requester=api.requests.get,
+        )
+        if upstream.status_code != 200:
+            abort(404)
+        content_type = (upstream.headers.get("Content-Type") or "").split(";", 1)[0].lower()
+        if content_type not in {"image/jpeg", "image/png", "image/webp", "image/gif"}:
+            abort(404)
+        content_length = upstream.headers.get("Content-Length")
+        if content_length and content_length.isdigit() and int(content_length) > max_bytes:
+            abort(413)
+        chunks = bytearray()
+        for chunk in upstream.iter_content(chunk_size=65536):
+            if not chunk:
+                continue
+            chunks.extend(chunk)
+            if len(chunks) > max_bytes:
+                abort(413)
+        if not chunks:
+            abort(404)
+        payload = bytes(chunks)
+        os.makedirs(api.IMAGE_PROXY_CACHE, exist_ok=True)
+        with open(cache_path, "wb") as handle:
+            handle.write(payload)
+        return send_file(BytesIO(payload), mimetype=content_type, max_age=86400)
+    except ValueError:
+        abort(403)
+    except requests.RequestException:
+        abort(404)
+    finally:
+        if upstream is not None and hasattr(upstream, "close"):
+            try:
+                upstream.close()
+            except Exception:
+                pass
+
+
+@host_only
+@require_action_token
+def api_delete_anime():
+    """Endpoint to delete an anime folder or movie file and all associated caches."""
+    api = _api()
+    payload = request.get_json(silent=True) or request.form or {}
+    anime_name = payload.get("anime_name") if isinstance(payload, dict) else None
+    is_movie = payload.get("is_movie", False)
+    filename = payload.get("filename")
+
+    if not anime_name:
+        return json_error("missing_anime_name", "Missing anime_name.", 400)
+
+    if is_movie:
+        if not filename:
+            return json_error("missing_filename", "Missing filename for movie.", 400)
+
+        movies_dir = api.find_media_path("Movies")
+        if not movies_dir:
+            return json_error("not_found", "Movies directory not found.", 404)
+
+        target_path = api.safe_join_media_path(movies_dir, filename)
+        if not target_path or not os.path.isfile(target_path):
+            return json_error("not_found", "Movie file not found on disk.", 404)
+
+        try:
+            os.remove(target_path)
+        except Exception as e:
+            api.app_log(f"Failed to delete movie file {target_path}: {e}", "ERROR")
+            return json_error("delete_failed", "Failed to delete movie file.", 500)
+
+        try:
+            movies_cache_dir = os.path.join(api.CACHE_DIR, "Movies")
+            if os.path.isdir(movies_cache_dir):
+                for ext in (".jpg", ".vtt"):
+                    cache_file = api.safe_join_media_path(movies_cache_dir, f"{filename}{ext}")
+                    if cache_file and os.path.isfile(cache_file):
+                        os.remove(cache_file)
+
+            cleanup_summary = api.make_cache_cleanup_summary()
+            api.cleanup_thumbnails_for_video_paths(
+                [target_path, os.path.join("Movies", filename)],
+                cleanup_summary,
+                thumbnail_cache_dir=api.THUMBNAIL_CACHE,
+            )
+
+            api.remove_watch_history_entry(api.get_watch_history_key("Movies", filename))
+
+            status_data = api.load_watch_status()
+            movies_status = status_data.get("Movies")
+            if isinstance(movies_status, dict) and filename in movies_status:
+                movies_status.pop(filename, None)
+                if not movies_status:
+                    status_data.pop("Movies", None)
+                api.save_watch_status(status_data)
+                api.db_remove_episode_watch_status("Movies", filename)
+
+            clean_title = api.clean_movie_title(filename)
+            if clean_title:
+                api.cleanup_anime_cache(clean_title, include_watch_data=True)
+        except Exception as e:
+            api.app_log(f"Failed to clean cache for movie {filename}: {e}", "WARN")
+
+        api.app_log(f"Deleted movie file and caches for: {filename}", "INFO")
+        return jsonify({"status": "success", "ok": True, "deleted": True})
+
+    target_path = api.find_anime_path(anime_name)
+    if not target_path or not os.path.isdir(target_path):
+        return json_error("not_found", "Anime folder not found on disk.", 404)
+
+    try:
+        import stat
+
+        def handle_remove_readonly(func, path, exc_info):
+            os.chmod(path, stat.S_IWRITE)
+            func(path)
+
+        if sys.version_info >= (3, 12):
+            api.shutil.rmtree(target_path, onexc=handle_remove_readonly)
+        else:
+            api.shutil.rmtree(target_path, onerror=handle_remove_readonly)
+
+        if os.path.lexists(target_path):
+            raise OSError("Anime folder still exists after deletion.")
+    except Exception as e:
+        api.app_log(f"Failed to delete anime folder {target_path}: {e}", "ERROR")
+        return json_error(
+            "delete_failed",
+            "Failed to delete the anime folder. Database and cache were preserved.",
+            500,
+        )
+
+    api.cleanup_anime_cache(anime_name, include_watch_data=True)
+    api.remove_anilist_mapping(anime_name)
+    api.remove_episode_display_overrides(anime_name)
+
+    try:
+        with api.db_connection() as conn:
+            conn.execute("DELETE FROM anime_library WHERE name = ?", (anime_name,))
+            conn.execute("DELETE FROM episode_watch_status WHERE anime_name = ?", (anime_name,))
+            conn.execute(
+                "DELETE FROM watch_history WHERE history_key = ? OR media_name = ?",
+                (anime_name, anime_name),
+            )
+            api.delete_anime_fts(conn, anime_name)
+    except Exception as e:
+        api.app_log(f"Failed to remove {anime_name} from database: {e}", "WARN")
+
+    api.app_log(f"Deleted anime folder and caches for: {anime_name}", "INFO")
+    return jsonify({"status": "success", "ok": True, "deleted": True})
