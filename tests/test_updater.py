@@ -79,9 +79,9 @@ class TestUpdater(unittest.TestCase):
     @patch.object(updater, "send_desktop_notification")
     def test_check_github_release_new_update(self, mock_notify, mock_urlopen):
         payload = json.dumps({
-            "tag_name": "v1.6.0",
-            "name": "AniBase v1.6.0",
-            "html_url": "https://github.com/anzutm/anibase-local/releases/tag/v1.6.0",
+            "tag_name": "v9.9.9",
+            "name": "AniBase v9.9.9",
+            "html_url": "https://github.com/anzutm/anibase-local/releases/tag/v9.9.9",
             "body": "New features and fixes"
         }).encode("utf-8")
 
@@ -93,7 +93,7 @@ class TestUpdater(unittest.TestCase):
         res = updater.check_github_release(force=True, notify=True)
         self.assertTrue(res["ok"])
         self.assertTrue(res["update_available"])
-        self.assertEqual(res["latest_version"], "1.6.0")
+        self.assertEqual(res["latest_version"], "9.9.9")
         mock_notify.assert_called_once()
 
         # Re-checking should throttle notification because last_notified_release is stored
