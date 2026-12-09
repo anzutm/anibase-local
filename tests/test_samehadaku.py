@@ -298,6 +298,24 @@ class DownloadManagerTests(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
+    def tearDown(self):
+        import threading
+        for task in list(get_all_download_tasks(limit=200)):
+            tid = task.get("task_id")
+            if tid and task.get("status") in ("queued", "downloading", "paused"):
+                cancel_download(tid)
+        for batch in list(get_all_batch_tasks(limit=50)):
+            bid = batch.get("batch_id")
+            if bid and batch.get("status") in ("pending", "resolving", "in_progress"):
+                cancel_batch_download(bid)
+        clear_completed_download_tasks()
+        for t in list(threading.enumerate()):
+            if t.is_alive() and (
+                t.name.startswith("DownloadWorker-")
+                or t.name.startswith("BatchDownloadWorker-")
+            ):
+                t.join(timeout=1.5)
+
     def test_sanitize_filename(self):
         self.assertEqual(sanitize_filename("Anime: Episode <01>?.mkv"), "Anime_ Episode _01__.mkv")
         self.assertTrue(sanitize_filename("").startswith("download_"))
@@ -393,7 +411,8 @@ class DownloadManagerTests(unittest.TestCase):
         # Pastikan berkas rusak tidak dipertahankan
         self.assertFalse(os.path.isfile(final_status["save_path"]))
 
-    def test_cancel_download(self):
+    @patch("anibase.download_manager._download_worker")
+    def test_cancel_download(self, _mock_worker):
         result = start_download(
             url="https://example.com/large.mkv",
             anime_name="Cancel Anime",
@@ -558,7 +577,8 @@ class DownloadManagerTests(unittest.TestCase):
         self.assertEqual(final_batch["status"], "completed")
         self.assertEqual(final_batch["completed_count"], 2)
 
-    def test_cancel_batch_download(self):
+    @patch("anibase.download_manager.resolve_best_direct_link", return_value=None)
+    def test_cancel_batch_download(self, _mock_resolve):
         episodes = [
             {"episode": "1", "url": "https://example.com/ep1"},
             {"episode": "2", "url": "https://example.com/ep2"},

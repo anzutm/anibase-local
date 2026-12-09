@@ -64,7 +64,7 @@ def run_unit_tests():
     if not tests_dir.is_dir():
         raise FileNotFoundError("tests directory not found")
 
-    command = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"]
+    command = [sys.executable, "-W", "error::ResourceWarning", "-m", "unittest", "discover", "-s", "tests", "-v"]
     result = subprocess.run(
         command,
         cwd=PROJECT_ROOT,

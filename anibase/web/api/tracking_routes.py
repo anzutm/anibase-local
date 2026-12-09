@@ -1,0 +1,609 @@
+# anibase/web/api/tracking_routes.py
+"""MyAnimeList OAuth/scrobbling, watch progress/status, and Discord RPC endpoints."""
+
+import os
+import secrets
+import time
+from urllib.parse import quote_plus
+
+import requests
+from flask import jsonify, redirect, request, url_for
+
+from anibase.web.api._compat import routes_api as _api
+from anibase.web.helpers import (
+    get_json_body,
+    get_watch_status_payload,
+    host_only,
+    is_local_request,
+    json_error,
+    require_action_token,
+    validate_action_token,
+)
+
+
+@host_only
+def mal_oauth_login():
+    api = _api()
+    settings = api.load_settings()
+    if request.method == "POST":
+        if not validate_action_token():
+            return json_error(
+                "invalid_action_token",
+                "Invalid or missing action token.",
+                403,
+            )
+        submitted_id = str(request.form.get("mal_client_id", "")).strip()
+        if submitted_id:
+            settings["mal_client_id"] = submitted_id
+            api.save_settings(settings)
+
+    client_id = api.get_effective_mal_client_id(settings)
+    if not client_id:
+        return redirect("/settings?mal_error=Please+configure+MyAnimeList+Client+ID+first")
+
+    verifier = secrets.token_urlsafe(64)[:128]
+    state = secrets.token_urlsafe(32)
+
+    if client_id == api.DEFAULT_MAL_CLIENT_ID:
+        redirect_uri = "http://localhost:5000/api/mal/callback"
+    else:
+        redirect_uri = url_for("mal_oauth_callback", _external=True)
+
+    api.cleanup_mal_oauth_sessions()
+    api.MAL_OAUTH_SESSIONS[state] = {
+        "verifier": verifier,
+        "redirect_uri": redirect_uri,
+        "timestamp": time.time(),
+    }
+
+    auth_url = (
+        f"{api.MAL_OAUTH_AUTH_URL}?"
+        f"response_type=code&"
+        f"client_id={quote_plus(client_id)}&"
+        f"code_challenge={quote_plus(verifier)}&"
+        f"code_challenge_method=plain&"
+        f"state={quote_plus(state)}&"
+        f"redirect_uri={quote_plus(redirect_uri)}"
+    )
+    return redirect(auth_url)
+
+
+@host_only
+def mal_oauth_callback():
+    api = _api()
+    error = request.args.get("error")
+    if error:
+        return redirect(f"/settings?mal_error={quote_plus(error)}")
+
+    code = request.args.get("code")
+    state = request.args.get("state")
+    if not code or not state:
+        return redirect("/settings?mal_error=Missing+authorization+code+or+state")
+
+    api.cleanup_mal_oauth_sessions()
+    session = api.MAL_OAUTH_SESSIONS.pop(state, None)
+    if not session:
+        return redirect("/settings?mal_error=Invalid+or+expired+OAuth+session")
+
+    verifier = session.get("verifier")
+    settings = api.load_settings()
+    client_id = api.get_effective_mal_client_id(settings)
+    if not client_id:
+        return redirect("/settings?mal_error=MAL+Client+ID+not+configured")
+
+    redirect_uri = session.get("redirect_uri") or (
+        "http://localhost:5000/api/mal/callback"
+        if client_id == api.DEFAULT_MAL_CLIENT_ID
+        else url_for("mal_oauth_callback", _external=True)
+    )
+
+    try:
+        resp = api.requests.post(
+            api.MAL_OAUTH_TOKEN_URL,
+            data={
+                "client_id": client_id,
+                "grant_type": "authorization_code",
+                "code": code,
+                "code_verifier": verifier,
+                "redirect_uri": redirect_uri,
+            },
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            timeout=15,
+        )
+        if resp.status_code != 200:
+            api.app_log(f"MAL token exchange error {resp.status_code}: {resp.text}", "WARN")
+            return redirect(f"/settings?mal_error=Token+exchange+failed+{resp.status_code}")
+
+        token_data = resp.json()
+        access_token = token_data.get("access_token")
+        refresh_token = token_data.get("refresh_token")
+        expires_in = token_data.get("expires_in", 2592000)
+
+        profile = api.fetch_mal_user_profile(access_token) or {}
+        username = profile.get("name") or "MAL User"
+        picture = profile.get("picture") or ""
+        user_id = profile.get("id")
+
+        auth_payload = {
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "expires_at": time.time() + float(expires_in),
+            "user_id": user_id,
+            "username": username,
+            "picture": picture,
+        }
+        api.save_mal_auth(auth_payload)
+
+        if not settings.get("mal_scrobble_enabled"):
+            settings["mal_scrobble_enabled"] = True
+            api.save_settings(settings)
+
+        return redirect("/settings?mal_connected=1")
+    except Exception as e:
+        api.app_log(f"MAL callback error: {e}", "ERROR")
+        return redirect("/settings?mal_error=OAuth+exchange+exception")
+
+
+@host_only
+@require_action_token
+def mal_disconnect():
+    _api().clear_mal_auth()
+    return redirect("/settings?mal_disconnected=1")
+
+
+@host_only
+def mal_status():
+    api = _api()
+    auth = api.load_mal_auth()
+    settings = api.load_settings()
+    is_authed = bool(auth.get("access_token"))
+    pending_list = api.get_pending_scrobbles(limit=100) if is_authed else []
+    token_info = api.get_mal_token_info(auth)
+    return jsonify({
+        "status": "success",
+        "connected": is_authed,
+        "username": auth.get("username", "") if is_authed else "",
+        "picture": auth.get("picture", "") if is_authed else "",
+        "scrobble_enabled": settings.get("mal_scrobble_enabled", False),
+        "threshold": settings.get("mal_scrobble_threshold", 90),
+        "rewatch_mode": settings.get("mal_rewatch_mode", "ignore"),
+        "client_id_configured": bool(api.get_effective_mal_client_id(settings)),
+        "pending_scrobbles": len(pending_list),
+        "token_info": token_info,
+    })
+
+
+@host_only
+@require_action_token
+def mal_test_connection():
+    api = _api()
+    if not api.is_mal_authenticated():
+        return jsonify({"ok": False, "error": "Not authenticated with MyAnimeList"}), 401
+
+    token = api.get_valid_mal_token()
+    if not token:
+        return jsonify({
+            "ok": False,
+            "error": "Gagal memperoleh atau memperbarui token akses MyAnimeList. Coba hubungkan ulang akun.",
+        }), 400
+
+    profile = api.fetch_mal_user_profile(token)
+    auth = api.load_mal_auth()
+    if profile and isinstance(profile, dict):
+        name = profile.get("name")
+        pic_obj = profile.get("picture")
+        pic_url = (
+            pic_obj.get("large")
+            if isinstance(pic_obj, dict)
+            else (pic_obj if isinstance(pic_obj, str) else None)
+        )
+        if name:
+            auth["username"] = name
+        if pic_url:
+            auth["picture"] = pic_url
+        api.save_mal_auth(auth)
+
+    token_info = api.get_mal_token_info(auth)
+    return jsonify({
+        "ok": True,
+        "valid": True,
+        "username": auth.get("username", "User"),
+        "token_info": token_info,
+        "message": "Koneksi ke MyAnimeList aktif & token berhasil diverifikasi!",
+    })
+
+
+@host_only
+def mal_recent_scrobbles():
+    api = _api()
+    limit_str = request.args.get("limit", "10")
+    try:
+        limit = min(50, max(1, int(limit_str)))
+    except (ValueError, TypeError):
+        limit = 10
+
+    scrobbles = api.get_recent_mal_scrobbles(limit=limit)
+    pending = api.get_pending_scrobbles(limit=10)
+    return jsonify({
+        "ok": True,
+        "scrobbles": scrobbles,
+        "pending": pending,
+    })
+
+
+@host_only
+@require_action_token
+def mal_resync_pending():
+    api = _api()
+    if not api.is_mal_authenticated():
+        return jsonify({"ok": False, "error": "Not authenticated with MyAnimeList"}), 401
+
+    result = api.flush_pending_scrobbles()
+    return jsonify({
+        "ok": True,
+        "result": result,
+    })
+
+
+@host_only
+@require_action_token
+def mal_refresh_profile():
+    api = _api()
+    if not api.is_mal_authenticated():
+        return jsonify({"ok": False, "error": "Not authenticated with MyAnimeList"}), 401
+
+    api.clear_mal_profile_cache()
+    profile = api.get_mal_user_full_profile(force=True)
+    return jsonify({
+        "ok": True,
+        "message": "Profile refreshed successfully",
+        "user": profile.get("user"),
+    })
+
+
+@host_only
+@require_action_token
+def mal_update_progress():
+    api = _api()
+    if not api.is_mal_authenticated():
+        return jsonify({"ok": False, "error": "Not authenticated with MyAnimeList"}), 401
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        payload = request.form.to_dict()
+
+    res = api.update_mal_user_anime_status(
+        payload.get("mal_id"),
+        num_watched=payload.get("num_watched"),
+        score=payload.get("score"),
+        status=payload.get("status"),
+        comments=payload.get("comments"),
+        anime_name=payload.get("anime_name"),
+    )
+    if res.get("ok"):
+        return jsonify({"ok": True, "result": res.get("data")})
+    return jsonify({"ok": False, "error": res.get("reason", "Update failed")}), 400
+
+
+def _save_review_aliases(api, metadata_name, anime_name, mal_id, score, comments):
+    api.save_user_anime_review(metadata_name, mal_id=mal_id, score=score or 0, comments=comments or "")
+    if anime_name and anime_name != metadata_name:
+        api.save_user_anime_review(anime_name, mal_id=mal_id, score=score or 0, comments=comments or "")
+
+
+@host_only
+@require_action_token
+def api_mal_rate_review():
+    """Endpoint untuk submit rating (skor 1-10) dan review/komentar pasca tamat."""
+    api = _api()
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        payload = request.form.to_dict()
+
+    anime_name = (payload.get("anime_name") or "").strip()
+    metadata_name = (payload.get("metadata_name") or anime_name).strip()
+    episode = payload.get("episode")
+    score = payload.get("score")
+    comments = payload.get("comments")
+    status = payload.get("status") or "completed"
+
+    if score is not None:
+        try:
+            score = max(0, min(10, int(score)))
+        except (ValueError, TypeError):
+            score = 0
+
+    mal_id = payload.get("mal_id")
+    if not mal_id and (anime_name or episode):
+        try:
+            if episode:
+                meta = api.resolve_episode_metadata(anime_name, episode)
+                mal_id = meta.get("mal_id")
+                metadata_name = meta.get("metadata_name") or metadata_name
+            else:
+                meta = api.resolve_episode_metadata(metadata_name, "")
+                mal_id = meta.get("mal_id")
+        except Exception:
+            mal_id = None
+
+    if not api.is_mal_authenticated():
+        if metadata_name:
+            _save_review_aliases(api, metadata_name, anime_name, mal_id, score, comments)
+            return jsonify({
+                "ok": True,
+                "message": "Review & rating saved locally (MAL not connected)",
+                "score": score,
+                "comments": comments,
+                "local_only": True,
+            })
+        return jsonify({"ok": False, "error": "Not authenticated with MyAnimeList"}), 401
+
+    if not mal_id:
+        if metadata_name:
+            _save_review_aliases(api, metadata_name, anime_name, None, score, comments)
+            return jsonify({
+                "ok": True,
+                "message": "Review & rating saved locally (No MAL ID)",
+                "score": score,
+                "comments": comments,
+                "local_only": True,
+            })
+        return jsonify({"ok": False, "error": "MAL ID not found"}), 400
+
+    res = api.update_mal_user_anime_status(
+        mal_id,
+        score=score,
+        comments=comments,
+        status=status,
+        anime_name=metadata_name,
+    )
+    if res.get("ok"):
+        _save_review_aliases(api, metadata_name, anime_name, mal_id, score, comments)
+        return jsonify({
+            "ok": True,
+            "message": "Review & rating saved successfully",
+            "score": score,
+            "comments": comments,
+            "data": res.get("data"),
+        })
+
+    if metadata_name:
+        _save_review_aliases(api, metadata_name, anime_name, mal_id, score, comments)
+        return jsonify({
+            "ok": True,
+            "message": "Saved locally, but MyAnimeList sync failed",
+            "score": score,
+            "comments": comments,
+            "warning": res.get("reason", "Rating update failed"),
+            "local_saved": True,
+        })
+
+    return jsonify({"ok": False, "error": res.get("reason", "Rating update failed")}), 400
+
+
+@require_action_token
+def update_progress():
+    api = _api()
+    data, error_response = get_json_body()
+    if error_response:
+        return error_response
+
+    anime_name = data.get("anime_name")
+    episode = data.get("episode")
+    time_str = data.get("time_str")
+
+    if not anime_name or not episode:
+        return json_error(
+            "missing_progress_fields",
+            "Missing anime_name or episode.",
+            400,
+        )
+
+    try:
+        raw_episode_num = data.get("episode_num", 0)
+        if raw_episode_num in (None, ""):
+            episode_num = 0
+        else:
+            episode_num = api.normalize_episode_number(raw_episode_num)
+            if episode_num is None:
+                raise ValueError("invalid episode number")
+        last_seconds = float(data.get("last_seconds", 0) or 0)
+        duration = float(data.get("duration", 0) or 0)
+    except (TypeError, ValueError):
+        return json_error(
+            "invalid_progress_data",
+            "Invalid progress data.",
+            400,
+        )
+
+    api.update_watch_history(
+        api.get_watch_history_key(anime_name, episode),
+        episode,
+        episode_num,
+        time_str,
+        last_seconds,
+        duration,
+        media_name=anime_name,
+        display_name=api.get_watch_history_display_name(anime_name, episode),
+        episode_display_name=data.get("episode_display_name"),
+    )
+    return jsonify({"ok": True, "status": "success"})
+
+
+@require_action_token
+def discord_presence_event():
+    api = _api()
+    if not is_local_request() or not api.constants.DISCORD_RPC_ENABLED:
+        return jsonify(ok=True, ignored=True)
+    data, error = get_json_body()
+    if error:
+        return error
+    try:
+        accepted = api.accept_discord_presence_event(data)
+    except (ValueError, TypeError, OverflowError):
+        return json_error("invalid_presence_event", "Invalid playback state.", 400)
+    return jsonify(ok=True, accepted=accepted)
+
+
+@require_action_token
+def api_mark_episode_watched():
+    api = _api()
+    anime_name, episode, _, error_response = get_watch_status_payload()
+    if error_response:
+        return error_response
+
+    if not anime_name or not episode:
+        return json_error(
+            "missing_watch_status_fields",
+            "Missing anime_name or episode.",
+            400,
+        )
+
+    api.mark_episode_watched(anime_name, episode)
+    return jsonify({"ok": True, "watched": True})
+
+
+@require_action_token
+def api_mark_episode_unwatched():
+    api = _api()
+    anime_name, episode, _, error_response = get_watch_status_payload()
+    if error_response:
+        return error_response
+
+    if not anime_name or not episode:
+        return json_error(
+            "missing_watch_status_fields",
+            "Missing anime_name or episode.",
+            400,
+        )
+
+    api.mark_episode_unwatched(anime_name, episode)
+    return jsonify({"ok": True, "watched": False})
+
+
+@require_action_token
+def api_update_watch_status_progress():
+    api = _api()
+    anime_name, episode, data, error_response = get_watch_status_payload()
+    if error_response:
+        return error_response
+
+    if not anime_name or not episode:
+        return json_error(
+            "missing_watch_status_fields",
+            "Missing anime_name or episode.",
+            400,
+        )
+
+    current_status = api.get_episode_watch_status(anime_name, episode)
+
+    try:
+        progress = float(data.get("progress", 0))
+    except (TypeError, ValueError):
+        return json_error("invalid_watch_status", "Invalid watch progress value.", 400)
+
+    try:
+        duration = float(data.get("duration", 0))
+    except (TypeError, ValueError):
+        return json_error("invalid_watch_status", "Invalid watch duration value.", 400)
+
+    try:
+        current_seconds = float(data.get("current_seconds", 0))
+    except (TypeError, ValueError):
+        return json_error("invalid_watch_status", "Invalid current playback time.", 400)
+
+    progress = max(0, min(100, progress))
+    settings = api.load_settings()
+    threshold = float(settings.get("mal_scrobble_threshold") or 90)
+    was_watched = bool(current_status.get("watched", False))
+    watched = True if progress >= threshold else was_watched
+
+    status = api.update_episode_watch_status(
+        anime_name,
+        episode,
+        {
+            "watched": watched,
+            "progress": progress,
+            "duration": duration,
+            "current_seconds": current_seconds,
+        },
+    )
+
+    scrobbled = False
+    is_completed = False
+
+    meta = api.resolve_episode_metadata(anime_name, episode)
+    info = meta.get("info") or {}
+    mal_id = meta.get("mal_id")
+    metadata_name = meta.get("metadata_name") or anime_name
+    anime_title = meta.get("anime_title") or anime_name
+
+    ep_num = api.get_episode_number(os.path.basename(episode))
+    total_episodes = meta.get("total_episodes") or 0
+
+    anime_status = (info.get("status") or "").strip().upper()
+    is_airing = bool(
+        anime_status in {"RELEASING", "CURRENTLY_AIRING", "AIRING", "NOT_YET_RELEASED"}
+        or info.get("next_airing")
+    )
+
+    if anime_name == "Movies" or (not is_airing and total_episodes > 0 and ep_num and ep_num >= total_episodes):
+        is_completed = True
+
+    if watched and not was_watched:
+        scrobbled = api.trigger_mal_scrobble_if_enabled(anime_name, episode)
+
+    user_review = (
+        (api.get_user_anime_review(metadata_name) or api.get_user_anime_review(anime_name))
+        if is_completed
+        else None
+    )
+
+    return jsonify({
+        "ok": True,
+        "watched": status.get("watched", False),
+        "progress": status.get("progress", 0),
+        "scrobbled": scrobbled,
+        "anime_name": anime_name,
+        "metadata_name": metadata_name,
+        "anime_title": anime_title,
+        "episode": episode,
+        "is_completed": is_completed,
+        "mal_id": int(mal_id) if mal_id else None,
+        "mal_authenticated": api.is_mal_authenticated(),
+        "ep_num": ep_num,
+        "total_episodes": total_episodes,
+        "user_score": user_review["score"] if user_review else None,
+        "user_comments": user_review["comments"] if user_review else "",
+    })
+
+
+@host_only
+@require_action_token
+def api_remove_watch_history_entry():
+    api = _api()
+    payload = request.get_json(silent=True) or request.form or {}
+    history_key = payload.get("history_key") if isinstance(payload, dict) else None
+
+    if not history_key:
+        return json_error("missing_history_key", "Missing history_key.", 400)
+
+    removed = api.remove_watch_history_entry(str(history_key))
+    return jsonify({"ok": removed, "removed": removed})
+
+
+@host_only
+@require_action_token
+def clear_rpc_route():
+    """Endpoint for clearing Discord status manually."""
+    api = _api()
+    owner_id = request.headers.get("X-AniBase-RPC-Session", "").strip() or None
+    with api.RPC_STATE_LOCK:
+        if api.constants.RPC_DESIRED and owner_id == api.constants.RPC_DESIRED["session"]:
+            api.constants.RPC_DESIRED = None
+            queued = api.dispatch_discord_rpc_task("reconcile")
+        elif api.constants.RPC_DESIRED:
+            queued = False
+        else:
+            queued = api.dispatch_discord_rpc_clear(owner_id)
+    return jsonify({"status": "success", "queued": queued})
