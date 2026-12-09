@@ -97,6 +97,20 @@ class SeekPreviewTests(unittest.TestCase):
         self.assertEqual(os.listdir(self.folder), [])
         self.assertEqual(main.request_seek_preview(self.video, self.folder, self.version), "unavailable")
 
+    def test_busy_or_shutting_down_seek_preview_not_blacklisted_in_failures(self):
+        for transient_status in ("busy", "shutting_down"):
+            main.SEEK_PREVIEW_FAILURES.clear()
+            main.SEEK_PREVIEW_ACTIVE.add(self.folder)
+            with patch.object(main, "get_video_duration_seconds", return_value=1440), \
+                    patch.object(main, "run_ffmpeg_command", return_value={"ok": False, "status": transient_status}):
+                main.generate_seek_preview(self.video, self.folder, self.version)
+            self.assertNotIn((self.folder, self.version), main.SEEK_PREVIEW_FAILURES)
+
+    def test_linux_hwaccel_error_markers_recognized(self):
+        from anibase.thumbnails import is_hwaccel_failure
+        for msg in ("nvdec init failed", "Cannot load libnvcuvid.so.1", "vdpau error", "Impossible to convert between the formats"):
+            self.assertTrue(is_hwaccel_failure({"message": msg}), msg)
+
     def request(self, query=""):
         with patch.object(main, "is_setup_complete", return_value=True), \
                 patch.object(main, "find_media_path", return_value=self.temp.name):

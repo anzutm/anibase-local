@@ -161,6 +161,31 @@ class AssSubtitleTests(unittest.TestCase):
             resp = client.get('/subtitle/Example/Episode.mkv?track=../../etc/passwd')
             self.assertEqual(resp.status_code, 400)
 
+    def test_failed_font_extraction_does_not_publish_partial_manifest(self):
+        def partial_fail(args, **kwargs):
+            if '-dump_attachment:3' in args:
+                Path(args[args.index('-dump_attachment:3') + 1]).write_bytes(b'partial')
+                return {'ok': False, 'status': 'error', 'message': 'font dump failed'}
+            Path(args[-1]).write_text(ASS_FIXTURE, encoding='utf-8')
+            return {'ok': True}
+
+        with patch.object(main, 'run_hidden_subprocess', side_effect=self.probe), \
+             patch.object(main, 'run_ffmpeg_command', side_effect=partial_fail):
+            with self.assertRaises(RuntimeError):
+                self.assets()
+        self.assertEqual(list(self.cache.rglob('manifest.json')), [])
+        self.assertEqual(list(self.cache.rglob('track.ass')), [])
+        self.assertEqual(list(self.cache.rglob('font-3.ttf')), [])
+
+    def test_ass_cache_folder_name_is_bounded_for_long_track_id(self):
+        long_stream_track = '0:' + ('1' * 220)
+        streams = [{'index': int('1' * 220), 'codec_name': 'ass', 'codec_type': 'subtitle'}]
+        with patch.object(main, 'run_hidden_subprocess', return_value=SimpleNamespace(returncode=0, stdout=json.dumps({'streams': streams}))), \
+             patch.object(main, 'run_ffmpeg_command', side_effect=self.convert):
+            folder, manifest = main.get_ass_subtitle_assets(str(self.video), str(self.cache), track_id=long_stream_track)
+        self.assertLess(len(os.path.basename(folder).encode('utf-8')), 200)
+        self.assertEqual(manifest['renderer'], 'ass')
+
 
 if __name__ == '__main__':
     unittest.main()

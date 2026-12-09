@@ -2,6 +2,7 @@ import unittest
 import tempfile
 import os
 import json
+import time
 from unittest.mock import patch, MagicMock
 
 from anibase.web import create_app
@@ -778,6 +779,67 @@ class TestSettingsLibraryPaths(unittest.TestCase):
         self.assertIn("v9.9.9", html)
         self.assertIn("anzutm/anibase-local", html)
         self.assertIn("Update tersedia", html)
+
+    def test_watchdog_root_event_does_not_run_sync_all_on_observer_thread(self):
+        from anibase.watcher import LibraryHandler
+        root_dir = os.path.join(self.tmp_dir.name, "Library")
+        os.makedirs(root_dir, exist_ok=True)
+        handler = LibraryHandler()
+        with patch("anibase.watcher.get_valid_anime_paths", return_value=[root_dir]), \
+             patch("anibase.watcher.sync_all_library") as mock_sync_all, \
+             patch("anibase.watcher.queue_anime_sync") as mock_queue:
+            handler.process_event(root_dir)
+            mock_sync_all.assert_not_called()
+            mock_queue.assert_not_called()
+
+    def test_auto_import_stability_rejects_empty_and_updating_mtime_files(self):
+        from anibase import watcher, constants as _constants
+        sample = os.path.join(self.tmp_dir.name, "preallocated.mkv")
+        with open(sample, "wb") as f:
+            pass  # 0-byte file
+        ok_empty, _ = watcher.is_file_stable_for_import(sample, 0)
+        self.assertFalse(ok_empty)
+
+        with open(sample, "wb") as f:
+            f.write(b"x" * 1024)
+        os.utime(sample, (time.time(), time.time()))
+        with _constants.AUTO_IMPORT_STATE_LOCK:
+            _constants.AUTO_IMPORT_FILE_STATE[sample] = {
+                "size": 1024,
+                "modified_at": 1.0,
+                "last_change": time.time() - 120,
+            }
+        # Same size, newer modified_at -> must reset stability wait instead of returning ready
+        ok_prealloc, _ = watcher.is_file_stable_for_import(sample, 10)
+        self.assertFalse(ok_prealloc)
+
+    def test_cross_device_move_uses_atomic_part_staging(self):
+        from anibase import watcher
+        import errno
+        src = os.path.join(self.tmp_dir.name, "dl", "Anime - 01.mkv")
+        dst_dir = os.path.join(self.tmp_dir.name, "lib", "Anime")
+        os.makedirs(os.path.dirname(src), exist_ok=True)
+        os.makedirs(dst_dir, exist_ok=True)
+        with open(src, "wb") as f:
+            f.write(b"video-data")
+        dst = os.path.join(dst_dir, "Anime - 01.mkv")
+
+        with patch("anibase.watcher.os.rename", side_effect=OSError(errno.EXDEV, "Cross-device link")):
+            watcher._move_file_atomically(src, dst)
+        self.assertFalse(os.path.exists(src))
+        self.assertFalse(os.path.exists(dst + ".part"))
+        self.assertTrue(os.path.isfile(dst))
+
+    def test_debounced_sync_does_not_pop_newer_timer_entry(self):
+        from anibase import watcher, constants as _constants
+        newer_timer = MagicMock()
+        with _constants.LIBRARY_SYNC_DEBOUNCE_LOCK:
+            _constants.LIBRARY_SYNC_TIMERS["Frieren"] = newer_timer
+        with patch("anibase.watcher.sync_anime_to_db"):
+            watcher.run_debounced_anime_sync("Frieren")
+        with _constants.LIBRARY_SYNC_DEBOUNCE_LOCK:
+            self.assertIs(_constants.LIBRARY_SYNC_TIMERS.get("Frieren"), newer_timer)
+            _constants.LIBRARY_SYNC_TIMERS.pop("Frieren", None)
 
 
 if __name__ == "__main__":

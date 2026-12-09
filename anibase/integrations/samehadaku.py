@@ -152,6 +152,7 @@ def search_samehadaku(query: str, timeout: int = DEFAULT_TIMEOUT) -> List[Dict[s
         return cached
 
     results = []
+    fetch_succeeded = False
 
     # 1. Coba pencarian direktori resmi anime Samehadaku (/daftar-anime-2/?title=...)
     dir_url = f"{SAMEHADAKU_BASE_URL}/daftar-anime-2/?title={urllib.parse.quote_plus(clean_query)}"
@@ -164,6 +165,7 @@ def search_samehadaku(query: str, timeout: int = DEFAULT_TIMEOUT) -> List[Dict[s
             requester=requests.get,
         )
         if response.status_code == 200:
+            fetch_succeeded = True
             results = _parse_samehadaku_search_articles(response.text, filter_episodes=True)
     except Exception as error:
         app_log(f"Samehadaku directory search error: {error}", "DEBUG")
@@ -180,15 +182,17 @@ def search_samehadaku(query: str, timeout: int = DEFAULT_TIMEOUT) -> List[Dict[s
                 requester=requests.get,
             )
             if response.status_code == 200:
+                fetch_succeeded = True
                 results = _parse_samehadaku_search_articles(response.text, filter_episodes=True)
         except Exception as error:
             app_log(f"Samehadaku general search network error: {error}", "ERROR")
 
-    _set_cached_data(cache_key, results)
+    if fetch_succeeded and results:
+        _set_cached_data(cache_key, results)
     return results
 
 
-def get_samehadaku_anime_details(page_url: str, timeout: int = DEFAULT_TIMEOUT) -> Dict[str, Any]:
+def get_samehadaku_anime_details(page_url: str, timeout: int = DEFAULT_TIMEOUT, force_refresh: bool = False) -> Dict[str, Any]:
     """Mengambil detail anime, daftar episode, dan tautan batch dari halaman anime Samehadaku."""
     is_valid, clean_url, err_msg = validate_external_provider_url(
         page_url,
@@ -198,9 +202,10 @@ def get_samehadaku_anime_details(page_url: str, timeout: int = DEFAULT_TIMEOUT) 
         return {"ok": False, "error": err_msg or "URL tidak valid"}
 
     cache_key = "anime_v2_" + hashlib.md5(clean_url.encode("utf-8")).hexdigest()
-    cached = _get_cached_data(cache_key)
-    if cached is not None:
-        return cached
+    if not force_refresh:
+        cached = _get_cached_data(cache_key)
+        if cached is not None:
+            return cached
 
     try:
         response = safe_provider_get(
@@ -231,7 +236,7 @@ def get_samehadaku_anime_details(page_url: str, timeout: int = DEFAULT_TIMEOUT) 
             )
             if hub_ok:
                 # Fetch the actual anime hub page for comprehensive episode list
-                return get_samehadaku_anime_details(safe_hub_url, timeout=timeout)
+                return get_samehadaku_anime_details(safe_hub_url, timeout=timeout, force_refresh=force_refresh)
 
     # Parse title
     title = ""
@@ -501,7 +506,8 @@ def get_samehadaku_download_links(page_url: str, timeout: int = DEFAULT_TIMEOUT)
                     "links": links,
                 })
 
-    _set_cached_data(cache_key, results)
+    if results:
+        _set_cached_data(cache_key, results)
     return results
 
 
@@ -698,5 +704,6 @@ def get_samehadaku_latest_episodes(page: int = 1, timeout: int = DEFAULT_TIMEOUT
                 "author": "",
             })
 
-    _set_cached_data(cache_key, results)
+    if results:
+        _set_cached_data(cache_key, results)
     return results

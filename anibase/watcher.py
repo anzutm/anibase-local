@@ -4,6 +4,7 @@
 import os
 import re
 import time
+import errno
 import shutil
 import threading
 from datetime import datetime
@@ -204,6 +205,9 @@ def clear_auto_import_unmatched():
         removed_count = len(unmatched) if isinstance(unmatched, list) else 0
         settings["auto_import_unmatched"] = []
         save_settings(settings)
+        for state in _constants.AUTO_IMPORT_FILE_STATE.values():
+            if isinstance(state, dict):
+                state.pop("unmatched_context", None)
     return removed_count
 
 
@@ -215,21 +219,22 @@ def is_download_temp_file(path):
 def should_log_auto_import(path, event_key, fingerprint=None):
     now = time.time()
     state_key = (path, event_key)
-    state = _constants.AUTO_IMPORT_LOG_STATE.get(state_key)
+    with _constants.AUTO_IMPORT_STATE_LOCK:
+        state = _constants.AUTO_IMPORT_LOG_STATE.get(state_key)
 
-    if state and state.get("fingerprint") == fingerprint:
-        return False
+        if state and state.get("fingerprint") == fingerprint:
+            return False
 
-    _constants.AUTO_IMPORT_LOG_STATE[state_key] = {
-        "fingerprint": fingerprint,
-        "logged_at": now
-    }
+        _constants.AUTO_IMPORT_LOG_STATE[state_key] = {
+            "fingerprint": fingerprint,
+            "logged_at": now
+        }
 
-    for key, value in list(_constants.AUTO_IMPORT_LOG_STATE.items()):
-        if now - value.get("logged_at", now) > _constants.AUTO_IMPORT_LOG_TTL_SECONDS:
-            _constants.AUTO_IMPORT_LOG_STATE.pop(key, None)
+        for key, value in list(_constants.AUTO_IMPORT_LOG_STATE.items()):
+            if now - value.get("logged_at", now) > _constants.AUTO_IMPORT_LOG_TTL_SECONDS:
+                _constants.AUTO_IMPORT_LOG_STATE.pop(key, None)
 
-    return True
+        return True
 
 
 def has_related_temp_download(path):
@@ -255,22 +260,31 @@ def is_file_stable_for_import(path, stable_seconds):
     except OSError:
         return False, "file is not readable yet"
 
-    now = time.time()
-    state = _constants.AUTO_IMPORT_FILE_STATE.get(path)
-    if not state or state.get("size") != size:
-        _constants.AUTO_IMPORT_FILE_STATE[path] = {
-            "size": size,
-            "modified_at": modified_at,
-            "last_change": now,
-        }
-        return False, "waiting for file size to become stable"
+    if size <= 0:
+        with _constants.AUTO_IMPORT_STATE_LOCK:
+            _constants.AUTO_IMPORT_FILE_STATE.pop(path, None)
+        return False, "file is empty"
 
-    stable_for = now - state.get("last_change", now)
+    now = time.time()
+    with _constants.AUTO_IMPORT_STATE_LOCK:
+        state = _constants.AUTO_IMPORT_FILE_STATE.get(path)
+        if not state or state.get("size") != size or state.get("modified_at") != modified_at:
+            _constants.AUTO_IMPORT_FILE_STATE[path] = {
+                "size": size,
+                "modified_at": modified_at,
+                "last_change": now,
+            }
+            return False, "waiting for file size and mtime to become stable"
+
+        last_change = state.get("last_change", now)
+        state_mtime = state.get("modified_at", modified_at)
+
+    stable_for = min(now - last_change, max(0.0, now - state_mtime))
     if stable_for < stable_seconds:
         if should_log_auto_import(
             path,
             "stable_wait",
-            (size, state.get("modified_at"), int(state.get("last_change", now)))
+            (size, state_mtime, int(last_change))
         ):
             debug_log(f"Auto import waiting for stable file: {os.path.basename(path)}")
         return False, f"file stable for {int(stable_for)}s"
@@ -282,6 +296,29 @@ def is_file_stable_for_import(path, stable_seconds):
         return False, f"file is locked: {e}"
 
     return True, "ready"
+
+
+def _move_file_atomically(source_path, destination):
+    """Move a file cleanly, staging cross-filesystem copies via a .part file."""
+    try:
+        os.rename(source_path, destination)
+        return
+    except OSError as exc:
+        if exc.errno != errno.EXDEV and getattr(exc, "winerror", None) != 17:
+            raise
+
+    temp_destination = f"{destination}.part"
+    try:
+        shutil.copy2(source_path, temp_destination)
+        os.replace(temp_destination, destination)
+        os.unlink(source_path)
+    except Exception:
+        if os.path.exists(temp_destination):
+            try:
+                os.remove(temp_destination)
+            except OSError:
+                pass
+        raise
 
 
 def record_auto_import_unmatched(path, clean_title, reason):
@@ -296,34 +333,39 @@ def record_auto_import_unmatched(path, clean_title, reason):
 
 
 def move_auto_import_file(source_path, target_folder, clean_title, match_score=None):
-    os.makedirs(target_folder, exist_ok=True)
-    destination = unique_destination_path(target_folder, os.path.basename(source_path))
-    shutil.move(source_path, destination)
-    _constants.AUTO_IMPORT_FILE_STATE.pop(source_path, None)
-    for key in list(_constants.AUTO_IMPORT_LOG_STATE.keys()):
-        if key[0] == source_path:
-            _constants.AUTO_IMPORT_LOG_STATE.pop(key, None)
+    with _constants.AUTO_IMPORT_SCAN_LOCK:
+        os.makedirs(target_folder, exist_ok=True)
+        destination = unique_destination_path(target_folder, os.path.basename(source_path))
+        _move_file_atomically(source_path, destination)
+        with _constants.AUTO_IMPORT_STATE_LOCK:
+            _constants.AUTO_IMPORT_FILE_STATE.pop(source_path, None)
+            for key in list(_constants.AUTO_IMPORT_LOG_STATE.keys()):
+                if key[0] == source_path:
+                    _constants.AUTO_IMPORT_LOG_STATE.pop(key, None)
 
-    anime_name = os.path.basename(target_folder)
-    recent_item = {
-        "filename": os.path.basename(destination),
-        "from": source_path,
-        "to": destination,
-        "anime": anime_name,
-        "clean_title": clean_title,
-        "match_score": match_score,
-        "imported_at": datetime.now().isoformat(timespec="seconds")
-    }
-    update_auto_import_settings_state(recent=[recent_item])
-    remove_auto_import_unmatched(source_path)
+        anime_name = os.path.basename(target_folder)
+        recent_item = {
+            "filename": os.path.basename(destination),
+            "from": source_path,
+            "to": destination,
+            "anime": anime_name,
+            "clean_title": clean_title,
+            "match_score": match_score,
+            "imported_at": datetime.now().isoformat(timespec="seconds")
+        }
+        update_auto_import_settings_state(recent=[recent_item])
+        remove_auto_import_unmatched(source_path)
     sync_anime_to_db(anime_name, trigger_label=f"Auto import sync for {anime_name}")
     app_log(f"Auto import moved: {os.path.basename(destination)} -> {target_folder}")
     return destination
 
 
-def move_auto_import_to_unmatched(source_path, clean_title, reason):
+def move_auto_import_to_unmatched(source_path, clean_title, reason, unmatched_context=None):
     record_auto_import_unmatched(source_path, clean_title, reason)
-    _constants.AUTO_IMPORT_FILE_STATE.pop(source_path, None)
+    with _constants.AUTO_IMPORT_STATE_LOCK:
+        state = _constants.AUTO_IMPORT_FILE_STATE.get(source_path)
+        if isinstance(state, dict) and unmatched_context is not None:
+            state["unmatched_context"] = unmatched_context
     app_log(f"Auto import left unmatched file in place: {os.path.basename(source_path)} ({reason})", "WARN")
     return source_path
 
@@ -395,87 +437,117 @@ def is_valid_auto_import_resolve_source(source_path, settings):
     return False
 
 
-def auto_import_scan_once(force_enabled=False):
-    settings = load_settings()
-
-    if not force_enabled and not settings.get("auto_import_enabled"):
+def auto_import_scan_once(force_enabled=False, blocking=None):
+    if blocking is None:
+        blocking = bool(force_enabled)
+    if not _constants.AUTO_IMPORT_SCAN_LOCK.acquire(blocking=blocking):
         return {"processed": 0, "moved": 0, "unmatched": 0, "errors": 0}
 
-    downloads_path = normalize_library_path(settings.get("auto_import_downloads_path"))
-    if not downloads_path or not os.path.isdir(downloads_path):
-        if should_log_auto_import(
-            "auto_import_settings",
-            "invalid_downloads_path",
-            downloads_path
-        ):
-            app_log("Auto import inactive. Downloads folder is invalid.", "WARN")
-            debug_log(f"Invalid auto-import downloads folder: {downloads_path}")
-        return {"processed": 0, "moved": 0, "unmatched": 0, "errors": 1}
+    try:
+        settings = load_settings()
 
-    stable_seconds = settings.get("auto_import_stable_seconds", 60)
-    summary = {"processed": 0, "moved": 0, "unmatched": 0, "errors": 0}
+        if not force_enabled and not settings.get("auto_import_enabled"):
+            return {"processed": 0, "moved": 0, "unmatched": 0, "errors": 0}
 
-    for path in auto_import_candidate_files(downloads_path):
-        summary["processed"] += 1
-        filename = os.path.basename(path)
-        try:
-            file_fingerprint = (os.path.getsize(path), os.path.getmtime(path))
-        except OSError:
-            file_fingerprint = None
+        downloads_path = normalize_library_path(settings.get("auto_import_downloads_path"))
+        if not downloads_path or not os.path.isdir(downloads_path):
+            if should_log_auto_import(
+                "auto_import_settings",
+                "invalid_downloads_path",
+                downloads_path
+            ):
+                app_log("Auto import inactive. Downloads folder is invalid.", "WARN")
+                debug_log(f"Invalid auto-import downloads folder: {downloads_path}")
+            return {"processed": 0, "moved": 0, "unmatched": 0, "errors": 1}
 
-        if should_log_auto_import(path, "detected", file_fingerprint):
-            debug_log(f"Auto import detected: {filename}")
+        stable_seconds = settings.get("auto_import_stable_seconds", 60)
+        summary = {"processed": 0, "moved": 0, "unmatched": 0, "errors": 0}
+        existing_unmatched_paths = {
+            item.get("source_path")
+            for item in settings.get("auto_import_unmatched", [])
+            if isinstance(item, dict) and item.get("source_path")
+        }
+        mappings_key = tuple(sorted((settings.get("auto_import_mappings") or {}).items()))
 
-        if has_related_temp_download(path):
-            if should_log_auto_import(path, "temp_wait", file_fingerprint):
-                debug_log(f"Auto import waiting for temp download to finish: {filename}")
-            continue
+        for path in auto_import_candidate_files(downloads_path):
+            summary["processed"] += 1
+            filename = os.path.basename(path)
+            try:
+                file_fingerprint = (os.path.getsize(path), os.path.getmtime(path))
+            except OSError:
+                file_fingerprint = None
 
-        is_stable, stable_reason = is_file_stable_for_import(path, stable_seconds)
-        if not is_stable:
-            continue
+            if should_log_auto_import(path, "detected", file_fingerprint):
+                debug_log(f"Auto import detected: {filename}")
 
-        clean_title = normalize_title_for_match(filename)
-        target, score, match_method = resolve_auto_import_target(clean_title, settings)
-        if not target:
-            target = create_auto_import_ongoing_target(clean_title, settings)
-            if target:
-                score = 1
-                match_method = "created_ongoing_folder"
+            if has_related_temp_download(path):
+                if should_log_auto_import(path, "temp_wait", file_fingerprint):
+                    debug_log(f"Auto import waiting for temp download to finish: {filename}")
+                continue
 
-        try:
-            if target:
-                move_auto_import_file(path, target["path"], clean_title, round(score, 3))
-                summary["moved"] += 1
-            else:
-                reason = f"No confident match for '{clean_title}' (best score {score:.2f})."
-                move_auto_import_to_unmatched(path, clean_title, reason)
-                summary["unmatched"] += 1
-        except OSError as e:
-            summary["errors"] += 1
-            record_auto_import_unmatched(path, clean_title, str(e))
-            app_log(f"Auto import move error for {filename}: {e}", "ERROR")
+            is_stable, _stable_reason = is_file_stable_for_import(path, stable_seconds)
+            if not is_stable:
+                continue
 
-    return summary
+            clean_title = normalize_title_for_match(filename)
+            target, score, _match_method = resolve_auto_import_target(clean_title, settings)
+
+            try:
+                if not target:
+                    target = create_auto_import_ongoing_target(clean_title, settings)
+                    if target:
+                        score = 1
+
+                if target:
+                    move_auto_import_file(path, target["path"], clean_title, round(score, 3))
+                    summary["moved"] += 1
+                else:
+                    unmatched_context = (
+                        file_fingerprint,
+                        clean_title,
+                        round(score, 3),
+                        bool(settings.get("auto_import_create_ongoing_folders")),
+                        mappings_key,
+                    )
+                    with _constants.AUTO_IMPORT_STATE_LOCK:
+                        already_unmatched = (
+                            path in existing_unmatched_paths
+                            and (_constants.AUTO_IMPORT_FILE_STATE.get(path) or {}).get("unmatched_context") == unmatched_context
+                        )
+                    if not already_unmatched:
+                        reason = f"No confident match for '{clean_title}' (best score {score:.2f})."
+                        move_auto_import_to_unmatched(path, clean_title, reason, unmatched_context=unmatched_context)
+                        existing_unmatched_paths.add(path)
+                        summary["unmatched"] += 1
+            except OSError as e:
+                summary["errors"] += 1
+                record_auto_import_unmatched(path, clean_title, str(e))
+                app_log(f"Auto import move error for {filename}: {e}", "ERROR")
+
+        return summary
+    finally:
+        _constants.AUTO_IMPORT_SCAN_LOCK.release()
 
 
 def auto_import_worker():
     last_enabled_state = None
 
     while not is_shutdown_requested():
-        settings = load_settings()
-        enabled = settings.get("auto_import_enabled", False)
+        sleep_seconds = 5
+        try:
+            settings = load_settings()
+            enabled = settings.get("auto_import_enabled", False)
 
-        if enabled != last_enabled_state:
-            state_label = "enabled" if enabled else "disabled"
-            app_log(f"Auto import {state_label}.")
-            last_enabled_state = enabled
+            if enabled != last_enabled_state:
+                state_label = "enabled" if enabled else "disabled"
+                app_log(f"Auto import {state_label}.")
+                last_enabled_state = enabled
 
-        if enabled:
-            auto_import_scan_once()
-            sleep_seconds = settings.get("auto_import_interval_seconds", 15)
-        else:
-            sleep_seconds = 5
+            if enabled:
+                auto_import_scan_once(force_enabled=False, blocking=False)
+                sleep_seconds = settings.get("auto_import_interval_seconds", 15)
+        except Exception as e:
+            app_log(f"Auto import worker error: {e}", "ERROR")
 
         if wait_for_shutdown(max(5, sleep_seconds)):
             break
@@ -562,17 +634,22 @@ def build_auto_import_mappings_from_pairs(sources, targets):
 
 
 def run_debounced_anime_sync(anime_name):
-    if is_shutdown_requested():
-        return
+    current = threading.current_thread()
+    with _constants.LIBRARY_SYNC_DEBOUNCE_LOCK:
+        _constants.LIBRARY_SYNC_ACTIVE_THREADS.add(current)
 
     try:
+        if is_shutdown_requested():
+            return
         sync_anime_to_db(anime_name, trigger_label=f"Watchdog sync for {anime_name}")
         debug_log(f"Watchdog sync completed: {anime_name}")
     except Exception as e:
         app_log(f"Watchdog sync failed: {anime_name}: {e}", "ERROR")
     finally:
         with _constants.LIBRARY_SYNC_DEBOUNCE_LOCK:
-            _constants.LIBRARY_SYNC_TIMERS.pop(anime_name, None)
+            _constants.LIBRARY_SYNC_ACTIVE_THREADS.discard(current)
+            if _constants.LIBRARY_SYNC_TIMERS.get(anime_name) is current:
+                _constants.LIBRARY_SYNC_TIMERS.pop(anime_name, None)
 
 
 def queue_anime_sync(anime_name):
@@ -606,31 +683,36 @@ class LibraryHandler(FileSystemEventHandler):
             return
 
         clear_media_path_cache()
-        event_path = os.path.abspath(event_path)
+        event_real = os.path.realpath(os.path.abspath(event_path))
+        event_norm = os.path.normcase(event_real)
 
         movie_path = normalize_library_path(_constants.MOVIE_PATH)
         if movie_path:
             try:
-                if os.path.commonpath([movie_path, event_path]) == movie_path:
+                movie_norm = os.path.normcase(os.path.realpath(os.path.abspath(movie_path)))
+                if os.path.commonpath([movie_norm, event_norm]) == movie_norm:
                     return
             except ValueError:
                 pass
 
         for base in get_valid_anime_paths():
             try:
-                if os.path.commonpath([base, event_path]) != base:
+                base_real = os.path.realpath(os.path.abspath(base))
+                base_norm = os.path.normcase(base_real)
+                if os.path.commonpath([base_norm, event_norm]) != base_norm:
                     continue
 
-                relative = os.path.relpath(event_path, base)
+                relative = os.path.relpath(event_real, base_real)
+                if relative in {".", ""}:
+                    return
                 parts = relative.split(os.sep)
-                if parts and parts[0] != "." and parts[0] != "":
+                if parts and parts[0] not in {".", ""}:
                     queue_anime_sync(parts[0])
                     return
             except ValueError:
                 continue
 
-        debug_log(f"Watchdog event for {event_path} did not resolve to a specific anime. Triggering full sync.")
-        sync_all_library("Watchdog full library sync")
+        debug_log(f"Watchdog event for {event_real} did not resolve to a specific anime; skipping synchronous full sync.")
 
     def on_created(self, event):
         self.process_event(event.src_path)
@@ -656,8 +738,11 @@ def start_scanner():
     # Grace period: allow UI, Flask server, and WebView2 window to render without CPU/GIL lockup
     if not wait_for_shutdown(2):
         app_log("Performing initial full library sync...")
-        sync_all_library("Initial library sync")
-        app_log("Initial full library sync complete.")
+        try:
+            sync_all_library("Initial library sync")
+            app_log("Initial full library sync complete.")
+        except Exception as e:
+            app_log(f"Initial full library sync failed: {e}", "ERROR")
     try:
         while not wait_for_shutdown(1):
             pass
@@ -708,12 +793,29 @@ def reconfigure_library_observer():
 
         observer = Observer()
         handler = LibraryHandler()
+        scheduled = 0
         for path in valid_paths:
-            observer.schedule(handler, path, recursive=True)
-            debug_log(f"Monitoring folder: {path}")
+            try:
+                observer.schedule(handler, path, recursive=True)
+                scheduled += 1
+                debug_log(f"Monitoring folder: {path}")
+            except Exception as e:
+                app_log(f"Watchdog failed to monitor {path}: {e}", "WARN")
 
-        observer.start()
-        _constants.LIBRARY_OBSERVER = observer
+        if scheduled == 0:
+            app_log("Watchdog inactive. Could not monitor any anime folders.", "WARN")
+            return
+
+        try:
+            observer.start()
+            _constants.LIBRARY_OBSERVER = observer
+        except Exception as e:
+            app_log(f"Watchdog observer failed to start: {e}", "ERROR")
+            try:
+                observer.stop()
+                observer.join(timeout=2)
+            except Exception:
+                pass
 
 
 def periodic_sync_task(interval_seconds=900):
@@ -762,7 +864,22 @@ def join_background_workers(threads=None, timeout=5):
 
     auto_thread = get_auto_import_thread()
     all_stopped = join_thread_with_timeout(auto_thread, timeout, "auto-import") and all_stopped
-    all_stopped = join_thread_with_timeout(_constants.RPC_MONITOR_THREAD, timeout, "discord-presence") and all_stopped
+
+    with _constants.WATCHLIST_TRACKER_THREAD_LOCK:
+        tracker_thread = _constants.WATCHLIST_TRACKER_THREAD
+    all_stopped = join_thread_with_timeout(tracker_thread, timeout, "ongoing-tracker") and all_stopped
+
+    with _constants.RPC_LOCK:
+        rpc_thread = _constants.RPC_MONITOR_THREAD
+    all_stopped = join_thread_with_timeout(rpc_thread, timeout, "discord-presence") and all_stopped
+
+    with _constants.LIBRARY_SYNC_DEBOUNCE_LOCK:
+        active_sync_threads = list(_constants.LIBRARY_SYNC_ACTIVE_THREADS)
+    current_thread = threading.current_thread()
+    for idx, sync_thread in enumerate(active_sync_threads):
+        if sync_thread is not None and sync_thread is not current_thread:
+            all_stopped = join_thread_with_timeout(sync_thread, timeout, f"watchdog-sync-{idx + 1}") and all_stopped
+
     return all_stopped
 
 

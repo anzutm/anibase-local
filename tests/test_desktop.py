@@ -1072,6 +1072,55 @@ class LinuxDesktopShellCompatibilityTests(unittest.TestCase):
             mock_wv.load_uri.assert_called_with("http://127.0.0.1:5000/player/test")
             self.assertNotIn("hibernated_url", desktop_shell._window_state)
 
+    def test_set_desktop_fullscreen_false_uses_gtk_browserview_state(self):
+        class FakeWin:
+            uid = "gtk-fs-uid"
+            native = object()  # Gtk.ApplicationWindow has no is_fullscreen attribute
+
+            def __init__(self):
+                self.toggled = 0
+
+            def toggle_fullscreen(self):
+                self.toggled += 1
+
+        fake_win = FakeWin()
+        fake_bv = MagicMock()
+        fake_bv.is_fullscreen = True
+        fake_gtk_mod = MagicMock()
+        fake_gtk_mod.BrowserView.instances = {"gtk-fs-uid": fake_bv}
+
+        with patch("anibase.desktop.shell.desktop_window", fake_win), \
+             patch("anibase.desktop.shell.os.name", "posix"), \
+             patch("anibase.desktop.shell.safe_evaluate_js"), \
+             patch.dict("sys.modules", {"webview.platforms.gtk": fake_gtk_mod}):
+            desktop_shell._window_state["fullscreen"] = True
+            desktop_shell.set_desktop_fullscreen(False)
+            self.assertFalse(desktop_shell._window_state["fullscreen"])
+            self.assertEqual(fake_win.toggled, 1)
+
+    def test_restore_desktop_window_win32_keeps_maximized_state(self):
+        mock_win = MagicMock()
+        with patch("anibase.desktop.shell.desktop_window", mock_win), \
+             patch("anibase.desktop.shell.get_window_hwnd", return_value=54321), \
+             patch("os.name", "nt"), \
+             patch("ctypes.windll", create=True) as mock_windll:
+            mock_user32 = MagicMock()
+            mock_windll.user32 = mock_user32
+            mock_user32.GetForegroundWindow.return_value = 54321
+
+            desktop_shell._window_state["maximized"] = True
+            res = desktop_shell.restore_desktop_window()
+            self.assertTrue(res)
+            mock_win.maximize.assert_called_once()
+            mock_user32.ShowWindow.assert_called_once_with(54321, 3)
+
+    def test_linux_startup_command_targets_tray_ui_not_main(self):
+        with patch.object(desktop_shell.sys, "frozen", False, create=True), \
+             patch("anibase.utils.get_application_dir", return_value="/tmp/nonexistent-anibase"):
+            cmd = desktop_shell._get_linux_startup_command()
+            self.assertIn("tray_ui.py", cmd)
+            self.assertNotIn("main.py", cmd)
+
 
 if __name__ == "__main__":
     unittest.main()

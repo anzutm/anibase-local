@@ -38,16 +38,23 @@ HWACCEL_ERROR_MARKERS = (
     "hwaccel",
     "hardware",
     "cuda",
+    "nvdec",
+    "nvcuvid",
+    "cuvid",
     "d3d11",
     "d3d",
     "dxva",
     "vulkan",
     "vaapi",
     "qsv",
+    "vdpau",
+    "drm",
     "opencl",
     "device",
     "driver",
     "gpu",
+    "impossible to convert",
+    "cannot load lib",
 )
 
 
@@ -186,7 +193,7 @@ def get_thumbnail_result(video_path):
             last_status = result["status"]
             remove_file_quietly(temp_path)
 
-            if result["status"] in {"busy", "ffmpeg_unavailable", "timeout", "error"}:
+            if result["status"] in {"busy", "shutting_down", "ffmpeg_unavailable", "timeout", "error"}:
                 break
 
         if last_error:
@@ -208,7 +215,7 @@ def get_thumbnail_result(video_path):
         last_status,
         last_error or "Thumbnail was not generated."
     )
-    if result["status"] != "busy":
+    if result["status"] not in {"busy", "shutting_down"}:
         set_ffmpeg_failure_cache(failure_key, result)
     return result
 
@@ -269,6 +276,7 @@ def read_seek_preview(folder, version):
 def generate_seek_preview(video_path, folder, version):
     temp_files = []
     succeeded = False
+    failure_status = "error"
     try:
         duration = get_video_duration_seconds(video_path)
         interval, frames = seek_preview_frames(duration)
@@ -306,7 +314,8 @@ def generate_seek_preview(video_path, folder, version):
             ]
             result = run_ffmpeg_command(fallback_cmd, timeout=180)
         if not result["ok"] or not all(is_valid_cache_file(path) for path in temp_files):
-            app_log(f'Seek preview generation failed: {result.get("status", "incomplete")} '
+            failure_status = result.get("status", "incomplete")
+            app_log(f'Seek preview generation failed: {failure_status} '
                     f'for {os.path.basename(video_path)}', "WARN")
             return
         if seek_preview_identity(video_path) != (folder, version):
@@ -328,7 +337,7 @@ def generate_seek_preview(video_path, folder, version):
             remove_file_quietly(path)
         with _constants.SEEK_PREVIEW_LOCK:
             _constants.SEEK_PREVIEW_ACTIVE.discard(folder)
-            if not succeeded:
+            if not succeeded and failure_status not in {"busy", "shutting_down"}:
                 _constants.SEEK_PREVIEW_FAILURES[(folder, version)] = time.monotonic() + 60
 
 

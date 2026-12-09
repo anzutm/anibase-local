@@ -101,11 +101,24 @@ def release_instance_mutex():
     if not INSTANCE_MUTEX_HANDLE:
         return
 
+    handle = INSTANCE_MUTEX_HANDLE
+    INSTANCE_MUTEX_HANDLE = None
     try:
-        ctypes.windll.kernel32.ReleaseMutex(INSTANCE_MUTEX_HANDLE)
-        ctypes.windll.kernel32.CloseHandle(INSTANCE_MUTEX_HANDLE)
-    finally:
-        INSTANCE_MUTEX_HANDLE = None
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.ReleaseMutex.argtypes = [ctypes.c_void_p]
+        kernel32.ReleaseMutex.restype = ctypes.c_int
+        kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+        kernel32.CloseHandle.restype = ctypes.c_int
+        try:
+            kernel32.ReleaseMutex(handle)
+        except Exception:
+            pass
+        try:
+            kernel32.CloseHandle(handle)
+        except Exception:
+            pass
+    except Exception:
+        pass
 
 
 def _get_local_action_headers():
@@ -254,23 +267,36 @@ def run_flask():
     global flask_server
     from werkzeug.serving import make_server
 
-    flask_server = make_server(
-        host=get_bind_host(),
-        port=APP_PORT,
-        app=app,
-        threaded=True,
-    )
-    flask_server.serve_forever()
+    try:
+        flask_server = make_server(
+            host=get_bind_host(),
+            port=APP_PORT,
+            app=app,
+            threaded=True,
+        )
+        flask_server.serve_forever()
+    except Exception as error:
+        if callable(app_log):
+            app_log(f"Flask server failed on port {APP_PORT}: {error}", "ERROR")
+        fallback_log(f"Flask server failed on port {APP_PORT}: {error}")
 
 
 def shutdown_flask_server():
-    if flask_server is None:
+    global flask_server
+    server = flask_server
+    if server is None:
         return
 
     try:
-        flask_server.shutdown()
+        server.shutdown()
     except Exception as error:
         app_log(f"Flask server shutdown failed: {error}", "ERROR")
+    finally:
+        try:
+            server.server_close()
+        except Exception:
+            pass
+        flask_server = None
 
 
 def start_background_services():
@@ -424,6 +450,26 @@ def open_dashboard():
 
 _shutdown_lock = threading.Lock()
 _shutdown_completed = False
+_sigterm_event = threading.Event()
+_active_qt_app = None
+
+
+def _terminate_tray_helper():
+    global tray_proc
+    proc = tray_proc
+    if not proc or proc.poll() is not None:
+        return
+    try:
+        proc.terminate()
+        proc.wait(timeout=2)
+    except subprocess.TimeoutExpired:
+        try:
+            proc.kill()
+            proc.wait(timeout=1)
+        except Exception:
+            pass
+    except Exception:
+        pass
 
 
 def perform_graceful_shutdown():
@@ -432,11 +478,7 @@ def perform_graceful_shutdown():
         if _shutdown_completed:
             return
         app_log("Tray exit requested.")
-        if tray_proc and tray_proc.poll() is None:
-            try:
-                tray_proc.terminate()
-            except Exception:
-                pass
+        _terminate_tray_helper()
         try:
             from anibase.desktop.shell import close_desktop_window_permanent
             close_desktop_window_permanent()
@@ -774,12 +816,13 @@ def run_qt_tray(helper_mode=False):
                 except Exception:
                     pass
 
-            # Start background update checker and post-update notification service
-            try:
-                from anibase.desktop.updater import start_update_checker_service
-                start_update_checker_service()
-            except Exception as err:
-                fallback_log(f"Failed to start update checker service: {err}")
+            # Start background update checker only in main process (avoid duplicate runner in --tray-helper)
+            if not helper_mode:
+                try:
+                    from anibase.desktop.updater import start_update_checker_service
+                    start_update_checker_service()
+                except Exception as err:
+                    fallback_log(f"Failed to start update checker service: {err}")
 
         def check_for_updates(self):
             def _check():
@@ -895,43 +938,68 @@ def run_qt_tray(helper_mode=False):
                 register_desktop_notification_handler(None)
             except Exception:
                 pass
-            if helper_mode:
-                import urllib.request
-                import signal
+
+            if self.refresh_thread and self.refresh_thread.isRunning():
                 try:
-                    req = urllib.request.Request(
-                        f"{APP_URL}api/desktop/shutdown",
-                        data=b"{}",
-                        headers=_get_local_action_headers(),
-                        method="POST",
-                    )
-                    urllib.request.urlopen(req, timeout=1.5)
+                    self.refresh_thread.requestInterruption()
+                    self.refresh_thread.quit()
+                    self.refresh_thread.wait(3000)
                 except Exception:
                     pass
-                try:
-                    os.kill(self.parent_pid, signal.SIGTERM)
-                except OSError:
-                    pass
-            else:
-                threading.Thread(
-                    target=perform_graceful_shutdown,
-                    name="tray-shutdown",
-                    daemon=True,
-                ).start()
+
+            if helper_mode:
+                parent_pid = self.parent_pid
+
+                def _helper_exit():
+                    import signal
+                    import urllib.request
+                    shutdown_ok = False
+                    try:
+                        req = urllib.request.Request(
+                            f"{APP_URL}api/desktop/shutdown",
+                            data=b"{}",
+                            headers=_get_local_action_headers(),
+                            method="POST",
+                        )
+                        with urllib.request.urlopen(req, timeout=1.5) as resp:
+                            shutdown_ok = (200 <= getattr(resp, "status", 200) < 300)
+                    except Exception:
+                        pass
+                    if not shutdown_ok and parent_pid and os.getppid() == parent_pid:
+                        try:
+                            os.kill(parent_pid, signal.SIGTERM)
+                        except OSError:
+                            pass
+                    QTimer.singleShot(0, self.qt_app.quit)
+
+                threading.Thread(target=_helper_exit, name="qt-helper-exit", daemon=True).start()
+                return
+
+            threading.Thread(
+                target=perform_graceful_shutdown,
+                name="tray-shutdown",
+                daemon=True,
+            ).start()
             self.qt_app.quit()
 
+    global _active_qt_app
     qt_app = QApplication(sys.argv)
+    _active_qt_app = qt_app
     qt_app.setQuitOnLastWindowClosed(False)
     if os.name != "nt":
         qt_app.setDesktopFileName("anibase")
         qt_app.setApplicationName("AniBase")
         qt_app.setOrganizationName("AniBase")
     controller = TrayController(qt_app)
-    return qt_app.exec()
+    try:
+        return qt_app.exec()
+    finally:
+        _active_qt_app = None
 
 
 _gtk_tray_indicator = None
 _gtk_tray_menu = None
+_gtk_quit_on_exit = False
 
 
 def _load_appindicator_module():
@@ -997,13 +1065,16 @@ def _notify_tray_message(title, message):
 
 def _init_gtk_tray_indicator(helper_mode=False, quit_gtk_on_exit=False):
     """Initialize a lightweight GTK3 AppIndicator3 tray icon in the current GLib loop."""
-    global _gtk_tray_indicator, _gtk_tray_menu
+    global _gtk_tray_indicator, _gtk_tray_menu, _gtk_quit_on_exit
+    _gtk_quit_on_exit = bool(quit_gtk_on_exit)
     if _gtk_tray_indicator is not None:
         return True
 
     app_indicator_mod = _load_appindicator_module()
     if app_indicator_mod is None:
         return False
+
+    initial_parent_pid = os.getppid() if helper_mode else None
 
     try:
         import gi
@@ -1097,29 +1168,34 @@ def _init_gtk_tray_indicator(helper_mode=False, quit_gtk_on_exit=False):
             except Exception:
                 pass
             if helper_mode:
-                import signal
-                import urllib.request
-                parent_pid = os.getppid()
-                try:
-                    req = urllib.request.Request(
-                        f"{APP_URL}api/desktop/shutdown",
-                        data=b"{}",
-                        headers=_get_local_action_headers(),
-                        method="POST",
-                    )
-                    urllib.request.urlopen(req, timeout=1.5)
-                except Exception:
-                    pass
-                try:
-                    os.kill(parent_pid, signal.SIGTERM)
-                except OSError:
-                    pass
-                if quit_gtk_on_exit:
-                    Gtk.main_quit()
+                def _helper_exit():
+                    import signal
+                    import urllib.request
+                    shutdown_ok = False
+                    try:
+                        req = urllib.request.Request(
+                            f"{APP_URL}api/desktop/shutdown",
+                            data=b"{}",
+                            headers=_get_local_action_headers(),
+                            method="POST",
+                        )
+                        with urllib.request.urlopen(req, timeout=1.5) as resp:
+                            shutdown_ok = (200 <= getattr(resp, "status", 200) < 300)
+                    except Exception:
+                        pass
+                    if not shutdown_ok and initial_parent_pid and os.getppid() == initial_parent_pid:
+                        try:
+                            os.kill(initial_parent_pid, signal.SIGTERM)
+                        except OSError:
+                            pass
+                    if _gtk_quit_on_exit:
+                        GLib.idle_add(Gtk.main_quit)
+
+                threading.Thread(target=_helper_exit, name="gtk-helper-exit", daemon=True).start()
             else:
                 def _shutdown():
                     perform_graceful_shutdown()
-                    if quit_gtk_on_exit:
+                    if _gtk_quit_on_exit:
                         GLib.idle_add(Gtk.main_quit)
 
                 threading.Thread(target=_shutdown, name="tray-shutdown", daemon=True).start()
@@ -1144,15 +1220,13 @@ def _init_gtk_tray_indicator(helper_mode=False, quit_gtk_on_exit=False):
         _gtk_tray_indicator = indicator
         _gtk_tray_menu = menu
 
-        if helper_mode:
-            parent_pid = os.getppid()
-
+        if helper_mode and initial_parent_pid:
             def _check_parent_alive():
                 try:
-                    if os.getppid() != parent_pid:
+                    if os.getppid() != initial_parent_pid:
                         Gtk.main_quit()
                         return False
-                    os.kill(parent_pid, 0)
+                    os.kill(initial_parent_pid, 0)
                     return True
                 except OSError:
                     Gtk.main_quit()
@@ -1160,11 +1234,12 @@ def _init_gtk_tray_indicator(helper_mode=False, quit_gtk_on_exit=False):
 
             GLib.timeout_add_seconds(1, _check_parent_alive)
 
-        try:
-            from anibase.desktop.updater import start_update_checker_service
-            start_update_checker_service()
-        except Exception as err:
-            fallback_log(f"Failed to start update checker service: {err}")
+        if not helper_mode:
+            try:
+                from anibase.desktop.updater import start_update_checker_service
+                start_update_checker_service()
+            except Exception as err:
+                fallback_log(f"Failed to start update checker service: {err}")
 
         return True
     except Exception as err:
@@ -1231,7 +1306,10 @@ def _spawn_linux_tray_helper():
     """Spawn the out-of-process Linux tray helper as fallback when in-process GTK tray isn't used."""
     global tray_proc
     try:
-        tray_cmd = [sys.executable, str(Path(__file__).resolve()), "--tray-helper"]
+        if getattr(sys, "frozen", False):
+            tray_cmd = [sys.executable, "--tray-helper"]
+        else:
+            tray_cmd = [sys.executable, str(Path(__file__).resolve()), "--tray-helper"]
         tray_proc = subprocess.Popen(
             tray_cmd,
             stdout=subprocess.PIPE,
@@ -1244,7 +1322,7 @@ def _spawn_linux_tray_helper():
             name="tray-helper-monitor",
             daemon=True,
         ).start()
-        atexit.register(lambda: tray_proc.terminate() if tray_proc and tray_proc.poll() is None else None)
+        atexit.register(_terminate_tray_helper)
         return True
     except Exception as err:
         try:
@@ -1274,11 +1352,46 @@ def _monitor_tray_helper_stream(stream):
     except Exception:
         pass
     finally:
+        if stream is not None:
+            try:
+                stream.close()
+            except Exception:
+                pass
         if not confirmed:
             try:
                 set_system_tray_available(False)
             except Exception:
                 pass
+
+
+def _start_sigterm_watcher():
+    """Watch _sigterm_event off the signal handler so shutdown never deadlocks _shutdown_lock."""
+    def _watcher():
+        _sigterm_event.wait()
+        try:
+            request_shutdown()
+        except Exception:
+            pass
+        try:
+            from anibase.desktop.shell import close_desktop_window_permanent
+            close_desktop_window_permanent()
+        except Exception:
+            pass
+        if _gtk_tray_indicator is not None:
+            try:
+                from gi.repository import GLib, Gtk
+                GLib.idle_add(Gtk.main_quit)
+            except Exception:
+                pass
+        if _active_qt_app is not None:
+            try:
+                from PySide6.QtCore import QTimer
+                QTimer.singleShot(0, _active_qt_app.quit)
+            except Exception:
+                pass
+        perform_graceful_shutdown()
+
+    threading.Thread(target=_watcher, name="sigterm-watcher", daemon=True).start()
 
 
 def main():
@@ -1292,7 +1405,9 @@ def main():
     try:
         import signal
         try:
-            signal.signal(signal.SIGTERM, lambda signum, frame: (perform_graceful_shutdown(), sys.exit(0)))
+            _sigterm_event.clear()
+            _start_sigterm_watcher()
+            signal.signal(signal.SIGTERM, lambda _signum, _frame: _sigterm_event.set())
         except Exception:
             pass
 
@@ -1389,8 +1504,7 @@ def main():
                 icon=icon_file,
             )
             perform_graceful_shutdown()
-            if tray_proc and tray_proc.poll() is None:
-                tray_proc.terminate()
+            _terminate_tray_helper()
             return 0
         except Exception as error:
             error_msg = str(error)
@@ -1405,7 +1519,7 @@ def main():
                     run_gtk_tray(helper_mode=False)
                 else:
                     run_qt_tray(helper_mode=False)
-                perform_graceful_shutdown()
+            perform_graceful_shutdown()
             return 0
     finally:
         release_instance_mutex()

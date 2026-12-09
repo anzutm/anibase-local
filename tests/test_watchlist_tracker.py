@@ -353,8 +353,32 @@ class TestWatchlistTrackerAPI(unittest.TestCase):
         mock_start.assert_called_once_with(
             url="https://pixeldrain.com/api/file/abc?download",
             anime_name="Doumo Suki",
-            episode="7.0",
-            filename="Doumo Suki - 1080p.mkv",
+            episode="7",
+            filename="",
+            provider="samehadaku"
+        )
+
+        # Non-Pixeldrain MP4 + Episode 0 should include Episode 0 and .mp4 extension
+        mock_start.reset_mock()
+        mock_resolve.return_value = {
+            "direct_url": "https://download.example.com/mediafire_ep0.mp4",
+            "quality": "720p",
+            "format": "MP4",
+            "host": "Mediafire",
+            "provider": "samehadaku"
+        }
+        res_ep0 = quick_download_episode_alert(
+            anime_name="Doumo Suki",
+            episode_url="https://v2.samehadaku.how/doumo-suki-episode-0/",
+            preferred_quality="720p",
+            preferred_format="MP4"
+        )
+        self.assertTrue(res_ep0["ok"])
+        mock_start.assert_called_once_with(
+            url="https://download.example.com/mediafire_ep0.mp4",
+            anime_name="Doumo Suki",
+            episode="0",
+            filename="Doumo Suki - Episode 0 - 720p.mp4",
             provider="samehadaku"
         )
 
@@ -369,6 +393,75 @@ class TestWatchlistTrackerAPI(unittest.TestCase):
         )
         self.assertIsInstance(res, dict)
         self.assertIn("ok", res)
+
+    @patch("anibase.watchlist_tracker.get_anime_local_episodes")
+    def test_scandir_error_preserves_ongoing_folder_rows(self, mock_local_eps):
+        mock_local_eps.return_value = {"episodes": [1], "matched": True, "folder": ""}
+        upsert_ongoing_watchlist(
+            anime_name="Preserved Show",
+            samehadaku_url="https://v2.samehadaku.how/anime/preserved/",
+            is_tracked=1,
+            source="ongoing_folder",
+        )
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            settings = {"ongoing_path": tmp_dir}
+            with patch("anibase.watchlist_tracker.os.scandir", side_effect=OSError("USB unplugged")):
+                tracked = scan_ongoing_anime(settings)
+            self.assertTrue(any(item["anime_name"] == "Preserved Show" for item in tracked))
+
+    @patch("anibase.watchlist_tracker.get_samehadaku_latest_episodes")
+    @patch("anibase.watchlist_tracker.get_anime_local_episodes")
+    def test_season_conflict_not_deduplicated_and_step_a_monotonic(self, mock_local_eps, mock_latest):
+        mock_local_eps.side_effect = lambda _name: (
+            {"episodes": [1, 2], "count": 2, "matched": True, "anime_name": "Solo Leveling", "folder": "/lib/Solo Leveling"}
+        )
+        upsert_ongoing_watchlist("Solo Leveling", samehadaku_url="https://v2.samehadaku.how/anime/sl/", is_tracked=1, source="manual")
+        upsert_ongoing_watchlist("Solo Leveling Season 2", samehadaku_url="https://v2.samehadaku.how/anime/sl2/", is_tracked=1, source="manual")
+
+        # Return Ep 10 then Ep 9 for Season 2 -> latest_samehadaku_ep must stay 10, not overwrite down to 9
+        mock_latest.return_value = [
+            {"title": "Solo Leveling Season 2", "episode_number": "10", "episode_url": "https://v2.samehadaku.how/sl2-10/", "anime_url": "https://v2.samehadaku.how/anime/sl2/"},
+            {"title": "Solo Leveling Season 2", "episode_number": "9", "episode_url": "https://v2.samehadaku.how/sl2-9/", "anime_url": "https://v2.samehadaku.how/anime/sl2/"},
+        ]
+
+        res = check_ongoing_releases(deep=False)
+        by_name = {item["anime_name"]: item for item in res["tracked_anime"]}
+        self.assertIn("Solo Leveling", by_name)
+        self.assertIn("Solo Leveling Season 2", by_name)
+        self.assertEqual(by_name["Solo Leveling Season 2"]["latest_samehadaku_ep"], 10.0)
+        self.assertEqual(by_name["Solo Leveling"]["latest_samehadaku_ep"], 0.0)
+
+    @patch("anibase.watchlist_tracker.get_samehadaku_anime_details")
+    @patch("anibase.watchlist_tracker.get_samehadaku_latest_episodes", return_value=[])
+    @patch("anibase.watchlist_tracker.get_anime_local_episodes")
+    def test_deep_check_reads_episode_key_zero_and_half_episodes(self, mock_local_eps, _mock_latest, mock_details):
+        mock_local_eps.return_value = {"episodes": [12.0, 13.0], "matched": True, "anime_name": "Half Ep Show", "folder": ""}
+        upsert_ongoing_watchlist(
+            anime_name="Half Ep Show",
+            samehadaku_url="https://v2.samehadaku.how/anime/half-ep-show/",
+            is_tracked=1,
+            source="manual",
+        )
+        mock_details.return_value = {
+            "ok": True,
+            "poster": "https://example.com/p.jpg",
+            "episodes": [
+                {"episode": "Episode 0", "title": "Prologue", "url": "https://v2.samehadaku.how/ep-0/"},
+                {"episode": "Episode 12.5", "title": "Recap Special", "url": "https://v2.samehadaku.how/ep-12-5/"},
+            ],
+        }
+        res = check_ongoing_releases(deep=True)
+        alerted_eps = {a["episode_number"] for a in res["new_alerts"]}
+        self.assertEqual(alerted_eps, {"0", "12.5"})
+
+    def test_samehadaku_search_error_is_not_cached(self):
+        from anibase.integrations import samehadaku
+        with tempfile.TemporaryDirectory() as cache_dir, \
+             patch("anibase.integrations.samehadaku._get_cache_dir", return_value=cache_dir), \
+             patch("anibase.integrations.samehadaku.safe_provider_get", side_effect=RuntimeError("network down")):
+            res = samehadaku.search_samehadaku("Nonexistent Failing Query")
+            self.assertEqual(res, [])
+            self.assertEqual(os.listdir(cache_dir), [])
 
 
 if __name__ == "__main__":
