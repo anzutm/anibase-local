@@ -5,203 +5,147 @@
 
 {% block body_class %}home-page{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='47') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='98') }}">
 {% if featured_slides %}
 <link rel="preload" as="image" href="{{ url_for('banner', anime_name=featured_slides[0].anime.name) }}" fetchpriority="high">
 {% endif %}
 {% endblock %}
 {% block content %}
-<div class="home-intro">
-    <div><span class="home-section-eyebrow">ANIBASE / YOUR PRIVATE SCREENING ROOM</span><h1>Your next escape.</h1></div>
-    <div class="home-collection-summary"><strong>{{ anime_list|length + home_movies|length }}</strong><span>titles in your collection</span><a href="#animeCollectionGrid" class="home-library-link">Explore library &rarr;</a></div>
-</div>
-{% if featured_slides %}
-<section class="home-spotlight featured-anime" aria-label="Featured collection">
-    {% for slide in featured_slides %}
-    <div class="home-spotlight-slide featured-slide {% if loop.first %}active{% endif %}" aria-hidden="{{ 'false' if loop.first else 'true' }}" {% if not loop.first %}inert{% endif %}>
-        <img src="{{ url_for('banner', anime_name=slide.anime.name) }}" class="home-spotlight-image" alt="" {% if loop.first %}fetchpriority="high" decoding="async"{% else %}loading="lazy" decoding="async"{% endif %} width="1200" height="440">
-        <div class="home-spotlight-copy">
-            <span class="home-feature-label"><i aria-hidden="true"></i> THE SPOTLIGHT <span>{{ "%02d"|format(loop.index) }} / {{ "%02d"|format(featured_slides|length) }}</span></span>
-            <h2>{{ slide.anime.name }}</h2>
-            <p class="home-spotlight-meta">{{ slide.anime.episodes }} episodes{% if slide.info and slide.info.year %} &middot; {{ slide.info.year }}{% endif %}{% if slide.info and slide.info.genres %} &middot; {{ slide.info.genres[:2]|join(' / ') }}{% endif %}</p>
-            {% if slide.info and slide.info.description %}<p class="home-spotlight-description">{{ slide.info.description|striptags|truncate(180) }}</p>{% endif %}
-            <div class="home-hero-actions"><a class="home-primary-action" href="{{ url_for('anime_detail', anime_name=slide.anime.name) }}">Explore anime <span aria-hidden="true">&rarr;</span></a><a href="#continueWatchingSection" class="home-secondary-action">Continue watching</a></div>
-        </div>
-    </div>
-    {% endfor %}
-    {% if featured_slides|length > 1 %}
-    <div class="home-spotlight-pagination" aria-label="Choose featured anime">
-        {% for slide in featured_slides %}<button type="button" class="dot {% if loop.first %}active{% endif %}" aria-label="Show {{ slide.anime.name }}" aria-pressed="{{ 'true' if loop.first else 'false' }}" data-index="{{ loop.index0 }}"></button>{% endfor %}
-    </div>
-    {% endif %}
-</section>
-{% endif %}
+<div class="parallax">
+    <div class="home-film-grain" aria-hidden="true"></div>
+    <section class="parallax__header home-spotlight featured-anime" aria-label="Featured collection">
+        <div class="parallax__visuals">
+            <div class="parallax__black-line-overflow" aria-hidden="true"></div>
 
-<section class="continue-watching-section index-section-panel" id="continueWatchingSection">
-    <div class="resume-section-head">
-        <div>
-            <span class="home-section-eyebrow">Resume</span>
-            <div class="section-title">
-                <div class="section-line"></div>
-                <h2 class="section-heading">Continue Watching</h2>
-            </div>
-            <p class="section-subtitle">Pick up where you left off.</p>
-        </div>
-        <div class="resume-actions">
-            <div class="resume-count-badge">
-                {{ continue_watching|length }}
-            </div>
-            <div class="resume-carousel-controls" aria-label="Continue watching carousel controls">
-                <button type="button" class="resume-arrow resume-prev" aria-label="Scroll continue watching left">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
-                </button>
-                <button type="button" class="resume-arrow resume-next" aria-label="Scroll continue watching right">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                </button>
-            </div>
-        </div>
-    </div>
-    <div class="continue-grid-shell">
-        <div class="continue-grid" id="continueGrid">
-            {% for item in continue_watching %}
-            <div class="continue-card" data-history-key="{{ item.history_key }}">
-                <a href="{{ url_for('player', anime_name=item.name, episode=item.episode) }}" class="continue-card-link">
-                    <div class="continue-thumb">
-                        <img src="{{ item.image_url }}" alt="{{ item.display_name }}" loading="lazy" decoding="async" width="280" height="158">
-                        <div class="continue-badge">Resume</div>
-                        <div class="progress-bar-container">
-                            <div class="progress-fill" style="width: 0%;" data-progress="{{ item.progress_percent }}"></div>
+            <div data-parallax-layers class="parallax__layers">
+                {# Layer 1 (35%): Full-Bleed Widescreen Anime Banner Backdrop #}
+                <div data-parallax-layer="1" class="parallax__layer parallax__layer--backdrop" aria-hidden="true">
+                    {% if featured_slides %}
+                        {% for slide in featured_slides %}
+                        <div class="parallax__backdrop-slide {% if loop.first %}active{% endif %}" data-slide-index="{{ loop.index0 }}">
+                            <img src="{{ url_for('banner', anime_name=slide.anime.name) }}" class="parallax__layer-img home-spotlight-image" alt="" {% if loop.first %}fetchpriority="high" decoding="async"{% else %}loading="lazy" decoding="async"{% endif %} width="1200" height="540">
                         </div>
-                        <div class="continue-overlay">
-                            <span class="play-mini-btn" aria-hidden="true">&#9654;</span>
-                            <span class="continue-overlay-text">Continue</span>
+                        {% endfor %}
+                    {% else %}
+                        <div class="parallax__backdrop-fallback"></div>
+                    {% endif %}
+                </div>
+
+                {# Layer 2 (55%): Monumental Translucent Slide Index Depth Mark #}
+                <div data-parallax-layer="2" class="parallax__layer parallax__layer--midground" aria-hidden="true">
+                    {% if featured_slides %}
+                        {% for slide in featured_slides %}
+                        <span class="parallax__poster-stage parallax__index-mark {% if loop.first %}active{% endif %}" data-slide-index="{{ loop.index0 }}">{{ "%02d"|format(loop.index) }}</span>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                {# Layer 3 (40%): Asymmetric Bottom-Left Editorial Title & Actions #}
+                <div data-parallax-layer="3" class="parallax__layer parallax__layer--title">
+                    <div class="parallax__center-shell parallax__editorial-shell">
+                        {% if featured_slides %}
+                        <div class="parallax__spotlight-stack">
+                            {% for slide in featured_slides %}
+                            <div class="home-spotlight-slide featured-slide {% if loop.first %}active{% endif %}" data-slide-index="{{ loop.index0 }}" aria-hidden="{{ 'false' if loop.first else 'true' }}" {% if not loop.first %}inert{% endif %}>
+                                <div class="home-spotlight-copy">
+                                    <span class="home-feature-label">
+                                        <i aria-hidden="true"></i>
+                                        <span>FEATURED</span>
+                                        <span class="home-feature-slash" aria-hidden="true">/</span>
+                                        <span>{{ "%02d"|format(loop.index) }}&middot;{{ "%02d"|format(featured_slides|length) }}</span>
+                                        {% if slide.anime.score %}
+                                        <span class="home-feature-slash" aria-hidden="true">/</span>
+                                        <span>&starf; {{ "%.1f"|format((slide.anime.score or 0) / 10) }}</span>
+                                        {% endif %}
+                                    </span>
+                                    {% if loop.first %}
+                                    <h1>{{ slide.anime.name }}</h1>
+                                    {% else %}
+                                    <h2>{{ slide.anime.name }}</h2>
+                                    {% endif %}
+                                    <p class="home-spotlight-meta">{{ slide.anime.episodes }} Episodes{% if slide.info and slide.info.year %} &middot; {{ slide.info.year }}{% endif %}{% if slide.info and slide.info.genres %} &middot; {{ slide.info.genres[:3]|join(' / ') }}{% endif %}</p>
+                                    <div class="home-hero-actions">
+                                        <a class="home-primary-action" href="{{ url_for('anime_detail', anime_name=slide.anime.name) }}">Explore Anime <span class="home-action-arrow" aria-hidden="true">&rarr;</span></a>
+                                        <a href="#homeCollectionSection" class="home-secondary-action">Browse library <span class="home-action-arrow" aria-hidden="true">&darr;</span></a>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
                         </div>
+                        {% else %}
+                        <div class="parallax__empty-copy">
+                            <span class="home-feature-label"><i aria-hidden="true"></i> <span>ANIBASE</span></span>
+                            <h1>Private Screening Room</h1>
+                            <p class="home-spotlight-meta">Add your local anime folder to launch the parallax showcase &amp; poster scatter gallery.</p>
+                            <div class="home-hero-actions">
+                                <a class="home-primary-action" href="{{ url_for('settings_page') }}">Configure Library <span class="home-action-arrow" aria-hidden="true">&rarr;</span></a>
+                            </div>
+                        </div>
+                        {% endif %}
                     </div>
-                    <div class="continue-info">
-                        <div class="continue-title-row">
-                            <h3>{{ item.display_name }}</h3>
-                            <span>{% if item.is_movie %}Movie{% else %}{{ item.episode_display_name or ('EP ' ~ item.episode_num) }}{% endif %}</span>
-                        </div>
-                        <p>
-                            {% if item.time_str %}
-                            Last watched {{ item.time_str }}
-                            {% else %}
-                            Ready to continue
-                            {% endif %}
-                        </p>
-                    </div>
-                </a>
-                <button type="button" class="continue-remove-btn" data-history-key="{{ item.history_key }}" aria-label="Remove from watch history">×</button>
-            </div>
-            {% endfor %}
+                </div>
 
-            <div class="continue-card empty" id="continueEmptyState" {% if continue_watching %}style="display:none"{% endif %}>
-                <div class="empty-content">
-                    <span>+</span>
-                    <p>No last watched items yet.</p>
-                    <a href="#animeCollectionGrid" class="empty-inline-action">Browse Library</a>
+                {# Layer 4 (10%): Foreground Pitch-Black Horizon Fade #}
+                <div data-parallax-layer="4" class="parallax__layer parallax__layer--foreground" aria-hidden="true">
+                    <div class="parallax__foreground-glow"></div>
+                    <div class="parallax__fade"></div>
                 </div>
             </div>
+
+            {% if featured_slides|length > 1 %}
+            <div class="home-spotlight-pagination" aria-label="Choose featured anime">
+                {% for slide in featured_slides %}
+                <button type="button" class="dot {% if loop.first %}active{% endif %}" aria-label="Show {{ slide.anime.name }}" aria-pressed="{{ 'true' if loop.first else 'false' }}" data-index="{{ loop.index0 }}" title="{{ slide.anime.name }}">
+                    <img src="{{ url_for('poster', anime_name=slide.anime.name) }}" alt="" loading="lazy" decoding="async" width="40" height="56">
+                </button>
+                {% endfor %}
+            </div>
+            {% endif %}
         </div>
+    </section>
+
+    <div class="parallax__content">
+
+<section class="home-resume-band" id="continueWatchingSection" aria-label="Continue Watching" {% if not continue_watching %}hidden{% endif %}>
+    <div class="home-resume-bar">
+        <div class="home-resume-title-wrap">
+            <i class="home-resume-dot" aria-hidden="true"></i>
+            <span class="home-resume-eyebrow">Resume</span>
+        </div>
+        <span class="home-resume-count" id="homeResumeCount" aria-label="{{ continue_watching|length }} items">{{ continue_watching|length }}</span>
+    </div>
+    <div class="home-resume-strip" id="continueGrid">
+        {% for item in continue_watching %}
+        <div class="home-resume-card" data-history-key="{{ item.history_key }}">
+            <a href="{{ url_for('player', anime_name=item.name, episode=item.episode) }}" class="home-resume-link">
+                <div class="home-resume-thumb">
+                    <img src="{{ item.image_url }}" alt="{{ item.display_name }}" loading="lazy" decoding="async" width="280" height="158">
+                    <span class="home-resume-play" aria-hidden="true">&#9654;</span>
+                    <div class="home-resume-progress" aria-hidden="true">
+                        <span class="home-resume-progress-fill" style="width: 0%;" data-progress="{{ item.progress_percent }}"></span>
+                    </div>
+                </div>
+                <div class="home-resume-info">
+                    <h3>{{ item.display_name }}</h3>
+                    <p>
+                        <span class="home-resume-ep-tag">{% if item.is_movie %}Movie{% else %}{{ item.episode_display_name or ('EP ' ~ item.episode_num) }}{% endif %}</span>
+                        <span class="home-resume-meta-sep" aria-hidden="true">&middot;</span>
+                        <span>{% if item.time_str %}{{ item.time_str }}{% else %}Ready to continue{% endif %}</span>
+                    </p>
+                </div>
+            </a>
+            <button type="button" class="home-resume-remove" data-history-key="{{ item.history_key }}" aria-label="Remove from watch history" title="Remove">&times;</button>
+        </div>
+        {% endfor %}
     </div>
 </section>
 
-<section class="collection-section index-section-panel index-collection-section">
-    <div class="collection-glow"></div>
-
-    <div class="collection-top index-collection-top">
-        <div class="collection-heading">
-            <span class="home-section-eyebrow">The Collection</span>
-            <div class="section-title">
-                <div class="section-line"></div>
-                <h2 class="section-heading">Find your next escape.</h2>
-            </div>
-            <p class="section-subtitle">Familiar favorites. New worlds. All in your library.</p>
-        </div>
-    </div>
-
-    <div class="collection-toolbar">
-        <div class="toolbar-line"></div>
-
-        <div class="home-filter-groups">
-            <div class="home-filter-group">
-                <div class="status-filter release-status-filter">
-                    <a
-                        href="#"
-                        data-filter="ALL"
-                        class="filter-btn {% if status_filter == 'ALL' %}active{% endif %}"
-                    >
-                        All ({{ all_count }})
-                    </a>
-
-                    <a
-                        href="#"
-                        data-filter="RELEASING"
-                        class="filter-btn {% if status_filter == 'RELEASING' %}active{% endif %}"
-                    >
-                        Releasing ({{ releasing_count }})
-                    </a>
-
-                    <a
-                        href="#"
-                        data-filter="FINISHED"
-                        class="filter-btn {% if status_filter == 'FINISHED' %}active{% endif %}"
-                    >
-                        Finished ({{ finished_count }})
-                    </a>
-                </div>
-            </div>
-
-            <div class="home-filter-group home-filter-group--watch">
-                <div class="status-filter watch-status-filter" aria-label="Watch status filter">
-                    <button type="button" class="filter-btn watch-filter-btn active" data-watch-filter="all">All</button>
-                    <button type="button" class="filter-btn watch-filter-btn" data-watch-filter="not_started">Not Started</button>
-                    <button type="button" class="filter-btn watch-filter-btn" data-watch-filter="watching">Watching</button>
-                    <button type="button" class="filter-btn watch-filter-btn" data-watch-filter="up_to_date">Up to Date</button>
-                    <button type="button" class="filter-btn watch-filter-btn" data-watch-filter="completed">Completed</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="home-toolbar-actions">
-            <div class="home-refresh-control">
-                <button
-                    type="button"
-                    class="home-refresh-btn"
-                    id="homeRefreshLibrary"
-                    data-refresh-url="{{ url_for('refresh_library') }}"
-                >
-                    <span class="home-refresh-icon" aria-hidden="true">&#8635;</span>
-                    <span data-refresh-label>Refresh Library</span>
-                </button>
-                <span class="home-refresh-status" id="homeRefreshStatus" role="status" aria-live="polite"></span>
-            </div>
-
-            <div class="sort-control home-sort-control" id="animeSortControl">
-                <span class="sort-label">
-                    <span class="sort-icon" aria-hidden="true">&#8645;</span>
-                    Sort
-                </span>
-                <button
-                    type="button"
-                    class="sort-trigger"
-                    id="animeSortTrigger"
-                    aria-haspopup="listbox"
-                    aria-expanded="false"
-                >
-                    <span id="animeSortLabel">Default</span>
-                    <span class="sort-chevron">⌄</span>
-                </button>
-
-                <div class="sort-menu" id="animeSortMenu" role="listbox">
-                    <button type="button" class="sort-option active" data-sort="default" role="option" aria-selected="true">Default</button>
-                    <button type="button" class="sort-option" data-sort="title-asc" role="option">Title A-Z</button>
-                    <button type="button" class="sort-option" data-sort="title-desc" role="option">Title Z-A</button>
-                    <button type="button" class="sort-option" data-sort="score-desc" role="option">Highest Score</button>
-                    <button type="button" class="sort-option" data-sort="episodes-desc" role="option">Most Episodes</button>
-                </div>
-            </div>
-        </div>
+<section class="collection-section index-section-panel index-collection-section" id="homeCollectionSection">
+    <div class="scatter-stage" id="homeScatterStage" hidden>
+        <div class="scatter-ambient-glow" aria-hidden="true"></div>
+        <div class="scatter-mouse-spotlight" id="homeScatterSpotlight" aria-hidden="true"></div>
+        <div class="scatter-watermark" aria-hidden="true">SCREENING ROOM</div>
+        <ul class="scatter-list" id="homeScatterList" aria-label="Anime poster scatter gallery"></ul>
     </div>
 
     <div class="grid" id="animeCollectionGrid">
@@ -257,8 +201,6 @@
                 {% endif %}
 
                 <div class="poster-overlay">
-                    <h3>{{ anime.name }}</h3>
-
                     <div class="poster-card-meta">
                         {% if anime.score %}
                         <span>&starf; {{ "%.1f"|format((anime.score or 0) / 10) }}</span>
@@ -278,7 +220,29 @@
                         {% endif %}
                     </div>
 
-                    <span class="play-hover-btn">View details &rarr;</span>
+                    <h3>{{ anime.name }}</h3>
+
+                    <div class="grid-hover-foot">
+                        <span class="grid-hover-ep">
+                            {% if anime.watched_episodes and anime.total_episodes %}
+                                Ep {{ anime.watched_episodes }} / {{ anime.total_episodes }}
+                            {% elif anime.episodes %}
+                                {{ anime.episodes }} Episodes
+                            {% else %}
+                                Open Series
+                            {% endif %}
+                        </span>
+                        <span class="grid-hover-arrow" aria-hidden="true">&rarr;</span>
+                    </div>
+
+                    {% if anime.watched_episodes and anime.watch_progress_percent %}
+                    <progress
+                        class="grid-ep-progress"
+                        value="{{ '%.1f'|format(anime.watch_progress_percent) }}"
+                        max="100"
+                        aria-hidden="true"
+                    ></progress>
+                    {% endif %}
                 </div>
             </a>
         </div>
@@ -318,8 +282,6 @@
                 </div>
 
                 <div class="poster-overlay">
-                    <h3>{{ movie.title }}</h3>
-
                     <div class="poster-card-meta">
                         {% if movie.score %}
                         <span>&starf; {{ "%.1f"|format(movie.score / 10) }}</span>
@@ -330,7 +292,23 @@
                         <span>Movie</span>
                     </div>
 
-                    <button class="play-hover-btn">&#9654; Details</button>
+                    <h3>{{ movie.title }}</h3>
+
+                    <div class="grid-hover-foot">
+                        <span class="grid-hover-ep">
+                            {% if movie.duration %}{{ movie.duration }} min{% else %}Feature Film{% endif %}
+                        </span>
+                        <span class="grid-hover-arrow" aria-hidden="true">&rarr;</span>
+                    </div>
+
+                    {% if movie.watch_status_kind in ['watching', 'completed', 'up_to_date'] %}
+                    <progress
+                        class="grid-ep-progress"
+                        value="{% if movie.watch_status_kind in ['completed', 'up_to_date'] %}100{% else %}45{% endif %}"
+                        max="100"
+                        aria-hidden="true"
+                    ></progress>
+                    {% endif %}
                 </div>
             </a>
         </div>
@@ -358,46 +336,163 @@
         {% endif %}
     </div>
 </section>
+    </div>
+</div>
+
+<div class="home-dock-anchor" id="homeDockAnchor">
+    <div class="home-dock" id="homeFloatingDock" role="toolbar" aria-label="Gallery controls">
+        <div class="home-dock-segment" id="homeViewSwitcher" role="group" aria-label="View mode">
+            <span class="home-dock-seg-indicator" id="homeViewIndicator" aria-hidden="true"></span>
+            <button type="button" class="home-dock-seg-btn home-view-btn active" data-home-view="scatter" aria-pressed="true">Scatter</button>
+            <button type="button" class="home-dock-seg-btn home-view-btn" data-home-view="grid" aria-pressed="false">Grid</button>
+            <button type="button" class="home-dock-seg-btn home-view-btn" data-home-view="list" aria-pressed="false">List</button>
+        </div>
+
+        <span class="home-dock-sep" aria-hidden="true"></span>
+
+        <div class="home-dock-menu-wrap" id="homeFilterControl">
+            <button type="button" class="home-dock-btn" id="homeFilterTrigger" aria-haspopup="true" aria-expanded="false">
+                <span>Filter</span>
+                <span class="home-dock-badge" id="homeFilterBadge" hidden>0</span>
+                <span class="home-dock-caret" aria-hidden="true">&#9652;</span>
+            </button>
+            <div class="home-dock-popover home-dock-popover--filter" id="homeFilterPopover" hidden>
+                <div class="home-dock-pop-group">
+                    <span class="home-dock-pop-label">Release</span>
+                    <div class="home-dock-chips">
+                        <button type="button" data-filter="ALL" class="home-dock-chip {% if status_filter == 'ALL' %}active{% endif %}">All ({{ all_count }})</button>
+                        <button type="button" data-filter="RELEASING" class="home-dock-chip {% if status_filter == 'RELEASING' %}active{% endif %}">Releasing ({{ releasing_count }})</button>
+                        <button type="button" data-filter="FINISHED" class="home-dock-chip {% if status_filter == 'FINISHED' %}active{% endif %}">Finished ({{ finished_count }})</button>
+                    </div>
+                </div>
+                <div class="home-dock-pop-group">
+                    <span class="home-dock-pop-label">Watch Status</span>
+                    <div class="home-dock-chips home-dock-chips--watch">
+                        <button type="button" class="home-dock-chip active" data-watch-filter="all">All</button>
+                        <button type="button" class="home-dock-chip" data-watch-filter="not_started">Not Started</button>
+                        <button type="button" class="home-dock-chip" data-watch-filter="watching">Watching</button>
+                        <button type="button" class="home-dock-chip" data-watch-filter="up_to_date">Up to Date</button>
+                        <button type="button" class="home-dock-chip" data-watch-filter="completed">Completed</button>
+                    </div>
+                </div>
+                <div class="home-dock-pop-foot">
+                    <span class="home-dock-pop-count" id="homeScatterCounter">{{ all_count }} titles</span>
+                    <button type="button" class="home-dock-pop-reset" id="homeDockResetFilters" hidden>Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="home-dock-menu-wrap" id="animeSortControl">
+            <button type="button" class="home-dock-btn" id="animeSortTrigger" aria-haspopup="listbox" aria-expanded="false">
+                <span id="animeSortLabel">Default</span>
+                <span class="home-dock-caret" aria-hidden="true">&#9652;</span>
+            </button>
+            <div class="home-dock-popover home-dock-popover--sort" id="animeSortMenu" role="listbox" hidden>
+                <button type="button" class="home-dock-opt sort-option active" data-sort="default" role="option" aria-selected="true">Default</button>
+                <button type="button" class="home-dock-opt sort-option" data-sort="title-asc" role="option">Title A-Z</button>
+                <button type="button" class="home-dock-opt sort-option" data-sort="title-desc" role="option">Title Z-A</button>
+                <button type="button" class="home-dock-opt sort-option" data-sort="score-desc" role="option">Highest Score</button>
+                <button type="button" class="home-dock-opt sort-option" data-sort="episodes-desc" role="option">Most Episodes</button>
+            </div>
+        </div>
+
+        <div class="home-dock-scatter-group" id="homeScatterControlsGroup">
+            <span class="home-dock-sep" aria-hidden="true"></span>
+            <button type="button" class="home-dock-icon-btn" id="homeScatterPrev" aria-label="Previous batch" title="Previous batch">&lsaquo;</button>
+            <span class="home-dock-page" id="homeScatterPage">1/1</span>
+            <button type="button" class="home-dock-icon-btn" id="homeScatterNext" aria-label="Next batch" title="Next batch">&rsaquo;</button>
+        </div>
+
+        <span class="home-dock-sep" aria-hidden="true"></span>
+
+        <div class="home-dock-actions-group">
+            <button type="button" class="home-dock-btn home-dock-btn--accent" id="homeScatterShuffle">Shuffle</button>
+            <div class="home-dock-refresh-wrap">
+                <button
+                    type="button"
+                    class="home-dock-icon-btn"
+                    id="homeRefreshLibrary"
+                    aria-label="Refresh library"
+                    title="Refresh library"
+                    data-refresh-url="{{ url_for('refresh_library') }}"
+                >
+                    <span class="home-dock-refresh-glyph" aria-hidden="true">&#8635;</span>
+                </button>
+                <span class="home-dock-toast" id="homeRefreshStatus" role="status" aria-live="polite"></span>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='home-motion.js', v='2') }}"></script>
+<script src="{{ url_for('static', filename='home-motion.js', v='6') }}"></script>
+<script src="{{ url_for('static', filename='home-scatter.js', v='24') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        const continueSectionTarget = document.getElementById('continueWatchingSection');
-        document.querySelectorAll('.home-secondary-action[href="#continueWatchingSection"]').forEach(link => {
+        document.querySelectorAll('a[href="#homeCollectionSection"]').forEach(link => {
             link.addEventListener('click', function(event) {
-                if (!continueSectionTarget) return;
+                const targetId = this.getAttribute('href').slice(1);
+                const target = document.getElementById(targetId);
+                if (!target) return;
                 event.preventDefault();
-                const top = continueSectionTarget.getBoundingClientRect().top + window.scrollY - 112;
+                const top = target.getBoundingClientRect().top + window.scrollY;
                 window.scrollTo({ top: Math.max(0, top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-                history.replaceState(null, '', '#continueWatchingSection');
+                history.replaceState(null, '', '#' + targetId);
             });
         });
 
         const searchInput = document.getElementById('animeSearch');
         const featuredSection = document.querySelector('.featured-anime');
-        const continueSection = document.querySelector('.continue-watching-section');
-        const collectionHeading = document.querySelector('.collection-top');
-        const toolbar = document.querySelector('.collection-toolbar');
+        const continueSection = document.getElementById('continueWatchingSection');
         const collectionGrid = document.getElementById('animeCollectionGrid');
         const cards = Array.from(document.querySelectorAll('#animeCollectionGrid .card'));
-        const filterBtns = document.querySelectorAll('.release-status-filter .filter-btn');
-        const watchFilterBtns = document.querySelectorAll('.watch-filter-btn[data-watch-filter]');
+        const filterBtns = document.querySelectorAll('.home-dock-chip[data-filter]');
+        const watchFilterBtns = document.querySelectorAll('[data-watch-filter]');
+        const filterControl = document.getElementById('homeFilterControl');
+        const filterTrigger = document.getElementById('homeFilterTrigger');
+        const filterPopover = document.getElementById('homeFilterPopover');
+        const filterBadge = document.getElementById('homeFilterBadge');
+        const dockResetFilters = document.getElementById('homeDockResetFilters');
         const libraryFilterEmpty = document.getElementById('libraryFilterEmpty');
         const isLibraryEmpty = libraryFilterEmpty?.dataset.libraryEmpty === 'true';
         const libraryResetFilters = document.getElementById('libraryResetFilters');
         const sortControl = document.getElementById('animeSortControl');
         const sortTrigger = document.getElementById('animeSortTrigger');
+        const sortMenu = document.getElementById('animeSortMenu');
         const sortLabel = document.getElementById('animeSortLabel');
-        const sortOptions = document.querySelectorAll('.sort-option');
+        const sortOptions = document.querySelectorAll('.home-dock-opt[data-sort]');
         const refreshLibraryButton = document.getElementById('homeRefreshLibrary');
         const refreshLibraryStatus = document.getElementById('homeRefreshStatus');
 
-        let currentStatus = document.querySelector('.release-status-filter .filter-btn.active')?.getAttribute('data-filter') || 'ALL';
-        let currentWatchStatus = document.querySelector('.watch-filter-btn.active')?.getAttribute('data-watch-filter') || 'all';
+        let currentStatus = document.querySelector('.home-dock-chip[data-filter].active')?.getAttribute('data-filter') || 'ALL';
+        let currentWatchStatus = document.querySelector('.home-dock-chip[data-watch-filter].active')?.getAttribute('data-watch-filter') || 'all';
         let currentSearch = '';
         let currentSort = 'default';
+
+        function closeDockMenus() {
+            if (filterControl && filterTrigger && filterPopover) {
+                filterControl.classList.remove('open');
+                filterTrigger.setAttribute('aria-expanded', 'false');
+                filterPopover.hidden = true;
+            }
+            if (sortControl && sortTrigger && sortMenu) {
+                sortControl.classList.remove('open');
+                sortTrigger.setAttribute('aria-expanded', 'false');
+                sortMenu.hidden = true;
+            }
+        }
+
+        function updateFilterBadge() {
+            const activeCount = (currentStatus !== 'ALL' ? 1 : 0) + (currentWatchStatus !== 'all' ? 1 : 0);
+            if (filterBadge) {
+                filterBadge.textContent = String(activeCount);
+                filterBadge.hidden = activeCount === 0;
+            }
+            if (dockResetFilters) {
+                dockResetFilters.hidden = activeCount === 0;
+            }
+        }
 
         if (refreshLibraryButton) {
             refreshLibraryButton.addEventListener('click', async function() {
@@ -429,7 +524,7 @@
                 } catch (error) {
                     this.disabled = false;
                     this.classList.remove('is-loading');
-                    if (label) label.textContent = 'Refresh Library';
+                    if (label) label.textContent = 'Refresh';
                     if (refreshLibraryStatus) {
                         refreshLibraryStatus.textContent = error.message || 'Library refresh failed.';
                         refreshLibraryStatus.classList.add('is-error');
@@ -484,9 +579,8 @@
             const isSearching = currentSearch.length > 0;
 
             if (featuredSection) featuredSection.style.display = isSearching ? 'none' : 'block';
-            if (continueSection) continueSection.style.display = isSearching ? 'none' : 'block';
-            if (collectionHeading) collectionHeading.style.display = isSearching ? 'none' : 'block';
-            if (toolbar) toolbar.style.marginTop = isSearching ? '80px' : '0';
+            if (continueSection) continueSection.style.display = isSearching ? 'none' : '';
+            updateFilterBadge();
 
             sortCards();
 
@@ -535,29 +629,65 @@
 
         watchFilterBtns.forEach(btn => {
             btn.addEventListener('click', function() {
-                watchFilterBtns.forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
-                currentWatchStatus = this.getAttribute('data-watch-filter') || 'all';
+                const selected = this.getAttribute('data-watch-filter') || 'all';
+                currentWatchStatus = selected;
+                watchFilterBtns.forEach(b => {
+                    const isMatch = (b.getAttribute('data-watch-filter') || 'all') === selected;
+                    b.classList.toggle('active', isMatch);
+                    if (b.hasAttribute('aria-pressed')) {
+                        b.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+                    }
+                });
                 applyFilters();
             });
         });
 
+        function resetAllFilters() {
+            currentSearch = '';
+            currentStatus = 'ALL';
+            currentWatchStatus = 'all';
+            if (searchInput) searchInput.value = '';
+            filterBtns.forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-filter') === 'ALL'));
+            watchFilterBtns.forEach(btn => {
+                const isAll = btn.getAttribute('data-watch-filter') === 'all';
+                btn.classList.toggle('active', isAll);
+                if (btn.hasAttribute('aria-pressed')) {
+                    btn.setAttribute('aria-pressed', isAll ? 'true' : 'false');
+                }
+            });
+            applyFilters();
+        }
+
         if (libraryResetFilters) {
-            libraryResetFilters.addEventListener('click', function() {
-                currentSearch = '';
-                currentStatus = 'ALL';
-                currentWatchStatus = 'all';
-                if (searchInput) searchInput.value = '';
-                filterBtns.forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-filter') === 'ALL'));
-                watchFilterBtns.forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-watch-filter') === 'all'));
-                applyFilters();
+            libraryResetFilters.addEventListener('click', resetAllFilters);
+        }
+        if (dockResetFilters) {
+            dockResetFilters.addEventListener('click', resetAllFilters);
+        }
+
+        if (filterTrigger && filterControl && filterPopover) {
+            filterTrigger.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const willOpen = filterPopover.hidden;
+                closeDockMenus();
+                if (willOpen) {
+                    filterControl.classList.add('open');
+                    filterTrigger.setAttribute('aria-expanded', 'true');
+                    filterPopover.hidden = false;
+                }
             });
         }
 
-        if (sortTrigger && sortControl) {
-            sortTrigger.addEventListener('click', function() {
-                const isOpen = sortControl.classList.toggle('open');
-                sortTrigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        if (sortTrigger && sortControl && sortMenu) {
+            sortTrigger.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const willOpen = sortMenu.hidden;
+                closeDockMenus();
+                if (willOpen) {
+                    sortControl.classList.add('open');
+                    sortTrigger.setAttribute('aria-expanded', 'true');
+                    sortMenu.hidden = false;
+                }
             });
         }
 
@@ -574,38 +704,38 @@
                 if (sortLabel) {
                     sortLabel.textContent = this.textContent.trim();
                 }
-                if (sortControl && sortTrigger) {
-                    sortControl.classList.remove('open');
-                    sortTrigger.setAttribute('aria-expanded', 'false');
-                }
+                closeDockMenus();
                 applyFilters();
             });
         });
 
         document.addEventListener('click', function(e) {
-            if (sortControl && sortTrigger && !sortControl.contains(e.target)) {
-                sortControl.classList.remove('open');
-                sortTrigger.setAttribute('aria-expanded', 'false');
+            const insideFilter = filterControl && filterControl.contains(e.target);
+            const insideSort = sortControl && sortControl.contains(e.target);
+            if (!insideFilter && !insideSort) {
+                closeDockMenus();
             }
         });
 
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeDockMenus();
+        });
+        document.addEventListener('home:dock-hide', closeDockMenus);
+
         const continueGrid = document.getElementById('continueGrid');
-        const resumePrev = document.querySelector('.resume-prev');
-        const resumeNext = document.querySelector('.resume-next');
-        const continueCountBadge = document.querySelector('.resume-count-badge');
-        const emptyState = document.getElementById('continueEmptyState');
+        const continueCountBadge = document.getElementById('homeResumeCount');
 
         function updateContinueCount() {
-            const cards = continueGrid ? Array.from(continueGrid.querySelectorAll('.continue-card:not(.empty)')) : [];
+            const items = continueGrid ? Array.from(continueGrid.querySelectorAll('.home-resume-card')) : [];
             if (continueCountBadge) {
-                continueCountBadge.textContent = `${cards.length} Active`;
+                continueCountBadge.textContent = String(items.length);
             }
-            if (emptyState) {
-                emptyState.style.display = cards.length ? 'none' : 'flex';
+            if (continueSection) {
+                continueSection.hidden = items.length === 0;
             }
         }
 
-        document.querySelectorAll('.continue-card .progress-fill[data-progress]').forEach(fill => {
+        document.querySelectorAll('.home-resume-progress-fill[data-progress]').forEach(fill => {
             const value = Number(fill.dataset.progress);
             const progress = Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
             fill.style.width = `${progress}%`;
@@ -678,21 +808,7 @@
             });
         }
 
-        if (continueGrid && resumePrev && resumeNext) {
-            const scrollResume = (direction) => {
-                const card = continueGrid.querySelector('.continue-card:not(.empty)');
-                const distance = card ? card.getBoundingClientRect().width + 420 : 800;
-                continueGrid.scrollBy({
-                    left: direction * distance,
-                    behavior: 'smooth'
-                });
-            };
-
-            resumePrev.addEventListener('click', () => scrollResume(-1));
-            resumeNext.addEventListener('click', () => scrollResume(1));
-        }
-
-        document.querySelectorAll('.continue-remove-btn').forEach(button => {
+        document.querySelectorAll('.home-resume-remove').forEach(button => {
             button.addEventListener('click', async function(e) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -720,7 +836,7 @@
                     }
 
                     if (data.ok) {
-                        const card = this.closest('.continue-card');
+                        const card = this.closest('.home-resume-card');
                         if (card) {
                             card.remove();
                         }

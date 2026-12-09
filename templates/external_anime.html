@@ -5,7 +5,7 @@
 {% block og_image %}{{ anime.banner or anime.poster or url_for('static', filename='arcana.jpg') }}{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='external-anime.css', v='7') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='external-anime.css', v='9') }}">
 <link rel="preload" as="image" href="{{ anime.banner or anime.poster }}" fetchpriority="high">
 {% endblock %}
 

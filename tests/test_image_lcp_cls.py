@@ -29,7 +29,7 @@ class ImageLcpClsTestCase(unittest.TestCase):
         # Local font declaration with swap
         self.assertIn('@font-face', content)
         self.assertIn('font-display: swap;', content)
-        self.assertIn('InterVariable.woff2', content)
+        self.assertIn('NeueMontreal-Regular.otf', content)
 
         # Hero preload
         self.assertIn('<link rel="preload" as="image"', content)
@@ -81,7 +81,7 @@ class ImageLcpClsTestCase(unittest.TestCase):
 
         # Local typography @font-face declared
         self.assertIn('@font-face', content)
-        self.assertIn("src: url('vendor/subtitles-octopus/InterVariable.woff2')", content)
+        self.assertIn("src: url('fonts/neue-montreal/NeueMontreal-Regular.otf')", content)
         self.assertIn('font-display: swap;', content)
 
         # Aspect ratios defined
@@ -93,7 +93,7 @@ class ImageLcpClsTestCase(unittest.TestCase):
             with open(template, 'r', encoding='utf-8') as f:
                 content = f.read()
             self.assertIn('as="font"', content, f"Missing font preload in {template}")
-            self.assertIn('InterVariable.woff2', content, f"Missing InterVariable font preload in {template}")
+            self.assertIn('NeueMontreal-Regular.otf', content, f"Missing NeueMontreal font preload in {template}")
 
     def test_no_duplicate_font_face_in_external_css(self):
         with open('static/external-anime.css', 'r', encoding='utf-8') as f:
