@@ -32,26 +32,40 @@
     <meta name="twitter:image" content="{{ (anime_info.banner or anime_info.poster) if anime_info else url_for('banner', anime_name=anime_name) }}">
     <style>
         @font-face {
-            font-family: 'Inter';
+            font-family: 'Neue Montreal';
             font-style: normal;
-            font-weight: 100 900;
+            font-weight: 400;
             font-display: swap;
-            src: url("{{ url_for('static', filename='vendor/subtitles-octopus/InterVariable.woff2') }}") format('woff2');
+            src: url("{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Regular.otf') }}") format('opentype');
         }
-        html,body{background-color:#08090b;color:#F3F4F5;font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
+        @font-face {
+            font-family: 'Neue Montreal';
+            font-style: normal;
+            font-weight: 500;
+            font-display: swap;
+            src: url("{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Medium.otf') }}") format('opentype');
+        }
+        @font-face {
+            font-family: 'Neue Montreal';
+            font-style: normal;
+            font-weight: 600 900;
+            font-display: swap;
+            src: url("{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}") format('opentype');
+        }
+        html,body{background-color:#08090b;color:#F3F4F5;font-family:'Neue Montreal',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
     </style>
     <meta name="theme-color" content="#08090b">
 
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
-    <link rel="preload" href="{{ url_for('static', filename='vendor/subtitles-octopus/InterVariable.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Regular.otf') }}" as="font" type="font/otf" crossorigin>
+    <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="preload" as="image" href="{{ (anime_info.banner or anime_info.poster) if anime_info else url_for('banner', anime_name=anime_name) }}" fetchpriority="high">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='16') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='17') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='93') }}">
     {% if is_movie %}
     <link rel="stylesheet" href="{{ url_for('static', filename='movie-detail.css', v='27') }}">
     {% endif %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='footer.css', v='6') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='spotlight.css', v='3') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='global-mini-player.css', v='4') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='5') }}">
@@ -840,8 +854,6 @@
     </div>
     {% endif %}
 </div>
-
-{% include '_footer.html' %}
 
 {% if is_movie and episodes %}
 <div id="screenshotToast" class="toast movie-toast">

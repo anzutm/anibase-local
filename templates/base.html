@@ -20,31 +20,45 @@
     <meta name="twitter:image" content="{% block twitter_image %}{{ self.og_image() }}{% endblock %}">
     <style>
         @font-face {
-            font-family: 'Inter';
+            font-family: 'Neue Montreal';
             font-style: normal;
-            font-weight: 100 900;
+            font-weight: 400;
             font-display: swap;
-            src: url("{{ url_for('static', filename='vendor/subtitles-octopus/InterVariable.woff2') }}") format('woff2');
+            src: url("{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Regular.otf') }}") format('opentype');
+        }
+        @font-face {
+            font-family: 'Neue Montreal';
+            font-style: normal;
+            font-weight: 500;
+            font-display: swap;
+            src: url("{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Medium.otf') }}") format('opentype');
+        }
+        @font-face {
+            font-family: 'Neue Montreal';
+            font-style: normal;
+            font-weight: 600 900;
+            font-display: swap;
+            src: url("{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}") format('opentype');
         }
         html, body {
             background-color: #0b0907;
             color: #F3F4F5;
-            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-family: 'Neue Montreal', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
         }
     </style>
     <meta name="theme-color" content="#0b0907">
     <meta name="action-token" content="{{ action_token }}">
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
-    <link rel="preload" href="{{ url_for('static', filename='vendor/subtitles-octopus/InterVariable.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='16') }}">
+    <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Regular.otf') }}" as="font" type="font/otf" crossorigin>
+    <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='17') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='6') }}">
     {% if request.endpoint in ['movies', 'studio_page', 'seiyuu_page', 'schedule', 'about', 'setup_loading', 'external_anime_detail'] %}
     <link rel="stylesheet" href="{{ url_for('static', filename='support-pages.css', v='7') }}">
     {% endif %}
     {% block extra_head %}{% endblock %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='footer.css', v='6') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='14') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='15') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='spotlight.css', v='3') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='global-mini-player.css', v='4') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='5') }}">
@@ -52,109 +66,108 @@
 <body class="{% block body_class %}{% endblock %} {% if is_linux %}titlebar-macos{% else %}titlebar-windows{% endif %}">
     {% include "_desktop_titlebar.html" %}
     {% block topbar %}
-    <header class="topbar" id="anibaseTopbar">
-        <div class="nav-left">
-            <a href="{{ url_for('index') }}" class="brand" aria-label="AniBase home">
-                <h1>Ani<span>Base</span></h1>
-            </a>
-        </div>
-        <span class="topbar-divider topbar-divider-brand" aria-hidden="true"></span>
-        <nav class="nav-center">
-            <ul class="nav-links">
-                <li><a href="{{ url_for('index') }}" class="nav-link {% if request.path == '/' %}active{% endif %}" {% if request.path == '/' %}aria-current="page"{% endif %}>Home</a></li>
-                <li><a href="{{ url_for('movies') }}" class="nav-link {% if request.path == '/movies' %}active{% endif %}" {% if request.path == '/movies' %}aria-current="page"{% endif %}>Movies</a></li>
-                <li><a href="{{ url_for('schedule') }}" class="nav-link {% if request.path == '/schedule' %}active{% endif %}" {% if request.path == '/schedule' %}aria-current="page"{% endif %}>Schedule</a></li>
-                <li><a href="{{ url_for('about') }}" class="nav-link {% if request.path == '/about' %}active{% endif %}" {% if request.path == '/about' %}aria-current="page"{% endif %}>About</a></li>
-            </ul>
-        </nav>
-        <div class="nav-right">
-            <div class="search-box">
-                <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 4 4"></path></svg></span>
-                <input type="text" id="animeSearch" placeholder="Search library..." aria-label="Search library">
-            </div>
-            <span class="topbar-divider topbar-divider-utils" aria-hidden="true"></span>
-            <button type="button" class="topbar-nav-download-btn nav-btn-samehadaku" data-samehadaku-trigger aria-label="Download Anime" title="Download Anime">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="7 10 12 15 17 10"></polyline>
-                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>
+    <header class="home-micro-nav" id="anibaseTopbar" aria-label="Primary navigation">
+        <a href="{{ url_for('index') }}" class="home-micro-brand" aria-label="AniBase home">
+            <svg class="home-brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2.25" y="3.25" width="19.5" height="17.5" rx="4.5" stroke="currentColor" stroke-opacity="0.3" stroke-width="1.5"></rect>
+                <circle class="home-brand-dot" cx="6.4" cy="7.5" r="1.4" fill="#10b981"></circle>
+                <path d="M10.1 9.15C10.1 8.53 10.77 8.15 11.3 8.47L15.95 11.32C16.46 11.63 16.46 12.37 15.95 12.68L11.3 15.53C10.77 15.85 10.1 15.47 10.1 14.85V9.15Z" fill="currentColor"></path>
+            </svg>
+            <span class="home-brand-word">Ani<b>Base</b></span>
+        </a>
+        <div class="home-micro-pill">
+            <nav class="home-micro-links" aria-label="Main sections">
+                {% if request.path != '/' %}
+                <a href="{{ url_for('index') }}" class="home-micro-link">Home</a>
+                {% endif %}
+                <a href="{{ url_for('movies') }}" class="home-micro-link {% if request.path == '/movies' %}active{% endif %}" {% if request.path == '/movies' %}aria-current="page"{% endif %}>Movies</a>
+                <a href="{{ url_for('schedule') }}" class="home-micro-link {% if request.path == '/schedule' %}active{% endif %}" {% if request.path == '/schedule' %}aria-current="page"{% endif %}>Schedule</a>
+                <a href="{{ url_for('about') }}" class="home-micro-link {% if request.path == '/about' %}active{% endif %}" {% if request.path == '/about' %}aria-current="page"{% endif %}>About</a>
+            </nav>
+            <span class="home-micro-sep" aria-hidden="true"></span>
+            <button type="button" class="home-micro-btn" onclick="window.AniBaseSpotlight && window.AniBaseSpotlight.open()" aria-label="Search library" title="Search (Ctrl+K)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+                <span>Search</span>
+                <kbd>Ctrl K</kbd>
             </button>
-            <div class="notification-shell">
-                <button
-                    type="button"
-                    class="notification-button"
-                    id="notificationBell"
-                    aria-label="Notifications"
-                    aria-haspopup="true"
-                    aria-expanded="false"
-                    aria-controls="scheduleNotificationPanel"
-                    title="Notifications"
-                    data-alerts-url="{{ url_for('schedule_alerts') }}"
-                >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"></path>
-                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                    </svg>
-                    <span class="notification-dot" id="notificationBadge" aria-hidden="true" hidden></span>
+            <span class="home-micro-sep" aria-hidden="true"></span>
+            <div class="home-micro-utils">
+                <button type="button" class="home-micro-icon" data-samehadaku-trigger aria-label="Download Anime" title="Download Anime">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                 </button>
+                <div class="notification-shell home-micro-notif">
+                    <button
+                        type="button"
+                        class="home-micro-icon"
+                        id="notificationBell"
+                        aria-label="Notifications"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                        aria-controls="scheduleNotificationPanel"
+                        title="Notifications"
+                        data-alerts-url="{{ url_for('schedule_alerts') }}"
+                    >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                        <span class="home-micro-notif-badge" id="notificationBadge" aria-hidden="true" hidden></span>
+                    </button>
 
-                <div class="notification-panel" id="scheduleNotificationPanel" hidden>
-                    <div class="notification-panel-tabs">
-                        <button type="button" class="notif-tab-btn active" id="btnTabOngoingAlerts">
-                            Episode Baru <span class="notif-tab-badge" id="epNotifCountBadge" hidden>0</span>
-                        </button>
-                        <button type="button" class="notif-tab-btn" id="btnTabScheduleAlerts">
-                            Jadwal Tayang
-                        </button>
-                    </div>
+                    <div class="notification-panel" id="scheduleNotificationPanel" hidden>
+                        <div class="notification-panel-tabs">
+                            <button type="button" class="notif-tab-btn active" id="btnTabOngoingAlerts">
+                                Episode Baru <span class="notif-tab-badge" id="epNotifCountBadge" hidden>0</span>
+                            </button>
+                            <button type="button" class="notif-tab-btn" id="btnTabScheduleAlerts">
+                                Jadwal Tayang
+                            </button>
+                        </div>
 
-                    <!-- TAB 1: Ongoing Episode Releases from Samehadaku -->
-                    <div class="notif-tab-content" id="tabContentOngoingAlerts">
-                        <div class="notification-panel-head">
-                            <div>
-                                <h2>Episode Baru Rilis</h2>
-                                <p id="ongoingNotificationSummary">Memeriksa episode baru...</p>
+                        <div class="notif-tab-content" id="tabContentOngoingAlerts">
+                            <div class="notification-panel-head">
+                                <div>
+                                    <h2>Episode Baru Rilis</h2>
+                                    <p id="ongoingNotificationSummary">Memeriksa episode baru...</p>
+                                </div>
+                                <div class="notif-head-actions">
+                                    <button type="button" class="notif-action-text-btn" id="btnCheckOngoingNow" title="Periksa rilisan Samehadaku">Periksa</button>
+                                    <button type="button" class="notif-action-text-btn" id="btnMarkAllNotifsRead" title="Tandai semua sudah dibaca">Tandai Dibaca</button>
+                                </div>
                             </div>
-                            <div class="notif-head-actions">
-                                <button type="button" class="notif-action-text-btn" id="btnCheckOngoingNow" title="Periksa rilisan Samehadaku">Periksa</button>
-                                <button type="button" class="notif-action-text-btn" id="btnMarkAllNotifsRead" title="Tandai semua sudah dibaca">Tandai Dibaca</button>
+                            <div class="notification-list" id="ongoingNotificationList">
+                                <div class="notification-empty">Tidak ada rilis episode baru yang belum diunduh.</div>
                             </div>
                         </div>
-                        <div class="notification-list" id="ongoingNotificationList">
-                            <div class="notification-empty">Tidak ada rilis episode baru yang belum diunduh.</div>
-                        </div>
-                    </div>
 
-                    <!-- TAB 2: Schedule Alerts from AniList -->
-                    <div class="notif-tab-content" id="tabContentScheduleAlerts" hidden>
-                        <div class="notification-panel-head">
-                            <div>
-                                <h2>Jadwal Tayang</h2>
-                                <p id="notificationSummary">Loading schedule alerts...</p>
+                        <div class="notif-tab-content" id="tabContentScheduleAlerts" hidden>
+                            <div class="notification-panel-head">
+                                <div>
+                                    <h2>Jadwal Tayang</h2>
+                                    <p id="notificationSummary">Loading schedule alerts...</p>
+                                </div>
+                                <a href="{{ url_for('schedule') }}">View Schedule</a>
                             </div>
-                            <a href="{{ url_for('schedule') }}">View Schedule</a>
-                        </div>
-                        <div class="notification-list" id="notificationList">
-                            <div class="notification-empty">Loading schedule alerts...</div>
+                            <div class="notification-list" id="notificationList">
+                                <div class="notification-empty">Loading schedule alerts...</div>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-            <div class="user-action">
-                <a href="{{ url_for('settings_page') }}" class="profile-circle {% if request.path == '/settings' %}active{% endif %}" aria-label="Settings" title="Settings" {% if request.path == '/settings' %}aria-current="page"{% endif %}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="12" cy="12" r="3"></circle>
-                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                    </svg>
+                <a href="{{ url_for('settings_page') }}" class="home-micro-icon {% if request.path == '/settings' %}active{% endif %}" aria-label="Settings" title="Settings" {% if request.path == '/settings' %}aria-current="page"{% endif %}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                 </a>
                 {% if mal_authenticated %}
-                <a href="{{ url_for('mal_profile_page') }}" class="topbar-user-avatar-btn {% if request.path in ['/profile', '/mal/profile'] %}active{% endif %}" aria-label="MyAnimeList Profile" title="MAL Profile ({{ mal_username }})">
+                <a href="{{ url_for('mal_profile_page') }}" class="home-micro-avatar {% if request.path in ['/profile', '/mal/profile'] %}active{% endif %}" aria-label="MyAnimeList Profile" title="MAL Profile ({{ mal_username }})" {% if request.path in ['/profile', '/mal/profile'] %}aria-current="page"{% endif %}>
                     {% if mal_picture %}
-                    <img src="{{ mal_picture }}" alt="{{ mal_username }}" loading="lazy" decoding="async" width="32" height="32" />
+                    <img src="{{ mal_picture }}" alt="{{ mal_username }}" loading="lazy" decoding="async" width="26" height="26">
                     {% else %}
-                    <span class="topbar-avatar-initial">{{ mal_username[:1].upper() if mal_username else 'M' }}</span>
+                    <span>{{ mal_username[:1].upper() if mal_username else 'M' }}</span>
                     {% endif %}
+                </a>
+                {% else %}
+                <a href="{{ url_for('mal_profile_page') }}" class="home-micro-icon {% if request.path in ['/profile', '/mal/profile'] %}active{% endif %}" aria-label="Profile" title="Profile" {% if request.path in ['/profile', '/mal/profile'] %}aria-current="page"{% endif %}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                 </a>
                 {% endif %}
             </div>
@@ -165,10 +178,6 @@
     <main>
         {% block content %}{% endblock %}
     </main>
-
-    {% block footer %}
-{% include '_footer.html' %}
-    {% endblock %}
 
     <script>
         window.ANIBASE_ACTION_TOKEN = "{{ action_token }}";
