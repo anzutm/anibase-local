@@ -798,50 +798,51 @@ def resolve_auto_import_settings():
         target_anime = request.form.get("target_anime", "").strip()
         add_mapping = "add_mapping" in request.form
 
-    settings = load_settings()
+    with constants.AUTO_IMPORT_SCAN_LOCK:
+        settings = load_settings()
 
-    target_path = find_anime_path(target_anime)
-    if (
-        not target_path
-        or not is_valid_auto_import_resolve_source(source_path, settings)
-    ):
-        app_log(f"Auto import manual resolve rejected unsafe source: {source_path}", "WARN")
-        if want_json:
-            return json_error(
-                "invalid_auto_import_source",
-                "Auto import source or target is not valid.",
-                422
-            )
-        return redirect("/settings?auto_import_scanned=1&processed=0&moved=0&unmatched=0&errors=1")
+        target_path = find_anime_path(target_anime)
+        if (
+            not target_path
+            or not is_valid_auto_import_resolve_source(source_path, settings)
+        ):
+            app_log(f"Auto import manual resolve rejected unsafe source: {source_path}", "WARN")
+            if want_json:
+                return json_error(
+                    "invalid_auto_import_source",
+                    "Auto import source or target is not valid.",
+                    422
+                )
+            return redirect("/settings?auto_import_scanned=1&processed=0&moved=0&unmatched=0&errors=1")
 
-    source_path = os.path.realpath(os.path.abspath(source_path))
-    clean_title = normalize_title_for_match(os.path.basename(source_path))
+        source_path = os.path.realpath(os.path.abspath(source_path))
+        clean_title = normalize_title_for_match(os.path.basename(source_path))
 
-    try:
-        move_auto_import_file(source_path, target_path, clean_title, 1)
-        if add_mapping and clean_title:
-            with AUTO_IMPORT_STATE_LOCK:
-                settings = load_settings()
-                mappings = settings.setdefault("auto_import_mappings", {})
-                mappings[clean_title] = target_anime
-                save_settings(settings)
-        if want_json:
-            return jsonify({
-                "ok": True,
-                "message": f"Successfully moved to {target_anime}",
-                "filename": os.path.basename(source_path),
-                "source_path": source_path,
-                "target_anime": target_anime,
-                "clean_title": clean_title,
-                "mapping_added": bool(add_mapping and clean_title)
-            })
-        return redirect("/settings?auto_import_resolved=1")
-    except OSError as e:
-        record_auto_import_unmatched(source_path, clean_title, str(e))
-        app_log(f"Auto import manual resolve failed: {e}", "ERROR")
-        if want_json:
-            return json_error("move_failed", "Failed to move auto-import file.", 500)
-        return redirect("/settings?auto_import_scanned=1&processed=0&moved=0&unmatched=0&errors=1")
+        try:
+            move_auto_import_file(source_path, target_path, clean_title, 1)
+            if add_mapping and clean_title:
+                with AUTO_IMPORT_STATE_LOCK:
+                    settings = load_settings()
+                    mappings = settings.setdefault("auto_import_mappings", {})
+                    mappings[clean_title] = target_anime
+                    save_settings(settings)
+            if want_json:
+                return jsonify({
+                    "ok": True,
+                    "message": f"Successfully moved to {target_anime}",
+                    "filename": os.path.basename(source_path),
+                    "source_path": source_path,
+                    "target_anime": target_anime,
+                    "clean_title": clean_title,
+                    "mapping_added": bool(add_mapping and clean_title)
+                })
+            return redirect("/settings?auto_import_resolved=1")
+        except OSError as e:
+            record_auto_import_unmatched(source_path, clean_title, str(e))
+            app_log(f"Auto import manual resolve failed: {e}", "ERROR")
+            if want_json:
+                return json_error("move_failed", "Failed to move auto-import file.", 500)
+            return redirect("/settings?auto_import_scanned=1&processed=0&moved=0&unmatched=0&errors=1")
 
 
 @host_only
@@ -3680,13 +3681,14 @@ def api_ongoing_tracker_toggle():
     is_tracked = bool(body.get("is_tracked", True))
     samehadaku_url = body.get("samehadaku_url", "").strip() or None
 
-    upsert_ongoing_watchlist(
-        anime_name=anime_name,
-        samehadaku_url=samehadaku_url,
-        is_tracked=1 if is_tracked else 0,
-        source="manual"
-    )
-    set_ongoing_watchlist_tracked(anime_name, is_tracked)
+    with constants.WATCHLIST_TRACKER_STATE_LOCK:
+        upsert_ongoing_watchlist(
+            anime_name=anime_name,
+            samehadaku_url=samehadaku_url,
+            is_tracked=1 if is_tracked else 0,
+            source="manual"
+        )
+        set_ongoing_watchlist_tracked(anime_name, is_tracked)
     return jsonify({"ok": True, "anime_name": anime_name, "is_tracked": is_tracked})
 
 
@@ -3703,8 +3705,9 @@ def api_ongoing_tracker_delete():
         return json_error("missing_anime_name", "Nama anime wajib disertakan", 400)
 
     # Nonaktifkan tracking dan hapus dari tabel ongoing_watchlist
-    set_ongoing_watchlist_tracked(anime_name, False)
-    delete_ongoing_watchlist(anime_name)
+    with constants.WATCHLIST_TRACKER_STATE_LOCK:
+        set_ongoing_watchlist_tracked(anime_name, False)
+        delete_ongoing_watchlist(anime_name)
     return jsonify({"ok": True, "anime_name": anime_name, "deleted": True})
 
 

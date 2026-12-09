@@ -118,15 +118,22 @@ class DesktopApi:
                     from gi.repository import GLib
                     bv = BrowserView.instances.get(win.uid)
                     if bv and getattr(bv, "window", None):
-                        is_max = bv.window.is_maximized() if hasattr(bv.window, "is_maximized") else bool(_window_state.get("maximized"))
-                        if is_max:
-                            GLib.idle_add(bv.window.unmaximize)
-                            _window_state["maximized"] = False
-                            safe_evaluate_js("window.__anibase_set_maximized && window.__anibase_set_maximized(false);")
-                        else:
-                            GLib.idle_add(bv.window.maximize)
-                            _window_state["maximized"] = True
-                            safe_evaluate_js("window.__anibase_set_maximized && window.__anibase_set_maximized(true);")
+                        def _toggle_on_gtk():
+                            try:
+                                is_max = bv.window.is_maximized() if hasattr(bv.window, "is_maximized") else bool(_window_state.get("maximized"))
+                                if is_max:
+                                    bv.window.unmaximize()
+                                    _window_state["maximized"] = False
+                                    safe_evaluate_js("window.__anibase_set_maximized && window.__anibase_set_maximized(false);")
+                                else:
+                                    bv.window.maximize()
+                                    _window_state["maximized"] = True
+                                    safe_evaluate_js("window.__anibase_set_maximized && window.__anibase_set_maximized(true);")
+                            except Exception as inner_err:
+                                app_log(f"Linux toggle_maximize GTK error: {inner_err}", "WARN")
+                            return False
+
+                        GLib.idle_add(_toggle_on_gtk)
                         return
                 except Exception as err:
                     app_log(f"Linux toggle_maximize error: {err}", "WARN")
@@ -380,8 +387,12 @@ def _get_linux_startup_command() -> str:
     from anibase.utils import get_application_dir
     if getattr(sys, "frozen", False):
         return f'"{sys.executable}"'
-    main_py = os.path.join(get_application_dir(), "main.py")
-    return f'"{sys.executable}" "{main_py}"'
+    app_dir = get_application_dir()
+    run_tray = os.path.join(app_dir, "run_tray.sh")
+    if os.path.isfile(run_tray):
+        return f'"{run_tray}"'
+    tray_py = os.path.join(app_dir, "tray_ui.py")
+    return f'"{sys.executable}" "{tray_py}"'
 
 
 def _get_linux_icon_path() -> str:
@@ -450,10 +461,18 @@ def set_linux_startup(enabled: bool) -> bool:
         return True
 
 
+_LINUX_DESKTOP_SETUP_LOCK = threading.Lock()
+
+
 def ensure_linux_desktop_entry():
     """Ensures AniBase .desktop entry and high-res icon are installed in ~/.local/share/applications and icons."""
     if os.name == "nt":
         return
+    with _LINUX_DESKTOP_SETUP_LOCK:
+        _ensure_linux_desktop_entry_locked()
+
+
+def _ensure_linux_desktop_entry_locked():
     ensure_kde_kwin_rule()
     try:
         import shutil
@@ -528,7 +547,9 @@ def ensure_linux_desktop_entry():
                 f.write(entry_content)
         if should_write or icon_updated:
             try:
-                subprocess.run(["update-desktop-database", apps_dir], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                update_desktop_db = shutil.which("update-desktop-database")
+                if update_desktop_db:
+                    subprocess.run([update_desktop_db, apps_dir], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 gtk_icon_cache = shutil.which("gtk-update-icon-cache")
                 if gtk_icon_cache:
                     hicolor_dir = os.path.join(home, ".local", "share", "icons", "hicolor")
@@ -549,6 +570,15 @@ def ensure_kde_kwin_rule():
     desktop = (os.environ.get("XDG_CURRENT_DESKTOP") or "").upper()
     if "KDE" not in desktop and not os.environ.get("KDE_FULL_SESSION"):
         return
+    # Note: ensure_linux_desktop_entry acquires _LINUX_DESKTOP_SETUP_LOCK; reuse _KWIN_RULE_LOCK for direct calls.
+    with _KWIN_RULE_LOCK:
+        _ensure_kde_kwin_rule_locked()
+
+
+_KWIN_RULE_LOCK = threading.Lock()
+
+
+def _ensure_kde_kwin_rule_locked():
 
     try:
         import shutil
@@ -972,10 +1002,10 @@ def safe_evaluate_js(script: str):
                         wv = bv.webview
                         if hasattr(wv, "evaluate_javascript"):
                             try:
-                                wv.evaluate_javascript(script, len(script), None, None, None, None, None)
+                                wv.evaluate_javascript(script, -1, None, None, None, None, None)
                                 return False
                             except TypeError:
-                                wv.evaluate_javascript(script, len(script), None, None, None, None)
+                                wv.evaluate_javascript(script, -1, None, None, None, None)
                                 return False
                         elif hasattr(wv, "run_javascript"):
                             wv.run_javascript(script)
@@ -1141,8 +1171,14 @@ def _hibernate_hidden_webview(win):
         if not bv or not getattr(bv, "webview", None):
             return
 
+        _window_state["hibernate_pending"] = True
+
         def _unload():
             try:
+                if not _window_state.get("hibernate_pending"):
+                    return False
+                if getattr(bv, "window", None) and hasattr(bv.window, "get_visible") and bv.window.get_visible() is True:
+                    return False
                 wv = bv.webview
                 current_uri = wv.get_uri() if hasattr(wv, "get_uri") else ""
                 if current_uri and current_uri != "about:blank":
@@ -1156,17 +1192,20 @@ def _hibernate_hidden_webview(win):
                     ctx.clear_cache()
             except Exception:
                 pass
+            finally:
+                _window_state["hibernate_pending"] = False
             return False
 
         GLib.idle_add(_unload)
     except Exception:
-        pass
+        _window_state["hibernate_pending"] = False
 
 
 def _wake_hidden_webview(win):
     """Reload the last URL if the Linux GTK WebView was unloaded while hidden in tray."""
     if os.name == "nt" or not win or type(win).__name__ == "MagicMock":
         return
+    _window_state["hibernate_pending"] = False
     target_url = _window_state.get("hibernated_url")
     if not target_url:
         return
@@ -1388,7 +1427,21 @@ def set_desktop_fullscreen(enable: bool) -> bool:
 
     native = getattr(desktop_window, "native", None)
     try:
-        native_is_fs = bool(getattr(native, "is_fullscreen", False)) if native else False
+        native_is_fs = None
+        if os.name != "nt" and type(desktop_window).__name__ != "MagicMock":
+            try:
+                from webview.platforms.gtk import BrowserView
+                bv = BrowserView.instances.get(desktop_window.uid)
+                if bv is not None and hasattr(bv, "is_fullscreen"):
+                    native_is_fs = bool(bv.is_fullscreen)
+            except Exception:
+                pass
+        if native_is_fs is None:
+            if native is not None and hasattr(native, "is_fullscreen"):
+                native_is_fs = bool(getattr(native, "is_fullscreen"))
+            else:
+                native_is_fs = current_fullscreen
+
         if enable and not native_is_fs:
             desktop_window.toggle_fullscreen()
         elif not enable and native_is_fs:
@@ -1491,8 +1544,10 @@ def restore_desktop_window():
                 hwnd = get_window_hwnd()
                 if hwnd:
                     user32 = ctypes.windll.user32
+                    SW_SHOWMAXIMIZED = 3
                     SW_RESTORE = 9
-                    user32.ShowWindow(hwnd, SW_RESTORE)
+                    show_cmd = SW_SHOWMAXIMIZED if _window_state.get("maximized") else SW_RESTORE
+                    user32.ShowWindow(hwnd, show_cmd)
                     fore_hwnd = user32.GetForegroundWindow()
                     if fore_hwnd and fore_hwnd != hwnd:
                         cur_thread = ctypes.windll.kernel32.GetCurrentThreadId()
@@ -1507,22 +1562,52 @@ def restore_desktop_window():
             except Exception:
                 pass
         else:
-            # Linux: GTK / Qt window presentation
+            # Linux: schedule GTK / Qt window presentation on the GUI main thread
             try:
                 native = getattr(desktop_window, "native", None)
-                if native:
+                if type(desktop_window).__name__ == "MagicMock":
+                    if native and hasattr(native, "present"):
+                        native.present()
+                    return True
+
+                dispatched = False
+                try:
+                    from webview.platforms.gtk import BrowserView
+                    from gi.repository import GLib
+                    bv = BrowserView.instances.get(desktop_window.uid)
+                    if bv and getattr(bv, "window", None):
+                        GLib.idle_add(bv.window.present)
+                        dispatched = True
+                    elif native and hasattr(native, "present"):
+                        GLib.idle_add(native.present)
+                        dispatched = True
+                except Exception:
+                    pass
+
+                if not dispatched and native and hasattr(native, "raise_"):
+                    try:
+                        from PySide6.QtCore import QTimer
+                        from PySide6.QtWidgets import QApplication
+                        if QApplication.instance() is not None:
+                            def _qt_present():
+                                try:
+                                    native.raise_()
+                                    if hasattr(native, "activateWindow"):
+                                        native.activateWindow()
+                                except Exception:
+                                    pass
+                            QTimer.singleShot(0, _qt_present)
+                            dispatched = True
+                    except Exception:
+                        pass
+
+                if not dispatched and native:
                     if hasattr(native, "present"):
                         native.present()
                     elif hasattr(native, "raise_"):
                         native.raise_()
                         if hasattr(native, "activateWindow"):
                             native.activateWindow()
-                else:
-                    from webview.platforms.gtk import BrowserView
-                    from gi.repository import GLib
-                    bv = BrowserView.instances.get(desktop_window.uid)
-                    if bv and getattr(bv, "window", None):
-                        GLib.idle_add(bv.window.present)
             except Exception:
                 pass
         return True

@@ -67,3 +67,67 @@ class SubtitleImprovementsTests(unittest.TestCase):
                 result = main.generate_subtitle_vtt_result(str(video), str(Path(folder, 'output.vtt')))
                 self.assertTrue(result['ok'])
                 probe.assert_not_called()
+
+    def test_subtitle_cache_path_bounds_long_filenames(self):
+        p1 = main.get_subtitle_vtt_path('Anime', 'A' * 240 + '1.mkv', track_id='0:12')
+        p2 = main.get_subtitle_vtt_path('Anime', 'A' * 240 + '2.mkv', track_id='0:12')
+        self.assertLessEqual(len(os.path.basename(p1).encode('utf-8')), 180)
+        self.assertTrue(p1.endswith('.clean-v3.vtt'))
+        self.assertNotEqual(p1, p2)
+
+    def test_default_sidecar_addition_and_removal_invalidate_vtt_cache(self):
+        with tempfile.TemporaryDirectory() as folder:
+            video = Path(folder, 'Episode.mkv')
+            video.write_bytes(b'video')
+            vtt = Path(folder, 'out.vtt')
+
+            def convert(args, **kwargs):
+                Path(args[-1]).write_text('WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nLine\n')
+                return {'ok': True}
+
+            with patch.object(main, 'run_ffmpeg_command', side_effect=convert), \
+                 patch.object(main, 'select_subtitle_stream', return_value='0:2'):
+                res = main.generate_subtitle_vtt_result(str(video), str(vtt))
+                self.assertTrue(res['ok'])
+            self.assertTrue(main.subtitle_cache_is_current(str(video), str(vtt)))
+
+            # Adding an older-mtime sidecar must still invalidate default cache
+            sidecar = Path(folder, 'Episode.srt')
+            sidecar.write_text('1\n00:00:01,000 --> 00:00:02,000\nSidecar\n')
+            os.utime(sidecar, (1, 1))
+            self.assertFalse(main.subtitle_cache_is_current(str(video), str(vtt)))
+
+            # Regenerate with sidecar, then delete sidecar -> must invalidate
+            with patch.object(main, 'run_ffmpeg_command', side_effect=convert):
+                res = main.generate_subtitle_vtt_result(str(video), str(vtt))
+                self.assertTrue(res['ok'])
+            self.assertTrue(main.subtitle_cache_is_current(str(video), str(vtt)))
+            sidecar.unlink()
+            self.assertFalse(main.subtitle_cache_is_current(str(video), str(vtt)))
+
+    def test_sidecar_track_id_traversal_rejected_in_cache_check(self):
+        with tempfile.TemporaryDirectory() as root:
+            sub_dir = Path(root, 'Anime')
+            sub_dir.mkdir()
+            video = sub_dir / 'Episode.mkv'
+            video.write_bytes(b'video')
+            outside = Path(root, 'outside.srt')
+            outside.write_text('outside')
+            vtt = sub_dir / 'cache.vtt'
+            vtt.write_text('WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nLine\n')
+            self.assertFalse(main.subtitle_cache_is_current(str(video), str(vtt), track_id='sidecar:../outside.srt'))
+
+    def test_shutting_down_subtitle_not_cached_as_failure(self):
+        with tempfile.TemporaryDirectory() as folder:
+            video = Path(folder, 'Episode.mkv')
+            video.write_bytes(b'video')
+            vtt = Path(folder, 'out.vtt')
+            with patch.object(main, 'select_subtitle_stream', return_value='0:2'), \
+                 patch.object(main, 'run_ffmpeg_command', return_value={'ok': False, 'status': 'shutting_down', 'message': 'Stopping'}):
+                res = main.generate_subtitle_vtt_result(str(video), str(vtt))
+                self.assertEqual(res['status'], 'shutting_down')
+                # Repeating should retry rather than hitting failure cache
+            with patch.object(main, 'select_subtitle_stream', return_value='0:2'), \
+                 patch.object(main, 'run_ffmpeg_command', return_value={'ok': False, 'status': 'shutting_down', 'message': 'Stopping'}) as ff:
+                main.generate_subtitle_vtt_result(str(video), str(vtt))
+                self.assertEqual(ff.call_count, 1)

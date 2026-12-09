@@ -150,6 +150,8 @@ def run_ffmpeg_command(args, timeout):
             command,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             low_priority=True
         )
@@ -258,6 +260,8 @@ def diagnose_path_executable(label, executable, run_version=True):
             [path, "-version"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=_constants.MEDIA_DIAGNOSTIC_TIMEOUT_SECONDS
         )
     except FileNotFoundError:
@@ -310,6 +314,8 @@ def detect_available_hwaccels(force=False):
                     [candidate, "-hwaccels"],
                     capture_output=True,
                     text=True,
+                    encoding="utf-8",
+                    errors="replace",
                     timeout=_constants.MEDIA_DIAGNOSTIC_TIMEOUT_SECONDS
                 )
                 if result.returncode == 0:
