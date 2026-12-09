@@ -196,6 +196,33 @@ def thumbnail(anime_name, episode):
     return api.media_generation_error_response(thumbnail_result)
 
 
+def hero_frame(anime_name, episode):
+    api = _api()
+    anime_path = api.find_media_path(anime_name)
+    if not anime_path:
+        return "", 404
+
+    episode_path = api.safe_join_media_path(anime_path, episode)
+    if (
+        not episode_path
+        or not os.path.isfile(episode_path)
+        or not episode_path.lower().endswith(api.VIDEO_EXTENSIONS)
+    ):
+        return "", 404
+
+    try:
+        scene = int(request.args.get("scene", 0))
+    except (TypeError, ValueError):
+        scene = 0
+    scene = max(0, min(3, scene))
+
+    frame_result = api.get_hero_frame_result(episode_path, variant=scene)
+    if frame_result.get("ok"):
+        return send_file(frame_result["path"], max_age=86400)
+
+    return api.media_generation_error_response(frame_result)
+
+
 def stream_video(anime_name, episode):
     api = _api()
     anime_path = api.find_media_path(anime_name)

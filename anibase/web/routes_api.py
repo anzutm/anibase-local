@@ -127,6 +127,7 @@ from anibase.thumbnails import (
     read_seek_preview,
     request_seek_preview,
     get_thumbnail_result,
+    get_hero_frame_result,
 )
 from anibase.subtitles import (
     get_subtitle_vtt_path,
@@ -309,6 +310,7 @@ from anibase.web.api.media_routes import (
     _generate_video_chunks,
     seek_preview,
     thumbnail,
+    hero_frame,
     stream_video,
     get_subtitle,
     get_media_subtitles,
@@ -444,6 +446,7 @@ def register_api_routes(app):
     app.add_url_rule("/banner/<anime_name>", endpoint="banner", view_func=banner)
     app.add_url_rule("/seek-preview/<anime_name>/<path:episode>", endpoint="seek_preview", view_func=seek_preview)
     app.add_url_rule("/thumbnail/<anime_name>/<path:episode>", endpoint="thumbnail", view_func=thumbnail)
+    app.add_url_rule("/hero-frame/<anime_name>/<path:episode>", endpoint="hero_frame", view_func=hero_frame)
     app.add_url_rule("/stream/<anime_name>/<path:episode>", endpoint="stream_video", view_func=stream_video)
     app.add_url_rule("/character_img/<anime_name>/<filename>", endpoint="character_img", view_func=character_img)
     app.add_url_rule("/image-proxy", endpoint="image_proxy", view_func=image_proxy)

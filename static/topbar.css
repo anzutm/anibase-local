@@ -1,9 +1,10 @@
 /* AniBase Unified Floating Glass Pill Topbar (default across all pages via base.html) */
 
 #anibaseTopbar {
-    --topbar-accent: #10b981;
-    --topbar-accent-soft: rgba(16, 185, 129, .14);
-    --topbar-accent-border: rgba(16, 185, 129, .38);
+    --topbar-accent: var(--v2-accent, #3b82f6);
+    --topbar-accent-bright: var(--v2-accent-bright, #60a5fa);
+    --topbar-accent-soft: var(--v2-accent-soft, rgba(59, 130, 246, .14));
+    --topbar-accent-border: var(--v2-accent-border, rgba(59, 130, 246, .40));
     --topbar-ink: #f4f4f5;
     --topbar-font: 'Neue Montreal', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     position: fixed;
@@ -67,7 +68,8 @@ body.home-page #anibaseTopbar {
 }
 
 #anibaseTopbar .home-brand-dot {
-    filter: drop-shadow(0 0 4px rgba(16, 185, 129, .85));
+    fill: var(--topbar-accent);
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--topbar-accent) 85%, transparent));
 }
 
 #anibaseTopbar .home-brand-word {
@@ -218,7 +220,7 @@ body.home-page #anibaseTopbar {
     border-radius: 999px;
     border: 1.5px solid #090b0d;
     background: var(--topbar-accent);
-    color: #03140c;
+    color: #04101c;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -227,7 +229,7 @@ body.home-page #anibaseTopbar {
     font-weight: 700;
     line-height: 1;
     font-variant-numeric: tabular-nums;
-    box-shadow: 0 0 8px rgba(16, 185, 129, .55);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--topbar-accent) 55%, transparent);
     pointer-events: none;
 }
 
@@ -335,7 +337,7 @@ body.home-page #anibaseTopbar {
     padding: 0 10px;
     border: 1px solid var(--topbar-accent-border);
     border-radius: 999px;
-    color: #6ee7b7;
+    color: var(--topbar-accent-bright);
     background: var(--topbar-accent-soft);
     font-size: 10.5px;
     font-weight: 600;
@@ -392,7 +394,7 @@ body.home-page #anibaseTopbar {
 
 #anibaseTopbar .notification-item[href]:hover {
     border-color: var(--topbar-accent-border);
-    background: rgba(16, 185, 129, .06);
+    background: color-mix(in srgb, var(--topbar-accent) 8%, transparent);
     transform: translateX(2px);
 }
 
@@ -436,7 +438,7 @@ body.home-page #anibaseTopbar {
     padding: 3px 7px;
     border: 1px solid var(--topbar-accent-border);
     border-radius: 999px;
-    color: #6ee7b7;
+    color: var(--topbar-accent-bright);
     background: var(--topbar-accent-soft);
     font-size: 9.5px;
     font-style: normal;

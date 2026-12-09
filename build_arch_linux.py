@@ -36,9 +36,9 @@ SOURCE_RELEASE_PACKAGES = ("anibase",)
 REQUIRED_ASSETS = (
     'templates/index.html', 'templates/anime.html', 'templates/player.html',
     'templates/setup.html', 'templates/setup_loading.html', 'templates/_spotlight.html', 'templates/anime_not_found.html',
-    'static/style.css', 'static/topbar.css',
+    'static/core.css', 'static/topbar.css',
     'static/home-motion.js', 'static/home-scatter.js', 'static/home.css', 'static/player.js',
-    'static/anime-redesign.css', 'static/player-redesign.css', 'static/settings.css',
+    'static/anime-redesign.css', 'static/anime-hero-motion.js', 'static/player-redesign.css', 'static/settings.css',
     'static/movies-redesign.css', 'static/movie-detail.css', 'static/schedule-redesign.css',
     'static/external-anime.css', 'static/mal-profile.css',
     'static/samehadaku-downloader.css', 'static/samehadaku-downloader.js',

@@ -72,7 +72,7 @@ class ImageLcpClsTestCase(unittest.TestCase):
         self.assertIn('<img class="ext-backdrop-img" src="{{ anime.banner }}" alt="" fetchpriority="high" decoding="async">', content)
 
     def test_style_css_optimizations(self):
-        with open('static/style.css', 'r', encoding='utf-8') as f:
+        with open('static/core.css', 'r', encoding='utf-8') as f:
             content = f.read()
 
         # No blocking external font @import
@@ -101,7 +101,7 @@ class ImageLcpClsTestCase(unittest.TestCase):
         self.assertNotIn('@font-face', content)
 
     def test_mobile_glass_and_card_rendering_throttled(self):
-        with open('static/style.css', 'r', encoding='utf-8') as f:
+        with open('static/core.css', 'r', encoding='utf-8') as f:
             style_css = f.read()
         self.assertIn('@media (max-width: 768px), (hover: none)', style_css)
         self.assertIn('--glass: blur(6px) saturate(120%);', style_css)
