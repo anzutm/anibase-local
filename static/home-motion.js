@@ -62,6 +62,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let parallaxRaf = null;
     let currentScrollY = 0;
     let targetScrollY = 0;
+    let cachedHeroHeight = parallaxHeader ? Math.max(1, parallaxHeader.offsetHeight) : 900;
+
+    function measureHeroHeight() {
+        if (parallaxHeader) {
+            cachedHeroHeight = Math.max(1, parallaxHeader.offsetHeight);
+        }
+    }
 
     function resetParallax() {
         [heroBackdropLayer, heroWatermarkLayer, heroTextLayer, heroForegroundLayer].forEach(el => {
@@ -73,7 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function applyHeroParallax(scrollPx) {
         if (!parallaxHeader) return;
-        const height = Math.max(1, parallaxHeader.offsetHeight);
+        const height = cachedHeroHeight;
         const clamped = Math.max(0, Math.min(height * 1.15, scrollPx));
         const progress = Math.max(0, Math.min(1, clamped / height));
 
@@ -183,7 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
         prepareImage();
     }
     function canRun() {
-        return slides.length > 1 && !reduced.matches && !document.hidden && inView
+        return slides.length > 1 && !reduced.matches && !document.hidden && !window.__ANIBASE_VT_ACTIVE && inView
             && !hovered && !isScrolling && !hero.contains(document.activeElement)
             && hero.style.display !== 'none';
     }
@@ -226,7 +233,13 @@ document.addEventListener('DOMContentLoaded', () => {
             sync();
         }, 150);
     }, { passive: true });
-    window.addEventListener('resize', scheduleParallax, { passive: true });
+    window.addEventListener('resize', () => {
+        measureHeroHeight();
+        scheduleParallax();
+    }, { passive: true });
+    window.addEventListener('anibase:vt-finish', () => {
+        sync();
+    });
     document.addEventListener('home:filtered', () => {
         scheduleParallax();
         sync();

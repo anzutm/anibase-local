@@ -5,7 +5,7 @@
 
 {% block body_class %}home-page{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='100') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='101') }}">
 {% if featured_slides %}
 <link rel="preload" as="image" href="{{ url_for('banner', anime_name=featured_slides[0].anime.name) }}" fetchpriority="high">
 {% endif %}
@@ -434,8 +434,8 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='home-motion.js', v='7') }}"></script>
-<script src="{{ url_for('static', filename='home-scatter.js', v='25') }}"></script>
+<script src="{{ url_for('static', filename='home-motion.js', v='8') }}"></script>
+<script src="{{ url_for('static', filename='home-scatter.js', v='26') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         document.querySelectorAll('a[href="#homeCollectionSection"]').forEach(link => {

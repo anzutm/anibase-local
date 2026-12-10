@@ -1415,16 +1415,26 @@ body.home-page {
 
 .home-page .scatter-stage[data-view-mode="list"] .scatter-poster-card {
     width: var(--list-card-w, min(380px, 24vw));
-    --card-scale: var(--depth-scale, 1);
+    --card-scale: 1;
     --parallax-x: 0px;
     --parallax-y: 0px;
     filter: none;
     z-index: 20;
+    will-change: auto;
+    contain: layout style paint;
+    transform: translate3d(var(--scatter-x, 0px), var(--scatter-y, 0px), 0);
+}
+
+.home-page .scatter-stage[data-view-mode="list"] .scatter-poster-card[data-list-pending="true"] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
 }
 
 .home-page .scatter-stage[data-view-mode="list"] .scatter-poster-card.is-focused,
 .home-page .scatter-stage[data-view-mode="list"] .scatter-poster-card:hover {
-    transform: translate3d(var(--scatter-x, 0px), var(--scatter-y, 0px), 0) rotate(0deg) scale(1.015);
+    transform: translate3d(var(--scatter-x, 0px), var(--scatter-y, 0px), 0) scale(1.015);
+    transition: transform .24s cubic-bezier(.16, 1, .3, 1);
 }
 
 .home-page .scatter-stage[data-view-mode="list"] .scatter-poster-link {

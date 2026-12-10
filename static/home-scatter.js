@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const scatterControlsGroup = document.getElementById('homeScatterControlsGroup');
     const dockAnchor = document.getElementById('homeDockAnchor');
     const collectionSection = document.getElementById('homeCollectionSection');
+    const animeSearchInput = document.getElementById('animeSearch');
 
     if (!collectionGrid || !stage || !listEl || !switcherBtns.length) return;
 
@@ -78,6 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 depth: 'mg',
                 scale: 1,
                 fresh: true,
+                settled: false,
             };
             cardStates.set(el, s);
         }
@@ -113,6 +115,7 @@ document.addEventListener('DOMContentLoaded', () => {
             el.dataset.depth = props.depth;
         }
         s.fresh = false;
+        s.settled = true;
         applyVisual(el, 0);
     }
 
@@ -175,6 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
             Object.keys(tw.to).forEach(k => {
                 s[k] = tw.from[k] + (tw.to[k] - tw.from[k]) * eased;
             });
+            s.settled = false;
             if (p >= 1) {
                 const cb = tw.onComplete;
                 activeTweens.splice(i, 1);
@@ -198,15 +202,18 @@ document.addEventListener('DOMContentLoaded', () => {
     let busyTimer = null;
 
     function stepSprings(dt) {
+        if (currentMode === 'list') return false;
         let moving = false;
         activeEntries.forEach(el => {
             const s = ensureState(el);
+            if (s.settled) return;
             if (reducedMotion.matches || s.fresh || Math.hypot(s.x - s.sx, s.y - s.sy) > 1400) {
                 s.sx = s.x;
                 s.sy = s.y;
                 s.vx = 0;
                 s.vy = 0;
                 s.fresh = false;
+                s.settled = true;
                 applyVisual(el, 0);
                 return;
             }
@@ -229,6 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 s.sy = s.y;
                 s.vx = 0;
                 s.vy = 0;
+                s.settled = true;
                 applyVisual(el, 0);
             }
         });
@@ -277,13 +285,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (spotlightEl) spotlightEl.style.setProperty('--spot-opacity', '0');
     }
 
-    function computeTargetScrollDelta() {
-        if (stage.hidden || currentMode !== 'scatter') return 0;
+    function updateTargetScrollDelta() {
+        if (stage.hidden || currentMode !== 'scatter') {
+            targetScrollDelta = 0;
+            return;
+        }
         const rect = stage.getBoundingClientRect();
         const vh = Math.max(1, window.innerHeight);
         // Normalized -1..+1 as Scatter travels through viewport center
         const centerOffset = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
-        return Math.max(-1, Math.min(1, centerOffset));
+        targetScrollDelta = Math.max(-1, Math.min(1, centerOffset));
     }
 
     function stepDepthParallax() {
@@ -292,7 +303,6 @@ document.addEventListener('DOMContentLoaded', () => {
             resetDepthParallax();
             return;
         }
-        targetScrollDelta = computeTargetScrollDelta();
 
         curMouseX += (targetMouseX - curMouseX) * MOUSE_LERP;
         curMouseY += (targetMouseY - curMouseY) * MOUSE_LERP;
@@ -372,35 +382,48 @@ document.addEventListener('DOMContentLoaded', () => {
         return { watchedEpisodes: 0, progressPercent: 0 };
     }
 
+    const cardItemCache = new WeakMap();
+
+    function extractCardItem(card) {
+        let cached = cardItemCache.get(card);
+        if (cached) return cached;
+        const link = card.querySelector('a');
+        const img = card.querySelector('.poster');
+        const titleEl = card.querySelector('.poster-overlay h3');
+        const metaSpans = [...card.querySelectorAll('.poster-card-meta span')]
+            .map(s => s.textContent.trim())
+            .filter(Boolean);
+        const watchEl = card.querySelector('.anime-watch-corner-badge');
+        const watchStatus = watchEl?.querySelector('span')?.textContent.trim() || '';
+        const watchKind = card.dataset.watchStatus || (
+            watchEl?.classList.contains('is-complete') ? 'completed' :
+            watchEl?.classList.contains('not-started') ? 'not_started' : 'watching'
+        );
+        const title = titleEl?.textContent.trim() || card.dataset.title || '';
+        const { watchedEpisodes, progressPercent } = parseEpisodeProgress(watchStatus, watchKind);
+        cached = {
+            href: link?.getAttribute('href') || '#',
+            title,
+            meta: metaSpans.join(' \u00B7 ') || 'Anime',
+            poster: img?.getAttribute('src') || '',
+            watchStatus,
+            watchKind,
+            watchedEpisodes,
+            progressPercent,
+        };
+        cardItemCache.set(card, cached);
+        return cached;
+    }
+
     function collectVisibleItems() {
-        return [...collectionGrid.querySelectorAll('.card')]
-            .filter(card => card.style.display !== 'none')
-            .map(card => {
-                const link = card.querySelector('a');
-                const img = card.querySelector('.poster');
-                const titleEl = card.querySelector('.poster-overlay h3');
-                const metaSpans = [...card.querySelectorAll('.poster-card-meta span')]
-                    .map(s => s.textContent.trim())
-                    .filter(Boolean);
-                const watchEl = card.querySelector('.anime-watch-corner-badge');
-                const watchStatus = watchEl?.querySelector('span')?.textContent.trim() || '';
-                const watchKind = card.dataset.watchStatus || (
-                    watchEl?.classList.contains('is-complete') ? 'completed' :
-                    watchEl?.classList.contains('not-started') ? 'not_started' : 'watching'
-                );
-                const title = titleEl?.textContent.trim() || card.dataset.title || '';
-                const { watchedEpisodes, progressPercent } = parseEpisodeProgress(watchStatus, watchKind);
-                return {
-                    href: link?.getAttribute('href') || '#',
-                    title,
-                    meta: metaSpans.join(' \u00B7 ') || 'Anime',
-                    poster: img?.getAttribute('src') || '',
-                    watchStatus,
-                    watchKind,
-                    watchedEpisodes,
-                    progressPercent,
-                };
-            });
+        const cards = collectionGrid.querySelectorAll('.card');
+        const result = [];
+        for (let i = 0; i < cards.length; i++) {
+            if (cards[i].style.display !== 'none') {
+                result.push(extractCardItem(cards[i]));
+            }
+        }
+        return result;
     }
 
     function getBatchLayoutSpec(width, mode = currentMode) {
@@ -427,11 +450,21 @@ document.addEventListener('DOMContentLoaded', () => {
     let listRevealTargets = [];
     let listRevealed = new WeakSet();
     let listRevealRaf = null;
+    let listCardW = 280;
+    let listRowH = 102;
+    let listCardAnimations = [];
     let modeSwitchToken = 0;
     let modeSwitchTimer = null;
     let modeEnterTimer = null;
     let pendingMode = null;
     let gridCardAnimations = [];
+
+    function cancelListCardAnimations() {
+        for (let i = 0; i < listCardAnimations.length; i++) {
+            try { listCardAnimations[i].cancel(); } catch { /* ignore */ }
+        }
+        listCardAnimations = [];
+    }
 
     function updateViewIndicator({ animate = true } = {}) {
         if (!switcherEl || !switcherIndicator) return;
@@ -530,6 +563,7 @@ document.addEventListener('DOMContentLoaded', () => {
             modeSwitchTimer = null;
         }
         cancelGridCardAnimations();
+        cancelListCardAnimations();
 
         const commitSwitch = () => {
             if (token !== modeSwitchToken) return;
@@ -685,7 +719,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const gapY = 12;
         const colW = Math.max(200, Math.floor((W - padX * 2 - gapX * (cols - 1)) / cols));
         stage.style.setProperty('--list-card-w', `${colW}px`);
-        const rowH = Math.max(96, ...entries.map(el => el.offsetHeight || 102));
+        // Uniform list row height: measure only the first card instead of forcing layout across all entries
+        const rowH = Math.max(96, entries[0].offsetHeight || 102);
+        listCardW = colW;
+        listRowH = rowH;
         const stepY = rowH + gapY;
         const neededH = top + bottom + rows * rowH + Math.max(0, rows - 1) * gapY;
         stage.style.height = 'auto';
@@ -713,21 +750,37 @@ document.addEventListener('DOMContentLoaded', () => {
     function parkAtCenter() {
         const W = Math.max(320, stage.clientWidth);
         const H = Math.max(580, stage.clientHeight);
-        let centerY = H * 0.5;
-        if (currentMode === 'list') {
-            const rect = stage.getBoundingClientRect();
-            const vh = window.innerHeight || 900;
-            centerY = Math.max(200, Math.min(H - 200, (vh * 0.48) - rect.top));
-        }
-        activeEntries.forEach(el => {
+        const centerY = H * 0.5;
+        // Hoist dimension reads before writes to prevent N forced synchronous reflows
+        const dims = activeEntries.map(el => ({
+            w: el.offsetWidth || 136,
+            h: el.offsetHeight || 204,
+        }));
+        activeEntries.forEach((el, i) => {
             setInstant(el, {
-                x: W * 0.5 - (el.offsetWidth || 154) * 0.5,
-                y: centerY - (el.offsetHeight || 102) * 0.5,
+                x: W * 0.5 - dims[i].w * 0.5,
+                y: centerY - dims[i].h * 0.5,
                 rot: 0,
                 scale: 0.9,
                 opacity: 0,
             });
         });
+    }
+
+    function placeListCardsAtTargets(targets, { pending = true } = {}) {
+        for (let i = 0; i < activeEntries.length; i++) {
+            const el = activeEntries[i];
+            const t = targets[i];
+            if (!t) continue;
+            el.style.setProperty('--scatter-x', `${t.x.toFixed(1)}px`);
+            el.style.setProperty('--scatter-y', `${t.y.toFixed(1)}px`);
+            el.style.opacity = '';
+            if (pending) {
+                el.dataset.listPending = 'true';
+            } else {
+                delete el.dataset.listPending;
+            }
+        }
     }
 
     function applyDepthMeta(entries, targets, { instantScale = true } = {}) {
@@ -759,17 +812,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const visibleHeightInStage = Math.max(0, vh - rect.top);
         const viewportTopInStage = Math.max(0, -rect.top);
         const viewportBottomInStage = Math.min(H, visibleHeightInStage);
-        const revealCutoffY = visibleHeightInStage + 40;
+        const revealCutoffY = visibleHeightInStage + 60;
 
         const batch = [];
-        activeEntries.forEach((el, i) => {
-            if (listRevealed.has(el)) return;
+        for (let i = 0; i < activeEntries.length; i++) {
+            const el = activeEntries[i];
+            if (listRevealed.has(el)) continue;
             const target = listRevealTargets[i];
-            if (!target) return;
+            if (!target) continue;
             if (target.y <= revealCutoffY) {
                 batch.push({ el, target });
+            } else if (target.y > revealCutoffY + listRowH * 2) {
+                // Targets are ordered top-to-bottom; stop scanning past visible cutoff
+                break;
             }
-        });
+        }
 
         if (!batch.length) return;
 
@@ -778,30 +835,55 @@ document.addEventListener('DOMContentLoaded', () => {
         const originY = fromCenter
             ? Math.max(110, Math.min(H - 110, visibleCenterY))
             : Math.max(viewportTopInStage + 80, Math.min(H - 80, viewportBottomInStage - 36));
+        const halfW = listCardW * 0.5;
+        const halfH = listRowH * 0.5;
 
-        batch.forEach(({ el, target }, k) => {
+        // Pure GPU-composited Center-Scatter via Web Animations API (zero JS rAF spring overhead)
+        const maxAnimated = 24;
+        for (let k = 0; k < batch.length; k++) {
+            const { el, target } = batch[k];
             listRevealed.add(el);
-            if (reducedMotion.matches) {
-                setInstant(el, { ...target, opacity: 1 });
-                return;
+            delete el.dataset.listPending;
+
+            // Cards already scrolled past above viewport or under reduced motion settle immediately
+            const alreadyAbove = target.y + listRowH < viewportTopInStage - 40;
+            if (reducedMotion.matches || alreadyAbove || k >= maxAnimated || typeof el.animate !== 'function') {
+                continue;
             }
-            setInstant(el, {
-                x: originX - (el.offsetWidth || 240) * 0.5,
-                y: originY - (el.offsetHeight || 102) * 0.5,
-                rot: 0,
-                scale: 0.92,
-                opacity: 0,
-            });
-            const delay = Math.min(k * (fromCenter ? 0.032 : 0.026), 0.34);
-            const duration = fromCenter ? 0.86 : 0.76;
-            tweenTo(el, { opacity: 1 }, { duration: 0.3, delay, ease: easePower1Out });
-            tweenTo(el, { x: target.x, y: target.y, rot: 0, scale: 1 }, {
-                duration,
-                delay,
-                ease: easePower4Out,
-            });
-        });
-        kickEngine();
+
+            const cardCenterX = target.x + halfW;
+            const cardCenterY = target.y + halfH;
+            const dx = (originX - cardCenterX) * (fromCenter ? 0.34 : 0.24);
+            const dy = (originY - cardCenterY) * (fromCenter ? 0.26 : 0.16) + 16;
+            const startX = target.x + dx;
+            const startY = target.y + dy;
+            const delay = Math.min(k * (fromCenter ? 22 : 18), 220);
+            const duration = fromCenter ? 460 : 400;
+
+            const anim = el.animate(
+                [
+                    {
+                        opacity: 0,
+                        transform: `translate3d(${startX.toFixed(1)}px, ${startY.toFixed(1)}px, 0) scale(0.94)`,
+                    },
+                    {
+                        opacity: 1,
+                        transform: `translate3d(${target.x.toFixed(1)}px, ${target.y.toFixed(1)}px, 0) scale(1)`,
+                    },
+                ],
+                {
+                    duration,
+                    delay,
+                    easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+                    fill: 'backwards',
+                },
+            );
+            listCardAnimations.push(anim);
+            anim.onfinish = anim.oncancel = () => {
+                const idx = listCardAnimations.indexOf(anim);
+                if (idx >= 0) listCardAnimations.splice(idx, 1);
+            };
+        }
     }
 
     function scheduleListReveal() {
@@ -812,13 +894,31 @@ document.addEventListener('DOMContentLoaded', () => {
     function arrive() {
         if (!activeEntries.length) return;
         clearMotionTimers();
+        cancelListCardAnimations();
         resetFocus();
         const targets = currentTargets();
         lastSizedDims = { w: stage.clientWidth, h: stage.clientHeight };
+
+        if (currentMode === 'list') {
+            listRevealTargets = targets;
+            listRevealed = new WeakSet();
+            pendingArrival = false;
+            hasArrivedOnce = true;
+            resetDepthParallax();
+            if (reducedMotion.matches) {
+                placeListCardsAtTargets(targets, { pending: false });
+                listRevealed = new WeakSet(activeEntries);
+                return;
+            }
+            placeListCardsAtTargets(targets, { pending: true });
+            revealVisibleListItems({ fromCenter: true });
+            return;
+        }
+
         applyDepthMeta(activeEntries, targets);
         if (reducedMotion.matches) {
-            listRevealTargets = targets;
-            listRevealed = new WeakSet(activeEntries);
+            listRevealTargets = [];
+            listRevealed = new WeakSet();
             activeEntries.forEach((el, i) => setInstant(el, { ...targets[i], opacity: depthTargetOpacity(targets[i].depth) }));
             pendingArrival = false;
             hasArrivedOnce = true;
@@ -828,14 +928,6 @@ document.addEventListener('DOMContentLoaded', () => {
         applyDepthMeta(activeEntries, targets);
         pendingArrival = false;
         hasArrivedOnce = true;
-
-        if (currentMode === 'list') {
-            listRevealTargets = targets;
-            listRevealed = new WeakSet();
-            resetDepthParallax();
-            revealVisibleListItems({ fromCenter: true });
-            return;
-        }
 
         listRevealTargets = [];
         listRevealed = new WeakSet();
@@ -853,6 +945,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const totalMs = 520 + 940 + 350;
         busyTimer = setTimeout(() => { busy = false; }, totalMs);
+        updateTargetScrollDelta();
         kickEngine();
         kickDepthParallax();
     }
@@ -885,6 +978,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const totalMs = duration * 1000 + 280 + 350;
         busyTimer = setTimeout(() => { busy = false; }, totalMs);
+        updateTargetScrollDelta();
         kickEngine();
         kickDepthParallax();
     }
@@ -912,7 +1006,7 @@ document.addEventListener('DOMContentLoaded', () => {
         fallbackListeners = [];
     }
 
-    function createPosterEntry(item) {
+    function createPosterEntry(item, mode) {
         const li = document.createElement('li');
         li.setAttribute('data-entry', '');
         li.className = 'scatter-entry scatter-poster-card';
@@ -930,53 +1024,55 @@ document.addEventListener('DOMContentLoaded', () => {
         img.alt = item.title;
         img.loading = 'lazy';
         img.decoding = 'async';
-        img.width = 200;
-        img.height = 300;
+        img.width = mode === 'list' ? 56 : 200;
+        img.height = mode === 'list' ? 84 : 300;
         frame.appendChild(img);
 
-        if (item.watchStatus) {
-            const badge = document.createElement('span');
-            badge.className = 'scatter-poster-badge';
-            badge.dataset.statusKind = item.watchKind || 'not_started';
+        if (mode !== 'list') {
+            if (item.watchStatus) {
+                const badge = document.createElement('span');
+                badge.className = 'scatter-poster-badge';
+                badge.dataset.statusKind = item.watchKind || 'not_started';
 
-            const dot = document.createElement('i');
-            dot.className = 'scatter-status-dot';
-            dot.setAttribute('aria-hidden', 'true');
+                const dot = document.createElement('i');
+                dot.className = 'scatter-status-dot';
+                dot.setAttribute('aria-hidden', 'true');
 
-            const label = document.createElement('span');
-            label.textContent = item.watchStatus;
+                const label = document.createElement('span');
+                label.textContent = item.watchStatus;
 
-            badge.appendChild(dot);
-            badge.appendChild(label);
-            frame.appendChild(badge);
+                badge.appendChild(dot);
+                badge.appendChild(label);
+                frame.appendChild(badge);
+            }
+
+            const overlay = document.createElement('div');
+            overlay.className = 'scatter-poster-overlay';
+
+            const meta = document.createElement('span');
+            meta.className = 'scatter-poster-meta';
+            meta.textContent = item.meta;
+
+            const title = document.createElement('h3');
+            title.className = 'scatter-poster-title';
+            title.textContent = item.title;
+
+            overlay.appendChild(meta);
+            overlay.appendChild(title);
+
+            if (item.watchedEpisodes > 0 && item.progressPercent > 0) {
+                const progressTrack = document.createElement('div');
+                progressTrack.className = 'scatter-ep-progress';
+                progressTrack.setAttribute('aria-hidden', 'true');
+                const progressFill = document.createElement('span');
+                progressFill.className = 'scatter-ep-progress-fill';
+                progressFill.style.width = `${item.progressPercent.toFixed(1)}%`;
+                progressTrack.appendChild(progressFill);
+                overlay.appendChild(progressTrack);
+            }
+
+            frame.appendChild(overlay);
         }
-
-        const overlay = document.createElement('div');
-        overlay.className = 'scatter-poster-overlay';
-
-        const meta = document.createElement('span');
-        meta.className = 'scatter-poster-meta';
-        meta.textContent = item.meta;
-
-        const title = document.createElement('h3');
-        title.className = 'scatter-poster-title';
-        title.textContent = item.title;
-
-        overlay.appendChild(meta);
-        overlay.appendChild(title);
-
-        if (item.watchedEpisodes > 0 && item.progressPercent > 0) {
-            const progressTrack = document.createElement('div');
-            progressTrack.className = 'scatter-ep-progress';
-            progressTrack.setAttribute('aria-hidden', 'true');
-            const progressFill = document.createElement('span');
-            progressFill.className = 'scatter-ep-progress-fill';
-            progressFill.style.width = `${item.progressPercent.toFixed(1)}%`;
-            progressTrack.appendChild(progressFill);
-            overlay.appendChild(progressTrack);
-        }
-
-        frame.appendChild(overlay);
 
         const caption = document.createElement('div');
         caption.className = 'scatter-poster-caption';
@@ -1008,42 +1104,76 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         lastRenderKey = signature;
         clearMotionTimers();
+        cancelListCardAnimations();
         killTweensOf(activeEntries);
         cleanupListeners();
 
         const frag = document.createDocumentFragment();
-        batch.forEach(item => frag.appendChild(createPosterEntry(item)));
+        const mode = currentMode === 'list' ? 'list' : 'scatter';
+        for (let i = 0; i < batch.length; i++) {
+            frag.appendChild(createPosterEntry(batch[i], mode));
+        }
         listEl.replaceChildren(frag);
         activeEntries = [...listEl.querySelectorAll('[data-entry]')];
 
-        fallbackListeners = activeEntries.map(el => {
-            const on = () => {
+        // Single delegated focus/hover handler on listEl (scatter mode only; avoids 4*N listeners)
+        if (mode === 'scatter') {
+            let focusedEntry = null;
+            const activate = (entry) => {
+                if (!entry || entry === focusedEntry) return;
+                if (focusedEntry) focusedEntry.classList.remove('is-focused');
+                focusedEntry = entry;
                 listEl.classList.add('has-focus');
-                el.classList.add('is-focused');
+                entry.classList.add('is-focused');
             };
-            const off = () => {
-                if (el.matches(':hover') || el.matches(':focus-within')) return;
-                el.classList.remove('is-focused');
-                if (!activeEntries.some(node => node.classList.contains('is-focused'))) {
-                    listEl.classList.remove('has-focus');
+            const clearIfLeft = (entry) => {
+                if (!entry || entry.matches(':hover') || entry.matches(':focus-within')) return;
+                entry.classList.remove('is-focused');
+                if (focusedEntry === entry) focusedEntry = null;
+                if (!focusedEntry) listEl.classList.remove('has-focus');
+            };
+            const onOver = (ev) => {
+                const entry = ev.target && ev.target.closest ? ev.target.closest('[data-entry]') : null;
+                if (entry) activate(entry);
+            };
+            const onOut = (ev) => {
+                const entry = ev.target && ev.target.closest ? ev.target.closest('[data-entry]') : null;
+                if (entry && (!ev.relatedTarget || !entry.contains(ev.relatedTarget))) {
+                    clearIfLeft(entry);
                 }
             };
-            el.addEventListener('pointerenter', on);
-            el.addEventListener('pointerleave', off);
-            el.addEventListener('focusin', on);
-            el.addEventListener('focusout', off);
-            return () => {
-                el.removeEventListener('pointerenter', on);
-                el.removeEventListener('pointerleave', off);
-                el.removeEventListener('focusin', on);
-                el.removeEventListener('focusout', off);
+            const onFocusIn = (ev) => {
+                const entry = ev.target && ev.target.closest ? ev.target.closest('[data-entry]') : null;
+                if (entry) activate(entry);
             };
-        });
+            const onFocusOut = (ev) => {
+                const entry = ev.target && ev.target.closest ? ev.target.closest('[data-entry]') : null;
+                if (entry && (!ev.relatedTarget || !entry.contains(ev.relatedTarget))) {
+                    clearIfLeft(entry);
+                }
+            };
+            listEl.addEventListener('pointerover', onOver);
+            listEl.addEventListener('pointerout', onOut);
+            listEl.addEventListener('focusin', onFocusIn);
+            listEl.addEventListener('focusout', onFocusOut);
+            fallbackListeners = [() => {
+                listEl.removeEventListener('pointerover', onOver);
+                listEl.removeEventListener('pointerout', onOut);
+                listEl.removeEventListener('focusin', onFocusIn);
+                listEl.removeEventListener('focusout', onFocusOut);
+            }];
+        }
 
         lastSizedDims = { w: stage.clientWidth, h: stage.clientHeight };
 
         if (immediateArrive || visible || hasArrivedOnce || reducedMotion.matches) {
             arrive();
+        } else if (mode === 'list') {
+            const targets = currentTargets();
+            listRevealTargets = targets;
+            listRevealed = new WeakSet();
+            placeListCardsAtTargets(targets, { pending: true });
+            pendingArrival = true;
         } else {
             parkAtCenter();
             pendingArrival = true;
@@ -1067,6 +1197,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!showStage) {
             clearMotionTimers();
+            cancelListCardAnimations();
             killTweensOf(activeEntries);
             cleanupListeners();
             resetDepthParallax();
@@ -1088,7 +1219,10 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (visible && currentMode === 'list' && !stage.hidden) {
             scheduleListReveal();
         }
-        if (visible) kickDepthParallax();
+        if (visible && currentMode === 'scatter') {
+            updateTargetScrollDelta();
+            kickDepthParallax();
+        }
     }, { threshold: 0.01 });
     stageObserver.observe(stage);
 
@@ -1187,21 +1321,27 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
         clearMotionTimers();
+        cancelListCardAnimations();
         killTweensOf(activeEntries);
         const nextTargets = currentTargets();
-        applyDepthMeta(activeEntries, nextTargets);
         if (currentMode === 'list') {
             listRevealTargets = nextTargets;
-            activeEntries.forEach((el, i) => {
+            for (let i = 0; i < activeEntries.length; i++) {
+                const el = activeEntries[i];
+                const t = nextTargets[i];
+                if (!t) continue;
+                el.style.setProperty('--scatter-x', `${t.x.toFixed(1)}px`);
+                el.style.setProperty('--scatter-y', `${t.y.toFixed(1)}px`);
                 if (listRevealed.has(el)) {
-                    setInstant(el, { ...nextTargets[i], opacity: 1 });
+                    delete el.dataset.listPending;
                 } else {
-                    setInstant(el, { ...nextTargets[i], opacity: 0 });
+                    el.dataset.listPending = 'true';
                 }
-            });
+            }
             scheduleListReveal();
             return;
         }
+        applyDepthMeta(activeEntries, nextTargets);
         activeEntries.forEach((el, i) => setInstant(el, { ...nextTargets[i], opacity: depthTargetOpacity(nextTargets[i].depth) }));
     });
     ro.observe(stage);
@@ -1210,7 +1350,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateDockVisibility() {
         dockRaf = null;
         if (!dockAnchor || !collectionSection) return;
-        const searchVal = (document.getElementById('animeSearch')?.value || '').trim();
+        const searchVal = (animeSearchInput?.value || '').trim();
         const rect = collectionSection.getBoundingClientRect();
         const vh = window.innerHeight || 900;
         const inGallery = searchVal.length > 0
@@ -1228,13 +1368,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.addEventListener('scroll', () => {
         scheduleDockVisibility();
-        kickDepthParallax();
-        scheduleListReveal();
+        if (currentMode === 'scatter') {
+            updateTargetScrollDelta();
+            kickDepthParallax();
+        } else if (currentMode === 'list') {
+            scheduleListReveal();
+        }
     }, { passive: true });
     window.addEventListener('resize', () => {
         scheduleDockVisibility();
-        kickDepthParallax();
-        scheduleListReveal();
+        if (currentMode === 'scatter') {
+            updateTargetScrollDelta();
+            kickDepthParallax();
+        } else if (currentMode === 'list') {
+            scheduleListReveal();
+        }
         updateViewIndicator({ animate: false });
     }, { passive: true });
 
@@ -1280,6 +1428,7 @@ document.addEventListener('DOMContentLoaded', () => {
             modeEnterTimer = null;
         }
         cancelGridCardAnimations();
+        cancelListCardAnimations();
         stageObserver.disconnect();
         ro.disconnect();
     });
