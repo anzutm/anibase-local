@@ -212,10 +212,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (hero && slides.length > 1) {
         hero.classList.add('home-motion-ready');
         dots.forEach((dot, next) => dot.addEventListener('click', () => { showSlide(next); sync(); }));
-        hero.addEventListener('pointerenter', () => { hovered = hover.matches; sync(); });
-        hero.addEventListener('pointerleave', () => { hovered = false; sync(); });
-        hero.addEventListener('touchstart', () => { hovered = true; sync(); }, { passive: true });
-        hero.addEventListener('touchend', () => { hovered = false; sync(); }, { passive: true });
         hero.addEventListener('focusin', sync);
         hero.addEventListener('focusout', () => queueMicrotask(sync));
         if ('IntersectionObserver' in window) {

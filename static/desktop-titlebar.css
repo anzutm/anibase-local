@@ -1,4 +1,8 @@
-/* AniBase Desktop Frameless Custom Titlebar */
+/* ==========================================================================
+   AniBase v2 — Desktop Frameless Titlebar, Splash & Zoom Toast
+   Obsidian #040607 · Neue Montreal · 100% Theme-Token Driven (--v2-accent*)
+   ========================================================================== */
+
 .desktop-titlebar {
     display: none; /* Hidden by default for web/LAN browsers */
     position: fixed;
@@ -6,7 +10,7 @@
     left: 0;
     right: 0;
     height: 32px;
-    background: #080b12;
+    background: #040607;
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     z-index: 99999;
     align-items: center;
@@ -15,6 +19,7 @@
     -webkit-app-region: drag;
     user-select: none;
     box-sizing: border-box;
+    font-family: 'Neue Montreal', var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
     view-transition-name: anibase-titlebar;
 }
 
@@ -37,7 +42,7 @@ body.is-desktop-app {
     padding-top: 32px;
 }
 
-/* On desktop app, offset floating topbar so it floats cleanly below the 32px titlebar */
+/* Offset floating v2 topbar cleanly below the 32px desktop titlebar */
 body.is-desktop-app #anibaseTopbar {
     top: 44px;
 }
@@ -46,18 +51,11 @@ body.is-desktop-app:is(:fullscreen, .is-fullscreen, .is-desktop-fullscreen, .ply
     top: 20px;
 }
 
-/* On player page, ensure backdrop and shell respect desktop titlebar */
 body.is-desktop-app.player-body .player-page {
     padding-top: 0;
 }
 
-/* On anime detail page, adjust floating back and spotlight buttons */
-body.is-desktop-app .anime-floating-back,
-body.is-desktop-app .anime-floating-spotlight {
-    top: 46px !important;
-}
-
-/* In fullscreen mode (video player or F11), hide titlebar */
+/* Hide titlebar in fullscreen */
 :fullscreen .desktop-titlebar,
 body.is-fullscreen .desktop-titlebar,
 body.is-desktop-fullscreen .desktop-titlebar,
@@ -69,22 +67,65 @@ body.is-desktop-app:is(:fullscreen, .is-fullscreen, .is-desktop-fullscreen, .ply
     padding-top: 0 !important;
 }
 
-/* Rounded top corners on restored/windowed desktop app (Windows 11 Fluent style) */
 body.is-desktop-app:not(.is-maximized):not(.is-desktop-fullscreen) .desktop-titlebar {
     border-top-left-radius: 8px;
     border-top-right-radius: 8px;
 }
 
-.desktop-titlebar-spacer {
-    width: 132px;
-    height: 100%;
+/* ---------- Left Branding ---------- */
+
+.desktop-titlebar-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding-left: 13px;
     flex-shrink: 0;
+    color: #f4f4f5;
+}
+
+.desktop-titlebar-mark {
+    display: block;
+    flex-shrink: 0;
+}
+
+.desktop-titlebar-appname {
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(244, 244, 245, 0.72);
+    letter-spacing: -0.02em;
+    line-height: 1;
+}
+
+.desktop-titlebar-appname b {
+    font-weight: 700;
+    color: #ffffff;
+}
+
+/* ---------- Center Window Title ---------- */
+
+.desktop-titlebar-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 16px;
     pointer-events: none;
 }
 
-/* ==========================================================================
-   macOS Traffic Light Window Controls
-   ========================================================================== */
+.desktop-titlebar-title {
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(244, 244, 245, 0.44);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 480px;
+    letter-spacing: 0.005em;
+}
+
+/* ---------- macOS Traffic Light Controls ---------- */
+
 .macos-controls,
 .desktop-titlebar-controls.macos-controls {
     display: none;
@@ -113,7 +154,7 @@ body.is-desktop-app:not(.is-maximized):not(.is-desktop-fullscreen) .desktop-titl
     cursor: pointer;
     position: relative;
     box-sizing: border-box;
-    transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    transition: transform 0.1s ease, filter 0.15s ease;
     -webkit-app-region: no-drag !important;
     pointer-events: auto !important;
 }
@@ -138,7 +179,6 @@ body.is-desktop-app:not(.is-maximized):not(.is-desktop-fullscreen) .desktop-titl
     opacity: 1;
 }
 
-/* Authentic macOS colors (matching WhiteSur theme) */
 .macos-btn.macos-close {
     background: #ff5f56;
     box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18);
@@ -154,15 +194,14 @@ body.is-desktop-app:not(.is-maximized):not(.is-desktop-fullscreen) .desktop-titl
     box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18);
 }
 
-/* Maximized / Restore icon state on macOS button */
 body.is-maximized .macos-btn.macos-max .icon-mac-max {
     display: none !important;
 }
+
 body.is-maximized .macos-btn.macos-max .icon-mac-restore {
     display: inline-block !important;
 }
 
-/* Default on Linux & macOS (or when titlebar-macos is set): show macOS traffic lights on right */
 .desktop-titlebar.style-macos .macos-controls,
 body.titlebar-macos .desktop-titlebar .macos-controls,
 body:not(.titlebar-windows) .desktop-titlebar .macos-controls {
@@ -175,7 +214,6 @@ body:not(.titlebar-windows) .desktop-titlebar .win-controls {
     display: none !important;
 }
 
-/* When titlebar-windows is explicitly set: show Windows controls on right */
 .desktop-titlebar.style-windows .win-controls,
 body.titlebar-windows .desktop-titlebar .win-controls {
     display: flex !important;
@@ -186,54 +224,7 @@ body.titlebar-windows .desktop-titlebar .macos-controls {
     display: none !important;
 }
 
-.desktop-titlebar-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding-left: 14px;
-    flex-shrink: 0;
-}
-
-.desktop-titlebar-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 4px;
-    background: var(--cyan, #00d2ff);
-    color: #071018;
-    font-size: 11px;
-    font-weight: 800;
-    line-height: 1;
-}
-
-.desktop-titlebar-appname {
-    font-size: 12px;
-    font-weight: 700;
-    color: #e5e9ef;
-    letter-spacing: 0.3px;
-}
-
-.desktop-titlebar-center {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: 0 16px;
-    pointer-events: none;
-}
-
-.desktop-titlebar-title {
-    font-size: 11px;
-    font-weight: 500;
-    color: #7f899a;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 480px;
-}
+/* ---------- Windows Window Controls ---------- */
 
 .desktop-titlebar-controls {
     display: flex;
@@ -244,10 +235,6 @@ body.titlebar-windows .desktop-titlebar .macos-controls {
     flex-shrink: 0;
 }
 
-.desktop-titlebar-controls.macos-controls {
-    align-items: center !important;
-}
-
 .desktop-control-btn {
     width: 44px;
     height: 100%;
@@ -256,7 +243,7 @@ body.titlebar-windows .desktop-titlebar .macos-controls {
     justify-content: center;
     border: none;
     background: transparent;
-    color: #8c95a5;
+    color: rgba(244, 244, 245, 0.54);
     cursor: pointer;
     transition: background 0.15s ease, color 0.15s ease;
     padding: 0;
@@ -269,7 +256,7 @@ body.titlebar-windows .desktop-titlebar .macos-controls {
 }
 
 .desktop-control-btn:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.07);
     color: #ffffff;
 }
 
@@ -290,29 +277,28 @@ body.is-desktop-app:not(.is-maximized):not(.is-desktop-fullscreen) .desktop-cont
     border-top-right-radius: 8px;
 }
 
-/* When maximized, swap square icon */
 body.is-maximized .desktop-control-btn.btn-max .icon-max {
     display: none !important;
 }
+
 body.is-maximized .desktop-control-btn.btn-max .icon-restore {
     display: inline-block !important;
 }
 
-/* AniBase Desktop Lightweight Startup Splash */
+/* ---------- Obsidian Startup Splash ---------- */
+
 .desktop-splash {
     display: none;
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: #080b12;
+    inset: 0;
+    background: #040607;
     z-index: 100000;
     align-items: center;
     justify-content: center;
     opacity: 1;
     visibility: visible;
-    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.3s ease;
+    font-family: 'Neue Montreal', var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
+    transition: opacity 0.28s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.28s ease;
 }
 
 body.is-desktop-app.is-desktop-loading .desktop-splash {
@@ -330,14 +316,14 @@ body.is-desktop-app.is-desktop-loading .desktop-splash {
     flex-direction: column;
     align-items: center;
     text-align: center;
-    gap: 16px;
-    animation: desktopSplashEnter 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    gap: 14px;
+    animation: desktopSplashEnter 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes desktopSplashEnter {
     from {
         opacity: 0;
-        transform: scale(0.94);
+        transform: scale(0.96);
     }
     to {
         opacity: 1;
@@ -346,80 +332,80 @@ body.is-desktop-app.is-desktop-loading .desktop-splash {
 }
 
 .desktop-splash-logo {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 56px;
-    height: 56px;
+    width: 58px;
+    height: 58px;
     border-radius: 16px;
-    background: linear-gradient(135deg, #00d2ff, #0077ff);
-    color: #071018;
-    font-size: 28px;
-    font-weight: 800;
-    box-shadow: 0 0 32px rgba(0, 210, 255, 0.35);
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #f4f4f5;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
 }
 
 .desktop-splash-appname {
-    font-size: 24px;
-    font-weight: 800;
-    color: #f3f4f6;
-    letter-spacing: -0.5px;
+    font-size: 22px;
+    font-weight: 500;
+    color: rgba(244, 244, 245, 0.78);
+    letter-spacing: -0.025em;
     margin: 0;
 }
 
-.desktop-splash-appname span {
-    color: var(--cyan, #00d2ff);
+.desktop-splash-appname b {
+    font-weight: 700;
+    color: #ffffff;
 }
 
 .desktop-splash-caption {
-    font-size: 13px;
-    color: #7b8599;
-    margin: 4px 0 0 0;
+    font-size: 12.5px;
+    color: rgba(244, 244, 245, 0.44);
+    margin: 4px 0 0;
 }
 
 .desktop-splash-spinner {
-    width: 24px;
-    height: 24px;
-    margin-top: 8px;
-    border: 2.5px solid rgba(255, 255, 255, 0.1);
-    border-top-color: #00d2ff;
+    width: 20px;
+    height: 20px;
+    margin-top: 6px;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    border-top-color: var(--v2-accent, #3b82f6);
     border-radius: 50%;
     animation: desktopSpin 0.75s linear infinite;
 }
 
 @keyframes desktopSpin {
-    to {
-        transform: rotate(360deg);
-    }
+    to { transform: rotate(360deg); }
 }
 
-/* Elegant Desktop Zoom Indicator Toast */
+/* ---------- Frosted Glass Zoom Indicator Toast ---------- */
+
 .desktop-zoom-toast {
     position: fixed;
     top: 48px;
     right: 20px;
-    background: rgba(16, 20, 29, 0.92);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    color: #f1f5f9;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    padding: 6px 14px;
-    border-radius: 9999px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    background: rgba(10, 13, 17, 0.84);
+    backdrop-filter: blur(22px) saturate(145%);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f4f4f5;
+    font-family: 'Neue Montreal', var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    padding: 6px 13px;
+    border-radius: 999px;
+    box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
     z-index: 100000;
     pointer-events: none;
     opacity: 0;
-    transform: translateY(-8px) scale(0.95);
-    transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transform: translateY(-6px) scale(0.96);
+    transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .desktop-zoom-toast.show {
     opacity: 1;
     transform: translateY(0) scale(1);
 }
-
-
