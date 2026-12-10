@@ -406,6 +406,19 @@
                 return;
             }
 
+            // Synchronous browser-cache probe: paint cached hero stills on frame 0 with zero shimmer flicker
+            if (film.stillUrl) {
+                const probe = new Image();
+                probe.src = film.stillUrl;
+                if (probe.complete && probe.naturalWidth > 0) {
+                    resolvedUrlCache.set(key, film.stillUrl);
+                    slot.el.style.setProperty('--tile-bg', cssBgUrl(film.stillUrl));
+                    slot.el.classList.remove('is-loading');
+                    slot.el.classList.add('is-loaded');
+                    return;
+                }
+            }
+
             slot.el.classList.remove('is-loaded');
             slot.el.classList.add('is-loading');
             loadFilmStill(film, Boolean(highPriority)).then((finalUrl) => {
@@ -550,6 +563,7 @@
                 count > 1 &&
                 inView &&
                 !document.hidden &&
+                !window.__ANIBASE_VT_ACTIVE &&
                 !reducedMotionQuery.matches &&
                 !isDragging &&
                 !isHovered &&
@@ -747,6 +761,12 @@
             if (canAutoGlide()) scheduleTick();
         }
 
+        // Measure & mount 3D curved slots synchronously before first paint (eliminates blank View Transition snapshot!)
+        const initialRect = viewport.getBoundingClientRect();
+        if (initialRect.width > 0 && initialRect.height > 0) {
+            handleMeasure(initialRect.width, initialRect.height);
+        }
+
         if ('ResizeObserver' in window) {
             const ro = new ResizeObserver((entries) => {
                 const entry = entries[0];
@@ -754,9 +774,8 @@
                 handleMeasure(entry.contentRect.width, entry.contentRect.height);
             });
             ro.observe(viewport);
-        } else {
-            const rect = viewport.getBoundingClientRect();
-            handleMeasure(rect.width || 1200, rect.height || 420);
+        } else if (!layout) {
+            handleMeasure(initialRect.width || 1200, initialRect.height || 420);
         }
 
         if ('IntersectionObserver' in window) {
@@ -776,6 +795,12 @@
                 isScrolling = false;
             }, 140);
         }, { passive: true });
+
+        window.addEventListener('anibase:vt-finish', () => {
+            if (canAutoGlide() || isSnapping) {
+                scheduleTick();
+            }
+        });
 
         document.addEventListener('visibilitychange', () => {
             if (document.hidden && rafId !== null) {

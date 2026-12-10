@@ -23,7 +23,7 @@
                     {% if featured_slides %}
                         {% for slide in featured_slides %}
                         <div class="parallax__backdrop-slide {% if loop.first %}active{% endif %}" data-slide-index="{{ loop.index0 }}">
-                            <img src="{{ url_for('banner', anime_name=slide.anime.name) }}" class="parallax__layer-img home-spotlight-image" alt="" {% if loop.first %}fetchpriority="high" decoding="async"{% else %}loading="lazy" decoding="async"{% endif %} width="1200" height="540">
+                            <img src="{{ url_for('banner', anime_name=slide.anime.name) }}" class="parallax__layer-img home-spotlight-image" alt="" {% if loop.first %}fetchpriority="high" decoding="sync"{% else %}loading="lazy" decoding="async"{% endif %} width="1200" height="540">
                         </div>
                         {% endfor %}
                     {% else %}
@@ -171,7 +171,6 @@
         >
             <a
                 href="{% if anime.name == 'Movies' %}{{ url_for('movies') }}{% else %}{{ url_for('anime_detail', anime_name=anime.name) }}{% endif %}"
-                onclick="this.querySelector('.poster').style.viewTransitionName = 'anime-poster'"
             >
                 <img
                     class="poster"
@@ -270,7 +269,6 @@
         >
             <a
                 href="{{ url_for('movie_detail_page', filename=movie.file) }}"
-                onclick="this.querySelector('.poster').style.viewTransitionName = 'anime-poster'"
             >
                 <img
                     class="poster"
@@ -436,8 +434,8 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='home-motion.js', v='6') }}"></script>
-<script src="{{ url_for('static', filename='home-scatter.js', v='24') }}"></script>
+<script src="{{ url_for('static', filename='home-motion.js', v='7') }}"></script>
+<script src="{{ url_for('static', filename='home-scatter.js', v='25') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         document.querySelectorAll('a[href="#homeCollectionSection"]').forEach(link => {

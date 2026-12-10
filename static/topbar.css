@@ -8,24 +8,34 @@
     --topbar-ink: #f4f4f5;
     --topbar-font: 'Neue Montreal', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     position: fixed;
-    top: 18px;
-    left: clamp(20px, 3.6vw, 48px);
-    right: clamp(20px, 3.6vw, 48px);
+    top: 20px;
+    left: clamp(24px, 4.5vw, 64px);
+    right: clamp(24px, 4.5vw, 64px);
     z-index: 900;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
     pointer-events: none;
+    view-transition-name: anibase-topbar;
 }
 
-/* On Home, float over the Hero banner and scroll away cleanly into the 100svh Scatter canvas */
-body.home-page #anibaseTopbar {
-    position: absolute;
-    top: 22px;
-    left: clamp(24px, 4.5vw, 64px);
-    right: clamp(24px, 4.5vw, 64px);
-    z-index: 30;
+/* Pin topbar motionless during Cross-Document View Transitions (zero flash/jump between pages) */
+::view-transition-group(anibase-topbar) {
+    z-index: 9999;
+    animation: none;
+}
+
+::view-transition-old(anibase-topbar),
+::view-transition-new(anibase-topbar) {
+    animation: none;
+    mix-blend-mode: normal;
+    width: 100%;
+    height: 100%;
+}
+
+::view-transition-old(anibase-topbar) {
+    opacity: 0;
 }
 
 #anibaseTopbar :is(a, button):focus-visible {
@@ -484,8 +494,7 @@ body.home-page #anibaseTopbar {
 
 /* Responsive */
 @media (max-width: 860px) {
-    #anibaseTopbar,
-    body.home-page #anibaseTopbar {
+    #anibaseTopbar {
         top: 14px;
         left: 16px;
         right: 16px;

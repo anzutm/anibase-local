@@ -23,21 +23,21 @@
             font-family: 'Neue Montreal';
             font-style: normal;
             font-weight: 400;
-            font-display: swap;
+            font-display: block;
             src: url("{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Regular.otf') }}") format('opentype');
         }
         @font-face {
             font-family: 'Neue Montreal';
             font-style: normal;
             font-weight: 500;
-            font-display: swap;
+            font-display: block;
             src: url("{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Medium.otf') }}") format('opentype');
         }
         @font-face {
             font-family: 'Neue Montreal';
             font-style: normal;
             font-weight: 600 900;
-            font-display: swap;
+            font-display: block;
             src: url("{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}") format('opentype');
         }
         html, body {
@@ -45,23 +45,48 @@
             color: #F3F4F5;
             font-family: 'Neue Montreal', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
         }
+        @view-transition {
+            navigation: auto;
+        }
+        html.v2-curtain-prep .v2-cinema-curtain {
+            display: block;
+            position: fixed;
+            inset: 0;
+            z-index: 850;
+            background: #040607;
+            pointer-events: none;
+        }
     </style>
+    <script>
+        (function(){try{
+            if(document.prerendering)return;
+            if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+            var raw=sessionStorage.getItem('anibase_v2_nav');if(!raw)return;
+            var d=JSON.parse(raw);
+            if(!d||Date.now()-(d.ts||0)>4000){sessionStorage.removeItem('anibase_v2_nav');return;}
+            var dir=d.dir==='back'?'back':'forward';
+            document.documentElement.dataset.navDir=dir;
+            var hasVT=('onpagereveal'in window)&&('onpageswap'in window)&&('CSSViewTransitionRule'in window);
+            if(!hasVT){document.documentElement.classList.add('v2-curtain-prep','v2-curtain-'+dir);}
+        }catch(_){}})();
+    </script>
     <meta name="theme-color" content="#040607">
     <meta name="action-token" content="{{ action_token }}">
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Regular.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
-    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='5') }}">
+    <link rel="expect" href="#v2RenderReady" blocking="render">
+    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='13') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='6') }}">
     {% if request.endpoint in ['studio_page', 'seiyuu_page', 'schedule', 'about', 'setup_loading', 'external_anime_detail'] %}
     <link rel="stylesheet" href="{{ url_for('static', filename='support-pages.css', v='7') }}">
     {% endif %}
     {% block extra_head %}{% endblock %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='16') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='18') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='spotlight.css', v='3') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='global-mini-player.css', v='4') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='6') }}">
 </head>
 <body class="{% block body_class %}{% endblock %} {% if is_linux %}titlebar-macos{% else %}titlebar-windows{% endif %}">
     {% include "_desktop_titlebar.html" %}
@@ -123,7 +148,9 @@
     </header>
     {% endblock %}
 
-    <main>
+    <div class="v2-cinema-curtain" aria-hidden="true"></div>
+
+    <main class="v2-page-stage">
         {% block content %}{% endblock %}
     </main>
 
@@ -137,7 +164,28 @@
     {% include "_global_mini_player.html" %}
     <script src="{{ url_for('static', filename='global-mini-player.js', v='4') }}"></script>
     <script src="{{ url_for('static', filename='desktop-titlebar.js', v='4') }}"></script>
+    <script src="{{ url_for('static', filename='page-transitions.js', v='4') }}"></script>
+    <script type="speculationrules">
+    {
+      "prefetch": [
+        {
+          "where": {
+            "and": [
+              { "href_matches": "/*" },
+              { "not": { "href_matches": "/player/*" } },
+              { "not": { "href_matches": "/api/*" } },
+              { "not": { "href_matches": "/mal/*" } },
+              { "not": { "href_matches": "/stream/*" } },
+              { "not": { "selector_matches": "[download], [target='_blank']" } }
+            ]
+          },
+          "eagerness": "moderate"
+        }
+      ]
+    }
+    </script>
     <script src="{{ url_for('static', filename='samehadaku-downloader.js', v='3') }}" defer></script>
     {% block scripts %}{% endblock %}
+    <span id="v2RenderReady" hidden></span>
 </body>
 </html>

@@ -84,23 +84,14 @@ body.anime-detail-body.anime-v2 .anime-film-grain {
     background-repeat: repeat;
 }
 
-/* Unified Floating Pill Topbar Alignment (exact match to Home edge metrics) */
+/* Unified Fixed Floating Pill Topbar (inherits exact fixed coordinates & View Transition from topbar.css) */
 body.anime-detail-body.anime-v2 #anibaseTopbar {
     --topbar-accent: var(--anime-accent);
-    position: absolute;
-    top: 22px;
-    left: var(--anime-rail-pad);
-    right: var(--anime-rail-pad);
     width: auto;
     max-width: none;
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    z-index: 30;
-}
-
-body.is-desktop-app.anime-detail-body.anime-v2 #anibaseTopbar {
-    top: 42px;
 }
 
 body.anime-detail-body.anime-v2 #anibaseTopbar .anime-topbar-back {
@@ -2025,12 +2016,6 @@ body.anime-detail-body.anime-v2 .detail-back-to-top:focus-visible svg {
     body.anime-detail-body.anime-v2 .detail-page-container.hero-foreground {
         padding-left: 16px;
         padding-right: 16px;
-    }
-
-    body.anime-detail-body.anime-v2 #anibaseTopbar {
-        top: 14px;
-        left: 16px;
-        right: 16px;
     }
 
     body.anime-detail-body.anime-v2 .detail-scroll-flow {
