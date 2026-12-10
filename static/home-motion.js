@@ -16,13 +16,16 @@ document.addEventListener('DOMContentLoaded', () => {
             if (animations.get(element) === animation) animations.delete(element);
         };
     }
-    if (!isMobile) {
-        document.querySelectorAll('.home-intro .home-section-eyebrow, .home-intro h1, .home-collection-summary, .parallax__title-shell .home-spotlight-copy')
-            .forEach((element, index) => reveal(element, index * 65));
-    }
-
     const targets = document.querySelectorAll('.resume-section-head, .collection-top, .collection-toolbar');
     const seen = new WeakSet();
+    const initialVh = window.innerHeight || 900;
+    targets.forEach((element) => {
+        const rect = element.getBoundingClientRect();
+        // Skip opacity-0 flash for elements already in the initial viewport (let page transition own the entrance)
+        if (rect.top < initialVh) {
+            seen.add(element);
+        }
+    });
     if ('IntersectionObserver' in window && !isMobile) {
         const observer = new IntersectionObserver(entries => {
             let index = 0;
@@ -33,7 +36,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 seen.add(entry.target);
             });
         }, { threshold: .08 });
-        targets.forEach(element => observer.observe(element));
+        targets.forEach(element => {
+            if (!seen.has(element)) observer.observe(element);
+        });
     }
     document.addEventListener('focusin', event => {
         for (const [element, animation] of animations) {

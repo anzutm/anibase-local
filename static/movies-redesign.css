@@ -251,7 +251,6 @@ body.movies-page.movies-v2 > main {
     position: absolute;
     inset: 0;
     opacity: 0;
-    transition: opacity 520ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .movies-v2 .tgh-stage.is-ready {

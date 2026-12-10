@@ -15,6 +15,18 @@
     -webkit-app-region: drag;
     user-select: none;
     box-sizing: border-box;
+    view-transition-name: anibase-titlebar;
+}
+
+::view-transition-group(anibase-titlebar),
+::view-transition-old(anibase-titlebar),
+::view-transition-new(anibase-titlebar) {
+    animation: none;
+    z-index: 99999;
+}
+
+::view-transition-old(anibase-titlebar) {
+    opacity: 0;
 }
 
 body.is-desktop-app .desktop-titlebar {
@@ -27,11 +39,11 @@ body.is-desktop-app {
 
 /* On desktop app, offset floating topbar so it floats cleanly below the 32px titlebar */
 body.is-desktop-app #anibaseTopbar {
-    top: 42px;
+    top: 44px;
 }
 
 body.is-desktop-app:is(:fullscreen, .is-fullscreen, .is-desktop-fullscreen, .plyr--fullscreen-active) #anibaseTopbar {
-    top: 18px;
+    top: 20px;
 }
 
 /* On player page, ensure backdrop and shell respect desktop titlebar */

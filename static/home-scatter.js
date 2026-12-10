@@ -920,10 +920,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const link = document.createElement('a');
         link.href = item.href;
         link.className = 'scatter-poster-link';
-        link.addEventListener('click', () => {
-            const imgEl = link.querySelector('.scatter-poster-img');
-            if (imgEl) imgEl.style.viewTransitionName = 'anime-poster';
-        });
 
         const frame = document.createElement('div');
         frame.className = 'scatter-poster-frame';
