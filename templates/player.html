@@ -38,7 +38,7 @@
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Regular.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='3') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='player-redesign.css', v='35') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='player-redesign.css', v='37') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='5') }}">
 </head>
 
@@ -92,6 +92,8 @@
                 <span>External Player</span>
             </button>
 
+            <span class="player-header-sep" aria-hidden="true"></span>
+
             <button
                 type="button"
                 id="playerEpisodesTriggerBtn"
@@ -103,6 +105,8 @@
                 <span>{{ "Movies" if is_movie else "Episodes" }}</span>
                 <kbd>{{ player_shortcuts.toggle_playlist|default('q')|upper }}</kbd>
             </button>
+
+            <span class="player-header-sep" aria-hidden="true"></span>
 
             <button
                 type="button"
@@ -574,7 +578,7 @@
 </script>
 <script src="{{ url_for('static', filename='subtitles.js', v='1') }}"></script>
 <script src="{{ url_for('static', filename='discord-presence.js', v='1') }}"></script>
-<script src="{{ url_for('static', filename='player.js', v='player-ui-38') }}"></script>
+<script src="{{ url_for('static', filename='player.js', v='player-ui-42') }}"></script>
 <script src="{{ url_for('static', filename='episode-thumbnails.js', v='2') }}"></script>
 
 <script src="{{ url_for('static', filename='desktop-titlebar.js', v='4') }}"></script>
