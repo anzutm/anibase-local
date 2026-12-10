@@ -21,20 +21,20 @@ Single source of truth for engineering, design, and workflow rules in this repos
 
 Themes switch via `:root` (**Dark Blue**, default), `:root[data-theme="dark-green"]`, and `:root[data-theme="dark-orange"]`.
 
-| Category | Actual CSS Variables | Theme Values |
-| --- | --- | --- |
-| **Canvas & Surface** | `--v2-canvas`, `--v2-surface`, `--v2-glass-bg`, `--v2-glass-bg-strong`, `--v2-container-max` | `#040607`, `#0b0e11`, `rgba(15,18,20,0.58)`, `rgba(12,15,17,0.88)`, `1440px` |
-| **Borders** | `--v2-glass-border`, `--v2-accent-border`, `--v2-modal-border` | `rgba(255,255,255,0.10)`, theme accent `@ 0.42`, `color-mix(--v2-accent-border 34%, white 11%)` |
-| **Unified Modal Glass** | `--v2-modal-backdrop`, `--v2-modal-backdrop-blur`, `--v2-modal-bg`, `--v2-modal-blur`, `--v2-modal-shadow` | `rgba(4,6,7,0.56)`, `blur(6px)`, `rgba(10,13,17,0.76)`, `blur(28px) saturate(150%)` |
-| **Text & Ink** | `--v2-ink`, `--v2-ink-dark`, `--v2-muted` | `#f4f4f5`, `#09090b`, `#98a2b3` |
-| **Active Accent** | `--v2-accent`, `--v2-accent-bright`, `--v2-accent-soft`, `--v2-accent-border` | **Blue:** `#3b82f6`/`#60a5fa` · **Green:** `#10b981`/`#34d399` · **Orange:** `#f59e0b`/`#fbbf24` |
-| **Legacy Compat (v1 only)** | `--bg`, `--bg2`, `--card`, `--border`, `--text`, `--text-secondary`, `--primary`, `--primary-hover`, `--cyan`, `--surface-glass` | Do not introduce in new v2 work; migrate v1 pages to `--v2-*` during redesign. |
+| Category                    | Actual CSS Variables                                                                                                             | Theme Values                                                                                     |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Canvas & Surface**        | `--v2-canvas`, `--v2-surface`, `--v2-glass-bg`, `--v2-glass-bg-strong`, `--v2-container-max`                                     | `#040607`, `#0b0e11`, `rgba(15,18,20,0.58)`, `rgba(12,15,17,0.88)`, `1440px`                     |
+| **Borders**                 | `--v2-glass-border`, `--v2-accent-border`, `--v2-modal-border`                                                                   | `rgba(255,255,255,0.10)`, theme accent `@ 0.42`, `color-mix(--v2-accent-border 34%, white 11%)`  |
+| **Unified Modal Glass**     | `--v2-modal-backdrop`, `--v2-modal-backdrop-blur`, `--v2-modal-bg`, `--v2-modal-blur`, `--v2-modal-shadow`                       | `rgba(4,6,7,0.56)`, `blur(6px)`, `rgba(10,13,17,0.76)`, `blur(28px) saturate(150%)`              |
+| **Text & Ink**              | `--v2-ink`, `--v2-ink-dark`, `--v2-muted`                                                                                        | `#f4f4f5`, `#09090b`, `#98a2b3`                                                                  |
+| **Active Accent**           | `--v2-accent`, `--v2-accent-bright`, `--v2-accent-soft`, `--v2-accent-border`                                                    | **Blue:** `#3b82f6`/`#60a5fa` · **Green:** `#10b981`/`#34d399` · **Orange:** `#f59e0b`/`#fbbf24` |
+| **Legacy Compat (v1 only)** | `--bg`, `--bg2`, `--card`, `--border`, `--text`, `--text-secondary`, `--primary`, `--primary-hover`, `--cyan`, `--surface-glass` | Do not introduce in new v2 work; migrate v1 pages to `--v2-*` during redesign.                   |
 
 **Strict Token Rule:** NEVER hardcode accent or surface hex/rgba values in CSS, inline HTML, or JS string templates. Always reference the `--v2-*` variables above so all three themes stay 100% synchronized.
 
 ## 3. AniBase v2 Design System & Anti-AI-Slop Baseline
 
-- **Typography & Canvas:** Offline `Neue Montreal` (`--font-sans`). Always apply `font-variant-numeric: tabular-nums` to clocks, scores, counters, durations, episode numbers, and countdowns. Obsidian canvas `#040607` (`--v2-canvas`) with subtle SVG film grain and uniform horizontal gutter `clamp(24px, 4.5vw, 64px)`.
+- **Typography, Canvas & Layout Scale:** Offline `Neue Montreal` (`--font-sans`). Always apply `font-variant-numeric: tabular-nums` to clocks, scores, counters, durations, episode numbers, and countdowns. Obsidian canvas `#040607` (`--v2-canvas`) with subtle SVG film grain. Full-page v2 layouts MUST span `width: 100%` with horizontal gutter `padding-inline: clamp(24px, 4.5vw, 64px)` (NO `max-width: var(--v2-container-max)` cap on outer page shells) so outer edges stay laser-flush with `#anibaseTopbar` (`left/right: clamp(24px, 4.5vw, 64px)`) across all viewport widths. Reserve `--v2-container-max` (`1440px`) only for intentionally centered inner reading blocks if needed.
 - **Dark Glass & Backdrop Root Discipline:**
   - All modals and popovers MUST use `--v2-modal-*` tokens (`rgba(10,13,17,0.76)` + `blur(28px) saturate(150%)`) so busy hero/video backgrounds never bleed through and compromise legibility.
   - NEVER nest `backdrop-filter` or leave `opacity`/animation `fill-mode: both|forwards` on an ancestor wrapping a glass card—place backdrop dim/blur on a sibling element or `::before` pseudo-element (`z-index: 0`) to prevent CSS Backdrop Root failures in Zen Browser (Gecko) and Chromium.
@@ -52,6 +52,10 @@ Themes switch via `:root` (**Dark Blue**, default), `:root[data-theme="dark-gree
   - **Long text:** `min-width: 0` on flex/grid children + `text-overflow: ellipsis` or `-webkit-line-clamp`.
   - **Sticky toolbars:** solid opaque `var(--v2-canvas)` top mask closing the gap beneath the floating topbar so scrolled rows never peek above the toolbar.
   - **Right-aligned numbers/countdowns:** fixed grid track width + `white-space: nowrap` + `text-align: right` + `tabular-nums`.
+- **Motion, Scatter Reveal & Parallax Discipline:**
+  - **Scope:** Reserve **Parallax** (`translate3d` in `rAF`) for cinematic hero banners (Home, Detail, Movies); reserve **Scatter Scroll-Reveal** (`IntersectionObserver` + GPU WAAPI `element.animate()`) for long browsable collections/timelines (Home, Movies, Detail episodes, Schedule). Do not force parallax/scatter onto utility or form pages (Settings, About, MAL Profile).
+  - **One-Shot & Anti-Flicker:** Guard scatter reveals with a one-shot flag (`dataset.scatterDone = '1'`) so cards never double-trigger; never leave WAAPI/CSS `fill: 'both'|'forwards'` pinned after completion (prevents `backdrop-filter` breaks and page-transition flicker in Zen Browser/Gecko).
+  - **Lightweight List Mode & Accessibility:** In dense list views, cap stagger batches and use subtle vertical `translateY` only (no heavy dispersion). Always honor `prefers-reduced-motion: reduce`, and keep Hero slideshows advancing even while the cursor hovers over the Hero.
 
 ## 4. Data, Language & Interaction Conventions
 
@@ -79,6 +83,7 @@ Themes switch via `:root` (**Dark Blue**, default), `:root[data-theme="dark-gree
 | **Movies Index** | `templates/movies.html` | `static/movies-redesign.css`, `static/movies.js` | `routes_pages.py` (`/movies`), `api/media_routes.py` |
 | **Player & Mini Player** | `templates/player.html`, `templates/_global_mini_player.html` | `static/player-redesign.css`, `static/player.js`, `static/global-mini-player.css`, `static/global-mini-player.js` | `routes_pages.py` (`/player/<anime_name>/<episode>`), `api/media_routes.py` |
 | **Schedule** | `templates/schedule.html` | `static/schedule-redesign.css`, `static/schedule.js` | `routes_pages.py` (`/schedule`), `routes_api.py` (`/api/schedule-alerts`) |
+| **Seiyuu** | `templates/seiyuu.html` | `static/seiyuu.css`, `static/seiyuu.js` | `routes_pages.py` (`/seiyuu/<int:staff_id>`) |
 | **Spotlight (`Ctrl+K`)** | `templates/_spotlight.html` | `static/spotlight.css`, `static/spotlight.js` | `routes_api.py` (`/api/search/spotlight`), `api/library_routes.py` |
 | **Download Hub** | Injected via `base.html`/`anime.html` | `static/samehadaku-downloader.css`, `static/samehadaku-downloader.js` | `api/downloads_routes.py` (`/api/samehadaku/*`, `/api/lendrive/*`, `/api/ongoing-tracker/*`) |
 | **Notifications Popover** | `templates/_topbar_notifications.html` | `static/topbar.css`, `static/topbar-notifications.js` | `api/downloads_routes.py` (`/api/ongoing-tracker/notifications*`), `/api/schedule-alerts` |
@@ -91,7 +96,7 @@ Themes switch via `:root` (**Dark Blue**, default), `:root[data-theme="dark-gree
 - **Settings:** `templates/settings.html`, `static/settings.css`, `static/settings.js` | `routes_pages.py` (`/settings`), `api/settings_routes.py`, `api/backup_routes.py`, `api/path_routes.py`.
 - **About / Project Overview:** `templates/project-overview.html`, `static/about.css` | `routes_pages.py` (`/about`).
 - **MAL Profile:** `templates/mal_profile.html`, `static/mal-profile.css` | `routes_pages.py` (`/profile`, `/mal/profile`), `api/tracking_routes.py`.
-- **Secondary v1 Pages:** `templates/external_anime.html` (`static/external-anime.css`), `templates/seiyuu.html` (`static/seiyuu.css`, `static/seiyuu.js`), `templates/studio.html` (`static/studio-redesign.css`), `templates/setup.html` (`static/setup.css`), `templates/setup_loading.html` (`static/setup-loading.css`, `static/setup-loading.js`).
+- **Secondary v1 Pages:** `templates/external_anime.html` (`static/external-anime.css`), `templates/studio.html` (`static/studio-redesign.css`), `templates/setup.html` (`static/setup.css`), `templates/setup_loading.html` (`static/setup-loading.css`, `static/setup-loading.js`).
 
 ## 6. Agent Workflow
 

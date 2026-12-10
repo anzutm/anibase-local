@@ -1,134 +1,207 @@
-/* AniBase - Voice Actor (Seiyuu) Profile Stylesheet
-   Unified dark-glassmorphism theme matching MAL Profile & Discovery pages */
+/* ==========================================================================
+   AniBase v2 — Seiyuu ("Split Editorial Dossier")
+   Obsidian Canvas · Subtle Film Grain · Neue Montreal · 100% --v2-* Tokens
+   Zero Legacy v1 Overrides · Zero Box-in-Box · Zero Hardcoded Theme Colors
+   ========================================================================== */
 
-body.seiyuu-body {
-    color: var(--text, #F5F7FF);
+html:has(body.seiyuu-v2-body),
+body.seiyuu-v2-body {
+    background: var(--v2-canvas) !important;
+    background-image: none !important;
+    color: var(--v2-ink);
+    font-family: var(--font-sans);
+    overflow-x: clip;
 }
 
-body.seiyuu-body :is(a, button):focus-visible {
-    outline: 2px solid var(--cyan, var(--primary-hover));
-    outline-offset: 3px;
+body.seiyuu-v2-body main {
+    padding: 0;
+    background: var(--v2-canvas);
 }
 
-body.seiyuu-body .sy-page {
-    --sy-primary: var(--primary, #0000ff);
-    --sy-text: var(--text, #F5F7FF);
-    --sy-muted: var(--text-secondary, #A5B4D6);
-    --sy-surface: color-mix(in srgb, var(--bg2, #050814) 76%, var(--card) 24%);
-    --sy-surface-raised: color-mix(in srgb, var(--bg2, #050814) 64%, var(--card) 36%);
-    --sy-line: color-mix(in srgb, var(--border, rgba(255, 255, 255, 0.12)) 85%, transparent);
-    width: min(1400px, calc(100% - 48px));
-    margin: 0 auto;
-    color: var(--sy-text);
+.sy-layout [hidden],
+.sy-error-wrap [hidden] {
+    display: none !important;
 }
 
-.sy-page *,
-.sy-page *::before,
-.sy-page *::after {
-    box-sizing: border-box;
+body.seiyuu-v2-body :is(a, button, input):focus-visible {
+    outline: 1.5px solid var(--v2-accent-bright);
+    outline-offset: 2px;
 }
 
-/* Back & Action Buttons */
-
-.sy-back,
-.sy-button {
-    min-height: 36px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 0 14px;
-    border: 1px solid var(--sy-line);
-    border-radius: 10px;
-    background: var(--sy-surface);
-    color: var(--sy-text);
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: none;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    transition: transform .2s var(--ease, ease), border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
-}
-
-.sy-back {
-    margin-bottom: 22px;
-}
-
-.sy-back:hover,
-.sy-back:focus-visible,
-.sy-button:hover,
-.sy-button:focus-visible {
-    transform: translateY(-1px);
-    border-color: color-mix(in srgb, var(--sy-accent) 50%, var(--sy-line));
-    background: color-mix(in srgb, var(--sy-accent) 14%, rgba(255, 255, 255, 0.05));
-    color: #fff;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-}
-
-.sy-button--primary {
-    border-radius: 12px;
-    border-color: color-mix(in srgb, var(--sy-accent) 34%, transparent);
-    background: linear-gradient(135deg, var(--primary-hover, var(--sy-accent)), var(--sy-primary));
-    color: #fff;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-    box-shadow: 0 6px 20px color-mix(in srgb, var(--sy-primary) 34%, transparent);
-}
-
-/* Hero Showcase */
-
-body.seiyuu-body .sy-hero {
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    grid-template-columns: minmax(200px, 250px) minmax(0, 1fr);
-    align-items: stretch;
-    gap: clamp(28px, 4vw, 48px);
-    overflow: hidden;
-    padding: clamp(26px, 3.2vw, 38px);
-    backdrop-filter: blur(22px) saturate(135%);
-    -webkit-backdrop-filter: blur(22px) saturate(135%);
-}
-
-.sy-backdrop {
-    position: absolute;
-    z-index: -2;
+/* Subtle SVG Film Grain matching Home, Movies & Schedule */
+.sy-film-grain {
+    position: fixed;
     inset: 0;
-    overflow: hidden;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    background-repeat: repeat;
 }
 
-.sy-backdrop img {
+/* Full-bleed solid top viewport cap behind fixed #anibaseTopbar */
+.sy-top-mask {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 82px;
+    z-index: 20;
+    pointer-events: none;
+    background: linear-gradient(180deg, var(--v2-canvas) 0%, var(--v2-canvas) 74%, transparent 100%);
+}
+
+/* Ultra-subtle top ambient artwork wash */
+.sy-ambient {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 460px;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 0%, transparent 100%);
+    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 0%, transparent 100%);
+}
+
+.sy-ambient img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    opacity: 0.22;
-    filter: blur(36px) saturate(135%) brightness(0.55);
-    transform: scale(1.16);
+    opacity: 0.085;
+    filter: blur(56px) saturate(140%);
+    transform: scale(1.14);
 }
 
-.sy-backdrop::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, color-mix(in srgb, var(--bg2, #03050a) 88%, transparent) 0%, color-mix(in srgb, var(--bg2, #03050a) 72%, transparent) 55%, color-mix(in srgb, var(--bg2, #03050a) 88%, transparent) 100%),
-        linear-gradient(0deg, color-mix(in srgb, var(--bg2, #03050a) 92%, transparent) 0%, transparent 55%);
+.sy-dot {
+    margin: 0 5px;
+    color: color-mix(in srgb, var(--v2-ink) 28%, transparent);
+    user-select: none;
+    flex-shrink: 0;
 }
 
-body.seiyuu-body .sy-portrait {
+/* ==========================================================================
+   1. Asymmetric Split-Screen Layout (Matches Schedule & Movies Gutter)
+   ========================================================================== */
+
+.sy-layout {
     position: relative;
-    align-self: start;
-    overflow: hidden;
+    z-index: 1;
     width: 100%;
-    aspect-ratio: 3 / 4;
-    background: var(--sy-surface-raised);
+    padding: 0 clamp(24px, 4.5vw, 64px) 104px;
+    display: grid;
+    grid-template-columns: clamp(336px, 26.5vw, 380px) minmax(0, 1fr);
+    column-gap: clamp(32px, 4vw, 64px);
+    align-items: start;
 }
 
-.sy-portrait::after {
+/* ==========================================================================
+   2. Left Sticky Column — "The Actor Dossier"
+   ========================================================================== */
+
+.sy-desk {
+    position: sticky;
+    top: 0;
+    max-height: 100svh;
+    overflow-y: auto;
+    padding: 96px 0 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.sy-desk::-webkit-scrollbar {
+    display: none;
+}
+
+.sy-desk-nav {
+    display: flex;
+    align-items: center;
+}
+
+.sy-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px 0 9px;
+    border-radius: 999px;
+    border: 1px solid var(--v2-glass-border);
+    background: var(--v2-glass-bg);
+    color: color-mix(in srgb, var(--v2-ink) 84%, transparent);
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.sy-back:hover {
+    border-color: var(--v2-accent-border);
+    background: var(--v2-accent-soft);
+    color: var(--v2-ink);
+}
+
+/* Masthead & Compact Horizontal Identity Lockup */
+.sy-masthead {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.sy-eyebrow-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.sy-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--v2-accent-bright);
+}
+
+.sy-eyebrow::before {
     content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    border-radius: inherit;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--v2-accent);
+    box-shadow: 0 0 8px var(--v2-accent-border);
+    flex-shrink: 0;
+}
+
+.sy-provider {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--v2-muted);
+}
+
+.sy-identity {
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+}
+
+.sy-portrait {
+    position: relative;
+    width: 100px;
+    height: 132px;
+    border-radius: 12px;
+    overflow: hidden;
+    contain: layout paint;
+    border: 1px solid var(--v2-glass-border);
+    background: var(--v2-surface);
+    flex-shrink: 0;
 }
 
 .sy-portrait img {
@@ -136,180 +209,205 @@ body.seiyuu-body .sy-portrait {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center top;
+    object-position: center 20%;
+    font-size: 0;
+    line-height: 0;
+    color: transparent;
 }
 
 .sy-portrait-fallback,
 .sy-role-fallback {
     display: grid;
+    place-items: center;
     width: 100%;
     height: 100%;
-    place-items: center;
-    background: linear-gradient(145deg, color-mix(in srgb, var(--sy-primary) 18%, var(--bg2)), var(--bg2));
-    color: color-mix(in srgb, var(--sy-accent) 55%, rgba(255, 255, 255, 0.3));
-    font-size: clamp(3rem, 7vw, 5rem);
-    font-weight: 850;
+    background: radial-gradient(120% 100% at 50% 0%, var(--v2-accent-soft), var(--v2-surface) 85%);
+    color: var(--v2-accent-bright);
+    font-weight: 600;
+    user-select: none;
 }
 
-/* Profile Identity & Metadata */
+.sy-portrait-fallback {
+    font-size: 28px;
+}
 
-.sy-profile {
+.sy-identity-copy {
     min-width: 0;
-    max-width: 920px;
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
+    gap: 5px;
 }
 
-.sy-badges {
+.sy-name {
+    margin: 0;
+    font-size: clamp(22px, 2vw, 28px);
+    font-weight: 600;
+    letter-spacing: -0.028em;
+    line-height: 1.1;
+    color: var(--v2-ink);
+    overflow-wrap: break-word;
+}
+
+.sy-native {
+    margin: 0;
+    font-size: 13px;
+    color: var(--v2-muted);
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sy-stats-inline {
+    margin: 4px 0 0;
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 8px;
+    row-gap: 2px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--v2-muted);
 }
 
-.sy-badges span,
-.sy-eyebrow {
-    color: var(--sy-accent);
-    font-size: 10.5px;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    line-height: 1.4;
-    text-transform: uppercase;
+.sy-stats-inline strong {
+    color: var(--v2-ink);
+    font-weight: 600;
 }
 
-.sy-badges span {
-    min-height: 26px;
+.sy-stats-inline .sy-stat-lib strong {
+    color: var(--v2-accent-bright);
+}
+
+.sy-notice {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--v2-accent-border);
+    background: var(--v2-accent-soft);
+    color: var(--v2-ink);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+/* Segmented Scope Switcher (in Left Desk — matches Schedule) */
+.sy-scope-switch {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px;
+    border-radius: 12px;
+    border: 1px solid var(--v2-glass-border);
+    background: color-mix(in srgb, var(--v2-ink) 3.5%, transparent);
+}
+
+.sy-scope-btn {
     display: inline-flex;
     align-items: center;
-    padding: 0 11px;
-    border: 1px solid color-mix(in srgb, var(--sy-accent) 34%, transparent);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--sy-accent) 14%, transparent);
-}
-
-.sy-badges .sy-source {
-    border-color: var(--sy-line);
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--sy-muted);
-    letter-spacing: 0.06em;
-}
-
-body.seiyuu-body .sy-profile > h1 {
-    margin: 12px 0 0;
-    font-size: clamp(30px, 4vw, 48px);
-    line-height: 1.06;
-    letter-spacing: -0.035em;
-}
-
-body.seiyuu-body .sy-native {
-    margin: 6px 0 0;
-    color: var(--sy-muted);
-    font-size: clamp(14px, 1.5vw, 17px);
-}
-
-/* Stats Strip */
-
-body.seiyuu-body .sy-stats {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin: 22px 0 0;
-}
-
-body.seiyuu-body .sy-stat {
+    justify-content: center;
+    gap: 5px;
     min-width: 0;
-    padding: 13px 16px;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    height: 34px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--v2-muted);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
 }
 
-.sy-stat strong {
-    display: block;
-    overflow: hidden;
-    color: var(--sy-text);
-    font-size: clamp(17px, 1.8vw, 22px);
-    font-weight: 800;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
+.sy-scope-btn:hover {
+    color: var(--v2-ink);
+}
+
+.sy-scope-btn.active {
+    background: color-mix(in srgb, var(--v2-ink) 9%, transparent);
+    color: var(--v2-ink);
+    font-weight: 600;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--v2-ink) 8%, transparent);
+}
+
+.sy-scope-count {
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
+    color: var(--v2-muted);
 }
 
-.sy-stat span {
-    display: block;
-    margin-top: 4px;
-    color: var(--sy-muted);
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+.sy-scope-btn.active .sy-scope-count {
+    color: var(--v2-accent-bright);
+}
+
+/* Borderless Editorial Sections (Personal Info & Biography) */
+.sy-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.sy-section-label {
+    margin: 0;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.11em;
     text-transform: uppercase;
+    color: var(--v2-muted);
 }
 
-/* Personal Info */
-
-.sy-personal {
-    margin-top: 22px;
-    padding: 16px 18px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.sy-personal h2 {
-    margin: 0 0 10px;
-    color: var(--sy-text);
-    font-size: 13px;
-    font-weight: 750;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-}
-
-.sy-personal dl {
+/* Clean 2-Column Personal Info Grid — Zero Hairline Dividers */
+.sy-personal-grid {
+    margin: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 28px;
+    gap: 12px 18px;
+}
+
+.sy-personal-grid > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sy-personal-grid .sy-personal-wide {
+    grid-column: 1 / -1;
+}
+
+.sy-personal-grid dt {
+    font-size: 11px;
+    color: var(--v2-muted);
+    line-height: 1.3;
+}
+
+.sy-personal-grid dd {
     margin: 0;
-}
-
-.sy-personal dl div {
-    display: grid;
-    grid-template-columns: minmax(100px, 0.7fr) 1fr;
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.sy-personal dt {
-    color: var(--sy-muted);
-    font-size: 12.5px;
-}
-
-.sy-personal dd {
-    margin: 0;
-    color: var(--sy-text);
-    font-size: 12.5px;
-    font-weight: 650;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--v2-ink);
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 }
 
-/* Bio */
-
+/* Collapsible Biography */
 .sy-bio {
     position: relative;
-    max-width: 78ch;
-    max-height: 138px;
+    max-height: 118px;
     overflow: hidden;
-    margin-top: 18px;
-    color: color-mix(in srgb, var(--sy-text) 82%, var(--sy-muted));
-    font-size: 13.5px;
-    line-height: 1.72;
+    font-size: 13px;
+    line-height: 1.62;
+    color: color-mix(in srgb, var(--v2-ink) 78%, var(--v2-muted));
 }
 
 .sy-bio::after {
     content: "";
     position: absolute;
     inset: auto 0 0;
-    height: 48px;
-    background: linear-gradient(transparent, color-mix(in srgb, var(--bg2, #03050a) 90%, transparent));
+    height: 44px;
+    pointer-events: none;
+    background: linear-gradient(transparent, var(--v2-canvas) 92%);
 }
 
 .sy-bio.is-expanded {
@@ -321,548 +419,102 @@ body.seiyuu-body .sy-stat {
 }
 
 .sy-bio p {
-    margin: 0 0 12px;
+    margin: 0 0 10px;
+}
+
+.sy-bio p:last-child {
+    margin-bottom: 0;
+}
+
+.sy-bio strong {
+    color: var(--v2-ink);
+    font-weight: 600;
 }
 
 .sy-bio a {
-    color: var(--sy-accent);
+    color: var(--v2-accent-bright);
+    text-decoration: none;
+}
+
+.sy-bio a:hover {
+    text-decoration: underline;
 }
 
 .sy-bio-toggle {
-    margin-top: 6px;
-    padding: 4px 10px;
-    border: 1px solid color-mix(in srgb, var(--sy-accent) 30%, transparent);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--sy-accent) 10%, transparent);
-    color: var(--sy-accent);
-    font: inherit;
-    font-size: 11.5px;
-    font-weight: 700;
-    cursor: pointer;
     align-self: flex-start;
-    transition: all 0.2s ease;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--v2-accent-bright);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.16s ease;
 }
 
 .sy-bio-toggle:hover {
-    background: color-mix(in srgb, var(--sy-accent) 20%, transparent);
-    color: #fff;
+    opacity: 0.82;
 }
 
+/* External Links */
 .sy-socials {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 16px;
 }
 
-.sy-socials a {
-    min-height: 34px;
+.sy-social-link {
     display: inline-flex;
     align-items: center;
-    padding: 0 12px;
-    border: 1px solid color-mix(in srgb, var(--sy-accent) 28%, transparent);
+    gap: 5px;
+    height: 30px;
+    padding: 0 11px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--sy-accent) 10%, transparent);
-    color: var(--sy-accent);
+    border: 1px solid var(--v2-glass-border);
+    background: transparent;
+    color: var(--v2-muted);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 500;
     text-decoration: none;
-    transition: all 0.2s ease;
+    transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
 }
 
-.sy-socials a:hover,
-.sy-socials a:focus-visible {
-    border-color: var(--sy-accent);
-    background: color-mix(in srgb, var(--sy-accent) 18%, transparent);
-    color: #fff;
-    transform: translateY(-1px);
-}
-
-.sy-notice {
-    margin-top: 18px;
-    padding: 12px 16px;
-    border: 1px solid color-mix(in srgb, var(--sy-accent) 30%, transparent);
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--sy-accent) 8%, transparent);
-    color: var(--sy-text);
-    font-size: 13px;
-}
-
-/* Roles Sections */
-
-/* Role Cards */
-
-body.seiyuu-body .sy-role-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-    gap: 18px;
-}
-
-body.seiyuu-body .sy-role {
-    min-width: 0;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    transition: transform 0.25s var(--ease, ease), border-color 0.25s ease, box-shadow 0.25s ease;
-}
-
-body.seiyuu-body .sy-role:hover,
-body.seiyuu-body .sy-role:focus-within {
-    transform: translateY(-5px);
-}
-
-body.seiyuu-body .sy-role--local {
-    border-color: color-mix(in srgb, var(--sy-accent) 36%, transparent);
-}
-
-body.seiyuu-body .sy-role--local:hover,
-body.seiyuu-body .sy-role--local:focus-within {
-    border-color: var(--sy-accent);
-}
-
-.sy-role-character {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 3 / 4;
-    overflow: hidden;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    background: var(--sy-surface-raised);
-    contain: paint;
-}
-
-.sy-role-character::after {
-    content: "";
-    position: absolute;
-    inset: 55% 0 0;
-    background: linear-gradient(180deg, transparent 0%, rgba(4, 7, 15, 0.8) 100%);
-    pointer-events: none;
-}
-
-.sy-role-character img,
-.sy-role-character .sy-role-fallback {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-}
-
-.sy-role-character img {
-    display: block;
-    object-fit: cover;
-    object-position: center top;
-    transition: transform 0.35s var(--ease, ease);
-}
-
-.sy-role:hover .sy-role-character img,
-.sy-role:focus-within .sy-role-character img {
-    transform: scale(1.05);
-}
-
-.sy-role-character .sy-role-fallback {
-    display: grid;
-    place-items: center;
-    font-size: clamp(2.25rem, 5vw, 3.5rem);
-}
-
-.sy-library-badge {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    z-index: 2;
-    padding: 3px 8px;
-    border: 1px solid rgba(34, 197, 94, 0.45);
-    border-radius: 7px;
-    background: rgba(6, 10, 20, 0.82);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    color: #4ade80;
-    font-size: 10px;
-    font-weight: 750;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-}
-
-.sy-role-copy {
-    min-height: 126px;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    padding: 13px 14px 14px;
-}
-
-.sy-role-meta {
-    min-height: 18px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    color: var(--sy-accent);
-    font-size: 10px;
-    font-weight: 750;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-}
-
-.sy-role-meta time {
-    color: var(--sy-muted);
-}
-
-body.seiyuu-body .sy-role-copy h3 {
-    min-height: 36px;
-    display: -webkit-box;
-    margin: 6px 0 4px;
-    overflow: hidden;
-    color: var(--sy-text);
-    font-size: 13.5px;
-    font-weight: 700;
-    line-height: 1.35;
-    -webkit-box-orient: vertical;
-    line-clamp: 2;
-    -webkit-line-clamp: 2;
-}
-
-body.seiyuu-body .sy-role-copy p {
-    margin: 0 0 12px;
-    overflow: hidden;
-    color: var(--sy-muted);
-    font-size: 11.5px;
-    line-height: 1.45;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.sy-role-action {
-    width: 100%;
-    min-height: 32px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    margin-top: auto;
-    padding: 0 12px;
-    border: 1px solid color-mix(in srgb, var(--sy-accent) 32%, transparent);
-    border-radius: 9px;
-    background: linear-gradient(135deg, var(--primary-hover, var(--sy-accent)), var(--sy-primary));
-    color: #fff;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-    font-size: 11.5px;
-    font-weight: 700;
-    text-decoration: none;
-    white-space: nowrap;
-    transition: filter 0.18s ease, transform 0.18s ease;
-}
-
-.sy-role-action--external {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.14);
-    color: var(--sy-text);
-    text-shadow: none;
-}
-
-.sy-role-action:hover,
-.sy-role-action:focus-visible {
-    filter: brightness(1.08);
-    transform: translateY(-1px);
-    color: #fff;
-}
-
-.sy-role-action--external:hover,
-.sy-role-action--external:focus-visible {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: color-mix(in srgb, var(--sy-accent) 45%, rgba(255, 255, 255, 0.2));
-}
-
-/* Empty & Error States */
-
-body.seiyuu-body .sy-empty,
-.sy-error {
-    padding: 48px 24px;
-    border: 1px dashed var(--sy-line);
-    border-radius: 22px;
-    background: var(--sy-surface);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    text-align: center;
-}
-
-.sy-empty strong {
-    font-size: 16px;
-    color: var(--sy-text);
-}
-
-.sy-empty p,
-.sy-error p {
-    max-width: 580px;
-    margin: 8px auto 0;
-    color: var(--sy-muted);
-    font-size: 13.5px;
-    line-height: 1.6;
-}
-
-.sy-error {
-    margin-top: 40px;
-}
-
-.sy-error h1 {
-    margin: 8px 0;
-    font-size: clamp(28px, 4.5vw, 44px);
-    letter-spacing: -0.03em;
-}
-
-.sy-error .sy-button {
-    margin-top: 20px;
-}
-
-.sy-load-more {
-    min-height: 40px;
-    display: block;
-    margin: 26px auto 0;
-    padding: 0 22px;
-    border: 1px solid color-mix(in srgb, var(--sy-accent) 34%, transparent);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--sy-accent) 12%, transparent);
-    color: var(--sy-accent);
-    font: inherit;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.sy-load-more:hover,
-.sy-load-more:focus-visible {
-    border-color: var(--sy-accent);
-    background: color-mix(in srgb, var(--sy-accent) 22%, transparent);
-    color: #fff;
-    transform: translateY(-1px);
-}
-
-@media (max-width: 920px) {
-    body.seiyuu-body .sy-hero {
-        grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
-        gap: 28px;
-        padding: 26px;
-    }
-
-    body.seiyuu-body .sy-stats {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .sy-personal dl {
-        grid-template-columns: 1fr;
-    }
-}
-
-@media (max-width: 700px) {
-    body.seiyuu-body .sy-page {
-        width: min(100% - 24px, 1400px);
-    }
-
-    body.seiyuu-body .sy-hero {
-        grid-template-columns: 1fr;
-        padding: 20px;
-        border-radius: 20px;
-    }
-
-    body.seiyuu-body .sy-portrait {
-        width: min(220px, 68vw);
-        margin: 0 auto;
-    }
-
-    .sy-profile {
-        align-items: center;
-        text-align: center;
-    }
-
-    .sy-badges,
-    .sy-socials {
-        justify-content: center;
-    }
-
-    body.seiyuu-body .sy-stats {
-        width: 100%;
-    }
-
-    .sy-personal,
-    .sy-bio {
-        width: 100%;
-        text-align: left;
-    }
-
-    body.seiyuu-body .sy-role-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .sy-page *,
-    .sy-page *::before,
-    .sy-page *::after {
-        transition: none !important;
-    }
-}
-
-body.seiyuu-body .sy-role[hidden] {
-    display: none;
+.sy-social-link:hover {
+    border-color: var(--v2-accent-border);
+    background: var(--v2-accent-soft);
+    color: var(--v2-ink);
 }
 
 /* ==========================================================================
-   Redesigned 2-Column Workspace & Tabbed Role Browser
+   3. Right Fluid Column — Sticky Toolbar (Zero Scroll Leak) & Roles Index
    ========================================================================== */
 
-.sy-top-nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 20px;
-}
-
-.sy-top-nav .sy-back {
-    margin-bottom: 0;
-}
-
-.sy-workspace {
-    display: grid;
-    grid-template-columns: 310px minmax(0, 1fr);
-    gap: 24px;
-    margin-top: 26px;
-    align-items: flex-start;
-}
-
-.sy-workspace.is-full-width {
-    grid-template-columns: 1fr;
-}
-
-.sy-sidebar {
-    position: sticky;
-    top: 88px;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-}
-
-.sy-info-card {
-    background: var(--sy-surface);
-    border: 1px solid var(--sy-line);
-    border-radius: 20px;
-    padding: 20px 22px;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-
-.sy-card-head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 12px;
-}
-
-.sy-card-head .section-line {
-    width: 4px;
-    min-width: 4px;
-    height: 20px;
-    flex-shrink: 0;
-}
-
-.sy-info-card h2 {
-    margin: 0;
-    color: var(--sy-text);
-    font-size: 13px;
-    font-weight: 750;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-}
-
-.sy-sidebar .sy-personal {
-    margin-top: 0;
-}
-
-.sy-sidebar .sy-personal dl {
-    grid-template-columns: 1fr;
-}
-
-.sy-sidebar .sy-bio {
-    margin-top: 0;
-}
-
-.sy-roles-main {
+.sy-roles-col {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 18px;
 }
 
-.sy-roles-toolbar {
+.sy-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 35;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    flex-wrap: wrap;
-    padding: 8px;
-    border-radius: 16px;
-    background: var(--sy-surface);
-    border: 1px solid var(--sy-line);
+    margin: 0 -16px 8px;
+    padding: 96px 16px 14px;
+    border-bottom: 0;
+    background: var(--v2-canvas);
 }
 
-.sy-role-tabs {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-
-.sy-role-tabs::-webkit-scrollbar {
-    display: none;
-}
-
-.sy-role-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
-    border-radius: 10px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--sy-muted);
-    font-size: 13px;
-    font-weight: 600;
-    font-family: inherit;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.sy-role-tab:hover {
-    color: var(--sy-text);
-    background: rgba(255, 255, 255, 0.05);
-}
-
-.sy-role-tab.active {
-    background: color-mix(in srgb, var(--sy-primary) 18%, rgba(255, 255, 255, 0.04));
-    color: var(--sy-text);
-    border-color: color-mix(in srgb, var(--sy-accent) 42%, transparent);
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--sy-primary) 18%, transparent);
-}
-
-.sy-tab-count {
-    background: rgba(255, 255, 255, 0.09);
-    padding: 2px 7px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-}
-
-.sy-role-tab.active .sy-tab-count {
-    background: var(--sy-primary);
-    color: #fff;
-}
-
-.sy-role-search-wrap {
+.sy-search-wrap {
     position: relative;
-    flex: 1 1 220px;
-    max-width: 300px;
+    flex: 1 1 240px;
+    max-width: 380px;
+    min-width: 0;
 }
 
 .sy-search-icon {
@@ -870,369 +522,619 @@ body.seiyuu-body .sy-role[hidden] {
     left: 12px;
     top: 50%;
     transform: translateY(-50%);
-    width: 14px;
-    height: 14px;
-    fill: none;
-    stroke: var(--sy-muted);
-    stroke-width: 2;
+    color: var(--v2-muted);
     pointer-events: none;
 }
 
-.sy-role-search {
+.sy-search-input {
     width: 100%;
-    padding: 8px 12px 8px 34px;
-    border-radius: 10px;
-    border: 1px solid var(--sy-line);
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--sy-text);
-    font-size: 13px;
+    height: 36px;
+    padding: 0 32px 0 34px;
+    border-radius: 999px;
+    border: 1px solid var(--v2-glass-border);
+    background: var(--v2-surface);
+    color: var(--v2-ink);
     font-family: inherit;
+    font-size: 13px;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.sy-search-input::placeholder {
+    color: color-mix(in srgb, var(--v2-muted) 74%, transparent);
+}
+
+.sy-search-input:focus {
     outline: none;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    border-color: var(--v2-accent-border);
+    background: var(--v2-glass-bg);
 }
 
-.sy-role-search:focus {
-    border-color: var(--sy-accent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sy-primary) 20%, transparent);
+.sy-search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
 }
 
-@media (max-width: 1024px) {
-    .sy-workspace {
-        grid-template-columns: 1fr;
-    }
+.sy-search-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--v2-muted);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.16s ease;
+}
 
-    .sy-sidebar {
-        position: static;
-    }
+.sy-search-clear:hover {
+    color: var(--v2-ink);
+}
+
+.sy-toolbar-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.sy-visible-count {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--v2-muted);
+    white-space: nowrap;
+}
+
+/* Custom Dark-Glass Sort Dropdown */
+.sy-sort-dropdown {
+    position: relative;
+}
+
+.sy-sort-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--v2-glass-border);
+    background: var(--v2-surface);
+    color: var(--v2-ink);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.sy-sort-trigger:hover,
+.sy-sort-trigger[aria-expanded="true"] {
+    border-color: var(--v2-accent-border);
+    background: var(--v2-glass-bg);
+}
+
+.sy-sort-trigger svg {
+    color: var(--v2-muted);
+    transition: transform 0.18s ease;
+}
+
+.sy-sort-trigger[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+.sy-sort-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 156px;
+    padding: 5px;
+    border-radius: 12px;
+    border: 1px solid var(--v2-modal-border);
+    background: var(--v2-modal-bg);
+    backdrop-filter: var(--v2-modal-blur);
+    -webkit-backdrop-filter: var(--v2-modal-blur);
+    box-shadow: var(--v2-modal-shadow);
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sy-sort-option {
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--v2-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.sy-sort-option:hover {
+    background: var(--v2-glass-bg);
+    color: var(--v2-ink);
+}
+
+.sy-sort-option.is-active {
+    background: var(--v2-accent-soft);
+    color: var(--v2-accent-bright);
+    font-weight: 600;
+}
+
+/* View Mode Segmented Toggle */
+.sy-view-toggle {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 999px;
+    border: 1px solid var(--v2-glass-border);
+    background: var(--v2-surface);
+}
+
+.sy-view-btn {
+    width: 30px;
+    height: 28px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--v2-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.sy-view-btn:hover {
+    color: var(--v2-ink);
+}
+
+.sy-view-btn.active {
+    background: var(--v2-glass-bg);
+    color: var(--v2-ink);
 }
 
 /* ==========================================================================
-   2026 Obsidian Glass Seiyuu Profile Polish
+   4. Voice Roles — Borderless Editorial List (Default) & Portrait Grid
    ========================================================================== */
 
-body.seiyuu-body {
-    background-color: #06080d;
+.sy-role-grid[data-view-mode="list"] {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
-body.seiyuu-body .sy-page {
-    --sy-accent: var(--primary-hover, var(--cyan, #38bdf8));
-    --sy-accent-soft: color-mix(in srgb, var(--sy-accent) 14%, transparent);
-    --sy-accent-border: color-mix(in srgb, var(--sy-accent) 42%, rgba(255, 255, 255, 0.12));
-    padding: 16px 0 64px;
-}
-
-/* Back & Action Pills */
-
-body.seiyuu-body .sy-back,
-body.seiyuu-body .sy-button {
-    height: 36px;
-    min-height: 36px;
-    padding: 0 15px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    background: rgba(255, 255, 255, 0.035);
-    color: rgba(226, 232, 240, 0.88);
-    font-size: 12.5px;
-    font-weight: 620;
-    box-shadow: none;
-}
-
-body.seiyuu-body .sy-back:hover,
-body.seiyuu-body .sy-button:hover {
-    border-color: var(--sy-accent-border);
-    background: var(--sy-accent-soft);
-    color: #ffffff;
-    box-shadow: none;
-}
-
-body.seiyuu-body .sy-button--primary {
-    border-color: color-mix(in srgb, var(--sy-accent) 70%, #ffffff);
-    background: var(--sy-accent);
-    color: #080b12;
-    font-weight: 760;
-    text-shadow: none;
-    box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--sy-accent) 60%, transparent);
-}
-
-/* Hero Showcase */
-
-body.seiyuu-body .sy-hero {
-    border-radius: 22px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    background: linear-gradient(180deg, rgba(12, 16, 27, 0.82) 0%, rgba(7, 10, 17, 0.94) 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        0 24px 60px -18px rgba(0, 0, 0, 0.68);
-}
-
-body.seiyuu-body .sy-hero::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 16%;
-    right: 16%;
-    height: 1px;
-    z-index: 3;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--sy-accent) 48%, rgba(255, 255, 255, 0.34)), transparent);
-    opacity: 0.68;
-    pointer-events: none;
-}
-
-body.seiyuu-body .sy-portrait {
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.60);
-}
-
-body.seiyuu-body .sy-badges {
+.sy-role-grid[data-view-mode="list"] .sy-role {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
     align-items: center;
-}
-
-body.seiyuu-body .sy-badges span {
-    margin: 0 !important;
-    min-height: 24px;
-    height: 24px;
-    padding: 0 10px;
-    border-color: var(--sy-accent-border);
-    background: var(--sy-accent-soft);
-    color: color-mix(in srgb, var(--sy-accent) 72%, #ffffff);
-    font-size: 10px;
-    font-weight: 740;
-    letter-spacing: 0.08em;
-    line-height: 1;
-}
-
-body.seiyuu-body .sy-badges .sy-source {
-    border-color: rgba(255, 255, 255, 0.10);
-    background: rgba(255, 255, 255, 0.04);
-    color: rgba(148, 163, 184, 0.82);
-}
-
-body.seiyuu-body .sy-profile > h1 {
-    color: #f8fafc;
-    font-weight: 840;
-    text-shadow: 0 6px 26px rgba(0, 0, 0, 0.45);
-}
-
-body.seiyuu-body .sy-stat {
+    gap: 14px;
+    padding: 10px 12px;
+    margin: 0 -12px;
     border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.075);
-    background: rgba(0, 0, 0, 0.28);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    background: transparent;
+    transition: background-color 0.16s ease;
 }
 
-body.seiyuu-body .sy-stat strong {
-    color: #f8fafc;
+.sy-role-grid[data-view-mode="list"] .sy-role:hover,
+.sy-role-grid[data-view-mode="list"] .sy-role:focus-within {
+    background: var(--v2-glass-bg);
 }
 
-body.seiyuu-body .sy-stat span {
-    color: rgba(148, 163, 184, 0.72);
-    font-size: 9.5px;
-    letter-spacing: 0.07em;
+.sy-role-grid[data-view-mode="list"] .sy-role-character {
+    position: relative;
+    width: 44px;
+    height: 60px;
+    border-radius: 7px;
+    overflow: hidden;
+    contain: layout paint;
+    background: var(--v2-surface);
+    border: 1px solid var(--v2-glass-border);
+    flex-shrink: 0;
 }
 
-body.seiyuu-body .sy-socials a {
-    min-height: 32px;
-    height: 32px;
-    padding: 0 12px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    background: rgba(255, 255, 255, 0.035);
-    color: rgba(226, 232, 240, 0.86);
+.sy-role-grid[data-view-mode="list"] .sy-role-fallback {
+    font-size: 16px;
+}
+
+.sy-role-character img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+    font-size: 0;
+    line-height: 0;
+    color: transparent;
+    transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sy-role:hover .sy-role-character img {
+    transform: scale(1.05);
+}
+
+.sy-role-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sy-role-char {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    line-height: 1.3;
+    color: var(--v2-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sy-role-anime {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: color-mix(in srgb, var(--v2-ink) 66%, var(--v2-muted));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sy-role-meta {
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    min-width: 0;
     font-size: 11.5px;
-    font-weight: 620;
+    font-variant-numeric: tabular-nums;
+    color: var(--v2-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-body.seiyuu-body .sy-socials a:hover {
-    border-color: var(--sy-accent-border);
-    background: var(--sy-accent-soft);
-    color: #ffffff;
+.sy-meta-lib {
+    color: var(--v2-accent-bright);
+    font-weight: 500;
 }
 
-/* Sticky Sidebar Obsidian Cards */
-
-body.seiyuu-body .sy-info-card {
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.085);
-    background: linear-gradient(180deg, rgba(14, 19, 31, 0.72) 0%, rgba(8, 11, 18, 0.92) 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 36px -14px rgba(0, 0, 0, 0.58);
+.sy-role-actions {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
 }
 
-body.seiyuu-body .sy-info-card h2 {
-    font-size: 11px;
-    font-weight: 750;
-    letter-spacing: 0.09em;
-    color: var(--sy-accent);
-}
-
-body.seiyuu-body .sy-personal dt {
-    color: rgba(148, 163, 184, 0.72);
+/* Calm Ghost / Text Action Links (Zero Repeating Solid Buttons) */
+.sy-role-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--v2-accent-bright);
     font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
-body.seiyuu-body .sy-personal dd {
-    color: #f1f5f9;
-    font-size: 12px;
+.sy-role-action:hover {
+    background: var(--v2-accent-soft);
+    border-color: var(--v2-accent-border);
+    color: var(--v2-ink);
 }
 
-body.seiyuu-body .sy-bio-toggle {
-    height: 28px;
-    padding: 0 12px;
-    border-color: var(--sy-accent-border);
-    background: var(--sy-accent-soft);
-    color: color-mix(in srgb, var(--sy-accent) 72%, #ffffff);
-    font-size: 11px;
+.sy-role-action--external {
+    color: var(--v2-muted);
 }
 
-body.seiyuu-body .sy-bio-toggle:hover {
-    background: var(--sy-accent);
-    color: #080b12;
+.sy-role-action--external:hover {
+    background: var(--v2-glass-bg);
+    border-color: var(--v2-glass-border);
+    color: var(--v2-ink);
 }
 
-/* Roles Toolbar — Unified 2026 Segmented Pill Track */
+.sy-action-arrow {
+    transition: transform 0.18s ease;
+}
 
-body.seiyuu-body .sy-roles-toolbar {
-    padding: 0 0 16px;
-    border: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+.sy-role-action:hover .sy-action-arrow {
+    transform: translateX(2px);
+}
+
+.sy-role-action--external:hover .sy-action-arrow {
+    transform: translate(1px, -1px);
+}
+
+/* Optional Portrait Grid Mode */
+.sy-role-grid[data-view-mode="grid"] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 20px 16px;
+    padding-top: 6px;
+}
+
+.sy-role-grid[data-view-mode="grid"] .sy-role {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0;
+    margin: 0;
     border-radius: 0;
     background: transparent;
 }
 
-body.seiyuu-body .sy-role-tabs {
+.sy-role-grid[data-view-mode="grid"] .sy-role-character {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    border-radius: 10px;
+    overflow: hidden;
+    contain: layout paint;
+    background: var(--v2-surface);
+    border: 1px solid var(--v2-glass-border);
+    transition: border-color 0.2s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sy-role-grid[data-view-mode="grid"] .sy-role:hover .sy-role-character {
+    border-color: var(--v2-accent-border);
+    transform: translateY(-2px);
+}
+
+.sy-role-grid[data-view-mode="grid"] .sy-role-fallback {
+    font-size: 32px;
+}
+
+.sy-role-grid[data-view-mode="grid"] .sy-role-copy {
+    flex: 1;
+}
+
+.sy-role-grid[data-view-mode="grid"] .sy-role-char {
+    font-size: 13.5px;
+}
+
+.sy-role-grid[data-view-mode="grid"] .sy-role-anime {
+    font-size: 12px;
+}
+
+.sy-role-grid[data-view-mode="grid"] .sy-role-actions {
+    justify-content: flex-start;
+    margin-top: 2px;
+}
+
+.sy-role-grid[data-view-mode="grid"] .sy-role-action {
+    height: 26px;
+    padding: 0 2px;
+    border-radius: 6px;
+}
+
+.sy-role-grid[data-view-mode="grid"] .sy-role-action:hover {
+    padding: 0 8px;
+}
+
+/* ==========================================================================
+   5. Load More, Empty & Error States
+   ========================================================================== */
+
+.sy-load-more-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 28px;
+}
+
+.sy-load-more,
+.sy-ghost-btn {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    min-height: 36px;
-    padding: 3px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(0, 0, 0, 0.34);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.32);
-    box-sizing: border-box;
-}
-
-body.seiyuu-body .sy-role-tab {
-    height: 28px;
-    padding: 0 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-    color: rgba(203, 213, 225, 0.74);
-}
-
-body.seiyuu-body .sy-role-tab:hover {
-    color: #f8fafc;
-    background: rgba(255, 255, 255, 0.06);
-}
-
-body.seiyuu-body .sy-role-tab.active {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--sy-accent) 24%, rgba(255, 255, 255, 0.05)), color-mix(in srgb, var(--sy-accent) 12%, transparent));
-    border-color: var(--sy-accent-border);
-    color: color-mix(in srgb, var(--sy-accent) 45%, #ffffff);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-
-body.seiyuu-body .sy-tab-count {
-    font-size: 10px;
-    padding: 1px 6px;
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(203, 213, 225, 0.85);
-}
-
-body.seiyuu-body .sy-role-tab.active .sy-tab-count {
-    background: var(--sy-accent);
-    color: #080b12;
-}
-
-body.seiyuu-body .sy-role-search {
+    justify-content: center;
     height: 36px;
-    padding: 0 14px 0 34px;
+    padding: 0 18px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    background: rgba(0, 0, 0, 0.34);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.32);
-    font-size: 12px;
+    border: 1px solid var(--v2-glass-border);
+    background: var(--v2-glass-bg);
+    color: var(--v2-ink);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
-body.seiyuu-body .sy-role-search:focus {
-    border-color: var(--sy-accent-border);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sy-accent) 12%, transparent);
+.sy-load-more:hover,
+.sy-ghost-btn:hover {
+    border-color: var(--v2-accent-border);
+    background: var(--v2-accent-soft);
 }
 
-/* Voice Role Cards */
-
-body.seiyuu-body .sy-role {
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.085);
-    background: #0a0e18;
-    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.55);
+.sy-empty {
+    padding: 56px 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
 }
 
-body.seiyuu-body .sy-role:hover,
-body.seiyuu-body .sy-role:focus-within {
-    border-color: var(--sy-accent-border);
-    box-shadow: 0 18px 34px -10px rgba(0, 0, 0, 0.72),
-        0 0 22px -12px color-mix(in srgb, var(--sy-accent) 45%, transparent);
+.sy-empty--standalone {
+    margin-top: 96px;
 }
 
-body.seiyuu-body .sy-library-badge {
+.sy-empty strong {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--v2-ink);
+}
+
+.sy-empty p {
+    margin: 0;
+    max-width: 420px;
+    font-size: 13px;
+    color: var(--v2-muted);
+    line-height: 1.5;
+}
+
+.sy-empty .sy-ghost-btn {
+    margin-top: 10px;
+}
+
+/* 404 / Unavailable State */
+.sy-error-wrap {
+    position: relative;
+    z-index: 1;
+    min-height: calc(100svh - 40px);
+    display: grid;
+    place-items: center;
+    padding: 112px clamp(24px, 4.5vw, 64px) 64px;
+}
+
+.sy-error-card {
+    max-width: 460px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.sy-error-card h1 {
+    margin: 0;
+    font-size: clamp(28px, 4vw, 38px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--v2-ink);
+}
+
+.sy-error-card p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--v2-muted);
+}
+
+.sy-error-actions {
+    margin-top: 14px;
+}
+
+.sy-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 18px 0 14px;
     border-radius: 999px;
-    padding: 3px 9px;
-    border: 1px solid rgba(74, 222, 128, 0.36);
-    background: rgba(6, 10, 18, 0.82);
-    color: #4ade80;
-    font-size: 9px;
+    border: 0;
+    background: var(--v2-ink);
+    color: var(--v2-ink-dark);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: opacity 0.16s ease, transform 0.16s ease;
 }
 
-body.seiyuu-body .sy-role-action {
-    min-height: 30px;
-    height: 30px;
-    border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--sy-accent) 70%, #ffffff);
-    background: var(--sy-accent);
-    color: #080b12;
-    font-size: 11.5px;
-    font-weight: 720;
-    text-shadow: none;
+.sy-btn-primary:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
 }
 
-body.seiyuu-body .sy-role-action:hover {
-    color: #080b12;
-    filter: brightness(1.08);
-}
+/* ==========================================================================
+   6. Responsive Breakpoints & Reduced Motion
+   ========================================================================== */
 
-body.seiyuu-body .sy-role-action--external {
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    background: rgba(255, 255, 255, 0.04);
-    color: rgba(226, 232, 240, 0.86);
-    font-weight: 620;
-}
-
-body.seiyuu-body .sy-role-action--external:hover {
-    border-color: var(--sy-accent-border);
-    background: var(--sy-accent-soft);
-    color: #ffffff;
-}
-
-body.seiyuu-body .sy-load-more {
-    border-color: var(--sy-accent-border);
-    background: var(--sy-accent-soft);
-    color: color-mix(in srgb, var(--sy-accent) 72%, #ffffff);
-}
-
-body.seiyuu-body .sy-load-more:hover {
-    background: var(--sy-accent);
-    border-color: var(--sy-accent);
-    color: #080b12;
-}
-
-@media (max-width: 700px) {
-    body.seiyuu-body .sy-role-tabs {
-        width: 100%;
-        border-radius: 14px;
+@media (max-width: 1024px) {
+    .sy-layout {
+        grid-template-columns: 1fr;
+        row-gap: 20px;
     }
 
-    body.seiyuu-body .sy-role-search-wrap {
+    .sy-desk {
+        position: static;
+        max-height: none;
+        overflow: visible;
+        padding: 96px 0 4px;
+    }
+
+    .sy-toolbar {
+        position: sticky;
+        top: 0;
+        padding: 84px 16px 12px;
+    }
+
+    .sy-empty--standalone {
+        margin-top: 24px;
+    }
+}
+
+@media (max-width: 640px) {
+    .sy-identity {
+        grid-template-columns: 84px minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .sy-portrait {
+        width: 84px;
+        height: 112px;
+    }
+
+    .sy-toolbar {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .sy-search-wrap {
         max-width: none;
+        flex: 1 1 100%;
+    }
+
+    .sy-toolbar-controls {
         width: 100%;
+        justify-content: space-between;
+    }
+
+    .sy-role-grid[data-view-mode="list"] .sy-role {
+        grid-template-columns: 40px minmax(0, 1fr) auto;
+        gap: 10px;
+        padding: 9px 8px;
+        margin: 0 -8px;
+    }
+
+    .sy-role-grid[data-view-mode="list"] .sy-role-character {
+        width: 40px;
+        height: 54px;
+    }
+
+    .sy-role-grid[data-view-mode="grid"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sy-layout *,
+    .sy-layout *::before,
+    .sy-layout *::after {
+        transition: none !important;
     }
 }

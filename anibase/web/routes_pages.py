@@ -450,6 +450,58 @@ def studio_page(studio_name):
     )
 
 
+_SEIYUU_MONTH_ABBR = (
+    "", "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+)
+
+_SEIYUU_FORMAT_MAP = {
+    "TV": "TV",
+    "TV_SHORT": "TV Short",
+    "MOVIE": "Movie",
+    "SPECIAL": "Special",
+    "OVA": "OVA",
+    "ONA": "ONA",
+    "MUSIC": "Music",
+    "ANIME": "",
+}
+
+
+def _format_seiyuu_birth_date(raw_value):
+    text = str(raw_value or "").strip()
+    if not text:
+        return ""
+    if text.startswith("--"):
+        parts = text[2:].split("-")
+        if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+            m, d = int(parts[0]), int(parts[1])
+            if 1 <= m <= 12 and 1 <= d <= 31:
+                return f"{_SEIYUU_MONTH_ABBR[m]} {d}"
+        return text
+    parts = text.split("-")
+    if len(parts) == 3 and all(p.isdigit() for p in parts):
+        y, m, d = int(parts[0]), int(parts[1]), int(parts[2])
+        if 1 <= m <= 12 and 1 <= d <= 31:
+            return f"{d} {_SEIYUU_MONTH_ABBR[m]} {y}"
+    return text
+
+
+def _normalize_seiyuu_media_format(raw_format):
+    token = str(raw_format or "").strip().upper()
+    if not token:
+        return ""
+    if token in _SEIYUU_FORMAT_MAP:
+        return _SEIYUU_FORMAT_MAP[token]
+    return token.replace("_", " ").title()
+
+
+def _normalize_seiyuu_language(raw_lang):
+    text = str(raw_lang or "").strip()
+    if not text:
+        return ""
+    return text.replace("_", " ").title()
+
+
 def seiyuu_page(staff_id):
     """Display seiyuu/voice actor profile and voice roles"""
     return_to = request.args.get("return_to", "").strip()
@@ -493,6 +545,9 @@ def seiyuu_page(staff_id):
     library_roles = []
 
     for role in all_roles:
+        role["media_format_label"] = _normalize_seiyuu_media_format(
+            role.get("media_format") or role.get("media_type")
+        )
         media_title = role.get("media_title", "")
         for title in [media_title, role.get("media_title_romaji", "")]:
             if title:
@@ -516,6 +571,8 @@ def seiyuu_page(staff_id):
         (role.get("media_poster") for role in library_roles + other_roles if role.get("media_poster")),
         None
     )
+    formatted_birth_date = _format_seiyuu_birth_date(seiyuu_data.get("date_of_birth"))
+    formatted_language = _normalize_seiyuu_language(seiyuu_data.get("language"))
 
     return render_template(
         "seiyuu.html",
@@ -527,6 +584,8 @@ def seiyuu_page(staff_id):
         bio_paragraphs=bio_content["paragraphs"],
         social_links=social_links,
         backdrop_image=backdrop_image,
+        formatted_birth_date=formatted_birth_date,
+        formatted_language=formatted_language,
         seiyuu_return_url=return_to,
         seiyuu_return_label=return_label
     )

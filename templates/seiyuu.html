@@ -1,248 +1,300 @@
 {% extends "base.html" %}
-{% block body_class %}support-page seiyuu-body{% endblock %}
+{% block body_class %}seiyuu-v2-body{% endblock %}
 
 {% block title %}{{ seiyuu_data.name_full if seiyuu_data else 'Voice Actor Profile' }} - AniBase{% endblock %}
 {% block meta_description %}Explore voice actor profiles, anime appearances, and character roles across your anime collection on AniBase.{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='seiyuu.css', v='8') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='seiyuu.css', v='10') }}">
 {% endblock %}
 
-{% macro stat(value, label) %}
-{% if value is not none and value != '' %}
-<div class="sy-stat"><strong>{{ value }}</strong><span>{{ label }}</span></div>
-{% endif %}
-{% endmacro %}
-
-{% macro role_card(role, local=false, initially_hidden=false) %}
+{% macro role_card(role, local=false, initially_hidden=false, role_idx=0) %}
+{% set char_name = role.character_name or 'Unknown Character' %}
+{% set media_title = role.media_title or 'Unknown Anime' %}
+{% set char_initial = char_name[:1]|upper if char_name else 'C' %}
 <article class="sy-role{% if local %} sy-role--local{% endif %}"
          data-role-group="{{ 'local' if local else 'other' }}"
-         data-role-search="{{ ((role.character_name or '') ~ ' ' ~ (role.media_title or ''))|lower }}"
-         {% if initially_hidden %} data-extra-role hidden{% endif %}>
+         data-role-search="{{ (char_name ~ ' ' ~ media_title ~ ' ' ~ (role.media_title_romaji or ''))|lower }}"
+         data-role-year="{{ role.media_year or 0 }}"
+         data-role-title="{{ media_title|lower }}"
+         data-role-char="{{ char_name|lower }}"
+         data-role-index="{{ role_idx }}"
+         {% if initially_hidden %}data-extra-role hidden{% endif %}>
     <div class="sy-role-character">
         {% if role.character_image %}
         {% set character_image_url = url_for('image_proxy', url=role.character_image) if 'cdn.myanimelist.net' in role.character_image else role.character_image %}
-        <img src="{{ character_image_url }}" alt="{{ role.character_name or 'Unknown Character' }}" loading="lazy">
+        <img src="{{ character_image_url }}"
+             alt=""
+             loading="lazy"
+             decoding="async"
+             onerror="this.onerror=null;this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false;">
+        <div class="sy-role-fallback" aria-hidden="true" hidden>{{ char_initial }}</div>
         {% else %}
-        <div class="sy-role-fallback" aria-hidden="true">{{ role.character_name[:1] if role.character_name else 'C' }}</div>
+        <div class="sy-role-fallback" aria-hidden="true">{{ char_initial }}</div>
         {% endif %}
-        {% if local %}<span class="sy-library-badge">In Library</span>{% endif %}
     </div>
+
     <div class="sy-role-copy">
+        <h3 class="sy-role-char" title="{{ char_name }}">{{ char_name }}</h3>
+        <p class="sy-role-anime" title="{{ media_title }}">{{ media_title }}</p>
         <div class="sy-role-meta">
-            {% if role.role_notes %}<span>{{ role.role_notes }}</span>{% endif %}
-            {% if role.media_year %}<time>{{ role.media_year }}</time>{% endif %}
+            {% set ns = namespace(has_prev=false) %}
+            {% if role.role_notes %}
+            <span class="sy-meta-role">{{ role.role_notes }}</span>
+            {% set ns.has_prev = true %}
+            {% endif %}
+            {% if role.media_format_label %}
+            {% if ns.has_prev %}<span class="sy-dot" aria-hidden="true">&middot;</span>{% endif %}
+            <span class="sy-meta-format">{{ role.media_format_label }}</span>
+            {% set ns.has_prev = true %}
+            {% endif %}
+            {% if role.media_year %}
+            {% if ns.has_prev %}<span class="sy-dot" aria-hidden="true">&middot;</span>{% endif %}
+            <time class="sy-meta-year">{{ role.media_year }}</time>
+            {% set ns.has_prev = true %}
+            {% endif %}
+            {% if local %}
+            {% if ns.has_prev %}<span class="sy-dot" aria-hidden="true">&middot;</span>{% endif %}
+            <span class="sy-meta-lib">In Library</span>
+            {% endif %}
         </div>
-        <h3>{{ role.character_name or 'Unknown Character' }}</h3>
-        <p>{{ role.media_title or 'Unknown Anime' }}</p>
+    </div>
+
+    <div class="sy-role-actions">
         {% if local %}
-        <a href="{{ role.local_detail_url }}" class="sy-role-action">Open anime</a>
+        <a href="{{ role.local_detail_url }}" class="sy-role-action">
+            <span>Open</span>
+            <span class="sy-action-arrow" aria-hidden="true">&rarr;</span>
+        </a>
         {% elif role.media_id and role.source == 'AniList' %}
-        <a href="{{ url_for('external_anime_detail', anilist_id=role.media_id, return_to=request.full_path if request.full_path else request.path) }}" class="sy-role-action sy-role-action--external">View Anime Info &nearr;</a>
+        <a href="{{ url_for('external_anime_detail', anilist_id=role.media_id, return_to=request.full_path if request.full_path else request.path) }}" class="sy-role-action sy-role-action--external">
+            <span>View Info</span>
+            <span class="sy-action-arrow" aria-hidden="true">&nearr;</span>
+        </a>
         {% elif role.media_id %}
-        <a href="{{ url_for('external_anime_detail', mal_id=role.media_id, return_to=request.full_path if request.full_path else request.path) }}" class="sy-role-action sy-role-action--external">View Anime Info &nearr;</a>
+        <a href="{{ url_for('external_anime_detail', mal_id=role.media_id, return_to=request.full_path if request.full_path else request.path) }}" class="sy-role-action sy-role-action--external">
+            <span>View Info</span>
+            <span class="sy-action-arrow" aria-hidden="true">&nearr;</span>
+        </a>
         {% endif %}
     </div>
 </article>
 {% endmacro %}
 
 {% block content %}
-<div class="sy-page">
-    {% if not seiyuu_data %}
-    <section class="sy-error">
+<div class="sy-film-grain" aria-hidden="true"></div>
+<div class="sy-top-mask" aria-hidden="true"></div>
+
+{% if not seiyuu_data %}
+<section class="sy-error-wrap" id="v2RenderReady">
+    <div class="sy-error-card">
         <span class="sy-eyebrow">Voice Actor</span>
         <h1>Profile unavailable</h1>
         <p>{{ seiyuu_error or 'The profile could not be loaded right now.' }}</p>
-        <a href="{{ seiyuu_return_url }}" class="sy-button sy-button--primary">{{ seiyuu_return_label }}</a>
-    </section>
-    {% else %}
-    <nav class="sy-top-nav" aria-label="Page navigation">
-        <a href="{{ seiyuu_return_url }}" class="sy-back">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            <span>{{ seiyuu_return_label }}</span>
-        </a>
-    </nav>
-
-    <!-- Compact Hero Showcase -->
-    <section class="sy-hero">
-        <div class="sy-backdrop" aria-hidden="true">
-            {% if backdrop_image %}<img src="{{ backdrop_image }}" alt="">{% endif %}
+        <div class="sy-error-actions">
+            <a href="{{ seiyuu_return_url }}" class="sy-btn-primary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                <span>{{ seiyuu_return_label }}</span>
+            </a>
         </div>
-        <div class="sy-portrait">
-            {% if seiyuu_data.image %}
-            <img src="{{ seiyuu_data.image }}" alt="Portrait of {{ seiyuu_data.name_full }}">
-            {% else %}
-            <div class="sy-portrait-fallback" aria-hidden="true">{{ seiyuu_data.name_full[:1] if seiyuu_data.name_full else 'V' }}</div>
-            {% endif %}
+    </div>
+</section>
+{% else %}
+{% if backdrop_image %}
+<div class="sy-ambient" aria-hidden="true">
+    <img src="{{ backdrop_image }}" alt="" decoding="async">
+</div>
+{% endif %}
+
+{% set total_roles_count = (library_roles|length) + (other_roles|length) %}
+{% set has_personal = seiyuu_data.gender or seiyuu_data.home_town or seiyuu_data.blood_type or formatted_birth_date or formatted_language %}
+
+<div class="sy-layout" id="v2RenderReady" data-total-roles="{{ total_roles_count }}">
+    <!-- ================================================================
+         LEFT STICKY COLUMN: THE ACTOR DOSSIER
+         ================================================================ -->
+    <aside class="sy-desk" aria-label="Voice actor dossier">
+        <div class="sy-desk-nav">
+            <a href="{{ seiyuu_return_url }}" class="sy-back">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                <span>{{ seiyuu_return_label }}</span>
+            </a>
         </div>
 
-        <div class="sy-profile">
-            <div class="sy-badges">
-                <span>Voice Actor</span>
-                {% if seiyuu_data.source %}<span class="sy-source provider-indicator provider-indicator--{{ seiyuu_data.source|lower }}">Provider: {{ seiyuu_data.source }}</span>{% endif %}
+        <header class="sy-masthead">
+            <div class="sy-eyebrow-row">
+                <span class="sy-eyebrow">Voice Actor</span>
+                {% if seiyuu_data.source %}
+                <span class="sy-dot" aria-hidden="true">&middot;</span>
+                <span class="sy-provider">Provider: {{ seiyuu_data.source }}</span>
+                {% endif %}
             </div>
-            <h1>{{ seiyuu_data.name_full or 'Unknown Voice Actor' }}</h1>
-            {% if seiyuu_data.name_native %}<p class="sy-native">{{ seiyuu_data.name_native }}</p>{% endif %}
 
-            <div class="sy-stats" aria-label="Profile statistics">
-                {{ stat(voice_roles|length, 'Total Roles') }}
-                {{ stat(library_roles|length, 'In Library') }}
-                {{ stat(seiyuu_data.language, 'Language') }}
-                {{ stat(seiyuu_data.age, 'Age') }}
+            <div class="sy-identity">
+                <div class="sy-portrait">
+                    {% set actor_initial = seiyuu_data.name_full[:1]|upper if seiyuu_data.name_full else 'V' %}
+                    {% if seiyuu_data.image %}
+                    <img src="{{ seiyuu_data.image }}"
+                         alt="Portrait of {{ seiyuu_data.name_full }}"
+                         decoding="async"
+                         onerror="this.onerror=null;this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false;">
+                    <div class="sy-portrait-fallback" aria-hidden="true" hidden>{{ actor_initial }}</div>
+                    {% else %}
+                    <div class="sy-portrait-fallback" aria-hidden="true">{{ actor_initial }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="sy-identity-copy">
+                    <h1 class="sy-name">{{ seiyuu_data.name_full or 'Unknown Voice Actor' }}</h1>
+                    {% if seiyuu_data.name_native %}
+                    <p class="sy-native">{{ seiyuu_data.name_native }}</p>
+                    {% endif %}
+                    <p class="sy-stats-inline" aria-label="Profile statistics">
+                        <span><strong>{{ voice_roles|length }}</strong> Roles</span>
+                        <span class="sy-dot" aria-hidden="true">&middot;</span>
+                        <span class="sy-stat-lib"><strong>{{ library_roles|length }}</strong> In Library</span>
+                        {% if seiyuu_data.age %}
+                        <span class="sy-dot" aria-hidden="true">&middot;</span>
+                        <span>Age <strong>{{ seiyuu_data.age }}</strong></span>
+                        {% endif %}
+                    </p>
+                </div>
             </div>
+        </header>
 
-            {% if social_links %}
-            <nav class="sy-socials" aria-label="External profiles">
-                {% for link in social_links %}
-                <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }} &nearr;</a>
-                {% endfor %}
-            </nav>
-            {% endif %}
-        </div>
-    </section>
-
-    {% if seiyuu_error %}<div class="sy-notice">{{ seiyuu_error }}</div>{% endif %}
-
-    <!-- 2-Column Workspace: Sticky Sidebar (Personal Info + Bio) & Main Role Browser -->
-    {% set has_personal = seiyuu_data.gender or seiyuu_data.home_town or seiyuu_data.blood_type or seiyuu_data.date_of_birth or seiyuu_data.language %}
-    <div class="sy-workspace{% if not has_personal and not bio_paragraphs %} is-full-width{% endif %}">
-        {% if has_personal or bio_paragraphs %}
-        <aside class="sy-sidebar">
-            {% if has_personal %}
-            <section class="sy-info-card sy-personal" aria-labelledby="sy-personal-title">
-                <div class="sy-card-head">
-                    <h2 id="sy-personal-title">Personal Info</h2>
-                </div>
-                <dl>
-                    {% if seiyuu_data.gender %}<div><dt>Gender</dt><dd>{{ seiyuu_data.gender }}</dd></div>{% endif %}
-                    {% if seiyuu_data.home_town %}<div><dt>Hometown</dt><dd>{{ seiyuu_data.home_town }}</dd></div>{% endif %}
-                    {% if seiyuu_data.blood_type %}<div><dt>Blood Type</dt><dd>{{ seiyuu_data.blood_type }}</dd></div>{% endif %}
-                    {% if seiyuu_data.date_of_birth %}<div><dt>Date of Birth</dt><dd>{{ seiyuu_data.date_of_birth }}</dd></div>{% endif %}
-                    {% if seiyuu_data.language %}<div><dt>Language</dt><dd>{{ seiyuu_data.language }}</dd></div>{% endif %}
-                </dl>
-            </section>
-            {% endif %}
-
-            {% if bio_paragraphs %}
-            <section class="sy-info-card" aria-labelledby="sy-bio-title">
-                <div class="sy-card-head">
-                    <h2 id="sy-bio-title">Biography</h2>
-                </div>
-                <div class="sy-bio" id="seiyuuBio">
-                    {% for paragraph in bio_paragraphs %}
-                    <p>{% for segment in paragraph %}{% if segment.kind == 'strong' %}<strong>{{ segment.text }}</strong>{% elif segment.kind == 'em' %}<em>{{ segment.text }}</em>{% elif segment.kind == 'link' %}<a href="{{ segment.url }}" target="_blank" rel="noopener noreferrer">{{ segment.text }}</a>{% else %}{{ segment.text }}{% endif %}{% endfor %}</p>
-                    {% endfor %}
-                </div>
-                <button class="sy-bio-toggle" id="seiyuuBioToggle" type="button" aria-expanded="false" aria-controls="seiyuuBio">Show more</button>
-            </section>
-            {% endif %}
-        </aside>
+        {% if seiyuu_error %}
+        <div class="sy-notice" role="status">{{ seiyuu_error }}</div>
         {% endif %}
 
-        <main class="sy-roles-main">
-            <!-- Roles Toolbar: Tabs + Instant Search -->
-            <div class="sy-roles-toolbar">
-                <div class="sy-role-tabs" role="tablist" aria-label="Filter voice roles">
-                    <button type="button" class="sy-role-tab active" role="tab" aria-selected="true" data-sy-tab="all">
-                        <span>All Roles</span>
-                        <span class="sy-tab-count">{{ (library_roles|length) + (other_roles|length) }}</span>
+        <!-- Segmented Scope Switcher (mirrors Schedule Broadcast Desk) -->
+        {% if total_roles_count > 0 %}
+        <div class="sy-scope-switch" role="tablist" aria-label="Filter voice roles">
+            <button type="button" class="sy-scope-btn active" role="tab" aria-selected="true" data-sy-tab="all">
+                <span>All Roles</span>
+                <span class="sy-scope-count">{{ total_roles_count }}</span>
+            </button>
+            <button type="button" class="sy-scope-btn" role="tab" aria-selected="false" data-sy-tab="local">
+                <span>In Library</span>
+                <span class="sy-scope-count">{{ library_roles|length }}</span>
+            </button>
+            <button type="button" class="sy-scope-btn" role="tab" aria-selected="false" data-sy-tab="other">
+                <span>Other Credits</span>
+                <span class="sy-scope-count">{{ other_roles|length }}</span>
+            </button>
+        </div>
+        {% endif %}
+
+        <!-- Personal Info: Clean 2-Column Grid (Zero Row Dividers) -->
+        {% if has_personal %}
+        <section class="sy-section" aria-labelledby="sy-personal-title">
+            <h2 class="sy-section-label" id="sy-personal-title">Personal Info</h2>
+            <dl class="sy-personal-grid">
+                {% if seiyuu_data.gender %}<div><dt>Gender</dt><dd>{{ seiyuu_data.gender }}</dd></div>{% endif %}
+                {% if formatted_language %}<div><dt>Language</dt><dd>{{ formatted_language }}</dd></div>{% endif %}
+                {% if formatted_birth_date %}<div><dt>Date of Birth</dt><dd>{{ formatted_birth_date }}</dd></div>{% endif %}
+                {% if seiyuu_data.blood_type %}<div><dt>Blood Type</dt><dd>{{ seiyuu_data.blood_type }}</dd></div>{% endif %}
+                {% if seiyuu_data.home_town %}<div class="sy-personal-wide"><dt>Hometown</dt><dd>{{ seiyuu_data.home_town }}</dd></div>{% endif %}
+            </dl>
+        </section>
+        {% endif %}
+
+        <!-- Biography -->
+        {% if bio_paragraphs %}
+        <section class="sy-section" aria-labelledby="sy-bio-title">
+            <h2 class="sy-section-label" id="sy-bio-title">Biography</h2>
+            <div class="sy-bio" id="seiyuuBio">
+                {% for paragraph in bio_paragraphs %}
+                <p>{% for segment in paragraph %}{% if segment.kind == 'strong' %}<strong>{{ segment.text }}</strong>{% elif segment.kind == 'em' %}<em>{{ segment.text }}</em>{% elif segment.kind == 'link' %}<a href="{{ segment.url }}" target="_blank" rel="noopener noreferrer">{{ segment.text }}</a>{% else %}{{ segment.text }}{% endif %}{% endfor %}</p>
+                {% endfor %}
+            </div>
+            <button class="sy-bio-toggle" id="seiyuuBioToggle" type="button" aria-expanded="false" aria-controls="seiyuuBio">Show more</button>
+        </section>
+        {% endif %}
+
+        <!-- External Links -->
+        {% if social_links %}
+        <nav class="sy-socials" aria-label="External profiles">
+            {% for link in social_links %}
+            <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer" class="sy-social-link">
+                <span>{{ link.label }}</span>
+                <span aria-hidden="true">&nearr;</span>
+            </a>
+            {% endfor %}
+        </nav>
+        {% endif %}
+    </aside>
+
+    <!-- ================================================================
+         RIGHT FLUID COLUMN: VOICE ROLES INDEX
+         ================================================================ -->
+    <section class="sy-roles-col" aria-label="Voice roles">
+        {% if total_roles_count > 0 %}
+        <div class="sy-toolbar">
+            <div class="sy-search-wrap">
+                <svg class="sy-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="search" id="seiyuuRoleSearch" class="sy-search-input" placeholder="Filter character or anime..." autocomplete="off" aria-label="Filter character or anime">
+                <button type="button" id="seiyuuSearchClear" class="sy-search-clear" aria-label="Clear search" hidden>&times;</button>
+            </div>
+
+            <div class="sy-toolbar-controls">
+                <span class="sy-visible-count" id="seiyuuVisibleCount">{{ total_roles_count }} {{ 'role' if total_roles_count == 1 else 'roles' }}</span>
+
+                <!-- Custom Dark-Glass Sort Dropdown -->
+                <div class="sy-sort-dropdown" id="seiyuuSortDropdown">
+                    <button type="button" class="sy-sort-trigger" id="seiyuuSortTrigger" aria-haspopup="listbox" aria-expanded="false">
+                        <span id="seiyuuSortLabel">Popularity</span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
-                    <button type="button" class="sy-role-tab" role="tab" aria-selected="false" data-sy-tab="local">
-                        <span>In Library</span>
-                        <span class="sy-tab-count">{{ library_roles|length }}</span>
-                    </button>
-                    <button type="button" class="sy-role-tab" role="tab" aria-selected="false" data-sy-tab="other">
-                        <span>Other Credits</span>
-                        <span class="sy-tab-count">{{ other_roles|length }}</span>
-                    </button>
+                    <div class="sy-sort-menu" id="seiyuuSortMenu" role="listbox" aria-label="Sort voice roles" hidden>
+                        <button type="button" class="sy-sort-option is-active" role="option" aria-selected="true" data-sy-sort="default">Popularity</button>
+                        <button type="button" class="sy-sort-option" role="option" aria-selected="false" data-sy-sort="newest">Year: Newest</button>
+                        <button type="button" class="sy-sort-option" role="option" aria-selected="false" data-sy-sort="oldest">Year: Oldest</button>
+                        <button type="button" class="sy-sort-option" role="option" aria-selected="false" data-sy-sort="alpha">Title: A–Z</button>
+                    </div>
                 </div>
 
-                <div class="sy-role-search-wrap">
-                    <svg class="sy-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <input type="search" id="seiyuuRoleSearch" class="sy-role-search" placeholder="Filter character or anime..." autocomplete="off">
+                <!-- View Mode Toggle: Editorial List / Portrait Grid -->
+                <div class="sy-view-toggle" role="group" aria-label="Roles view mode">
+                    <button type="button" class="sy-view-btn active" data-sy-view="list" title="Editorial list view" aria-label="Editorial list view" aria-pressed="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                    </button>
+                    <button type="button" class="sy-view-btn" data-sy-view="grid" title="Portrait grid view" aria-label="Portrait grid view" aria-pressed="false">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+                    </button>
                 </div>
             </div>
+        </div>
 
-            {% if library_roles or other_roles %}
-            <div class="sy-role-grid" id="seiyuuRolesGrid">
-                {% for role in library_roles %}{{ role_card(role, true, false) }}{% endfor %}
-                {% for role in other_roles %}{{ role_card(role, false, loop.index > 24) }}{% endfor %}
-            </div>
-            {% if other_roles|length > 24 %}
-            <button class="sy-load-more" id="seiyuuLoadMore" type="button">Show more roles</button>
-            {% endif %}
-            <div class="sy-empty" id="seiyuuFilterEmpty" hidden>
-                <strong>No matching roles found</strong>
-                <p>Try another character or anime title, or switch tabs.</p>
-            </div>
-            {% else %}
-            <div class="sy-empty">
-                <strong>No voice roles available</strong>
-                <p>This profile does not currently include character credits.</p>
-            </div>
-            {% endif %}
-        </main>
-    </div>
-    {% endif %}
+        <div class="sy-role-grid" id="seiyuuRolesGrid" data-view-mode="list">
+            {% for role in library_roles %}{{ role_card(role, true, false, loop.index0) }}{% endfor %}
+            {% set lib_offset = library_roles|length %}
+            {% for role in other_roles %}{{ role_card(role, false, loop.index > 24, lib_offset + loop.index0) }}{% endfor %}
+        </div>
+
+        {% if other_roles|length > 24 %}
+        <div class="sy-load-more-wrap" id="seiyuuLoadMoreWrap">
+            <button class="sy-load-more" id="seiyuuLoadMore" type="button">
+                Show {{ other_roles|length - 24 }} more roles
+            </button>
+        </div>
+        {% endif %}
+
+        <div class="sy-empty" id="seiyuuFilterEmpty" hidden>
+            <strong>No matching roles found</strong>
+            <p>Try another character or anime title, or switch scope.</p>
+            <button type="button" class="sy-ghost-btn" id="seiyuuResetFilter">Reset Filters</button>
+        </div>
+        {% else %}
+        <div class="sy-empty sy-empty--standalone">
+            <strong>No voice roles available</strong>
+            <p>This profile does not currently include character credits.</p>
+        </div>
+        {% endif %}
+    </section>
 </div>
-<script src="{{ url_for('static', filename='seiyuu.js') }}" defer></script>
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const grid = document.getElementById("seiyuuRolesGrid");
-    if (!grid) return;
+{% endif %}
+{% endblock %}
 
-    const tabs = document.querySelectorAll(".sy-role-tab[data-sy-tab]");
-    const searchInput = document.getElementById("seiyuuRoleSearch");
-    const emptyEl = document.getElementById("seiyuuFilterEmpty");
-    const loadMoreBtn = document.getElementById("seiyuuLoadMore");
-    let activeTab = "all";
-
-    function filterRoles() {
-        const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
-        const filtering = activeTab !== "all" || q.length > 0;
-        let shown = 0;
-
-        grid.querySelectorAll(".sy-role").forEach(card => {
-            const group = card.getAttribute("data-role-group") || "other";
-            const text = card.getAttribute("data-role-search") || "";
-            const isExtra = card.hasAttribute("data-extra-role");
-
-            const matchesTab = activeTab === "all" || group === activeTab;
-            const matchesQuery = !q || text.includes(q);
-            const allowedByPagination = filtering || !isExtra || (loadMoreBtn && loadMoreBtn.dataset.expanded === "1");
-
-            const visible = matchesTab && matchesQuery && allowedByPagination;
-            card.hidden = !visible;
-            if (visible) shown += 1;
-        });
-
-        if (emptyEl) emptyEl.hidden = shown > 0;
-        if (loadMoreBtn) {
-            loadMoreBtn.hidden = filtering || loadMoreBtn.dataset.expanded === "1";
-        }
-    }
-
-    tabs.forEach(tab => {
-        tab.addEventListener("click", () => {
-            tabs.forEach(t => {
-                const isActive = t === tab;
-                t.classList.toggle("active", isActive);
-                t.setAttribute("aria-selected", isActive ? "true" : "false");
-            });
-            activeTab = tab.getAttribute("data-sy-tab") || "all";
-            filterRoles();
-        });
-    });
-
-    if (searchInput) {
-        searchInput.addEventListener("input", filterRoles);
-    }
-    if (loadMoreBtn) {
-        loadMoreBtn.addEventListener("click", () => {
-            loadMoreBtn.dataset.expanded = "1";
-            filterRoles();
-        });
-    }
-});
-</script>
+{% block scripts %}
+<script src="{{ url_for('static', filename='seiyuu.js', v='2') }}" defer></script>
 {% endblock %}
