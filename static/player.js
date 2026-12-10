@@ -110,13 +110,19 @@ const DEFAULT_SHORTCUTS = {
     volume_down: 'ArrowDown',
     speed_up: '+',
     speed_down: '-',
-    aniskip: 's',
+    aniskip: 'Shift+S',
     screenshot: 's',
     shortcut_help: '?',
     toggle_playlist: 'q'
 };
 
 const userShortcuts = Object.assign({}, DEFAULT_SHORTCUTS, window.PLAYER_SHORTCUTS || {});
+if (
+    String(userShortcuts.aniskip || '').trim().toLowerCase() === 's'
+    && String(userShortcuts.screenshot || '').trim().toLowerCase() === 's'
+) {
+    userShortcuts.aniskip = 'Shift+S';
+}
 
 function parseShortcutString(str) {
     if (!str || typeof str !== 'string') return null;
@@ -2511,10 +2517,10 @@ const skipOverlay = document.createElement('div');
 skipOverlay.className = 'player-skip-overlay';
 skipOverlay.hidden = true;
 skipOverlay.innerHTML = `
-    <button type="button" class="player-skip-btn" title="Skip (Press ${userShortcuts.aniskip || 'S'})">
+    <button type="button" class="player-skip-btn" title="Skip (Press ${userShortcuts.aniskip || 'Shift+S'})">
         <span class="player-skip-icon" aria-hidden="true">&#9197;</span>
         <span class="player-skip-text">Skip Opening</span>
-        <kbd class="player-skip-key">${userShortcuts.aniskip || 'S'}</kbd>
+        <kbd class="player-skip-key">${userShortcuts.aniskip || 'Shift+S'}</kbd>
     </button>
 `;
 player.elements.container.appendChild(skipOverlay);
@@ -2866,13 +2872,13 @@ function createEpisodesDrawer() {
 
     episodesDrawerEl.innerHTML = `
         <div class="player-drawer-backdrop" data-drawer-close></div>
-        <div class="player-drawer-panel" role="dialog" aria-label="Episodes Playlist">
+        <div class="player-drawer-panel" role="dialog" aria-label="Episode List">
             <div class="player-drawer-header">
                 <div class="player-drawer-title-group">
-                    <span class="player-drawer-eyebrow">Playlist</span>
+                    <span class="player-drawer-eyebrow">Episode List</span>
                     <h3 class="player-drawer-title">${window.IS_MOVIE ? 'Movie Collection' : 'Episodes'}</h3>
                 </div>
-                <button type="button" class="player-drawer-close-btn" data-drawer-close title="Close Playlist (Esc)" aria-label="Close">
+                <button type="button" class="player-drawer-close-btn" data-drawer-close title="Close Episode List (Esc)" aria-label="Close">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>

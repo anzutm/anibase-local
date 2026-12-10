@@ -1653,6 +1653,29 @@ from { opacity: 0; transform: translateY(-4px); }
     animation: shortcutPulse 1.4s ease-in-out infinite alternate;
 }
 
+.shortcut-key-display {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.shortcut-key-display kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 21px;
+    padding: 0 6px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.055);
+    color: inherit;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+}
+
 .shortcut-key-btn.is-recording .shortcut-key-display {
     display: none;
 }

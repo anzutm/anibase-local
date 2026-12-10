@@ -510,6 +510,7 @@ def get_episode_notifications(unread_only=False, limit=30, conn=None):
     sql += " ORDER BY created_at DESC LIMIT ?"
 
     def _query(c):
+        from anibase.utils import normalize_relative_time
         cursor = c.execute(sql, (max(1, int(limit)),))
         rows = cursor.fetchall()
         return [
@@ -520,7 +521,7 @@ def get_episode_notifications(unread_only=False, limit=30, conn=None):
                 "episode_title": r[3] or "",
                 "episode_url": r[4] or "",
                 "thumbnail": r[5] or "",
-                "released_on": r[6] or "",
+                "released_on": normalize_relative_time(r[6] or ""),
                 "is_read": bool(r[7]),
                 "is_downloaded": bool(r[8]),
                 "created_at": r[9],

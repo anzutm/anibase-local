@@ -81,6 +81,8 @@ class TestShortcuts(unittest.TestCase):
         self.assertEqual(DEFAULT_PLAYER_SHORTCUTS["next_episode"], "Shift+N")
         self.assertEqual(DEFAULT_PLAYER_SHORTCUTS["toggle_pip"], "p")
         self.assertEqual(DEFAULT_PLAYER_SHORTCUTS["toggle_mini_player"], "i")
+        self.assertEqual(DEFAULT_PLAYER_SHORTCUTS["aniskip"], "Shift+S")
+        self.assertEqual(DEFAULT_PLAYER_SHORTCUTS["screenshot"], "s")
 
     def test_normalize_shortcuts(self):
         # Non-dict fallback
@@ -102,6 +104,12 @@ class TestShortcuts(unittest.TestCase):
         self.assertEqual(normalized["seek_backward"], "j")
         self.assertEqual(normalized["volume_up"], DEFAULT_PLAYER_SHORTCUTS["volume_up"])
         self.assertEqual(normalized["toggle_fullscreen"], DEFAULT_PLAYER_SHORTCUTS["toggle_fullscreen"])
+
+        # Legacy default collision migration (both 's' -> aniskip becomes 'Shift+S')
+        migrated = normalize_shortcuts({"aniskip": "s", "screenshot": "s", "toggle_play": "k"})
+        self.assertEqual(migrated["aniskip"], "Shift+S")
+        self.assertEqual(migrated["screenshot"], "s")
+        self.assertEqual(migrated["toggle_play"], "k")
 
     def test_default_settings_include_shortcuts(self):
         defaults = get_default_settings()

@@ -243,13 +243,26 @@
         });
 
         // Toggle Play/Pause
+        function toggleMiniPlayback() {
+            if (video.paused) {
+                video.play().catch(() => {});
+            } else {
+                video.pause();
+            }
+        }
+
         if (playBtn) {
             playBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                if (video.paused) {
-                    video.play().catch(() => {});
-                } else {
-                    video.pause();
+                toggleMiniPlayback();
+            });
+        }
+
+        // Click open video stage to toggle Play/Pause
+        if (overlay) {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) {
+                    toggleMiniPlayback();
                 }
             });
         }

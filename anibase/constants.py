@@ -299,7 +299,7 @@ SHORTCUT_DEFINITIONS = [
                 "id": "aniskip",
                 "label": "Skip Intro / Outro",
                 "description": "Skip anime opening or ending when detected",
-                "default": "s",
+                "default": "Shift+S",
             },
             {
                 "id": "screenshot",

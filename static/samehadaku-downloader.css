@@ -1,479 +1,357 @@
-/* static/samehadaku-downloader.css — 2026 Obsidian Editorial Download Hub */
-
 /* ==========================================================================
-   Modal Shell & Backdrop
+   AniBase Download Hub — v2.0.0 (Editorial Command-Center Dark Glass)
+   100% theme-token driven (--v2-accent, --v2-accent-bright, --v2-accent-soft,
+   --v2-accent-border, --v2-muted). Unified with Spotlight & Match Folder.
    ========================================================================== */
+
 body.samehadaku-modal-open {
     overflow: hidden;
 }
 
 .samehadaku-modal {
-    --dl-accent: var(--primary-hover, var(--primary, #f59e0b));
-    --dl-accent-soft: color-mix(in srgb, var(--dl-accent) 13%, transparent);
-    --dl-accent-border: color-mix(in srgb, var(--dl-accent) 36%, rgba(255, 255, 255, 0.1));
-    --dl-surface: #090c14;
-    --dl-surface-2: #0e131f;
-    --dl-border: rgba(255, 255, 255, 0.08);
-    --dl-border-strong: rgba(255, 255, 255, 0.15);
-    --dl-text: #f1f5f9;
-    --dl-muted: rgba(148, 163, 184, 0.78);
-    --dl-ease: cubic-bezier(0.16, 1, 0.3, 1);
-
     position: fixed;
     inset: 0;
-    z-index: 12000;
+    z-index: 10040;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.22s var(--dl-ease);
-}
-
-.samehadaku-modal:not([hidden]) {
-    opacity: 1;
-    pointer-events: auto;
+    padding: clamp(14px, 3vh, 28px) 16px;
+    font-family: var(--font-sans, 'Neue Montreal', system-ui, sans-serif);
 }
 
 .samehadaku-modal[hidden] {
-    display: none !important;
+    display: none;
 }
 
 .samehadaku-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(3, 5, 10, 0.78);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: rgba(4, 6, 7, 0.62);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    animation: samehadakuFadeIn 200ms ease both;
 }
 
 .samehadaku-dialog {
     position: relative;
     z-index: 1;
-    width: min(1060px, calc(100vw - 32px));
-    max-height: min(88vh, 860px);
+    width: min(980px, 100%);
+    height: min(760px, calc(100vh - 36px));
+    max-height: calc(100vh - 36px);
     display: flex;
     flex-direction: column;
     overflow: hidden;
     border-radius: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    background: linear-gradient(180deg, #0c101b 0%, #070a11 100%);
+    border: 1px solid color-mix(in srgb, var(--v2-accent-border) 34%, rgba(255, 255, 255, 0.11));
+    background: rgba(10, 13, 17, 0.84);
+    backdrop-filter: blur(28px) saturate(150%);
+    -webkit-backdrop-filter: blur(28px) saturate(150%);
     box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        0 0 0 1px rgba(0, 0, 0, 0.55),
-        0 32px 80px -16px rgba(0, 0, 0, 0.78);
-    color: var(--dl-text);
-    transform: translateY(10px) scale(0.985);
-    transition: transform 0.24s var(--dl-ease);
+        0 32px 96px rgba(0, 0, 0, 0.80),
+        0 8px 24px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    color: #f4f4f5;
+    animation: samehadakuDialogIn 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.samehadaku-dialog::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 16%;
-    right: 16%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--dl-accent) 50%, rgba(255, 255, 255, 0.35)), transparent);
-    opacity: 0.7;
-    pointer-events: none;
-    z-index: 3;
+@keyframes samehadakuFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
 
-.samehadaku-modal:not([hidden]) .samehadaku-dialog {
-    transform: translateY(0) scale(1);
+@keyframes samehadakuDialogIn {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0) scale(0.982);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
 }
 
 /* ==========================================================================
-   Header & Source Switcher (Row 1)
+   Fase 1: Unified Top Bar & Seamless Full-Width Search Strip
    ========================================================================== */
+
 .samehadaku-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 16px 20px 14px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.065);
-    background: rgba(255, 255, 255, 0.015);
+    min-height: 48px;
+    padding: 4px 14px 0 20px;
+    border-bottom: 0;
     flex-shrink: 0;
 }
 
-.samehadaku-header-brand {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.samehadaku-title-row {
+.samehadaku-header-left {
     display: flex;
     align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
+    gap: 12px;
+    min-width: 0;
 }
 
-.samehadaku-header h2 {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 760;
-    letter-spacing: -0.025em;
-    color: #f8fafc;
-    line-height: 1.2;
-}
-
-.samehadaku-eyebrow {
+.samehadaku-eyebrow-title {
     display: inline-flex;
     align-items: center;
-    padding: 3px 8px;
-    border-radius: 999px;
-    border: 1px solid var(--dl-accent-border);
-    background: var(--dl-accent-soft);
-    color: color-mix(in srgb, var(--dl-accent) 70%, #ffffff);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    line-height: 1;
-}
-
-.samehadaku-eyebrow.is-lendrive {
-    border-color: rgba(168, 85, 247, 0.42);
-    background: rgba(168, 85, 247, 0.14);
-    color: #d8b4fe;
-}
-
-.samehadaku-header p {
+    gap: 8px;
     margin: 0;
-    font-size: 12px;
-    color: var(--dl-muted);
-    line-height: 1.35;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--v2-accent-bright);
+    white-space: nowrap;
 }
 
-.samehadaku-header-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+.samehadaku-eyebrow-title::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--v2-accent);
+    box-shadow: 0 0 8px var(--v2-accent-border);
     flex-shrink: 0;
 }
 
-/* Compact Segmented Source Switcher inside Header */
+/* Compact Segmented Provider Switcher */
 .samehadaku-provider-tabs {
     display: inline-flex;
     align-items: center;
     gap: 2px;
     padding: 3px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(0, 0, 0, 0.35);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.035);
 }
 
 .samehadaku-provider-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 12px;
-    border: 1px solid transparent;
+    gap: 5px;
+    height: 24px;
+    padding: 0 10px;
+    border: 0;
     border-radius: 999px;
     background: transparent;
-    color: rgba(203, 213, 225, 0.72);
+    color: rgba(244, 244, 245, 0.56);
     font-family: inherit;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
-    white-space: nowrap;
-    transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .samehadaku-provider-btn:hover {
-    color: #f8fafc;
-    background: rgba(255, 255, 255, 0.05);
+    color: rgba(244, 244, 245, 0.90);
 }
 
-.samehadaku-provider-btn .provider-pill-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: rgba(148, 163, 184, 0.45);
-    transition: background 0.18s ease, box-shadow 0.18s ease;
+.samehadaku-provider-btn.active {
+    background: var(--v2-accent-soft);
+    color: #ffffff;
+    box-shadow: inset 0 0 0 1px var(--v2-accent-border);
 }
 
 .samehadaku-provider-btn .provider-pill-meta {
-    font-size: 10px;
-    font-weight: 600;
-    opacity: 0.6;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    opacity: 0.65;
 }
 
-.samehadaku-provider-btn.active[data-provider-val="samehadaku"] {
-    color: color-mix(in srgb, var(--dl-accent) 45%, #ffffff);
-    border-color: var(--dl-accent-border);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--dl-accent) 22%, rgba(255, 255, 255, 0.05)), color-mix(in srgb, var(--dl-accent) 11%, transparent));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-
-.samehadaku-provider-btn.active[data-provider-val="samehadaku"] .provider-pill-dot {
-    background: var(--dl-accent);
-    box-shadow: 0 0 8px var(--dl-accent);
-}
-
-.samehadaku-provider-btn.active[data-provider-val="lendrive"] {
-    color: #e9d5ff;
-    border-color: rgba(168, 85, 247, 0.44);
-    background: linear-gradient(180deg, rgba(168, 85, 247, 0.24), rgba(168, 85, 247, 0.12));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-
-.samehadaku-provider-btn.active[data-provider-val="lendrive"] .provider-pill-dot {
-    background: #c084fc;
-    box-shadow: 0 0 8px #a855f7;
-}
-
-.samehadaku-close-btn {
-    width: 34px;
-    height: 34px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.035);
-    color: rgba(203, 213, 225, 0.78);
-    cursor: pointer;
-    transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, transform 0.18s var(--dl-ease);
-}
-
-.samehadaku-close-btn:hover {
-    color: #ffffff;
-    border-color: rgba(255, 255, 255, 0.2);
-    background: rgba(255, 255, 255, 0.09);
-    transform: rotate(90deg);
-}
-
-/* ==========================================================================
-   Unified Command Toolbar (Row 2)
-   ========================================================================== */
-.samehadaku-toolbar {
+.samehadaku-header-right {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 12px 20px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    background: rgba(0, 0, 0, 0.18);
+    gap: 14px;
     flex-shrink: 0;
-    flex-wrap: wrap;
 }
 
-/* Segmented Tabs */
+/* Minimalist Navigation Tabs (2px bottom accent indicator) */
 .samehadaku-modal-tabs {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    height: 36px;
-    padding: 3px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(0, 0, 0, 0.34);
-    box-sizing: border-box;
-    flex-shrink: 0;
+    gap: 18px;
 }
 
 .samehadaku-modal-tab-btn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 28px;
-    padding: 0 12px;
-    border: 1px solid transparent;
-    border-radius: 999px;
+    height: 36px;
+    padding: 0;
+    border: 0;
     background: transparent;
-    color: rgba(203, 213, 225, 0.72);
+    color: rgba(244, 244, 245, 0.52);
     font-family: inherit;
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
-    white-space: nowrap;
-    transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    transition: color 0.16s ease;
+}
+
+.samehadaku-modal-tab-btn::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 2px;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--v2-accent);
+    opacity: 0;
+    transform: scaleX(0.45);
+    transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .samehadaku-modal-tab-btn:hover {
-    color: #f8fafc;
-    background: rgba(255, 255, 255, 0.05);
+    color: rgba(244, 244, 245, 0.88);
 }
 
 .samehadaku-modal-tab-btn.active {
-    color: color-mix(in srgb, var(--dl-accent) 40%, #ffffff);
-    border-color: var(--dl-accent-border);
-    background: var(--dl-accent-soft);
+    color: #ffffff;
+}
+
+.samehadaku-modal-tab-btn.active::after {
+    opacity: 1;
+    transform: scaleX(1);
 }
 
 .samehadaku-modal-tab-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 17px;
-    height: 17px;
-    padding: 0 5px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.12);
-    color: #ffffff;
-    font-size: 10px;
-    font-weight: 750;
-    line-height: 1;
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--v2-accent-bright);
 }
 
-.samehadaku-modal-tab-badge.has-new {
-    background: var(--dl-accent);
-    color: #090b10;
+.samehadaku-modal-tab-badge[hidden] {
+    display: none !important;
 }
 
-/* Integrated Search Bar */
-.samehadaku-search-row {
-    position: relative;
-    flex: 1 1 240px;
-    min-width: 180px;
-    display: flex;
-    align-items: center;
-    height: 36px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.085);
-    background: rgba(0, 0, 0, 0.34);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.32);
-    padding: 3px 3px 3px 34px;
-    box-sizing: border-box;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+.samehadaku-header-sep {
+    width: 1px;
+    height: 16px;
+    background: rgba(255, 255, 255, 0.10);
 }
 
-.samehadaku-search-row:focus-within {
-    border-color: var(--dl-accent-border);
-    background: rgba(0, 0, 0, 0.48);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dl-accent) 12%, transparent);
-}
-
-.samehadaku-search-icon {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: rgba(148, 163, 184, 0.65);
-    pointer-events: none;
-}
-
-.samehadaku-search-row:focus-within .samehadaku-search-icon {
-    color: var(--dl-accent);
-}
-
-.samehadaku-search-row input {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    padding: 0 8px 0 0;
-    border: 0;
-    background: transparent;
-    color: #f8fafc;
-    font-family: inherit;
-    font-size: 12.5px;
-    outline: none;
-}
-
-.samehadaku-search-row input::placeholder {
-    color: rgba(148, 163, 184, 0.58);
-}
-
-.samehadaku-search-row button {
-    height: 28px;
-    padding: 0 14px;
-    border: 1px solid var(--dl-accent-border);
-    border-radius: 999px;
-    background: var(--dl-accent-soft);
-    color: color-mix(in srgb, var(--dl-accent) 65%, #ffffff);
-    font-family: inherit;
-    font-size: 11.5px;
-    font-weight: 650;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
-}
-
-.samehadaku-search-row button:hover {
-    background: var(--dl-accent);
-    border-color: var(--dl-accent);
-    color: #090b10;
-}
-
-/* Right Toolbar Utilities */
 .samehadaku-toolbar-utils {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
+    gap: 4px;
 }
 
-.samehadaku-util-btn {
-    display: inline-flex;
+.samehadaku-icon-btn,
+.samehadaku-close-btn {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.54);
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.samehadaku-icon-btn:hover,
+.samehadaku-close-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+.samehadaku-icon-btn.is-spinning svg {
+    animation: samehadakuSpin 0.75s linear infinite;
+}
+
+/* Seamless Full-Width Borderless Search Bar (Single divider below sticky header) */
+.samehadaku-search-row {
+    display: flex;
     align-items: center;
-    gap: 6px;
-    height: 36px;
-    padding: 0 12px;
-    border: 1px solid rgba(255, 255, 255, 0.085);
+    gap: 12px;
+    padding: 0 14px 4px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    flex-shrink: 0;
+    transition: border-color 0.2s ease;
+}
+
+.samehadaku-search-row:focus-within {
+    border-bottom-color: color-mix(in srgb, var(--v2-accent-border) 55%, rgba(255, 255, 255, 0.14));
+}
+
+.samehadaku-search-icon {
+    color: rgba(244, 244, 245, 0.42);
+    flex-shrink: 0;
+    transition: color 0.18s ease;
+}
+
+.samehadaku-search-row:focus-within .samehadaku-search-icon {
+    color: var(--v2-accent-bright);
+}
+
+.samehadaku-search-row input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+}
+
+.samehadaku-search-row input:focus,
+.samehadaku-search-row input:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.samehadaku-search-row input::placeholder {
+    color: rgba(244, 244, 245, 0.34);
+    font-weight: 400;
+}
+
+.samehadaku-search-row input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.samehadaku-search-row button {
+    height: 30px;
+    padding: 0 13px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.03);
-    color: rgba(203, 213, 225, 0.8);
+    background: rgba(255, 255, 255, 0.055);
+    color: rgba(244, 244, 245, 0.84);
     font-family: inherit;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    white-space: nowrap;
-    transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    flex-shrink: 0;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
-.samehadaku-util-btn:hover:not(:disabled) {
-    color: #f8fafc;
-    border-color: rgba(255, 255, 255, 0.18);
-    background: rgba(255, 255, 255, 0.07);
+.samehadaku-search-row button:hover {
+    background: var(--v2-accent-soft);
+    border-color: var(--v2-accent-border);
+    color: #ffffff;
 }
 
-.samehadaku-util-btn:disabled {
-    opacity: 0.5;
-    cursor: wait;
-}
-
-.samehadaku-cookie-tab-btn {
-    border-color: rgba(168, 85, 247, 0.34);
-    background: rgba(168, 85, 247, 0.10);
-    color: #d8b4fe;
-}
-
-.samehadaku-cookie-tab-btn:hover:not(:disabled) {
-    border-color: rgba(168, 85, 247, 0.58);
-    background: rgba(168, 85, 247, 0.18);
-    color: #f3e8ff;
-}
-
-.samehadaku-refresh-icon {
-    transition: transform 0.3s ease;
-}
-
-.samehadaku-refresh-icon.is-spinning {
-    animation: samehadakuSpin 0.85s linear infinite;
-}
-
-@keyframes samehadakuSpin {
-    to { transform: rotate(360deg); }
-}
-
-/* ==========================================================================
-   Modal Body & Status / Loading / WAF States
-   ========================================================================== */
+/* Main Scrollable Modal Body */
 .samehadaku-body {
-    flex: 1;
-    min-height: 260px;
+    flex: 1 1 auto;
     overflow-y: auto;
-    padding: 18px 20px 22px;
+    overflow-x: hidden;
+    padding: 18px 20px 24px;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
 
 .samehadaku-body::-webkit-scrollbar {
@@ -481,77 +359,38 @@ body.samehadaku-modal-open {
 }
 
 .samehadaku-body::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.14);
-    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 4px;
 }
 
+/* Status & Loading Box */
 .samehadaku-status-box {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    min-height: 220px;
-    padding: 32px 20px;
+    min-height: 240px;
+    padding: 36px 20px;
     text-align: center;
-    color: var(--dl-muted);
+    color: var(--v2-muted);
     font-size: 13px;
+    gap: 10px;
 }
 
 .samehadaku-spinner {
-    width: 26px;
-    height: 26px;
-    border: 2px solid rgba(255, 255, 255, 0.10);
-    border-top-color: var(--dl-accent);
+    width: 24px;
+    height: 24px;
+    border: 2px solid rgba(255, 255, 255, 0.12);
+    border-top-color: var(--v2-accent-bright);
     border-radius: 50%;
-    animation: samehadakuSpin 0.75s linear infinite;
+    animation: samehadakuSpin 0.7s linear infinite;
 }
 
-.samehadaku-waf-box {
-    max-width: 520px;
-    margin: 12px auto;
-    padding: 28px 24px;
-    border-radius: 16px;
-    border: 1px solid rgba(251, 191, 36, 0.22);
-    background: rgba(251, 191, 36, 0.04);
+@keyframes samehadakuSpin {
+    to { transform: rotate(360deg); }
 }
 
-.samehadaku-waf-icon {
-    width: 48px;
-    height: 48px;
-    display: grid;
-    place-items: center;
-    border-radius: 14px;
-    background: rgba(251, 191, 36, 0.12);
-    border: 1px solid rgba(251, 191, 36, 0.28);
-    color: #fbbf24;
-}
-
-.samehadaku-waf-title {
-    margin: 2px 0 0;
-    font-size: 15px;
-    font-weight: 700;
-    color: #f8fafc;
-}
-
-.samehadaku-waf-desc {
-    margin: 0;
-    font-size: 12.5px;
-    line-height: 1.6;
-    color: var(--dl-muted);
-}
-
-.samehadaku-waf-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 6px;
-}
-
-/* ==========================================================================
-   Section Header Strip
-   ========================================================================== */
+/* Editorial Section Header inside Body */
 .samehadaku-section-header {
     display: flex;
     align-items: center;
@@ -563,80 +402,88 @@ body.samehadaku-modal-open {
 .samehadaku-section-title-wrap {
     display: flex;
     align-items: baseline;
-    gap: 10px;
-    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
 }
 
 .samehadaku-section-title {
-    font-size: 14.5px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: -0.015em;
-    color: #f8fafc;
+    letter-spacing: 0.10em;
+    text-transform: uppercase;
+    color: var(--v2-accent-bright);
 }
 
 .samehadaku-section-subtitle {
     font-size: 12px;
-    color: var(--dl-muted);
-}
-
-.samehadaku-section-header-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    color: var(--v2-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .samehadaku-section-badge {
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, 0.44);
+    flex-shrink: 0;
+}
+
+.samehadaku-back-to-series {
     display: inline-flex;
     align-items: center;
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.035);
-    color: rgba(203, 213, 225, 0.85);
-    font-size: 11px;
+    gap: 7px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.72);
+    font-family: inherit;
+    font-size: 12.5px;
     font-weight: 600;
-    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.16s ease;
+}
+
+.samehadaku-back-to-series:hover {
+    color: #ffffff;
 }
 
 /* ==========================================================================
-   Latest Releases Grid (Editorial Frameless Cards)
+   Fase 2A: Latest Releases Editorial Grid
    ========================================================================== */
+
 .samehadaku-latest-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 18px 14px;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 18px 16px;
 }
 
 .samehadaku-latest-card {
     display: flex;
     flex-direction: column;
-    min-width: 0;
+    height: 100%;
+    gap: 9px;
     background: transparent;
     border: 0;
-    border-radius: 0;
-    transition: transform 0.24s var(--dl-ease);
-}
-
-.samehadaku-latest-card:hover {
-    transform: translateY(-3px);
 }
 
 .samehadaku-latest-thumb-wrap {
     position: relative;
-    aspect-ratio: 16 / 9;
     width: 100%;
-    overflow: hidden;
+    aspect-ratio: 16 / 9;
     border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    background: #0d121f;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     cursor: pointer;
-    box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.5);
-    transition: border-color 0.24s ease, box-shadow 0.24s ease;
+    transition: border-color 0.2s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .samehadaku-latest-card:hover .samehadaku-latest-thumb-wrap {
-    border-color: color-mix(in srgb, var(--dl-accent) 45%, rgba(255, 255, 255, 0.16));
-    box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.65);
+    border-color: var(--v2-accent-border);
 }
 
 .samehadaku-thumb-placeholder {
@@ -644,8 +491,7 @@ body.samehadaku-modal-open {
     inset: 0;
     display: grid;
     place-items: center;
-    color: rgba(148, 163, 184, 0.3);
-    background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.04), transparent 70%);
+    color: rgba(244, 244, 245, 0.16);
 }
 
 .samehadaku-latest-thumb {
@@ -655,496 +501,870 @@ body.samehadaku-modal-open {
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: transform 0.42s var(--dl-ease), filter 0.3s ease;
+    transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .samehadaku-latest-card:hover .samehadaku-latest-thumb {
-    transform: scale(1.04);
-    filter: saturate(1.06);
+    transform: scale(1.045);
 }
 
 .samehadaku-latest-overlay {
     position: absolute;
     inset: 0;
     z-index: 2;
-    background: linear-gradient(to top, rgba(4, 7, 13, 0.82) 0%, rgba(4, 7, 13, 0.14) 48%, transparent 100%);
+    background: linear-gradient(180deg, transparent 48%, rgba(4, 6, 7, 0.72) 100%);
     pointer-events: none;
 }
 
-.samehadaku-latest-ep-badge {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    z-index: 3;
-    padding: 3px 8px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(7, 10, 18, 0.78);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    color: #f8fafc;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    line-height: 1.2;
-}
-
-.samehadaku-latest-time-badge {
-    position: absolute;
-    right: 8px;
-    bottom: 7px;
-    z-index: 3;
-    color: rgba(226, 232, 240, 0.86);
-    font-size: 10px;
-    font-weight: 500;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
-}
-
 .samehadaku-latest-content {
-    flex: 1;
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
-    gap: 9px;
-    padding: 9px 2px 0;
+    gap: 6px;
+    min-width: 0;
 }
 
 .samehadaku-latest-title {
-    font-size: 12.8px;
-    font-weight: 620;
-    line-height: 1.38;
-    color: rgba(241, 245, 249, 0.94);
-    cursor: pointer;
+    color: rgba(244, 244, 245, 0.94);
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.32;
+    min-height: calc(13.5px * 1.32 * 2);
+    letter-spacing: -0.014em;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    transition: color 0.18s ease;
+    cursor: pointer;
+    transition: color 0.16s ease;
 }
 
-.samehadaku-latest-card:hover .samehadaku-latest-title {
+.samehadaku-latest-title:hover {
     color: #ffffff;
 }
 
+.samehadaku-latest-meta {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    min-width: 0;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--v2-muted);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.samehadaku-latest-ep-inline {
+    display: inline-flex;
+    align-items: center;
+    color: var(--v2-accent-bright);
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.samehadaku-latest-time {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.samehadaku-meta-dot {
+    margin: 0 5px;
+    color: rgba(244, 244, 245, 0.24);
+    flex-shrink: 0;
+}
+
 .samehadaku-badge-hevc {
-    display: inline-block;
-    margin-left: 5px;
-    padding: 1px 5px;
-    border-radius: 4px;
-    background: rgba(168, 85, 247, 0.16);
-    border: 1px solid rgba(168, 85, 247, 0.35);
-    color: #d8b4fe;
-    font-size: 9px;
-    font-weight: 700;
-    vertical-align: middle;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: rgba(244, 244, 245, 0.68);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
 }
 
 .samehadaku-latest-actions {
-    margin-top: auto;
     display: flex;
     align-items: center;
     gap: 6px;
+    margin-top: auto;
+    padding-top: 4px;
 }
 
 .samehadaku-btn-download-ep {
-    flex: 1;
-    height: 31px;
+    flex: 1 1 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    padding: 0 10px;
-    border-radius: 8px;
-    border: 1px solid var(--dl-accent-border);
-    background: var(--dl-accent-soft);
-    color: color-mix(in srgb, var(--dl-accent) 72%, #ffffff);
+    gap: 6px;
+    height: 29px;
+    padding: 0 11px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(244, 244, 245, 0.88);
     font-family: inherit;
     font-size: 11.5px;
-    font-weight: 650;
+    font-weight: 500;
     cursor: pointer;
-    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .samehadaku-btn-download-ep:hover {
-    background: var(--dl-accent);
-    border-color: var(--dl-accent);
-    color: #090b10;
+    background: #f4f4f5;
+    border-color: #f4f4f5;
+    color: #09090b;
 }
 
 .samehadaku-btn-view-series {
-    height: 31px;
-    padding: 0 10px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    background: rgba(255, 255, 255, 0.03);
-    color: rgba(203, 213, 225, 0.8);
+    height: 29px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.5);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.samehadaku-btn-view-series:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+}
+
+/* ==========================================================================
+   Fase 2B: Series Search Results (Borderless Editorial List ala Spotlight)
+   ========================================================================== */
+
+.samehadaku-series-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0 -20px;
+}
+
+.samehadaku-series-card {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    padding: 11px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.samehadaku-series-card:last-child {
+    border-bottom: 0;
+}
+
+.samehadaku-series-card:hover {
+    background: rgba(255, 255, 255, 0.045);
+}
+
+.samehadaku-series-thumb {
+    width: 44px;
+    height: 62px;
+    border-radius: 7px;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.04);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.40);
+}
+
+.samehadaku-series-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.samehadaku-series-title {
+    color: rgba(244, 244, 245, 0.94);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.samehadaku-series-card:hover .samehadaku-series-title {
+    color: #ffffff;
+}
+
+.samehadaku-series-meta {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    font-size: 11.5px;
+    color: var(--v2-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.samehadaku-series-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.samehadaku-series-score {
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, 0.78);
+}
+
+.samehadaku-series-score .score-star {
+    color: #f59e0b;
+    margin-right: 3px;
+}
+
+.samehadaku-series-arrow {
+    color: var(--v2-accent-bright);
+    opacity: 0;
+    transform: translateX(-4px);
+    transition: opacity 0.16s ease, transform 0.18s ease;
+}
+
+.samehadaku-series-card:hover .samehadaku-series-arrow {
+    opacity: 0.9;
+    transform: translateX(0);
+}
+
+/* ==========================================================================
+   Fase 2C: Ongoing Tracker — Borderless 1-Column Editorial Index
+   ========================================================================== */
+
+.samehadaku-tracker-check-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 29px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.045);
+    color: rgba(244, 244, 245, 0.84);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.samehadaku-tracker-check-btn:hover {
+    background: var(--v2-accent-soft);
+    border-color: var(--v2-accent-border);
+    color: #ffffff;
+}
+
+.samehadaku-tracker-group {
+    margin-bottom: 18px;
+}
+
+.samehadaku-tracker-group:last-child {
+    margin-bottom: 0;
+}
+
+.samehadaku-tracker-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 2px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.samehadaku-tracker-group-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: rgba(244, 244, 245, 0.5);
+}
+
+.samehadaku-tracker-group-eyebrow.is-accent {
+    color: var(--v2-accent-bright);
+}
+
+.samehadaku-tracker-group-count {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, 0.42);
+}
+
+.samehadaku-tracker-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.samehadaku-tracker-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+    transition: background-color 0.15s ease;
+}
+
+.samehadaku-tracker-row:last-child {
+    border-bottom: 0;
+}
+
+.samehadaku-tracker-row:hover {
+    background: rgba(255, 255, 255, 0.032);
+}
+
+.samehadaku-tracker-row.is-compact {
+    padding: 8px 6px;
+}
+
+.samehadaku-tracker-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.samehadaku-tracker-row-title-line {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+
+.samehadaku-tracker-row-title {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: rgba(244, 244, 245, 0.92);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.samehadaku-tracker-row.is-compact .samehadaku-tracker-row-title {
+    flex: 1 1 auto;
+    font-size: 13px;
+    color: rgba(244, 244, 245, 0.86);
+}
+
+.samehadaku-tracker-row:hover .samehadaku-tracker-row-title {
+    color: #ffffff;
+}
+
+.samehadaku-tracker-new-tag {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--v2-accent-bright);
+    flex-shrink: 0;
+}
+
+.samehadaku-tracker-row-meta,
+.samehadaku-tracker-row-meta-inline {
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--v2-muted);
+    white-space: nowrap;
+}
+
+.samehadaku-tracker-row-actions,
+.samehadaku-tracker-row-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.samehadaku-tracker-btn-dl,
+.samehadaku-batch-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: #f4f4f5;
+    color: #09090b;
     font-family: inherit;
     font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
 }
 
-.samehadaku-btn-view-series:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.18);
+.samehadaku-tracker-btn-dl:hover,
+.samehadaku-batch-btn-primary:hover {
+    background: var(--v2-accent);
     color: #ffffff;
 }
 
-/* ==========================================================================
-   Search Results Series Grid (Poster Style)
-   ========================================================================== */
-.samehadaku-series-list {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 16px 14px;
-}
-
-.samehadaku-series-card {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
+.samehadaku-tracker-link-btn {
+    border: 0;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.56);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
     cursor: pointer;
-    transition: transform 0.24s var(--dl-ease);
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.samehadaku-series-card:hover {
-    transform: translateY(-4px);
+.samehadaku-tracker-link-btn:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
 }
 
-.samehadaku-series-thumb {
-    width: 100%;
-    aspect-ratio: 2 / 3;
-    object-fit: cover;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    background: #0d121f;
-    box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.55);
-    transition: border-color 0.24s ease;
+.samehadaku-tracker-row-remove {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.28);
+    font-size: 16px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.samehadaku-series-card:hover .samehadaku-series-thumb {
-    border-color: var(--dl-accent-border);
+.samehadaku-tracker-row:hover .samehadaku-tracker-row-remove {
+    color: rgba(244, 244, 245, 0.56);
 }
 
-.samehadaku-series-title {
-    font-size: 12.5px;
-    font-weight: 620;
-    line-height: 1.35;
-    color: rgba(241, 245, 249, 0.94);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+.samehadaku-tracker-row-remove:hover {
+    background: rgba(239, 68, 68, 0.16);
+    color: #fca5a5 !important;
 }
 
-.samehadaku-series-badge {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--dl-accent);
+@media (max-width: 720px) {
+    .samehadaku-header {
+        flex-wrap: wrap;
+        padding: 10px 14px;
+        gap: 8px;
+    }
+    .samehadaku-modal-tab-btn {
+        height: 36px;
+    }
+    .samehadaku-latest-grid {
+        grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+        gap: 14px 12px;
+    }
+    .samehadaku-tracker-row {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
 }
 
 /* ==========================================================================
-   Episode List & Resolution Picker Subview
+   Fase 3: Episodes List, Batch Sync Bar, Resolution Picker & WAF/Fallback
    ========================================================================== */
+
 .samehadaku-episodes-header {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-bottom: 16px;
+    gap: 8px;
+    padding-bottom: 0;
+    margin-bottom: 14px;
+    border-bottom: 0;
 }
 
 .samehadaku-episodes-nav-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-}
-
-.samehadaku-back-to-series {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    background: rgba(255, 255, 255, 0.035);
-    color: rgba(226, 232, 240, 0.88);
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
-}
-
-.samehadaku-back-to-series:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.2);
-    color: #ffffff;
-}
-
-.samehadaku-back-icon {
-    transition: transform 0.18s ease;
-}
-
-.samehadaku-back-to-series:hover .samehadaku-back-icon {
-    transform: translateX(-2px);
+    gap: 12px;
 }
 
 .samehadaku-episodes-anime-title {
     margin: 0;
-    font-size: 17px;
-    font-weight: 720;
-    letter-spacing: -0.02em;
-    color: #f8fafc;
+    font-size: clamp(18px, 2.2vw, 22px);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: #ffffff;
+    line-height: 1.2;
 }
 
-/* Batch Sync Banner */
-.samehadaku-batch-banner {
-    margin-bottom: 16px;
-    padding: 15px 16px;
-    border-radius: 14px;
-    border: 1px solid var(--dl-accent-border);
-    background: linear-gradient(135deg, color-mix(in srgb, var(--dl-accent) 9%, #0c111d), #0a0e18);
+/* Borderless Subtle-Surface Batch Sync Strip (Zero stacked horizontal borders) */
+.samehadaku-batch-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 9px 13px;
+    margin-bottom: 14px;
+    border: 0;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.028);
     position: relative;
+    z-index: 15;
 }
 
-.samehadaku-batch-header-row {
+.samehadaku-batch-strip-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     flex-wrap: wrap;
-    margin-bottom: 6px;
 }
 
-.samehadaku-batch-badge-wrap {
-    display: flex;
+.samehadaku-batch-strip-left {
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
 }
 
 .samehadaku-batch-badge {
-    padding: 2px 7px;
-    border-radius: 5px;
-    background: var(--dl-accent-soft);
-    border: 1px solid var(--dl-accent-border);
-    color: var(--dl-accent);
-    font-size: 9.5px;
-    font-weight: 750;
-    letter-spacing: 0.06em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.10em;
     text-transform: uppercase;
+    color: var(--v2-accent-bright);
 }
 
-.samehadaku-batch-title {
-    font-size: 13.5px;
-    font-weight: 680;
-    color: #f8fafc;
+.samehadaku-batch-badge::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--v2-accent);
 }
 
 .samehadaku-batch-count-info {
     font-size: 12px;
-    color: var(--dl-muted);
+    font-variant-numeric: tabular-nums;
+    color: var(--v2-muted);
 }
 
 .samehadaku-batch-count-info strong {
-    color: #f8fafc;
+    color: #f4f4f5;
+    font-weight: 600;
 }
 
-.samehadaku-batch-desc {
-    margin: 0 0 12px;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--dl-muted);
-}
-
-.samehadaku-batch-actions-row {
-    display: flex;
+.samehadaku-batch-strip-controls {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
     gap: 10px;
     flex-wrap: wrap;
 }
 
-.samehadaku-batch-controls-wrap {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
+.samehadaku-batch-strip-note {
+    margin: 0;
+    font-size: 11.5px;
+    color: var(--v2-muted);
+    line-height: 1.4;
 }
 
-.samehadaku-batch-label {
+/* Custom Frosted Dark-Glass Dropdown (Matches Movies/Home Sort Dropdown) */
+.samehadaku-dd {
+    position: relative;
+    display: inline-flex;
+    z-index: 30;
+}
+
+.samehadaku-dd.is-open {
+    z-index: 60;
+}
+
+.samehadaku-dd-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 29px;
+    padding: 0 11px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.045);
+    color: rgba(244, 244, 245, 0.92);
+    font-family: inherit;
     font-size: 11.5px;
-    color: var(--dl-muted);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.samehadaku-dd-trigger:hover,
+.samehadaku-dd.is-open .samehadaku-dd-trigger {
+    background: rgba(255, 255, 255, 0.085);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+.samehadaku-dd-chevron {
+    color: rgba(244, 244, 245, 0.56);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s ease;
+    flex-shrink: 0;
+}
+
+.samehadaku-dd.is-open .samehadaku-dd-chevron {
+    transform: rotate(180deg);
+    color: #ffffff;
+}
+
+.samehadaku-dd-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 148px;
+    padding: 5px;
+    border-radius: 13px;
+    background: rgba(11, 14, 19, 0.94);
+    backdrop-filter: blur(26px) saturate(145%);
+    -webkit-backdrop-filter: blur(26px) saturate(145%);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow:
+        0 20px 52px rgba(0, 0, 0, 0.8),
+        0 4px 14px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 80;
+    animation: samehadakuDdFade 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.samehadaku-dd-menu[hidden] {
+    display: none !important;
+}
+
+.samehadaku-dd.is-up .samehadaku-dd-menu {
+    top: auto;
+    bottom: calc(100% + 6px);
+    min-width: 84px;
+}
+
+@keyframes samehadakuDdFade {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.samehadaku-dd-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.82);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.samehadaku-dd-option:hover {
+    background: rgba(255, 255, 255, 0.065);
+    color: #ffffff;
+}
+
+.samehadaku-dd-option.is-selected {
+    background: var(--v2-accent-soft);
+    color: var(--v2-accent-bright);
     font-weight: 600;
 }
 
-.samehadaku-batch-select {
-    height: 32px;
-    padding: 0 10px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    background: #080b12;
-    color: #f1f5f9;
-    font-family: inherit;
-    font-size: 12px;
-    outline: none;
-    cursor: pointer;
+.samehadaku-dd-check {
+    opacity: 0;
+    color: var(--v2-accent-bright);
+    flex-shrink: 0;
 }
 
-.samehadaku-batch-select:focus {
-    border-color: var(--dl-accent-border);
+.samehadaku-dd-option.is-selected .samehadaku-dd-check {
+    opacity: 1;
 }
 
 .samehadaku-batch-toggle-link {
-    background: none;
     border: 0;
-    padding: 4px 6px;
-    color: var(--dl-muted);
+    padding: 0;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.56);
     font-family: inherit;
     font-size: 11.5px;
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
     transition: color 0.15s ease;
 }
 
 .samehadaku-batch-toggle-link:hover {
-    color: #f8fafc;
+    color: #ffffff;
 }
 
-.samehadaku-batch-btn-primary {
+.samehadaku-batch-btn-group {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 7px;
-    height: 34px;
-    padding: 0 15px;
-    border-radius: 9px;
-    border: 1px solid var(--dl-accent);
-    background: var(--dl-accent);
-    color: #090b10;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: filter 0.18s ease, transform 0.18s var(--dl-ease);
-}
-
-.samehadaku-batch-btn-primary:hover:not(:disabled) {
-    filter: brightness(1.08);
-    transform: translateY(-1px);
-}
-
-.samehadaku-batch-btn-primary:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
+    gap: 8px;
 }
 
 .samehadaku-batch-btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 34px;
-    padding: 0 14px;
-    border-radius: 9px;
+    height: 32px;
+    padding: 0 13px;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.04);
-    color: #e2e8f0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(244, 244, 245, 0.86);
     font-family: inherit;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.18s ease, border-color 0.18s ease;
+    transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .samehadaku-batch-btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.09);
-    border-color: rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.11);
+    color: #ffffff;
 }
 
 .samehadaku-all-synced-banner {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-bottom: 14px;
     padding: 11px 14px;
+    margin-bottom: 14px;
     border-radius: 12px;
     border: 1px solid rgba(74, 222, 128, 0.24);
     background: rgba(74, 222, 128, 0.06);
-    color: #bbf7d0;
+    color: rgba(244, 244, 245, 0.86);
     font-size: 12.5px;
 }
 
 .samehadaku-batch-links-group {
-    margin-bottom: 14px;
-    padding: 12px;
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.02);
+    margin-bottom: 16px;
 }
 
 .samehadaku-batch-links-heading {
-    font-size: 10px;
-    font-weight: 750;
-    letter-spacing: 0.08em;
-    color: var(--dl-accent);
     margin-bottom: 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.10em;
+    text-transform: uppercase;
+    color: var(--v2-accent-bright);
 }
 
-/* Episode Row Item */
+/* Borderless Editorial Episode Rows */
 .samehadaku-ep-item {
-    border: 1px solid rgba(255, 255, 255, 0.075);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.02);
-    margin-bottom: 8px;
-    overflow: hidden;
-    transition: border-color 0.18s ease, background 0.18s ease;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+    background: transparent;
+    transition: background-color 0.15s ease;
 }
 
-.samehadaku-ep-item:hover {
-    border-color: rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.035);
-}
-
-.samehadaku-ep-item.is-missing {
-    border-left: 2px solid var(--dl-accent);
-}
-
-.samehadaku-ep-item-quick {
-    border-color: var(--dl-accent-border);
-    background: rgba(255, 255, 255, 0.025);
+.samehadaku-ep-item:last-child {
+    border-bottom: 0;
 }
 
 .samehadaku-ep-summary {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 9px 12px;
+    gap: 13px;
+    padding: 10px 6px;
     cursor: pointer;
+    border-radius: 10px;
+    transition: background-color 0.15s ease;
+}
+
+.samehadaku-ep-summary:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+/* Custom Checkbox inside Episode Row */
+.samehadaku-batch-checkbox-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.samehadaku-batch-checkbox {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.samehadaku-batch-checkbox-custom {
+    width: 17px;
+    height: 17px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.04);
+    display: inline-grid;
+    place-items: center;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.samehadaku-batch-checkbox:checked + .samehadaku-batch-checkbox-custom {
+    background: var(--v2-accent);
+    border-color: var(--v2-accent);
+}
+
+.samehadaku-batch-checkbox:checked + .samehadaku-batch-checkbox-custom::after {
+    content: "";
+    width: 5px;
+    height: 9px;
+    border: solid #ffffff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(42deg) translateY(-1px);
 }
 
 .samehadaku-ep-thumb-wrap {
     position: relative;
-    width: 112px;
-    height: 63px;
-    flex-shrink: 0;
+    width: 88px;
+    aspect-ratio: 16 / 9;
     border-radius: 8px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    background: #0d121f;
+    background: rgba(255, 255, 255, 0.04);
+    flex-shrink: 0;
 }
 
 .samehadaku-ep-thumb-batch {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    color: var(--dl-accent);
+    gap: 2px;
+    color: var(--v2-accent-bright);
+    background: var(--v2-accent-soft);
+    border-color: var(--v2-accent-border);
 }
 
 .samehadaku-ep-thumb {
@@ -1159,150 +1379,155 @@ body.samehadaku-modal-open {
     inset: 0;
     display: grid;
     place-items: center;
-    background: rgba(5, 8, 16, 0.55);
+    background: rgba(4, 6, 7, 0.45);
     color: #ffffff;
     opacity: 0;
-    transition: opacity 0.18s ease;
+    transition: opacity 0.16s ease;
 }
 
-.samehadaku-ep-item:hover .samehadaku-ep-thumb-overlay {
+.samehadaku-ep-summary:hover .samehadaku-ep-thumb-overlay {
     opacity: 1;
 }
 
 .samehadaku-ep-badge-num {
     position: absolute;
-    left: 5px;
-    bottom: 5px;
-    padding: 2px 6px;
+    bottom: 4px;
+    left: 4px;
+    padding: 1px 6px;
     border-radius: 5px;
-    background: rgba(6, 9, 16, 0.82);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #f8fafc;
+    background: rgba(4, 6, 7, 0.78);
+    color: #ffffff;
     font-size: 9.5px;
     font-weight: 700;
-    letter-spacing: 0.03em;
+    font-variant-numeric: tabular-nums;
+}
+
+.samehadaku-ep-thumb-batch .samehadaku-ep-badge-num {
+    position: static;
+    background: transparent;
+    padding: 0;
+    color: var(--v2-accent-bright);
 }
 
 .samehadaku-ep-info {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
 }
 
 .samehadaku-ep-title-row {
     display: flex;
     align-items: center;
     gap: 8px;
-    flex-wrap: wrap;
+    min-width: 0;
 }
 
 .samehadaku-ep-title {
-    font-size: 13px;
-    font-weight: 620;
-    color: #f1f5f9;
-    line-height: 1.3;
-}
-
-.samehadaku-ep-badge-local {
-    font-size: 9.5px;
-    font-weight: 750;
-    letter-spacing: 0.05em;
-    color: #4ade80;
-}
-
-.samehadaku-ep-badge-missing {
-    font-size: 9.5px;
-    font-weight: 750;
-    letter-spacing: 0.05em;
-    color: var(--dl-accent);
+    color: rgba(244, 244, 245, 0.94);
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .samehadaku-ep-meta-row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     font-size: 11.5px;
-    color: var(--dl-muted);
+    color: var(--v2-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.samehadaku-ep-badge-local {
+    color: #4ade80;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.samehadaku-ep-badge-missing {
+    color: var(--v2-accent-bright);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.samehadaku-ep-date,
+.samehadaku-ep-status-hint {
+    color: var(--v2-muted);
+    font-size: 11.5px;
 }
 
 .samehadaku-ep-action {
-    display: flex;
-    align-items: center;
-    gap: 10px;
     flex-shrink: 0;
 }
 
-.samehadaku-batch-checkbox-wrap {
-    display: inline-flex;
-    align-items: center;
-    cursor: pointer;
-}
-
-.samehadaku-batch-checkbox {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--dl-accent);
-    cursor: pointer;
-}
-
 .samehadaku-ep-expand-btn {
-    height: 32px;
+    height: 30px;
     padding: 0 12px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    background: rgba(255, 255, 255, 0.04);
-    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.045);
+    color: rgba(244, 244, 245, 0.84);
     font-family: inherit;
     font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .samehadaku-ep-expand-btn:hover {
-    border-color: var(--dl-accent-border);
-    background: var(--dl-accent-soft);
-    color: color-mix(in srgb, var(--dl-accent) 70%, #ffffff);
+    background: var(--v2-accent-soft);
+    border-color: var(--v2-accent-border);
+    color: #ffffff;
 }
 
-/* Resolution Picker Drawer */
+/* Borderless Episode Download Options & Expandable Resolution Picker */
+.samehadaku-quick-options-wrap {
+    padding: 6px 2px 10px;
+}
+
 .samehadaku-ep-details {
-    padding: 12px 14px 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-    background: rgba(0, 0, 0, 0.24);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 10px 6px 14px;
+    margin: 0;
+    border: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    background: transparent;
+    font-size: 12.5px;
+    color: var(--v2-muted);
 }
 
 .samehadaku-ep-details[hidden] {
-    display: none !important;
+    display: none;
 }
 
 .samehadaku-download-picker {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 16px;
 }
 
 .samehadaku-format-row {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 9px;
 }
 
 .samehadaku-format-badge {
-    min-width: 44px;
-    text-align: center;
-    padding: 4px 8px;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    color: rgba(203, 213, 225, 0.85);
+    display: inline-flex;
+    align-items: center;
+    width: max-content;
     font-size: 10px;
-    font-weight: 750;
-    letter-spacing: 0.06em;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--v2-accent-bright);
 }
 
 .samehadaku-resolutions-grid {
@@ -1311,546 +1536,282 @@ body.samehadaku-modal-open {
     gap: 7px;
 }
 
-.samehadaku-btn-res {
+.samehadaku-btn-res,
+.samehadaku-btn-ext,
+.samehadaku-btn-safelink {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     height: 32px;
     padding: 0 12px;
-    border-radius: 8px;
-    border: 1px solid var(--dl-accent-border);
-    background: var(--dl-accent-soft);
-    color: color-mix(in srgb, var(--dl-accent) 72%, #ffffff);
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(244, 244, 245, 0.90);
     font-family: inherit;
-    font-size: 12px;
-    font-weight: 650;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-decoration: none;
     cursor: pointer;
-    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s var(--dl-ease);
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .samehadaku-btn-res:hover {
-    background: var(--dl-accent);
-    border-color: var(--dl-accent);
-    color: #090b10;
-    transform: translateY(-1px);
+    background: #f4f4f5;
+    border-color: #f4f4f5;
+    color: #09090b;
 }
 
-.samehadaku-btn-res.loading {
-    opacity: 0.75;
-    pointer-events: none;
+.samehadaku-btn-ext:hover,
+.samehadaku-btn-safelink:hover {
+    background: var(--v2-accent-soft);
+    border-color: var(--v2-accent-border);
+    color: #ffffff;
 }
 
-.samehadaku-btn-res.success {
-    background: rgba(74, 222, 128, 0.16);
-    border-color: rgba(74, 222, 128, 0.45);
-    color: #4ade80;
-}
-
-/* Fallback Mirror Box */
-.samehadaku-fallback-container[hidden] {
-    display: none !important;
-}
-
+/* Calm Dark-Glass WAF & Fallback Mirror Cards */
+.samehadaku-waf-box,
 .samehadaku-fallback-box {
-    margin-top: 6px;
-    padding: 12px 14px;
-    border-radius: 10px;
+    padding: 16px 18px;
+    border-radius: 14px;
     border: 1px solid rgba(255, 255, 255, 0.10);
     background: rgba(255, 255, 255, 0.03);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
-.samehadaku-fallback-box.safelink-warning {
-    border-color: rgba(168, 85, 247, 0.34);
-    background: rgba(168, 85, 247, 0.06);
+.samehadaku-waf-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.samehadaku-waf-desc,
+.samehadaku-fallback-msg,
+.samehadaku-fallback-sub {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--v2-muted);
+}
+
+.samehadaku-waf-actions,
+.samehadaku-fallback-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .samehadaku-fallback-header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 6px;
-}
-
-.samehadaku-fallback-title-wrap {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
 }
 
 .samehadaku-fallback-badge {
-    padding: 2px 7px;
-    border-radius: 5px;
-    background: rgba(255, 255, 255, 0.08);
-    color: #f8fafc;
     font-size: 10px;
     font-weight: 700;
-}
-
-.samehadaku-fallback-msg {
-    font-size: 12px;
-    color: #e2e8f0;
-    line-height: 1.4;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--v2-accent-bright);
 }
 
 .samehadaku-fallback-close {
-    background: none;
     border: 0;
-    color: var(--dl-muted);
-    cursor: pointer;
-    font-size: 13px;
-    padding: 2px 5px;
-}
-
-.samehadaku-fallback-close:hover {
-    color: #ffffff;
-}
-
-.samehadaku-fallback-sub {
-    font-size: 11.5px;
-    color: var(--dl-muted);
-    margin-bottom: 9px;
-}
-
-.samehadaku-fallback-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-}
-
-.samehadaku-btn-ext {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 30px;
-    padding: 0 11px;
-    border-radius: 7px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.04);
-    color: #e2e8f0;
-    font-size: 11.5px;
-    font-weight: 600;
-    text-decoration: none;
-    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
-}
-
-.samehadaku-btn-ext:hover {
-    background: rgba(255, 255, 255, 0.10);
-    border-color: rgba(255, 255, 255, 0.24);
-    color: #ffffff;
-}
-
-/* ==========================================================================
-   Ongoing Watchlist Tracker View
-   ========================================================================== */
-.samehadaku-tracker-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 14px;
-    padding: 10px 14px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.075);
-    background: rgba(255, 255, 255, 0.025);
-}
-
-.samehadaku-tracker-toolbar-info {
-    font-size: 12.5px;
-    color: var(--dl-muted);
-}
-
-.samehadaku-tracker-toolbar-info strong {
-    color: var(--dl-accent);
-}
-
-.samehadaku-tracker-check-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.04);
-    color: #e2e8f0;
-    font-family: inherit;
-    font-size: 11.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
-}
-
-.samehadaku-tracker-check-btn:hover {
-    border-color: var(--dl-accent-border);
-    background: var(--dl-accent-soft);
-    color: color-mix(in srgb, var(--dl-accent) 70%, #ffffff);
-}
-
-.samehadaku-tracker-check-btn.loading svg {
-    animation: samehadakuSpin 0.85s linear infinite;
-}
-
-.samehadaku-tracker-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-}
-
-.samehadaku-tracker-card {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 14px;
-    border-radius: 13px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.022);
-    transition: border-color 0.2s ease, transform 0.2s var(--dl-ease);
-}
-
-.samehadaku-tracker-card:hover {
-    border-color: rgba(255, 255, 255, 0.16);
-    transform: translateY(-2px);
-}
-
-.samehadaku-tracker-card.has-new {
-    border-color: var(--dl-accent-border);
-    background: linear-gradient(160deg, color-mix(in srgb, var(--dl-accent) 8%, transparent), rgba(255, 255, 255, 0.02));
-}
-
-.samehadaku-tracker-card-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.samehadaku-tracker-card-title {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 650;
-    line-height: 1.35;
-    color: #f8fafc;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-
-.samehadaku-tracker-card-badges {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-}
-
-.samehadaku-tracker-card-badge {
-    font-size: 9.5px;
-    font-weight: 750;
-    letter-spacing: 0.05em;
-    white-space: nowrap;
-}
-
-.samehadaku-tracker-card-badge.up-to-date {
-    color: #4ade80;
-}
-
-.samehadaku-tracker-card-badge.new-ep {
-    padding: 2px 6px;
-    border-radius: 5px;
-    background: var(--dl-accent-soft);
-    border: 1px solid var(--dl-accent-border);
-    color: var(--dl-accent);
-}
-
-.samehadaku-tracker-card-remove {
-    width: 22px;
-    height: 22px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: 0;
-    border-radius: 6px;
     background: transparent;
-    color: rgba(148, 163, 184, 0.55);
+    color: var(--v2-muted);
     cursor: pointer;
-    transition: color 0.15s ease, background 0.15s ease;
-}
-
-.samehadaku-tracker-card-remove:hover {
-    color: #f87171;
-    background: rgba(248, 113, 113, 0.12);
-}
-
-.samehadaku-tracker-card-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    padding-top: 8px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.samehadaku-tracker-card-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 11.5px;
-    color: var(--dl-muted);
-}
-
-.samehadaku-tracker-card-row strong {
-    color: #e2e8f0;
-    font-weight: 600;
-}
-
-.samehadaku-tracker-card-actions {
-    margin-top: auto;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.samehadaku-tracker-btn-dl {
-    flex: 1;
-    height: 31px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    padding: 0 10px;
-    border-radius: 8px;
-    border: 1px solid var(--dl-accent-border);
-    background: var(--dl-accent-soft);
-    color: color-mix(in srgb, var(--dl-accent) 72%, #ffffff);
-    font-family: inherit;
-    font-size: 11.5px;
-    font-weight: 650;
-    cursor: pointer;
-    transition: background 0.18s ease, color 0.18s ease;
-}
-
-.samehadaku-tracker-btn-dl:hover {
-    background: var(--dl-accent);
-    color: #090b10;
-}
-
-.samehadaku-tracker-btn-view {
-    height: 31px;
-    padding: 0 11px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    background: rgba(255, 255, 255, 0.03);
-    color: #cbd5e1;
-    font-family: inherit;
-    font-size: 11.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.18s ease, color 0.18s ease;
-}
-
-.samehadaku-tracker-btn-view:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #ffffff;
+    font-size: 16px;
 }
 
 /* ==========================================================================
-   Downloads Queue Tray (Bottom Drawer)
+   Fase 4: Live Downloads Queue Tray & Floating Frosted Glass Release Toast
    ========================================================================== */
+
 .samehadaku-downloads-tray {
     flex-shrink: 0;
-    max-height: 240px;
-    overflow-y: auto;
-    padding: 12px 20px 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(5, 8, 15, 0.94);
-    scrollbar-width: thin;
+    max-height: 220px;
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid rgba(255, 255, 255, 0.065);
+    background: rgba(7, 9, 13, 0.72);
 }
 
 .samehadaku-downloads-tray[hidden] {
-    display: none !important;
+    display: none;
 }
 
 .samehadaku-downloads-tray-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 10px;
+    gap: 12px;
+    padding: 9px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+    flex-shrink: 0;
 }
 
 .samehadaku-tray-header-left {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 8px;
 }
 
-.samehadaku-downloads-tray-header h4 {
+.samehadaku-tray-header-left h4 {
     margin: 0;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
-    color: #e2e8f0;
+    color: rgba(244, 244, 245, 0.82);
+}
+
+.samehadaku-tray-header-left h4::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--v2-accent);
+    flex-shrink: 0;
 }
 
 .samehadaku-tray-queue-indicator {
     font-size: 11px;
-    color: var(--dl-muted);
+    font-variant-numeric: tabular-nums;
+    color: var(--v2-accent-bright);
 }
 
 .samehadaku-tray-header-actions {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
 }
 
 .samehadaku-tray-limit-label {
     font-size: 11px;
-    color: var(--dl-muted);
-}
-
-.samehadaku-tray-limit-select {
-    height: 26px;
-    padding: 0 7px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    background: #0b101b;
-    color: #f1f5f9;
-    font-family: inherit;
-    font-size: 11px;
-    cursor: pointer;
+    color: var(--v2-muted);
 }
 
 .samehadaku-tray-clear-btn {
-    height: 26px;
-    padding: 0 10px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    background: rgba(255, 255, 255, 0.03);
-    color: #cbd5e1;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.56);
     font-family: inherit;
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.16s ease, color 0.16s ease;
+    transition: color 0.15s ease;
 }
 
 .samehadaku-tray-clear-btn:hover {
-    background: rgba(255, 255, 255, 0.09);
     color: #ffffff;
+}
+
+#samehadakuTasksList {
+    overflow-y: auto;
+    padding: 8px 18px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
 }
 
 .samehadaku-task-item,
 .samehadaku-batch-tray-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
     padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.075);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
     background: rgba(255, 255, 255, 0.025);
-    margin-bottom: 7px;
-}
-
-.samehadaku-task-item:last-child,
-.samehadaku-batch-tray-card:last-child {
-    margin-bottom: 0;
 }
 
 .samehadaku-task-top,
-.samehadaku-batch-tray-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 7px;
-}
-
-.samehadaku-task-filename,
-.samehadaku-batch-tray-title {
-    font-size: 12px;
-    font-weight: 620;
-    color: #f1f5f9;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.samehadaku-task-provider-badge {
-    display: inline-block;
-    margin-right: 7px;
-    padding: 1px 6px;
-    border-radius: 4px;
-    font-size: 9.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    vertical-align: middle;
-}
-
-.samehadaku-task-provider-badge.samehadaku {
-    background: var(--dl-accent-soft);
-    color: var(--dl-accent);
-}
-
-.samehadaku-task-provider-badge.lendrive {
-    background: rgba(168, 85, 247, 0.16);
-    color: #d8b4fe;
-}
-
-.samehadaku-task-stats,
-.samehadaku-batch-tray-counts {
-    font-size: 11px;
-    color: var(--dl-muted);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-
-.samehadaku-progress-bar-bg {
-    width: 100%;
-    height: 4px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-    overflow: hidden;
-    margin-bottom: 7px;
-}
-
-.samehadaku-progress-bar-fill {
-    height: 100%;
-    border-radius: 999px;
-    background: var(--dl-accent);
-    transition: width 0.25s ease;
-}
-
-.samehadaku-progress-bar-fill.completed {
-    background: #4ade80;
-}
-
-.samehadaku-progress-bar-fill.error {
-    background: #f87171;
-}
-
-.samehadaku-progress-bar-fill.paused {
-    background: #fb923c;
-}
-
+.samehadaku-batch-tray-top,
 .samehadaku-task-bottom,
 .samehadaku-batch-tray-bottom {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    font-size: 11.5px;
+}
+
+.samehadaku-task-filename,
+.samehadaku-batch-tray-title {
+    color: #f4f4f5;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.samehadaku-task-provider-badge {
+    display: inline-block;
+    margin-right: 7px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.07);
+    color: rgba(244, 244, 245, 0.72);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.samehadaku-task-stats,
+.samehadaku-batch-tray-counts {
+    font-variant-numeric: tabular-nums;
+    color: var(--v2-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.samehadaku-progress-bar-bg {
+    width: 100%;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.10);
+    overflow: hidden;
+}
+
+.samehadaku-progress-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--v2-accent);
+    transition: width 0.22s linear;
+}
+
+.samehadaku-progress-bar-fill.completed {
+    background: #4ade80;
+}
+
+.samehadaku-progress-bar-fill.paused {
+    background: #f59e0b;
+}
+
+.samehadaku-progress-bar-fill.error {
+    background: #f87171;
+}
+
+.samehadaku-task-bottom,
+.samehadaku-batch-tray-bottom {
+    color: var(--v2-muted);
     font-size: 11px;
-    color: var(--dl-muted);
 }
 
 .samehadaku-task-actions {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     flex-shrink: 0;
 }
 
@@ -1859,135 +1820,49 @@ body.samehadaku-modal-open {
 .samehadaku-task-retry-btn,
 .samehadaku-task-cancel-btn,
 .samehadaku-batch-tray-cancel-btn {
-    height: 24px;
-    padding: 0 9px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    background: rgba(255, 255, 255, 0.04);
-    color: #cbd5e1;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.68);
     font-family: inherit;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    transition: color 0.15s ease;
 }
 
 .samehadaku-task-pause-btn:hover,
 .samehadaku-task-resume-btn:hover,
 .samehadaku-task-retry-btn:hover {
-    border-color: var(--dl-accent-border);
-    background: var(--dl-accent-soft);
-    color: #ffffff;
+    color: var(--v2-accent-bright);
 }
 
 .samehadaku-task-cancel-btn:hover,
 .samehadaku-batch-tray-cancel-btn:hover {
-    border-color: rgba(248, 113, 113, 0.4);
-    background: rgba(248, 113, 113, 0.12);
     color: #fca5a5;
 }
 
-.samehadaku-task-badge-resumed {
-    padding: 1px 5px;
-    border-radius: 4px;
-    background: rgba(56, 189, 248, 0.14);
-    color: #7dd3fc;
-    font-size: 10px;
-}
-
-/* ==========================================================================
-   Responsive Breakpoints
-   ========================================================================== */
-@media (max-width: 960px) {
-    .samehadaku-latest-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .samehadaku-series-list {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    .samehadaku-tracker-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 720px) {
-    .samehadaku-modal {
-        padding: 10px;
-    }
-
-    .samehadaku-dialog {
-        width: 100%;
-        max-height: 92vh;
-        border-radius: 16px;
-    }
-
-    .samehadaku-header {
-        flex-wrap: wrap;
-        padding: 14px 14px 12px;
-    }
-
-    .samehadaku-toolbar {
-        padding: 10px 14px;
-    }
-
-    .samehadaku-body {
-        padding: 14px;
-    }
-
-    .samehadaku-latest-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px 10px;
-    }
-
-    .samehadaku-series-list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .samehadaku-tracker-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .samehadaku-ep-summary {
-        flex-wrap: wrap;
-    }
-
-    .samehadaku-ep-action {
-        width: 100%;
-        justify-content: flex-end;
-    }
-}
-
-/* ==========================================================================
-   Outside-Modal Shared Components (Toast, Notification Panel Tabs, Detail Track)
-   ========================================================================== */
+/* Floating Ongoing Release Toast (Matches Player Frosted Dark Glass) */
 .samehadaku-ongoing-toast {
     position: fixed;
-    bottom: 24px;
-    right: 24px;
-    z-index: 99999;
-    width: min(370px, calc(100vw - 32px));
-    padding: 14px;
+    right: 22px;
+    bottom: 22px;
+    z-index: 10060;
+    width: min(350px, calc(100vw - 32px));
+    padding: 14px 16px;
     border-radius: 16px;
-    background: linear-gradient(180deg, #0d1220 0%, #080b13 100%);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(14, 17, 21, 0.78);
+    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    box-shadow:
+        0 20px 48px rgba(0, 0, 0, 0.68),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    color: #f4f4f5;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    opacity: 0;
-    transform: translateY(24px) scale(0.97);
-    pointer-events: none;
-    transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.samehadaku-ongoing-toast.show {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    pointer-events: auto;
+    animation: samehadakuDialogIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .samehadaku-toast-header {
@@ -1998,30 +1873,40 @@ body.samehadaku-modal-open {
 }
 
 .samehadaku-toast-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-size: 10px;
-    font-weight: 750;
+    font-weight: 700;
+    letter-spacing: 0.10em;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 3px 8px;
+    color: var(--v2-accent-bright);
+}
+
+.samehadaku-toast-badge::before {
+    content: "";
+    width: 5px;
+    height: 5px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--primary-hover, #f59e0b) 15%, transparent);
-    color: var(--primary-hover, #f59e0b);
-    border: 1px solid color-mix(in srgb, var(--primary-hover, #f59e0b) 35%, transparent);
+    background: var(--v2-accent);
+    box-shadow: 0 0 8px var(--v2-accent-border);
 }
 
 .samehadaku-toast-close {
-    background: none;
-    border: none;
-    color: rgba(255, 255, 255, 0.5);
-    font-size: 18px;
-    line-height: 1;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.50);
     cursor: pointer;
-    padding: 2px 6px;
-    border-radius: 4px;
-    transition: color 0.15s ease;
+    display: inline-grid;
+    place-items: center;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .samehadaku-toast-close:hover {
+    background: rgba(255, 255, 255, 0.08);
     color: #ffffff;
 }
 
@@ -2032,17 +1917,15 @@ body.samehadaku-modal-open {
 }
 
 .samehadaku-toast-thumb {
-    width: 54px;
-    height: 74px;
+    width: 42px;
+    height: 58px;
+    border-radius: 7px;
     object-fit: cover;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     flex-shrink: 0;
-    background: #0f172a;
 }
 
 .samehadaku-toast-info {
-    flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -2050,26 +1933,23 @@ body.samehadaku-modal-open {
 }
 
 .samehadaku-toast-title {
-    font-size: 13px;
-    font-weight: 680;
-    color: #f8fafc;
-    line-height: 1.3;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .samehadaku-toast-ep {
     font-size: 12px;
-    font-weight: 600;
-    color: var(--primary-hover, #f59e0b);
+    color: var(--v2-accent-bright);
+    font-weight: 500;
 }
 
 .samehadaku-toast-meta {
     font-size: 11px;
-    color: rgba(148, 163, 184, 0.72);
+    color: var(--v2-muted);
 }
 
 .samehadaku-toast-footer {
@@ -2079,232 +1959,40 @@ body.samehadaku-modal-open {
 }
 
 .samehadaku-toast-btn-dl {
-    flex: 1;
-    height: 32px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
+    flex: 1 1 auto;
+    height: 30px;
     padding: 0 12px;
-    border-radius: 8px;
-    background: var(--primary-hover, #f59e0b);
-    border: none;
-    color: #090b10;
-    font-size: 12px;
+    border: 0;
+    border-radius: 999px;
+    background: #f4f4f5;
+    color: #09090b;
+    font-family: inherit;
+    font-size: 11.5px;
     font-weight: 700;
     cursor: pointer;
-    transition: filter 0.18s ease, transform 0.18s ease;
+    transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .samehadaku-toast-btn-dl:hover {
-    filter: brightness(1.08);
-    transform: translateY(-1px);
+    background: var(--v2-accent);
+    color: #ffffff;
 }
 
 .samehadaku-toast-btn-view {
-    height: 32px;
+    height: 30px;
     padding: 0 12px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #e2e8f0;
-    font-size: 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(244, 244, 245, 0.86);
+    font-family: inherit;
+    font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.18s ease;
+    transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .samehadaku-toast-btn-view:hover {
     background: rgba(255, 255, 255, 0.11);
-}
-
-/* Notification Panel Tabs in Base Template */
-.notification-panel-tabs {
-    display: flex;
-    background: rgba(0, 0, 0, 0.25);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.notif-tab-btn {
-    flex: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 10px 8px;
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    color: rgba(255, 255, 255, 0.6);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.18s ease;
-}
-
-.notif-tab-btn:hover {
     color: #ffffff;
-}
-
-.notif-tab-btn.active {
-    color: var(--primary-hover, var(--cyan, #00d8ff));
-    border-bottom-color: var(--primary-hover, var(--cyan, #00d8ff));
-    background: color-mix(in srgb, var(--primary-hover, var(--cyan, #00d8ff)) 6%, transparent);
-}
-
-.notif-tab-badge {
-    font-size: 10px;
-    font-weight: 700;
-    padding: 1px 5px;
-    border-radius: 9999px;
-    background: var(--primary-hover, #f97316);
-    color: #090b10;
-    min-width: 16px;
-    text-align: center;
-}
-
-.notif-head-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.notif-action-text-btn {
-    background: none;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: rgba(255, 255, 255, 0.75);
-    font-size: 11px;
-    padding: 3px 8px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-
-.notif-action-text-btn:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: #ffffff;
-    border-color: rgba(255, 255, 255, 0.3);
-}
-
-.ongoing-notif-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    transition: background 0.15s ease;
-}
-
-.ongoing-notif-item:hover {
-    background: rgba(255, 255, 255, 0.04);
-}
-
-.ongoing-notif-item.unread {
-    background: color-mix(in srgb, var(--primary-hover, #00d8ff) 6%, transparent);
-}
-
-.ongoing-notif-thumb {
-    width: 44px;
-    height: 60px;
-    object-fit: cover;
-    border-radius: 6px;
-    flex-shrink: 0;
-    background: var(--bg2, #0f172a);
-}
-
-.ongoing-notif-body {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.ongoing-notif-title {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text, #ffffff);
-    line-height: 1.25;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.ongoing-notif-ep {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--primary-hover, var(--cyan, #38bdf8));
-}
-
-.ongoing-notif-time {
-    font-size: 11px;
-    color: var(--text-secondary, rgba(255, 255, 255, 0.45));
-}
-
-.ongoing-notif-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-}
-
-.ongoing-notif-btn-dl {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 5px 10px;
-    border-radius: 6px;
-    background: var(--primary-hover, #0284c7);
-    border: none;
-    color: #090b10;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: filter 0.15s ease;
-}
-
-.ongoing-notif-btn-dl:hover {
-    filter: brightness(1.1);
-}
-
-.ongoing-notif-btn-dismiss {
-    background: none;
-    border: none;
-    color: rgba(255, 255, 255, 0.4);
-    font-size: 15px;
-    padding: 4px 6px;
-    cursor: pointer;
-    border-radius: 4px;
-    transition: color 0.15s ease;
-}
-
-.ongoing-notif-btn-dismiss:hover {
-    color: #ef4444;
-}
-
-/* Detail Page Track Ongoing Button */
-.detail-track-ongoing-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: var(--text, #ffffff);
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.detail-track-ongoing-btn:hover {
-    background: rgba(255, 255, 255, 0.10);
-    border-color: rgba(255, 255, 255, 0.25);
-}
-
-.detail-track-ongoing-btn.is-tracked {
-    background: rgba(74, 222, 128, 0.12);
-    border-color: rgba(74, 222, 128, 0.35);
-    color: #4ade80;
 }

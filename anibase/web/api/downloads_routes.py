@@ -59,7 +59,7 @@ def api_samehadaku_search():
     api = _api()
     query = request.args.get("q", "").strip()
     if not query:
-        return json_error("invalid_query", "Query pencarian tidak boleh kosong", 400)
+        return json_error("invalid_query", "Search query cannot be empty", 400)
     results = api.search_samehadaku(query)
     return jsonify({"ok": True, "results": results})
 
@@ -74,7 +74,7 @@ def api_samehadaku_episodes():
         allowed_hosts=api.get_samehadaku_allowed_hosts(),
     )
     if not is_valid:
-        return json_error("invalid_url", err_msg or "URL anime atau episode tidak valid", 400)
+        return json_error("invalid_url", err_msg or "Invalid anime or episode URL", 400)
     details = api.get_samehadaku_anime_details(page_url)
     _enrich_provider_episodes_with_library(api, details, request.args.get("anime_name", "").strip())
     return jsonify(details)
@@ -90,7 +90,7 @@ def api_samehadaku_downloads():
         allowed_hosts=api.get_samehadaku_allowed_hosts(),
     )
     if not is_valid:
-        return json_error("invalid_url", err_msg or "URL unduhan tidak valid", 400)
+        return json_error("invalid_url", err_msg or "Invalid download URL", 400)
     downloads = api.get_samehadaku_download_links(page_url)
     return jsonify({"ok": True, "downloads": downloads})
 
@@ -106,7 +106,7 @@ def api_samehadaku_start_download():
 
     url = body.get("url", "").strip()
     if not url:
-        return json_error("missing_url", "URL berkas unduhan tidak boleh kosong", 400)
+        return json_error("missing_url", "Download file URL cannot be empty", 400)
 
     result = api.start_download(
         url=url,
@@ -116,7 +116,7 @@ def api_samehadaku_start_download():
         custom_dest_dir=body.get("destination_dir", "").strip(),
     )
     if not result.get("ok"):
-        return json_error("download_start_failed", result.get("error", "Gagal memulai unduhan"), 400)
+        return json_error("download_start_failed", result.get("error", "Failed to start download"), 400)
     return jsonify(result)
 
 
@@ -132,9 +132,9 @@ def api_samehadaku_start_batch_download():
     anime_name = body.get("anime_name", "").strip()
     episodes = body.get("episodes", [])
     if not anime_name:
-        return json_error("missing_anime_name", "Nama anime tidak boleh kosong", 400)
+        return json_error("missing_anime_name", "Anime name cannot be empty", 400)
     if not episodes or not isinstance(episodes, list):
-        return json_error("missing_episodes", "Daftar episode tidak boleh kosong", 400)
+        return json_error("missing_episodes", "Episode list cannot be empty", 400)
 
     result = api.start_batch_download(
         anime_name=anime_name,
@@ -144,7 +144,7 @@ def api_samehadaku_start_batch_download():
         custom_dest_dir=body.get("destination_dir", "").strip(),
     )
     if not result.get("ok"):
-        return json_error("batch_start_failed", result.get("error", "Gagal memulai unduhan batch"), 400)
+        return json_error("batch_start_failed", result.get("error", "Failed to start batch download"), 400)
     return jsonify(result)
 
 
@@ -156,7 +156,7 @@ def api_samehadaku_batch_status():
     if batch_id:
         batch = api.get_batch_task(batch_id)
         if not batch:
-            return json_error("batch_not_found", "Tugas batch unduhan tidak ditemukan", 404)
+            return json_error("batch_not_found", "Batch download task not found", 404)
         return jsonify({"ok": True, "batch": batch})
     return jsonify({"ok": True, "batches": api.get_all_batch_tasks()})
 
@@ -172,7 +172,7 @@ def api_samehadaku_cancel_batch():
 
     batch_id = body.get("batch_id", "").strip()
     if not batch_id:
-        return json_error("missing_batch_id", "ID batch unduhan wajib disertakan", 400)
+        return json_error("missing_batch_id", "Batch ID is required", 400)
     return jsonify({"ok": True, "cancelled": api.cancel_batch_download(batch_id)})
 
 
@@ -185,7 +185,7 @@ def api_samehadaku_download_status():
     if task_id:
         task = api.get_download_task(task_id)
         if not task:
-            return json_error("task_not_found", "Tugas unduhan tidak ditemukan", 404)
+            return json_error("task_not_found", "Download task not found", 404)
         return jsonify({"ok": True, "task": task, "queue_info": queue_info})
     return jsonify({"ok": True, "tasks": api.get_all_download_tasks(), "queue_info": queue_info})
 
@@ -201,7 +201,7 @@ def api_samehadaku_pause_download():
 
     task_id = body.get("task_id", "").strip()
     if not task_id:
-        return json_error("missing_task_id", "ID tugas unduhan wajib disertakan", 400)
+        return json_error("missing_task_id", "Download task ID is required", 400)
     success = api.pause_download(task_id)
     return jsonify({"ok": True, "paused": success, "queue_info": api.get_queue_overview()})
 
@@ -217,7 +217,7 @@ def api_samehadaku_resume_download():
 
     task_id = body.get("task_id", "").strip()
     if not task_id:
-        return json_error("missing_task_id", "ID tugas unduhan wajib disertakan", 400)
+        return json_error("missing_task_id", "Download task ID is required", 400)
     success = api.resume_download(task_id)
     return jsonify({"ok": True, "resumed": success, "queue_info": api.get_queue_overview()})
 
@@ -233,11 +233,11 @@ def api_samehadaku_set_queue_settings():
 
     max_concurrent = body.get("max_concurrent")
     if max_concurrent is None:
-        return json_error("missing_max_concurrent", "Batas paralel unduhan wajib disertakan", 400)
+        return json_error("missing_max_concurrent", "Max concurrent downloads limit is required", 400)
     try:
         val = int(max_concurrent)
         if val < 1 or val > 10:
-            return json_error("invalid_range", "Batas unduhan paralel harus bernilai 1-10", 400)
+            return json_error("invalid_range", "Max concurrent downloads must be between 1 and 10", 400)
     except (ValueError, TypeError):
         return json_error("invalid_value", "Nilai batas paralel harus berupa angka bilangan bulat", 400)
 
@@ -260,7 +260,7 @@ def api_samehadaku_cancel_download():
 
     task_id = body.get("task_id", "").strip()
     if not task_id:
-        return json_error("missing_task_id", "ID tugas unduhan wajib disertakan", 400)
+        return json_error("missing_task_id", "Download task ID is required", 400)
     return jsonify({"ok": True, "cancelled": api.cancel_download(task_id)})
 
 
@@ -269,7 +269,15 @@ def api_samehadaku_cancel_download():
 def api_samehadaku_clear_downloads():
     """Membersihkan riwayat unduhan yang sudah selesai/gagal/batal."""
     api = _api()
-    return jsonify({"ok": True, "cleared_count": api.clear_completed_download_tasks()})
+    from anibase.download_manager import clear_completed_batch_tasks
+    cleared_tasks = api.clear_completed_download_tasks()
+    cleared_batches = clear_completed_batch_tasks()
+    return jsonify({
+        "ok": True,
+        "cleared_count": cleared_tasks + cleared_batches,
+        "cleared_tasks": cleared_tasks,
+        "cleared_batches": cleared_batches,
+    })
 
 
 @host_only
@@ -290,7 +298,7 @@ def api_lendrive_latest():
         "count": len(results),
         "is_protected": is_protected,
         "cookie_configured": cookie_configured,
-        "message": "Proteksi verifikasi anti-bot aktif pada Lendrive" if is_protected else "",
+        "message": "Anti-bot verification active on Lendrive" if is_protected else "",
     })
 
 
@@ -313,7 +321,7 @@ def api_lendrive_set_cookie():
     return jsonify({
         "ok": True,
         "cookie_configured": bool(cookie),
-        "message": "Cookie sesi Lendrive berhasil diperbarui",
+        "message": "Lendrive session cookie updated",
     })
 
 
@@ -325,7 +333,7 @@ def api_lendrive_search():
 
     query = request.args.get("q", "").strip()
     if not query:
-        return json_error("invalid_query", "Query pencarian tidak boleh kosong", 400)
+        return json_error("invalid_query", "Search query cannot be empty", 400)
     results = api.search_lendrive(query)
     return jsonify({
         "ok": True,
@@ -345,7 +353,7 @@ def api_lendrive_episodes():
         allowed_hosts=api.get_lendrive_allowed_hosts(),
     )
     if not is_valid:
-        return json_error("invalid_url", err_msg or "URL anime atau episode tidak valid", 400)
+        return json_error("invalid_url", err_msg or "Invalid anime or episode URL", 400)
     details = api.get_lendrive_anime_details(page_url)
     _enrich_provider_episodes_with_library(api, details, request.args.get("anime_name", "").strip())
     return jsonify(details)
@@ -361,7 +369,7 @@ def api_lendrive_downloads():
         allowed_hosts=api.get_lendrive_allowed_hosts(),
     )
     if not is_valid:
-        return json_error("invalid_url", err_msg or "URL unduhan tidak valid", 400)
+        return json_error("invalid_url", err_msg or "Invalid download URL", 400)
     downloads = api.get_lendrive_download_links(page_url)
     return jsonify({"ok": True, "downloads": downloads})
 
@@ -377,7 +385,7 @@ def api_lendrive_start_download():
 
     url = body.get("url", "").strip()
     if not url:
-        return json_error("missing_url", "URL berkas unduhan tidak boleh kosong", 400)
+        return json_error("missing_url", "Download file URL cannot be empty", 400)
 
     result = api.start_download(
         url=url,
@@ -388,5 +396,5 @@ def api_lendrive_start_download():
         provider="lendrive",
     )
     if not result.get("ok"):
-        return json_error("download_start_failed", result.get("error", "Gagal memulai unduhan"), 400)
+        return json_error("download_start_failed", result.get("error", "Failed to start download"), 400)
     return jsonify(result)

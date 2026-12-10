@@ -78,14 +78,14 @@
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="expect" href="#v2RenderReady" blocking="render">
     <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='17') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='6') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='13') }}">
     {% if request.endpoint in ['studio_page', 'seiyuu_page', 'schedule', 'about', 'setup_loading', 'external_anime_detail'] %}
     <link rel="stylesheet" href="{{ url_for('static', filename='support-pages.css', v='7') }}">
     {% endif %}
     {% block extra_head %}{% endblock %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='18') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='23') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='spotlight.css', v='5') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='global-mini-player.css', v='4') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='global-mini-player.css', v='7') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='6') }}">
 </head>
 <body class="{% block body_class %}{% endblock %} {% if is_linux %}titlebar-macos{% else %}titlebar-windows{% endif %}">
@@ -158,11 +158,11 @@
         window.ANIBASE_ACTION_TOKEN = "{{ action_token }}";
         window.ANIBASE_LENDRIVE_BASE_URL = JSON.parse('{{ (lendrive_base_url or "https://lendrive.web.id") | tojson }}');
     </script>
-    <script src="{{ url_for('static', filename='topbar-notifications.js', v='1') }}"></script>
+    <script src="{{ url_for('static', filename='topbar-notifications.js', v='3') }}"></script>
     {% include "_spotlight.html" %}
-    <script src="{{ url_for('static', filename='spotlight.js', v='5') }}"></script>
+    <script src="{{ url_for('static', filename='spotlight.js', v='6') }}"></script>
     {% include "_global_mini_player.html" %}
-    <script src="{{ url_for('static', filename='global-mini-player.js', v='4') }}"></script>
+    <script src="{{ url_for('static', filename='global-mini-player.js', v='5') }}"></script>
     <script src="{{ url_for('static', filename='desktop-titlebar.js', v='4') }}"></script>
     <script src="{{ url_for('static', filename='page-transitions.js', v='5') }}"></script>
     <script type="speculationrules">
@@ -184,7 +184,7 @@
       ]
     }
     </script>
-    <script src="{{ url_for('static', filename='samehadaku-downloader.js', v='3') }}" defer></script>
+    <script src="{{ url_for('static', filename='samehadaku-downloader.js', v='10') }}" defer></script>
     {% block scripts %}{% endblock %}
     <span id="v2RenderReady" hidden></span>
 </body>

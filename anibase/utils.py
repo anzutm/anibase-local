@@ -320,6 +320,53 @@ def normalize_screenshot_filename_prefix(value, default="vlcsnap"):
     prefix = re.sub(r"\s+", " ", prefix).strip(" .")
     return prefix[:80] or default
 
+
+_RELATIVE_TIME_ID_UNITS = {
+    "detik": ("sec", "sec"),
+    "menit": ("min", "mins"),
+    "jam": ("hour", "hours"),
+    "hari": ("day", "days"),
+    "minggu": ("week", "weeks"),
+    "bulan": ("month", "months"),
+    "tahun": ("year", "years"),
+}
+
+_RELATIVE_TIME_ID_RE = re.compile(
+    r"(?i)^\s*(\d+)\s+(detik|menit|jam|hari|minggu|bulan|tahun)(?:\s+yang\s+lalu)?\s*$"
+)
+
+
+def normalize_relative_time(text):
+    """Normalize Indonesian scraper relative time strings into natural English
+    matching Lendrive's style (e.g. '15 Jam yang lalu' -> '15 hours ago',
+    '1 Hari yang lalu' -> '1 day ago', 'Baru saja' -> 'Just now')."""
+    s = str(text or "").strip()
+    if not s:
+        return ""
+    low = s.lower()
+    if low in ("baru saja", "just now", "sekarang", "barusan"):
+        return "Just now"
+    if low == "kemarin":
+        return "1 day ago"
+    m = _RELATIVE_TIME_ID_RE.match(s)
+    if m:
+        num = int(m.group(1))
+        singular, plural = _RELATIVE_TIME_ID_UNITS[m.group(2).lower()]
+        unit = singular if num == 1 else plural
+        return f"{num} {unit} ago"
+    # Inline replacement fallback for mixed strings like "3 jam yang lalu"
+    def _repl(match):
+        num = int(match.group(1))
+        singular, plural = _RELATIVE_TIME_ID_UNITS[match.group(2).lower()]
+        return f"{num} {singular if num == 1 else plural} ago"
+
+    s = re.sub(
+        r"(?i)\b(\d+)\s+(detik|menit|jam|hari|minggu|bulan|tahun)\s+yang\s+lalu\b",
+        _repl,
+        s,
+    )
+    return s
+
 def ensure_linux_path_mounted(path):
     """If a Linux path is on an unmounted removable/secondary partition under /run/media/ or /media/,
     attempt to auto-mount its backing device via udisksctl."""
@@ -400,6 +447,12 @@ def normalize_shortcuts(raw_shortcuts):
         val = raw_shortcuts.get(key)
         if isinstance(val, str) and val.strip():
             normalized[key] = val.strip()
+    # Migrate legacy default collision where both Skip Intro and Screenshot were bound to "s"
+    if (
+        normalized.get("aniskip", "").lower() == "s"
+        and normalized.get("screenshot", "").lower() == "s"
+    ):
+        normalized["aniskip"] = constants.DEFAULT_PLAYER_SHORTCUTS.get("aniskip", "Shift+S")
     return normalized
 
 def normalize_episode_path_key(episode_path):

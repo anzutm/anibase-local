@@ -56,7 +56,7 @@
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="expect" href="#v2RenderReady" blocking="render">
     <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='17') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='player-redesign.css', v='43') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='player-redesign.css', v='46') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='6') }}">
 </head>
 
@@ -451,6 +451,45 @@
 </div>
 
 <!-- Keyboard Shortcuts Cheatsheet Modal -->
+{% macro render_keycaps(raw_key) -%}
+    {%- set key_str = (raw_key or '')|string|trim -%}
+    {%- set key_map = {
+        'arrowleft': '←',
+        'arrowright': '→',
+        'arrowup': '↑',
+        'arrowdown': '↓',
+        'escape': 'Esc',
+        'enter': '↵',
+        'space': 'Space',
+        'ctrl': 'Ctrl',
+        'control': 'Ctrl',
+        'shift': 'Shift',
+        'alt': 'Alt',
+        'meta': 'Cmd'
+    } -%}
+    {%- if key_str == '+' -%}
+        {%- set parts = ['+'] -%}
+    {%- elif key_str.endswith('++') -%}
+        {%- set parts = key_str[:-2].split('+') + ['+'] -%}
+    {%- else -%}
+        {%- set parts = key_str.split('+') -%}
+    {%- endif -%}
+    <span class="modal-shortcut-keys">
+        {%- for part in parts -%}
+            {%- set p = part|trim -%}
+            {%- if p -%}
+                {%- set low = p|lower -%}
+                {%- if low in key_map -%}
+                    <kbd class="modal-shortcut-key">{{ key_map[low] }}</kbd>
+                {%- elif p|length == 1 -%}
+                    <kbd class="modal-shortcut-key">{{ p|upper }}</kbd>
+                {%- else -%}
+                    <kbd class="modal-shortcut-key">{{ p }}</kbd>
+                {%- endif -%}
+            {%- endif -%}
+        {%- endfor -%}
+    </span>
+{%- endmacro %}
 <div id="playerShortcutsModal" class="player-shortcuts-modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="playerShortcutsModalTitle">
     <div class="player-shortcuts-modal-card">
         <div class="player-shortcuts-modal-header">
@@ -468,7 +507,7 @@
                     {% for action in cat.actions %}
                     <div class="modal-shortcut-row">
                         <span class="modal-shortcut-label">{{ action.label }}</span>
-                        <kbd class="modal-shortcut-key">{{ player_shortcuts.get(action.id, action.default) }}</kbd>
+                        {{ render_keycaps(player_shortcuts.get(action.id, action.default)) }}
                     </div>
                     {% endfor %}
                 </div>
@@ -476,7 +515,8 @@
             {% endfor %}
         </div>
         <div class="player-shortcuts-modal-footer">
-            <span>Press <kbd>Esc</kbd> or <kbd>{{ player_shortcuts.shortcut_help }}</kbd> to close &bull; Customize anytime in <a href="{{ url_for('settings_page') }}#settings-shortcuts" target="_blank">Settings</a></span>
+            <span class="modal-footer-hint">Press <kbd>Esc</kbd> or {{ render_keycaps(player_shortcuts.shortcut_help) }} to close</span>
+            <span class="modal-footer-customize">Customize anytime in <a href="{{ url_for('settings_page') }}#settings-shortcuts" target="_blank">Settings</a></span>
         </div>
     </div>
 </div>
@@ -603,7 +643,7 @@
 </script>
 <script src="{{ url_for('static', filename='subtitles.js', v='1') }}"></script>
 <script src="{{ url_for('static', filename='discord-presence.js', v='1') }}"></script>
-<script src="{{ url_for('static', filename='player.js', v='player-ui-45') }}"></script>
+<script src="{{ url_for('static', filename='player.js', v='player-ui-47') }}"></script>
 <script src="{{ url_for('static', filename='episode-thumbnails.js', v='2') }}"></script>
 
 <script src="{{ url_for('static', filename='desktop-titlebar.js', v='4') }}"></script>

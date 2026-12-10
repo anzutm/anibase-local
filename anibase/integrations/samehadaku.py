@@ -659,7 +659,9 @@ def get_samehadaku_latest_episodes(page: int = 1, timeout: int = DEFAULT_TIMEOUT
 
         # Tanggal rilis
         rel_m = re.search(r'<b>Released on:</b>\s*([\s\S]*?)</span>', item)
-        released_on = re.sub(r'<[^>]+>', '', rel_m.group(1)).strip() if rel_m else ""
+        raw_released_on = re.sub(r'<[^>]+>', '', rel_m.group(1)).strip() if rel_m else ""
+        from anibase.utils import normalize_relative_time
+        released_on = normalize_relative_time(raw_released_on)
 
         # Penulis / Uploader
         author_m = re.search(r'itemprop=["\']name["\']>([^<]+)</span>', item)

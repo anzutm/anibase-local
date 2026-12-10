@@ -139,7 +139,7 @@
                         data-samehadaku-trigger
                         data-anime-title="{{ anime.name }}"
                         data-query="{{ anime.name }}"
-                        title="Cari dan unduh episode"
+                        title="Search and download episodes"
                     >
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -489,5 +489,5 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 </script>
-<script src="{{ url_for('static', filename='samehadaku-downloader.js', v='3') }}" defer></script>
+<script src="{{ url_for('static', filename='samehadaku-downloader.js', v='10') }}" defer></script>
 {% endblock %}

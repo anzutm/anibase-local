@@ -556,11 +556,11 @@ def start_download(
 
     clean_url = str(url or "").strip()
     if not clean_url:
-        return {"ok": False, "error": "URL unduhan tidak valid atau kosong"}
+        return {"ok": False, "error": "Invalid or empty download URL"}
 
     is_valid_url, clean_url, url_err = validate_external_provider_url(clean_url)
     if not is_valid_url:
-        return {"ok": False, "error": url_err or "URL unduhan tidak diizinkan."}
+        return {"ok": False, "error": url_err or "Download URL is not allowed."}
 
     # Cek apakah URL merupakan safelink/shortener yang butuh interaksi browser
     for safelink_dom in SAFELINK_SHORTENER_DOMAINS:
@@ -739,7 +739,7 @@ def _download_worker(
     try:
         is_valid_target, safe_url, url_err = validate_external_provider_url(url)
         if not is_valid_target:
-            raise RuntimeError(url_err or "URL unduhan tidak diizinkan.")
+            raise RuntimeError(url_err or "Download URL is not allowed.")
 
         def _open_safe_stream(target_url, req_headers):
             current_url = target_url
@@ -752,11 +752,11 @@ def _download_worker(
                     next_url = urljoin(current_url, loc)
                     ok, validated_next, err = validate_external_provider_url(next_url)
                     if not ok:
-                        raise RuntimeError(err or "Redirect ke host tidak diizinkan.")
+                        raise RuntimeError(err or "Redirect to a disallowed host.")
                     current_url = validated_next
                     continue
                 return r
-            raise RuntimeError("Terlalu banyak redirect pada tautan unduhan.")
+            raise RuntimeError("Too many redirects on download link.")
 
         with _open_safe_stream(safe_url, headers) as resp:
             # Penanganan HTTP 416 (Range Not Satisfiable)
@@ -778,7 +778,7 @@ def _download_worker(
 
             content_type = (resp.headers.get("Content-Type") or "").lower()
             if "text/html" in content_type or "application/xhtml" in content_type:
-                raise RuntimeError("Tautan unduhan mengembalikan halaman HTML/safelink, bukan berkas video.")
+                raise RuntimeError("Download link returned an HTML/safelink page instead of a video file.")
 
             is_partial = (resp.status_code == 206)
             content_range = resp.headers.get("Content-Range", "")
@@ -830,7 +830,7 @@ def _download_worker(
                         first_chunk = False
                         sample = chunk[:512].lower()
                         if b"<!doctype html" in sample or b"<html" in sample or b"<head" in sample or b"<body" in sample:
-                            raise RuntimeError("Tautan unduhan mengembalikan halaman web/safelink HTML, bukan berkas video.")
+                            raise RuntimeError("Download link returned a web/safelink HTML page instead of a video file.")
 
                     f.write(chunk)
                     chunk_len = len(chunk)
@@ -885,7 +885,7 @@ def _download_worker(
 
         # 3. Periksa integritas: jangan tandai selesai jika koneksi terputus prematur
         if total > 0 and downloaded < total:
-            raise RuntimeError(f"Unduhan terputus sebelum selesai ({downloaded}/{total} byte)")
+            raise RuntimeError(f"Download interrupted before completion ({downloaded}/{total} bytes)")
 
         # 4. Selesai unduh: ganti nama berkas dari .part ke save_path
         if os.path.exists(temp_path):
@@ -1239,9 +1239,9 @@ def start_batch_download(
     """Memulai proses antrean unduhan batch beberapa episode secara berurutan."""
     clean_anime = str(anime_name or "").strip()
     if not clean_anime:
-        return {"ok": False, "error": "Nama anime tidak boleh kosong"}
+        return {"ok": False, "error": "Anime name cannot be empty"}
     if not episodes:
-        return {"ok": False, "error": "Daftar episode batch tidak boleh kosong"}
+        return {"ok": False, "error": "Batch episode list cannot be empty"}
 
     batch_id = "batch_" + secrets.token_hex(6)
     cancel_event = threading.Event()
@@ -1325,7 +1325,7 @@ def _batch_worker(batch_id: str, cancel_event: threading.Event):
         if not link_info or not link_info.get("direct_url"):
             with _BATCH_LOCK:
                 ep_item["status"] = "error"
-                ep_item["error"] = "Tautan unduhan langsung (Pixeldrain/Mediafire) tidak tersedia"
+                ep_item["error"] = "Direct download link (Pixeldrain/Mediafire) unavailable"
                 batch["failed_count"] += 1
                 batch["updated_at"] = time.time()
             time.sleep(1.0)
@@ -1363,7 +1363,7 @@ def _batch_worker(batch_id: str, cancel_event: threading.Event):
         if not dl_result.get("ok"):
             with _BATCH_LOCK:
                 ep_item["status"] = "error"
-                ep_item["error"] = dl_result.get("error", "Gagal memulai unduhan")
+                ep_item["error"] = dl_result.get("error", "Failed to start download")
                 batch["failed_count"] += 1
                 batch["updated_at"] = time.time()
             time.sleep(1.0)
@@ -1397,7 +1397,7 @@ def _batch_worker(batch_id: str, cancel_event: threading.Event):
                         ep_item["status"] = "cancelled"
                     else:
                         ep_item["status"] = "error"
-                        ep_item["error"] = t.get("error", "Unduhan gagal")
+                        ep_item["error"] = t.get("error", "Download failed")
                         batch["failed_count"] += 1
                     batch["updated_at"] = time.time()
                 break

@@ -33,7 +33,7 @@
         <a href="#settings-playback"><span>03</span> Playback</a>
         <a href="#settings-shortcuts"><span>04</span> Shortcuts</a>
         <a href="#settings-integrations"><span>05</span> Integrations</a>
-        <a href="#settings-desktop" id="navSettingsDesktop"><span>06</span> Desktop &amp; updates <span id="navUpdateBadge" class="nav-update-dot"{% if not (update_info and update_info.update_available) %} hidden{% endif %} title="Update tersedia"></span></a>
+        <a href="#settings-desktop" id="navSettingsDesktop"><span>06</span> Desktop &amp; updates <span id="navUpdateBadge" class="nav-update-dot"{% if not (update_info and update_info.update_available) %} hidden{% endif %} title="Update available"></span></a>
         <a href="#settings-myanimelist"><span>07</span> MyAnimeList</a>
         <a href="#settings-automation"><span>08</span> Auto import</a>
         <a href="#settings-maintenance"><span>09</span> Maintenance</a>
@@ -111,7 +111,7 @@
 
         <div class="settings-status-grid" aria-label="Settings status">
             {% for item in settings_status_cards %}
-            <a href="#{{ item.target_id or 'settings-library' }}" class="settings-status-card is-{{ item.state }}" data-scroll-target="{{ item.target_id }}" title="Klik untuk membuka pengaturan {{ item.label }}">
+            <a href="#{{ item.target_id or 'settings-library' }}" class="settings-status-card is-{{ item.state }}" data-scroll-target="{{ item.target_id }}" title="Click to open {{ item.label }} settings">
                 <span class="settings-status-dot" aria-hidden="true"></span>
                 <div class="settings-status-content">
                     <div class="settings-status-top">
@@ -147,7 +147,7 @@
                                     class="settings-add-path-btn settings-check-paths-btn"
                                     type="button"
                                     id="validateLibraryPathsBtn"
-                                    title="Periksa status validasi dan kapasitas drive folder"
+                                    title="Check folder status and drive capacity"
                                 >
                                     Check Paths
                                 </button>
@@ -244,7 +244,7 @@
                                 class="settings-add-path-btn settings-auto-detect-btn"
                                 type="button"
                                 id="autoDetectPlayerBtn"
-                                title="Pindai sistem untuk mendeteksi VLC, MPV, MPC-HC, atau PotPlayer otomatis"
+                                title="Scan system to automatically detect VLC, MPV, MPC-HC, or PotPlayer"
                             >
                                 ⚡ Auto-Detect Player
                             </button>
@@ -395,7 +395,18 @@
                                             title="Click to rebind (Esc to cancel)"
                                             aria-label="Rebind {{ action.label }} shortcut"
                                         >
-                                            <kbd class="shortcut-key-display">{{ current_val }}</kbd>
+                                            <span class="shortcut-key-display" data-raw-key="{{ current_val }}">
+                                                {%- set ks = (current_val or '')|string|trim -%}
+                                                {%- set kmap = {'arrowleft':'←','arrowright':'→','arrowup':'↑','arrowdown':'↓','escape':'Esc','enter':'↵','space':'Space','ctrl':'Ctrl','control':'Ctrl','shift':'Shift','alt':'Alt','meta':'Cmd'} -%}
+                                                {%- set kparts = ['+'] if ks == '+' else (ks[:-2].split('+') + ['+'] if ks.endswith('++') else ks.split('+')) -%}
+                                                {%- for kp in kparts -%}
+                                                    {%- set p = kp|trim -%}
+                                                    {%- if p -%}
+                                                        {%- set lo = p|lower -%}
+                                                        <kbd>{{ kmap[lo] if lo in kmap else (p|upper if p|length == 1 else p) }}</kbd>
+                                                    {%- endif -%}
+                                                {%- endfor -%}
+                                            </span>
                                             <span class="shortcut-recording-indicator">Press keys...</span>
                                         </button>
                                         <button
@@ -867,7 +878,7 @@
                                     placeholder="e.g. 1162402927237333063 (Leave blank for default)"
                                 >
                                 <div id="discordRpcTestResult" class="settings-test-feedback" hidden></div>
-                                <p class="settings-helper">Kosongkan untuk menggunakan Client ID default AniBase. Discord Desktop harus berjalan di komputer ini.</p>
+                                <p class="settings-helper">Leave blank to use AniBase's default Client ID. Discord Desktop must be running on this computer.</p>
                             </div>
                         </div>
 
@@ -919,14 +930,14 @@
                                         {% endif %}
                                     </div>
                                     <div class="lan-qr-caption">
-                                        <strong>Scan untuk Menonton di HP / Tablet</strong>
-                                        <p>Buka kamera HP atau pemindai QR dan sambungkan ke Wi-Fi yang sama untuk langsung menonton secara wireless tanpa memindahkan file video.</p>
+                                        <strong>Scan to Watch on Phone / Tablet</strong>
+                                        <p>Open your phone camera or QR scanner on the same Wi-Fi network to stream wirelessly without transferring video files.</p>
                                     </div>
                                 </div>
 
                                 <div class="lan-disabled-notice" id="lanDisabledNotice" {% if settings.lan_access_enabled %}hidden{% endif %}>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                                    <span>Simpan pengaturan setelah mencentang opsi di atas agar port akses LAN diizinkan menerima koneksi non-localhost.</span>
+                                    <span>Save settings after enabling the option above so LAN access can accept non-localhost connections.</span>
                                 </div>
                             </div>
                         </div>
@@ -951,7 +962,7 @@
                         {% else %}
                         <div class="desktop-env-banner desktop-env-web">
                             <span class="desktop-env-dot"></span>
-                            <span><strong>Mode Web Browser:</strong> Pengaturan di bawah akan aktif saat Anda membuka AniBase melalui aplikasi desktop Windows (.exe).</span>
+                            <span><strong>Web Browser Mode:</strong> The settings below take effect when you open AniBase via the Windows desktop app (.exe).</span>
                         </div>
                         {% endif %}
 
@@ -1005,27 +1016,27 @@
                             <div class="desktop-update-box" id="settings-updates">
                                 <div class="desktop-update-header">
                                     <div>
-                                        <strong>Pembaruan Aplikasi (GitHub Releases)</strong>
-                                        <p class="settings-help">Cek otomatis dan manual apakah ada rilis terbaru AniBase di repositori GitHub <a href="https://github.com/{{ update_info.github_repo }}/releases" target="_blank" rel="noopener noreferrer">{{ update_info.github_repo }}</a>.</p>
+                                        <strong>App Updates (GitHub Releases)</strong>
+                                        <p class="settings-help">Automatically or manually check for the latest AniBase release on GitHub <a href="https://github.com/{{ update_info.github_repo }}/releases" target="_blank" rel="noopener noreferrer">{{ update_info.github_repo }}</a>.</p>
                                     </div>
                                     <span id="updateStatusPill" class="desktop-update-pill {% if update_info.update_available %}is-update{% elif update_info.has_checked %}is-ok{% else %}is-idle{% endif %}">
-                                        {% if update_info.update_available %}Update tersedia{% elif update_info.has_checked %}Versi terbaru{% else %}Belum diperiksa{% endif %}
+                                        {% if update_info.update_available %}Update available{% elif update_info.has_checked %}Up to date{% else %}Not checked{% endif %}
                                     </span>
                                 </div>
 
                                 <div class="desktop-update-meta">
                                     <div class="desktop-update-stat">
-                                        <span>Versi terpasang</span>
+                                        <span>Installed version</span>
                                         <strong id="updateCurrentVersion">v{{ update_info.current_version }}</strong>
                                     </div>
                                     <div class="desktop-update-stat">
-                                        <span>Rilis terbaru GitHub</span>
+                                        <span>Latest GitHub release</span>
                                         <strong id="updateLatestVersion">{% if update_info.has_checked or update_info.update_available %}v{{ update_info.latest_version }}{% else %}-{% endif %}</strong>
                                     </div>
                                     <div class="desktop-update-stat">
-                                        <span>Terakhir diperiksa</span>
+                                        <span>Last checked</span>
                                         <strong id="updateLastChecked" data-last-checked="{{ update_info.last_checked_at }}">
-                                            {% if update_info.has_checked %}Memuat...{% else %}Belum pernah diperiksa{% endif %}
+                                            {% if update_info.has_checked %}Loading...{% else %}Never checked{% endif %}
                                         </strong>
                                     </div>
                                 </div>
@@ -1035,13 +1046,13 @@
                                         <strong id="updateReleaseTitle">{{ update_info.release_name }}</strong>
                                         <span id="updateReleaseDate" class="desktop-update-release-date">{{ update_info.published_at[:10] if update_info.published_at else '' }}</span>
                                     </div>
-                                    <pre id="updateReleaseNotes" class="desktop-update-notes">{{ update_info.release_notes or 'Rilis baru tersedia untuk diunduh di halaman GitHub Releases.' }}</pre>
+                                    <pre id="updateReleaseNotes" class="desktop-update-notes">{{ update_info.release_notes or 'A new release is available to download on GitHub Releases.' }}</pre>
                                     <div class="desktop-update-release-actions">
                                         <button
                                             type="button"
                                             id="btnInstallUpdate"
                                             class="action-btn-primary desktop-update-install-btn"
-                                            {% if not update_info.can_auto_update %}disabled title="{{ update_info.auto_update_reason or 'Update otomatis tidak tersedia di mode ini' }}"{% endif %}
+                                            {% if not update_info.can_auto_update %}disabled title="{{ update_info.auto_update_reason or 'Auto-update is not available in this mode' }}"{% endif %}
                                         >
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true">
                                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -1049,11 +1060,11 @@
                                                 <line x1="12" y1="15" x2="12" y2="3"></line>
                                             </svg>
                                             <span id="btnInstallUpdateLabel">
-                                                Update Sekarang{% if update_info.download_asset_size %} ({{ '%.0f'|format(update_info.download_asset_size / 1048576) }} MB){% endif %}
+                                                Update Now{% if update_info.download_asset_size %} ({{ '%.0f'|format(update_info.download_asset_size / 1048576) }} MB){% endif %}
                                             </span>
                                         </button>
                                         <a id="updateDownloadLink" class="action-btn-secondary desktop-update-download-btn" href="{{ update_info.release_url }}" target="_blank" rel="noopener noreferrer">
-                                            Unduh Manual di GitHub
+                                            Download on GitHub
                                         </a>
                                     </div>
                                     <p id="updateAutoNote" class="settings-help desktop-update-auto-note" {% if update_info.can_auto_update or not update_info.auto_update_reason %}hidden{% endif %}>
@@ -1061,7 +1072,7 @@
                                     </p>
                                     <div id="updateInstallProgress" class="desktop-update-progress" hidden>
                                         <div class="desktop-update-progress-head">
-                                            <span id="updateProgressLabel">Menyiapkan pembaruan...</span>
+                                            <span id="updateProgressLabel">Preparing update...</span>
                                             <strong id="updateProgressPercent">0%</strong>
                                         </div>
                                         <div class="desktop-update-progress-track">
@@ -1079,7 +1090,7 @@
                                         </svg>
                                         Check for Updates
                                     </button>
-                                    <a id="btnViewReleases" class="desktop-update-all-link" href="{{ update_info.release_url }}" target="_blank" rel="noopener noreferrer">Lihat semua release &rarr;</a>
+                                    <a id="btnViewReleases" class="desktop-update-all-link" href="{{ update_info.release_url }}" target="_blank" rel="noopener noreferrer">View all releases &rarr;</a>
                                 </div>
 
                                 <div id="updateCheckFeedback" class="settings-test-feedback" hidden></div>
@@ -1087,7 +1098,7 @@
 
                             <div class="desktop-shortcuts-tip">
                                 <span class="desktop-tip-badge">Tip</span>
-                                <span>Gunakan <kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> untuk zoom antarmuka desktop, atau <kbd>Ctrl</kbd> + <kbd>0</kbd> untuk reset zoom ke 100%.</span>
+                                <span>Use <kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> to zoom the desktop interface, or <kbd>Ctrl</kbd> + <kbd>0</kbd> to reset zoom to 100%.</span>
                             </div>
                         </div>
                     </section>
@@ -1265,7 +1276,7 @@
                                         feedback.style.background = 'rgba(239, 68, 68, 0.12)';
                                         feedback.style.border = '1px solid rgba(239, 68, 68, 0.35)';
                                         feedback.style.color = '#f87171';
-                                        feedback.innerHTML = `<strong>Uji Koneksi Gagal:</strong> ${escapeMalHtml(data.error || 'Gagal memverifikasi token MyAnimeList.')}`;
+                                        feedback.innerHTML = `<strong>Connection Test Failed:</strong> ${escapeMalHtml(data.error || 'Failed to verify MyAnimeList token.')}`;
                                     }
                                     if (tokenBadge && tokenText) {
                                         tokenBadge.className = 'mal-token-pill badge-danger';
@@ -2107,9 +2118,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (info.status === 'not_found') {
             statusClass = 'is-invalid';
-            mainBadge = 'Tidak Ditemukan';
+            mainBadge = 'Not Found';
             iconSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`;
-            bodyText = 'Folder tidak ditemukan di disk atau drive belum terhubung.';
+            bodyText = 'Folder not found on disk or drive is not connected.';
         } else if (info.status === 'not_dir') {
             statusClass = 'is-invalid';
             mainBadge = 'Bukan Direktori';
@@ -2333,8 +2344,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 vlcPathFeedback.innerHTML = `
                     <div class="path-feedback-card is-invalid" style="margin-top:6px;">
                         <div class="path-feedback-main">
-                            <span class="path-badge is-invalid">✕ Tidak Ditemukan</span>
-                            <span class="path-feedback-detail">File executable player tidak ditemukan di lokasi tersebut.</span>
+                            <span class="path-badge is-invalid">✕ Not Found</span>
+                            <span class="path-feedback-detail">Player executable not found at that location.</span>
                         </div>
                     </div>
                 `;
@@ -2362,7 +2373,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const data = await res.json();
 
                 if (data.ok && Array.isArray(data.players) && data.players.length > 0) {
-                    let html = `<div class="detected-players-box"><strong style="font-size:12px;color:var(--primary);">Pilih Player Terdeteksi:</strong><div class="detected-player-pills">`;
+                    let html = `<div class="detected-players-box"><strong style="font-size:12px;color:var(--primary);">Select Detected Player:</strong><div class="detected-player-pills">`;
                     data.players.forEach(p => {
                         html += `
                             <button type="button" class="detected-player-pill" data-player-path="${escapeHtml(p.path)}">
@@ -2388,7 +2399,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <div class="path-feedback-card is-warning" style="margin-top:6px;">
                                 <div class="path-feedback-main">
                                     <span class="path-badge is-warning">Info</span>
-                                    <span class="path-feedback-detail">Tidak menemukan instalasi VLC/MPV/MPC-HC di folder standar. Anda dapat memasukkan path secara manual atau menggunakan Browse File.</span>
+                                    <span class="path-feedback-detail">No VLC/MPV/MPC-HC installation found in standard folders. Enter the path manually or use Browse File.</span>
                                 </div>
                             </div>
                         `;
@@ -2557,7 +2568,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const mapCheck = row ? row.querySelector('.auto-import-map-check input') : null;
 
             if (!select || !select.value) {
-                showPickerMessage('Pilih folder anime tujuan terlebih dahulu.', true);
+                showPickerMessage('Please select a destination anime folder first.', true);
                 if (select) select.focus();
                 return;
             }
@@ -2659,7 +2670,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             } catch (err) {
                 console.error('Failed to resolve auto-import file:', err);
-                showPickerMessage(err.message || 'Gagal memindahkan berkas. Coba lagi.', true);
+                showPickerMessage(err.message || 'Failed to move file. Please try again.', true);
                 this.disabled = false;
                 this.textContent = originalText;
                 if (row) {
@@ -2843,7 +2854,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 lanStatusIndicator.classList.toggle('lan-status-offline', !isEnabled);
             }
             if (lanStatusText) {
-                lanStatusText.textContent = isEnabled ? 'LAN Streaming Ready (Simpan untuk aktifkan)' : 'LAN Access Disabled';
+                lanStatusText.textContent = isEnabled ? 'LAN Streaming Ready (Save to activate)' : 'LAN Access Disabled';
             }
         });
     }
@@ -2886,13 +2897,13 @@ document.addEventListener('DOMContentLoaded', function() {
                         discordResult.innerHTML = `<strong>⚠ Discord Belum Dibuka:</strong> ${escapeHtml(data.message)}`;
                     } else {
                         discordResult.className = 'settings-test-feedback error';
-                        discordResult.innerHTML = `<strong>✗ Gagal:</strong> ${escapeHtml(data.message)}`;
+                        discordResult.innerHTML = `<strong>✗ Failed:</strong> ${escapeHtml(data.message)}`;
                     }
                 }
             } catch (err) {
                 if (discordResult) {
                     discordResult.className = 'settings-test-feedback error';
-                    discordResult.textContent = 'Gagal menghubungi endpoint uji Discord RPC.';
+                    discordResult.textContent = 'Failed to reach Discord RPC test endpoint.';
                 }
             } finally {
                 btnTestDiscord.disabled = false;
@@ -2936,7 +2947,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 if (desktopResetFeedback) {
                     desktopResetFeedback.className = 'settings-test-feedback success';
-                    desktopResetFeedback.innerHTML = `<strong>✓ Berhasil:</strong> ${escapeHtml(data.message || 'Ukuran dan posisi jendela desktop berhasil diatur ulang ke 1280x800 di tengah layar.')}`;
+                    desktopResetFeedback.innerHTML = `<strong>✓ Success:</strong> ${escapeHtml(data.message || 'Desktop window size and position reset to 1280x800 centered.')}`;
                     setTimeout(() => {
                         if (desktopResetFeedback) desktopResetFeedback.hidden = true;
                     }, 4000);
@@ -2944,7 +2955,7 @@ document.addEventListener('DOMContentLoaded', function() {
             } catch (err) {
                 if (desktopResetFeedback) {
                     desktopResetFeedback.className = 'settings-test-feedback error';
-                    desktopResetFeedback.textContent = 'Gagal mereset posisi jendela desktop.';
+                    desktopResetFeedback.textContent = 'Failed to reset desktop window position.';
                 }
             } finally {
                 btnResetWindow.disabled = false;
@@ -3038,16 +3049,16 @@ document.addEventListener('DOMContentLoaded', function() {
             updateStatusPill.classList.remove('is-update', 'is-ok', 'is-idle', 'is-error');
             if (!data.ok && showFeedback) {
                 updateStatusPill.classList.add('is-error');
-                updateStatusPill.textContent = 'Gagal memeriksa';
+                updateStatusPill.textContent = 'Check failed';
             } else if (hasUpdate) {
                 updateStatusPill.classList.add('is-update');
-                updateStatusPill.textContent = 'Update tersedia';
+                updateStatusPill.textContent = 'Update available';
             } else if (data.has_checked || data.ok) {
                 updateStatusPill.classList.add('is-ok');
-                updateStatusPill.textContent = 'Versi terbaru';
+                updateStatusPill.textContent = 'Up to date';
             } else {
                 updateStatusPill.classList.add('is-idle');
-                updateStatusPill.textContent = 'Belum diperiksa';
+                updateStatusPill.textContent = 'Not checked';
             }
         }
 
@@ -3064,17 +3075,17 @@ document.addEventListener('DOMContentLoaded', function() {
                     const notes = String(data.release_notes || '').trim();
                     updateReleaseNotes.textContent = notes
                         ? (notes.length > 900 ? `${notes.slice(0, 900)}...` : notes)
-                        : 'Rilis baru tersedia untuk diunduh di halaman GitHub Releases.';
+                        : 'A new release is available to download on GitHub Releases.';
                 }
                 if (btnInstallUpdate) {
                     const canAuto = Boolean(data.can_auto_update && data.download_asset_url);
                     btnInstallUpdate.disabled = !canAuto;
                     btnInstallUpdate.title = canAuto
-                        ? `Unduh & pasang otomatis ${data.download_asset_name || ''}`
-                        : (data.auto_update_reason || 'Update otomatis tidak tersedia di mode ini');
+                        ? `Download & auto-install ${data.download_asset_name || ''}`
+                        : (data.auto_update_reason || 'Auto-update is not available in this mode');
                     if (btnInstallUpdateLabel) {
                         const mb = data.download_asset_size ? ` (${Math.round(Number(data.download_asset_size) / 1048576)} MB)` : '';
-                        btnInstallUpdateLabel.textContent = `Update Sekarang${mb}`;
+                        btnInstallUpdateLabel.textContent = `Update Now${mb}`;
                     }
                 }
                 if (updateAutoNote) {
@@ -3091,13 +3102,13 @@ document.addEventListener('DOMContentLoaded', function() {
             updateCheckFeedback.hidden = false;
             if (!data.ok) {
                 updateCheckFeedback.className = 'settings-test-feedback error';
-                updateCheckFeedback.textContent = data.error || 'Gagal menghubungi GitHub Releases.';
+                updateCheckFeedback.textContent = data.error || 'Failed to reach GitHub Releases.';
             } else if (hasUpdate) {
                 updateCheckFeedback.className = 'settings-test-feedback success';
-                updateCheckFeedback.textContent = `Rilis baru v${data.latest_version} terdeteksi di GitHub!`;
+                updateCheckFeedback.textContent = `New release v${data.latest_version} available on GitHub!`;
             } else {
                 updateCheckFeedback.className = 'settings-test-feedback success';
-                updateCheckFeedback.textContent = `AniBase sudah menggunakan versi terbaru (v${data.current_version}).`;
+                updateCheckFeedback.textContent = `AniBase is already on the latest version (v${data.current_version}).`;
             }
         }
     }
@@ -3110,11 +3121,11 @@ document.addEventListener('DOMContentLoaded', function() {
         const defaultBtnHtml = btnCheckUpdates.innerHTML;
         btnCheckUpdates.addEventListener('click', async () => {
             btnCheckUpdates.disabled = true;
-            btnCheckUpdates.textContent = 'Memeriksa GitHub...';
+            btnCheckUpdates.textContent = 'Checking GitHub...';
             if (updateCheckFeedback) {
                 updateCheckFeedback.hidden = false;
                 updateCheckFeedback.className = 'settings-test-feedback loading';
-                updateCheckFeedback.textContent = 'Memeriksa rilis terbaru dari GitHub...';
+                updateCheckFeedback.textContent = 'Checking latest release on GitHub...';
             }
             try {
                 const token = getSettingsActionToken();
@@ -3131,7 +3142,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (updateCheckFeedback) {
                     updateCheckFeedback.hidden = false;
                     updateCheckFeedback.className = 'settings-test-feedback error';
-                    updateCheckFeedback.textContent = 'Tidak dapat terhubung ke GitHub Releases.';
+                    updateCheckFeedback.textContent = 'Could not connect to GitHub Releases.';
                 }
             } finally {
                 btnCheckUpdates.disabled = false;
@@ -3185,7 +3196,7 @@ document.addEventListener('DOMContentLoaded', function() {
         updateInstallProgress.hidden = false;
         const pct = Math.max(0, Math.min(100, Number(st.progress_percent) || 0));
         if (updateProgressLabel) {
-            updateProgressLabel.textContent = st.message || 'Memproses pembaruan...';
+            updateProgressLabel.textContent = st.message || 'Processing update...';
         }
         if (updateProgressPercent) {
             updateProgressPercent.textContent = st.state === 'restarting' ? '100%' : `${Math.round(pct)}%`;
@@ -3197,9 +3208,9 @@ document.addEventListener('DOMContentLoaded', function() {
             if (st.state === 'downloading' && st.total_bytes > 0) {
                 updateProgressDetail.textContent = `${st.asset_name || ''} — ${formatBytesMb(st.downloaded_bytes)} / ${formatBytesMb(st.total_bytes)}`;
             } else if (st.state === 'restarting') {
-                updateProgressDetail.textContent = 'AniBase sedang ditutup, folder aplikasi diperbarui, lalu akan terbuka otomatis...';
+                updateProgressDetail.textContent = 'Closing AniBase, updating app folder, and restarting automatically...';
             } else if (st.state === 'error') {
-                updateProgressDetail.textContent = st.error || 'Terjadi kesalahan saat pembaruan.';
+                updateProgressDetail.textContent = st.error || 'An error occurred during the update.';
             } else {
                 updateProgressDetail.textContent = st.asset_name || '';
             }
@@ -3222,7 +3233,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (updateCheckFeedback) {
                         updateCheckFeedback.hidden = false;
                         updateCheckFeedback.className = 'settings-test-feedback success';
-                        updateCheckFeedback.textContent = st.message || 'Pembaruan siap! Menjalankan ulang AniBase...';
+                        updateCheckFeedback.textContent = st.message || 'Update ready! Restarting AniBase...';
                     }
                     setTimeout(waitForRestartAndReload, 2500);
                 } else if (st.state === 'error') {
@@ -3233,7 +3244,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (updateCheckFeedback) {
                         updateCheckFeedback.hidden = false;
                         updateCheckFeedback.className = 'settings-test-feedback error';
-                        updateCheckFeedback.textContent = st.error || 'Gagal memperbarui aplikasi.';
+                        updateCheckFeedback.textContent = st.error || 'Failed to update application.';
                     }
                 }
             } catch (_err) {
@@ -3253,7 +3264,7 @@ document.addEventListener('DOMContentLoaded', function() {
             renderAutoUpdateProgress({
                 state: 'downloading',
                 progress_percent: 0,
-                message: 'Memulai unduhan pembaruan...',
+                message: 'Starting update download...',
             });
             try {
                 const token = getSettingsActionToken();
@@ -3266,7 +3277,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
                 const data = await res.json();
                 if (!res.ok || !data.ok) {
-                    throw new Error(data.message || data.error || 'Gagal memulai pembaruan otomatis.');
+                    throw new Error(data.message || data.error || 'Failed to start auto-update.');
                 }
                 renderAutoUpdateProgress(data);
                 pollAutoUpdateProgress();
@@ -3276,13 +3287,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 renderAutoUpdateProgress({
                     state: 'error',
                     progress_percent: 0,
-                    message: 'Pembaruan gagal',
-                    error: err.message || 'Gagal memulai pembaruan otomatis.',
+                    message: 'Update failed',
+                    error: err.message || 'Failed to start auto-update.',
                 });
                 if (updateCheckFeedback) {
                     updateCheckFeedback.hidden = false;
                     updateCheckFeedback.className = 'settings-test-feedback error';
-                    updateCheckFeedback.textContent = err.message || 'Gagal memulai pembaruan otomatis.';
+                    updateCheckFeedback.textContent = err.message || 'Failed to start auto-update.';
                 }
             }
         });
@@ -3355,18 +3366,16 @@ document.addEventListener('DOMContentLoaded', function() {
             const key = input ? input.value.trim().toLowerCase() : '';
             const actionId = item.dataset.actionId;
             const notice = item.querySelector('.shortcut-conflict-notice');
-            const isIntentionalShare = (actionId === 'aniskip' || actionId === 'screenshot') && key === 's';
-
             const matches = (keyMap[key] || []).filter(entry => entry.actionId !== actionId);
 
-            if (matches.length > 0 && !isIntentionalShare) {
+            if (matches.length > 0) {
                 btn.classList.add('has-conflict');
                 const conflictingNames = matches.map(m => `"${m.label}"`).join(', ');
-                const titleMsg = `Konflik tombol: Juga digunakan oleh ${conflictingNames}`;
+                const titleMsg = `Key conflict: also used by ${conflictingNames}`;
                 btn.setAttribute('title', titleMsg);
 
                 if (notice) {
-                    notice.innerHTML = `<span class="conflict-tag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Konflik dengan: <strong>${escapeHtml(matches.map(m => m.label).join(', '))}</strong></span>`;
+                    notice.innerHTML = `<span class="conflict-tag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Conflicts with: <strong>${escapeHtml(matches.map(m => m.label).join(', '))}</strong></span>`;
                     notice.hidden = false;
                 }
 
@@ -3396,9 +3405,9 @@ document.addEventListener('DOMContentLoaded', function() {
         if (banner && bannerText) {
             if (conflictPairs.length > 0) {
                 const listHtml = conflictPairs.map(p =>
-                    `<strong>"${escapeHtml(p.action1)}"</strong> &amp; <strong>"${escapeHtml(p.action2)}"</strong> sama-sama menggunakan tombol <kbd>${escapeHtml(p.key)}</kbd>`
-                ).join(' • ');
-                bannerText.innerHTML = `<span><strong>Peringatan Konflik (${conflictPairs.length}):</strong> ${listHtml}</span>`;
+                    `<strong>"${escapeHtml(p.action1)}"</strong> &amp; <strong>"${escapeHtml(p.action2)}"</strong> both use <kbd>${escapeHtml(p.key)}</kbd>`
+                ).join(' · ');
+                bannerText.innerHTML = `<span><strong>Shortcut Conflict (${conflictPairs.length}):</strong> ${listHtml}</span>`;
                 banner.hidden = false;
             } else {
                 banner.hidden = true;
@@ -3463,7 +3472,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             if (emptyState) {
                 emptyState.innerHTML = `
-                    <p>Tidak ada shortcut yang cocok dengan kriteria pencarian "${escapeHtml(query)}".</p>
+                    <p>No shortcuts match "${escapeHtml(query)}".</p>
                     <button type="button" class="shortcuts-reset-filter-btn" id="resetShortcutFilterBtn">Reset Filter</button>
                 `;
                 emptyState.hidden = false;
@@ -3551,6 +3560,26 @@ document.addEventListener('DOMContentLoaded', function() {
         return parts.join('+');
     }
 
+    function renderSettingsKeycaps(el, rawKey) {
+        if (!el) return;
+        const ks = String(rawKey || '').trim();
+        const kmap = {
+            arrowleft: '←', arrowright: '→', arrowup: '↑', arrowdown: '↓',
+            escape: 'Esc', enter: '↵', space: 'Space',
+            ctrl: 'Ctrl', control: 'Ctrl', shift: 'Shift', alt: 'Alt', meta: 'Cmd'
+        };
+        const kparts = ks === '+' ? ['+'] : (ks.endsWith('++') ? ks.slice(0, -2).split('+').concat(['+']) : ks.split('+'));
+        el.innerHTML = kparts
+            .map(p => p.trim())
+            .filter(Boolean)
+            .map(p => {
+                const lo = p.toLowerCase();
+                const label = kmap[lo] || (p.length === 1 ? p.toUpperCase() : p);
+                return `<kbd>${escapeHtml(label)}</kbd>`;
+            })
+            .join('');
+    }
+
     function handleRecordKeyDown(e) {
         if (!activeRecorderBtn) return;
         e.preventDefault();
@@ -3569,7 +3598,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (input && display) {
             input.value = combo;
-            display.textContent = combo;
+            renderSettingsKeycaps(display, combo);
         }
 
         stopRecording();
@@ -3616,7 +3645,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 e.stopPropagation();
                 if (input && display) {
                     input.value = defaultKey;
-                    display.textContent = defaultKey;
+                    renderSettingsKeycaps(display, defaultKey);
                 }
                 checkShortcutDuplicates();
                 applyShortcutFilter();
@@ -3632,7 +3661,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const display = item.querySelector('.shortcut-key-display');
                 if (input && display && defaultKey) {
                     input.value = defaultKey;
-                    display.textContent = defaultKey;
+                    renderSettingsKeycaps(display, defaultKey);
                 }
             });
             checkShortcutDuplicates();
