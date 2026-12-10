@@ -188,12 +188,12 @@
         const sceneBanner = hero ? hero.querySelector('#heroSceneBanner') : null;
         const sceneCycleBtn = hero ? hero.querySelector('#heroSceneCycleBtn') : null;
         const isLayeredHero = Boolean(hero && hero.hasAttribute('data-parallax-layers'));
-        const posterShell = hero ? hero.querySelector('.hero-poster-shell, .cinema-poster') : null;
+        const posterShell = hero ? hero.querySelector('.cinema-poster') : null;
         const details = hero ? hero.querySelector('.hero-details, .cinema-intro') : null;
-        const overviewRoot = document.getElementById('animeOverviewSection') || hero || document;
-        const synopsis = overviewRoot.querySelector('.hero-synopsis');
-        const synopsisToggle = overviewRoot.querySelector('.hero-synopsis-toggle');
-        const episodesAnchor = hero ? hero.querySelector('[data-scroll-episodes], .cinema-about-link') : null;
+        const synopsisRoot = hero || document;
+        const synopsis = synopsisRoot.querySelector('.hero-synopsis');
+        const synopsisToggle = synopsisRoot.querySelector('.hero-synopsis-toggle');
+        const episodesAnchor = hero ? hero.querySelector('.cinema-about-link') : null;
 
         const cleanups = [];
 

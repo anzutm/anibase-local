@@ -1,0 +1,59 @@
+<div class="notification-shell home-micro-notif">
+    <button
+        type="button"
+        class="home-micro-icon"
+        id="notificationBell"
+        aria-label="Notifications"
+        aria-haspopup="true"
+        aria-expanded="false"
+        aria-controls="scheduleNotificationPanel"
+        title="Notifications"
+        data-alerts-url="{{ url_for('schedule_alerts') }}"
+    >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+        <span class="home-micro-notif-badge" id="notificationBadge" aria-hidden="true" hidden></span>
+    </button>
+
+    <div class="notification-panel" id="scheduleNotificationPanel" hidden>
+        <div class="notification-panel-tabs">
+            <button type="button" class="notif-tab-btn active" id="btnTabOngoingAlerts">
+                Episode Baru <span class="notif-tab-badge" id="epNotifCountBadge" hidden>0</span>
+            </button>
+            <button type="button" class="notif-tab-btn" id="btnTabScheduleAlerts">
+                Jadwal Tayang
+            </button>
+        </div>
+
+        <div class="notif-tab-content" id="tabContentOngoingAlerts">
+            <div class="notification-panel-head">
+                <div>
+                    <h2>Episode Baru Rilis</h2>
+                    <p id="ongoingNotificationSummary">Memeriksa episode baru...</p>
+                </div>
+                <div class="notif-head-actions">
+                    <button type="button" class="notif-action-text-btn" id="btnCheckOngoingNow" title="Periksa rilisan Samehadaku">Periksa</button>
+                    <button type="button" class="notif-action-text-btn" id="btnMarkAllNotifsRead" title="Tandai semua sudah dibaca">Tandai Dibaca</button>
+                </div>
+            </div>
+            <div class="notification-list" id="ongoingNotificationList">
+                <div class="notification-empty">Tidak ada rilis episode baru yang belum diunduh.</div>
+            </div>
+        </div>
+
+        <div class="notif-tab-content" id="tabContentScheduleAlerts" hidden>
+            <div class="notification-panel-head">
+                <div>
+                    <h2>Jadwal Tayang</h2>
+                    <p id="notificationSummary">Loading schedule alerts...</p>
+                </div>
+                <a href="{{ url_for('schedule') }}">View Schedule</a>
+            </div>
+            <div class="notification-list" id="notificationList">
+                <div class="notification-empty">Loading schedule alerts...</div>
+            </div>
+        </div>
+    </div>
+</div>
