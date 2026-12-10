@@ -5,7 +5,7 @@
 
 {% block body_class %}home-page{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='99') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='100') }}">
 {% if featured_slides %}
 <link rel="preload" as="image" href="{{ url_for('banner', anime_name=featured_slides[0].anime.name) }}" fetchpriority="high">
 {% endif %}
@@ -65,7 +65,12 @@
                                     {% endif %}
                                     <p class="home-spotlight-meta">{{ slide.anime.episodes }} Episodes{% if slide.info and slide.info.year %} &middot; {{ slide.info.year }}{% endif %}{% if slide.info and slide.info.genres %} &middot; {{ slide.info.genres[:3]|join(' / ') }}{% endif %}</p>
                                     <div class="home-hero-actions">
-                                        <a class="home-primary-action" href="{{ url_for('anime_detail', anime_name=slide.anime.name) }}">Explore Anime <span class="home-action-arrow" aria-hidden="true">&rarr;</span></a>
+                                        <a class="home-primary-action v2-flow-btn" href="{{ url_for('anime_detail', anime_name=slide.anime.name) }}">
+                                            <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                                            <span class="v2-flow-text">Explore Anime</span>
+                                            <span class="v2-flow-circle" aria-hidden="true"></span>
+                                            <svg class="v2-flow-arr v2-flow-arr--right" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                                        </a>
                                         <a href="#homeCollectionSection" class="home-secondary-action">Browse library <span class="home-action-arrow" aria-hidden="true">&darr;</span></a>
                                     </div>
                                 </div>
@@ -78,7 +83,12 @@
                             <h1>Private Screening Room</h1>
                             <p class="home-spotlight-meta">Add your local anime folder to launch the parallax showcase &amp; poster scatter gallery.</p>
                             <div class="home-hero-actions">
-                                <a class="home-primary-action" href="{{ url_for('settings_page') }}">Configure Library <span class="home-action-arrow" aria-hidden="true">&rarr;</span></a>
+                                <a class="home-primary-action v2-flow-btn" href="{{ url_for('settings_page') }}">
+                                    <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                                    <span class="v2-flow-text">Configure Library</span>
+                                    <span class="v2-flow-circle" aria-hidden="true"></span>
+                                    <svg class="v2-flow-arr v2-flow-arr--right" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                                </a>
                             </div>
                         </div>
                         {% endif %}

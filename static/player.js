@@ -1425,7 +1425,7 @@ const nextOverlay = document.createElement('section');
 nextOverlay.className = 'player-next-overlay';
 nextOverlay.hidden = true;
 nextOverlay.setAttribute('aria-label', 'Next episode');
-nextOverlay.innerHTML = '<span class="player-next-label">UP NEXT</span><strong class="player-next-title"></strong><span class="player-next-countdown"></span><div class="player-next-actions"><button type="button" class="player-next-play">Play next →</button><button type="button" class="player-next-cancel">Cancel</button></div>';
+nextOverlay.innerHTML = '<span class="player-next-label">UP NEXT</span><strong class="player-next-title"></strong><span class="player-next-countdown"></span><div class="player-next-actions"><button type="button" class="player-next-play v2-flow-btn v2-flow-btn--sm"><svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><span class="v2-flow-text">Play next</span><span class="v2-flow-circle" aria-hidden="true"></span><svg class="v2-flow-arr v2-flow-arr--right" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></button><button type="button" class="player-next-cancel">Cancel</button></div>';
 player.elements.container.appendChild(nextOverlay);
 let nextEpisodeCancelled = false;
 const nextTitle = nextOverlay.querySelector('.player-next-title');
