@@ -29,8 +29,69 @@ const player = new Plyr(videoElement, {
     iconUrl: window.PLYR_ICON_URL || '/static/plyr.svg',
     keyboard: { focused: false, global: false },
     listeners: { seek: handleTimelineSeek },
-    captions: { active: true, update: true, language: 'und' }
+    captions: { active: true, update: true, language: 'und' },
+    invertTime: false,
+    controls: [
+        'play-large',
+        'play',
+        'progress',
+        'current-time',
+        'duration',
+        'mute',
+        'volume',
+        'fullscreen'
+    ]
 });
+
+// Phase 2: Floating Glass Dock 2-row break + Inline Quick Speed Pills (0.5x, 1x, 1.5x, 2x)
+(function initFloatingDockControls() {
+    const controls = player.elements && player.elements.controls;
+    if (!controls || controls.querySelector('.player-speed-group')) return;
+
+    const rowBreak = document.createElement('div');
+    rowBreak.className = 'player-dock-row-break';
+    rowBreak.setAttribute('aria-hidden', 'true');
+    controls.appendChild(rowBreak);
+
+    const speedGroup = document.createElement('div');
+    speedGroup.className = 'player-speed-group';
+    speedGroup.setAttribute('role', 'group');
+    speedGroup.setAttribute('aria-label', 'Playback speed');
+
+    const speeds = [0.5, 1, 1.5, 2];
+    const buttons = speeds.map((spd) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'player-speed-pill';
+        btn.dataset.speed = String(spd);
+        btn.textContent = `${spd}x`;
+        btn.title = `Playback speed ${spd}x`;
+        btn.setAttribute('aria-pressed', spd === 1 ? 'true' : 'false');
+        btn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            player.speed = spd;
+            syncSpeedPills();
+        });
+        speedGroup.appendChild(btn);
+        return btn;
+    });
+
+    function syncSpeedPills() {
+        const current = Number(player.speed || videoElement.playbackRate || 1);
+        buttons.forEach((btn) => {
+            const val = Number(btn.dataset.speed);
+            const active = Math.abs(current - val) < 0.01;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+    }
+
+    controls.appendChild(speedGroup);
+    syncSpeedPills();
+    player.on('ratechange', syncSpeedPills);
+    player.on('ready', syncSpeedPills);
+    videoElement.addEventListener('ratechange', syncSpeedPills);
+})();
 
 const DEFAULT_SHORTCUTS = {
     toggle_play: 'Space',
@@ -1169,13 +1230,24 @@ const nextTitle = nextOverlay.querySelector('.player-next-title');
 const nextCountdown = nextOverlay.querySelector('.player-next-countdown');
 function updateNextOverlay() {
     const duration = Number(videoElement.duration);
-    const remaining = duration - videoElement.currentTime;
+    const remaining = Math.max(0, duration - videoElement.currentTime);
     const next = getEpisodeState(window.EPISODE_PATH).next;
     const show = !nextEpisodeCancelled && next && Number.isFinite(duration) && duration > 0
-        && remaining >= 0 && remaining <= Math.min(10, duration / 4);
+        && remaining <= Math.min(10, duration / 4);
     nextOverlay.hidden = !show;
     if (!show) return;
     nextTitle.textContent = next.dataset.episodeDisplayName || `Episode ${next.dataset.episodeLabel || next.dataset.episodeNum || ''}`;
+    const autoNextEnabled = window.PLAYER_AUTO_NEXT !== false;
+    if (!autoNextEnabled) {
+        nextCountdown.textContent = videoElement.ended || remaining <= 0.25
+            ? 'Episode finished · Auto-next is off'
+            : 'Auto-next is off in Settings';
+        return;
+    }
+    if (videoElement.ended || remaining <= 0.25) {
+        nextCountdown.textContent = 'Starting next episode...';
+        return;
+    }
     nextCountdown.textContent = `Starts in ${Math.ceil(remaining)}s${videoElement.paused ? ' · Paused' : ''}`;
 }
 nextOverlay.addEventListener('click', event => event.stopPropagation());
@@ -1188,14 +1260,18 @@ nextOverlay.querySelector('.player-next-cancel').addEventListener('click', () =>
     nextEpisodeCancelled = true;
     nextOverlay.hidden = true;
 });
-player.on('timeupdate seeking play pause loadedmetadata', updateNextOverlay);
+player.on('timeupdate seeking play pause ended loadedmetadata', updateNextOverlay);
 
 // Auto Next
 player.on('ended', () => {
     const isAutoNextAllowed = window.PLAYER_AUTO_NEXT !== false && !nextEpisodeCancelled;
-    if (isAutoNextAllowed && window.NEXT_EP_PATH && window.NEXT_EP_PATH !== 'None') {
-        switchEpisode(window.NEXT_EP_PATH, { autoplay: true });
+    const nextPath = (window.NEXT_EP_PATH && window.NEXT_EP_PATH !== 'None')
+        ? window.NEXT_EP_PATH
+        : (getEpisodeState(window.EPISODE_PATH).next?.dataset.episodePath || null);
+    if (isAutoNextAllowed && nextPath) {
+        switchEpisode(nextPath, { autoplay: true });
     } else {
+        updateNextOverlay();
         sendWatchProgress();
     }
 });
@@ -1769,6 +1845,16 @@ const videoZoomValue = document.getElementById('videoZoomValue');
 const zoomOutBtn = document.getElementById('zoomOutBtn');
 const zoomInBtn = document.getElementById('zoomInBtn');
 const videoZoomControl = document.querySelector('.player-zoom-control');
+const zoomToggleBtn = document.getElementById('playerZoomToggleBtn');
+const zoomToggleLabel = document.getElementById('playerZoomToggleLabel');
+const zoomMenu = document.getElementById('playerZoomMenu');
+const zoomPresetButtons = Array.from(document.querySelectorAll('[data-zoom-preset]'));
+
+function closeZoomMenu() {
+    if (!zoomMenu || zoomMenu.hidden) return;
+    zoomMenu.hidden = true;
+    if (zoomToggleBtn) zoomToggleBtn.setAttribute('aria-expanded', 'false');
+}
 
 function setVideoZoom(value, announce = false) {
     const numericValue = Number(value);
@@ -1779,13 +1865,28 @@ function setVideoZoom(value, announce = false) {
     const roundedZoom = Math.round(zoom / VIDEO_ZOOM_STEP) * VIDEO_ZOOM_STEP;
 
     const zoomScale = String(roundedZoom / 100);
+    const progressPct = ((roundedZoom - VIDEO_ZOOM_MIN) / (VIDEO_ZOOM_MAX - VIDEO_ZOOM_MIN)) * 100;
     videoElement.style.setProperty('--video-zoom', zoomScale);
-    player.elements.container.style.setProperty('--video-zoom', zoomScale);
-    if (videoZoomRange) videoZoomRange.value = String(roundedZoom);
+    if (player.elements && player.elements.container) {
+        player.elements.container.style.setProperty('--video-zoom', zoomScale);
+    }
+    if (videoZoomRange) {
+        videoZoomRange.value = String(roundedZoom);
+        videoZoomRange.style.setProperty('--zoom-pct', `${progressPct}%`);
+    }
     if (videoZoomValue) {
         videoZoomValue.textContent = `${roundedZoom}%`;
         videoZoomValue.setAttribute('aria-label', `Video zoom ${roundedZoom} percent. Reset zoom`);
     }
+    if (zoomToggleLabel) {
+        zoomToggleLabel.textContent = `${roundedZoom}%`;
+    }
+    if (zoomToggleBtn) {
+        zoomToggleBtn.classList.toggle('is-active', roundedZoom > VIDEO_ZOOM_MIN);
+    }
+    zoomPresetButtons.forEach((btn) => {
+        btn.classList.toggle('is-active', Number(btn.dataset.zoomPreset) === roundedZoom);
+    });
     if (zoomOutBtn) zoomOutBtn.disabled = roundedZoom <= VIDEO_ZOOM_MIN;
     if (zoomInBtn) zoomInBtn.disabled = roundedZoom >= VIDEO_ZOOM_MAX;
     if (announce) showScreenshotToast(`Video zoom: ${roundedZoom}%`, { icon: '&#128269;', duration: 1400 });
@@ -1796,6 +1897,23 @@ function changeVideoZoom(direction) {
     setVideoZoom(currentZoom + direction * VIDEO_ZOOM_STEP, true);
 }
 
+zoomToggleBtn?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (!zoomMenu) return;
+    const willOpen = zoomMenu.hidden;
+    zoomMenu.hidden = !willOpen;
+    zoomToggleBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+});
+zoomMenu?.addEventListener('click', (event) => event.stopPropagation());
+document.addEventListener('click', closeZoomMenu);
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeZoomMenu();
+});
+zoomPresetButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+        setVideoZoom(Number(btn.dataset.zoomPreset || VIDEO_ZOOM_MIN), true);
+    });
+});
 videoZoomRange?.addEventListener('input', () => setVideoZoom(videoZoomRange.value));
 videoZoomRange?.addEventListener('change', () => setVideoZoom(videoZoomRange.value, true));
 zoomOutBtn?.addEventListener('click', () => changeVideoZoom(-1));
@@ -2389,14 +2507,14 @@ function updateDrawerActiveState(episodePath) {
     items.forEach(item => {
         const isCurrent = item.dataset.episodePath === targetPath;
         item.classList.toggle('active', isCurrent);
-        const labelRow = item.querySelector('.player-drawer-ep-label');
-        if (labelRow) {
-            let playingTag = labelRow.querySelector('.player-drawer-now-playing');
+        const statusSlot = item.querySelector('.player-drawer-status-row');
+        if (statusSlot) {
+            let playingTag = statusSlot.querySelector('.player-drawer-now-playing');
             if (isCurrent && !playingTag) {
                 playingTag = document.createElement('span');
                 playingTag.className = 'player-drawer-now-playing';
-                playingTag.textContent = 'NOW PLAYING';
-                labelRow.appendChild(playingTag);
+                playingTag.textContent = 'Now Playing';
+                statusSlot.prepend(playingTag);
             } else if (!isCurrent && playingTag) {
                 playingTag.remove();
             }
@@ -2427,12 +2545,15 @@ function populateDrawerEpisodes() {
         const path = card.dataset.episodePath;
         const num = card.dataset.episodeNum || '';
         const label = card.dataset.episodeLabel || num || String(index + 1);
-        const displayName = card.dataset.episodeDisplayName || (window.IS_MOVIE ? `Movie ${index + 1}` : `Episode ${label}`);
+        const defaultLabel = window.IS_MOVIE ? `Movie ${index + 1}` : `Episode ${label}`;
+        const displayName = (card.dataset.episodeDisplayName || defaultLabel).trim();
+        const hasCustomTitle = displayName.toLowerCase() !== defaultLabel.toLowerCase();
         const thumbImg = card.querySelector('.player-thumb');
         const thumbSrc = (thumbImg && (thumbImg.dataset.thumbnailSrc || thumbImg.src)) || '';
         const duration = card.querySelector('.duration-badge')?.textContent.trim() || '';
         const progressEl = card.querySelector('.player-episode-resume-progress');
         const progress = progressEl ? Math.max(0, Math.min(100, parseFloat(progressEl.dataset.progress || '0'))) : 0;
+        const isWatched = Boolean(card.querySelector('.watch-status-badge'));
         const isActive = path === window.EPISODE_PATH;
 
         const item = document.createElement('div');
@@ -2443,21 +2564,28 @@ function populateDrawerEpisodes() {
         item.tabIndex = 0;
 
         const safeDisplayName = escapeHtml(displayName);
-        const safeLabel = escapeHtml(label);
+        const safeDefaultLabel = escapeHtml(defaultLabel);
         const safeDuration = escapeHtml(duration || '');
+        const subMetaText = !isActive
+            ? (progress > 0 ? `${Math.round(progress)}% watched` : (isWatched ? 'Watched' : ''))
+            : '';
+
         item.innerHTML = `
             <div class="player-drawer-thumb-wrap">
                 <img class="player-drawer-thumb" src="${thumbSrc || 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='}" alt="${safeDisplayName}" loading="lazy">
                 ${safeDuration ? `<span class="player-drawer-duration">${safeDuration}</span>` : ''}
                 ${progress > 0 && !isActive ? `<div class="player-drawer-progress"><span style="width: ${progress}%"></span></div>` : ''}
-                <div class="player-drawer-play-icon" aria-hidden="true">&#9654;</div>
+                <div class="player-drawer-play-icon" aria-hidden="true">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 4.86c0-1.08 1.18-1.74 2.1-1.18l11.2 6.84c.88.54.88 1.82 0 2.36L9.6 19.72c-.92.56-2.1-.1-2.1-1.18V4.86z"></path></svg>
+                </div>
             </div>
             <div class="player-drawer-meta">
-                <div class="player-drawer-ep-label">
-                    <span>${window.IS_MOVIE ? 'Movie' : `Episode ${safeLabel}`}</span>
-                    ${isActive ? '<span class="player-drawer-now-playing">NOW PLAYING</span>' : ''}
-                </div>
+                ${hasCustomTitle ? `<div class="player-drawer-ep-label">${safeDefaultLabel}</div>` : ''}
                 <div class="player-drawer-ep-title" title="${safeDisplayName}">${safeDisplayName}</div>
+                <div class="player-drawer-status-row">
+                    ${isActive ? '<span class="player-drawer-now-playing">Now Playing</span>' : ''}
+                    ${subMetaText ? `<span class="player-drawer-submeta">${escapeHtml(subMetaText)}</span>` : ''}
+                </div>
             </div>
         `;
 
@@ -2597,6 +2725,13 @@ function createEpisodesDrawer() {
     }
 
     populateDrawerEpisodes();
+}
+
+const headerEpisodesTriggerBtn = document.getElementById('playerEpisodesTriggerBtn');
+if (headerEpisodesTriggerBtn) {
+    headerEpisodesTriggerBtn.addEventListener('click', () => {
+        toggleEpisodesDrawer();
+    });
 }
 
 function toggleEpisodesDrawer(forceState) {

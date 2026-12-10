@@ -131,7 +131,7 @@ def update_settings():
         "vlc_path": request.form.get("vlc_path", "").strip(),
         "player_auto_next": (
             "player_auto_next" in request.form
-            if "player_settings_present" in request.form
+            if "player_auto_next_present" in request.form
             else existing_settings.get("player_auto_next", True)
         ),
         "player_default_audio_lang": request.form.get(
