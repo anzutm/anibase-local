@@ -871,6 +871,99 @@
             });
         }
 
+        // Cast Grid & More Like This Cursor-Tracked Spotlight (delegated, zero per-card listener overhead)
+        const castGrid = document.querySelector('.anime-detail-body .character-grid');
+        if (castGrid && finePointer.matches && !reducedMotion.matches) {
+            const onCastMove = (event) => {
+                const card = event.target instanceof Element ? event.target.closest('.character-card') : null;
+                if (!card) return;
+                const rect = card.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                card.style.setProperty('--mx', `${(event.clientX - rect.left).toFixed(1)}px`);
+                card.style.setProperty('--my', `${(event.clientY - rect.top).toFixed(1)}px`);
+            };
+            castGrid.addEventListener('pointermove', onCastMove, { passive: true });
+            cleanups.push(() => {
+                castGrid.removeEventListener('pointermove', onCastMove);
+            });
+        }
+
+        const spotlightDiscoveryGrids = Array.from(document.querySelectorAll('.anime-detail-body .discovery-grid'));
+        if (spotlightDiscoveryGrids.length && finePointer.matches && !reducedMotion.matches) {
+            const onDiscMove = (event) => {
+                const poster = event.target instanceof Element ? event.target.closest('.rel-poster-wrapper') : null;
+                if (!poster) return;
+                const rect = poster.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                poster.style.setProperty('--mx', `${(event.clientX - rect.left).toFixed(1)}px`);
+                poster.style.setProperty('--my', `${(event.clientY - rect.top).toFixed(1)}px`);
+            };
+            spotlightDiscoveryGrids.forEach((g) => g.addEventListener('pointermove', onDiscMove, { passive: true }));
+            cleanups.push(() => {
+                spotlightDiscoveryGrids.forEach((g) => g.removeEventListener('pointermove', onDiscMove));
+            });
+        }
+
+        // Episode Thumbnail Cursor Sheen + Magnetic Frosted Play Circle (delegated)
+        const episodeSpotlightGrid = document.getElementById('episodeGrid');
+        if (episodeSpotlightGrid && finePointer.matches && !reducedMotion.matches) {
+            let activeThumb = null;
+            const resetThumbMagnet = (thumb) => {
+                if (!thumb) return;
+                thumb.style.setProperty('--mag-x', '0px');
+                thumb.style.setProperty('--mag-y', '0px');
+            };
+            const onEpMove = (event) => {
+                const thumb = event.target instanceof Element ? event.target.closest('.thumbnail-wrapper') : null;
+                if (activeThumb && activeThumb !== thumb) {
+                    resetThumbMagnet(activeThumb);
+                }
+                activeThumb = thumb;
+                if (!thumb) return;
+                const rect = thumb.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                const x = event.clientX - rect.left;
+                const y = event.clientY - rect.top;
+                const nx = clamp(x / rect.width, 0, 1) - 0.5;
+                const ny = clamp(y / rect.height, 0, 1) - 0.5;
+                thumb.style.setProperty('--mx', `${x.toFixed(1)}px`);
+                thumb.style.setProperty('--my', `${y.toFixed(1)}px`);
+                thumb.style.setProperty('--mag-x', `${(nx * 14).toFixed(1)}px`);
+                thumb.style.setProperty('--mag-y', `${(ny * 10).toFixed(1)}px`);
+            };
+            const onEpLeave = () => {
+                resetThumbMagnet(activeThumb);
+                activeThumb = null;
+            };
+            episodeSpotlightGrid.addEventListener('pointermove', onEpMove, { passive: true });
+            episodeSpotlightGrid.addEventListener('pointerleave', onEpLeave);
+            cleanups.push(() => {
+                resetThumbMagnet(activeThumb);
+                episodeSpotlightGrid.removeEventListener('pointermove', onEpMove);
+                episodeSpotlightGrid.removeEventListener('pointerleave', onEpLeave);
+            });
+        }
+
+        // Minimal Colophon Back-to-Top button (integrates seamlessly with Lenis smooth scroll)
+        const backToTopBtn = document.getElementById('detailBackToTop');
+        if (backToTopBtn) {
+            const onBackToTop = () => {
+                if (lenisActive && canAnimateMotion()) {
+                    lenisCurrentY = window.scrollY || 0;
+                    lenisTargetY = 0;
+                    lenisRunning = true;
+                    wake();
+                } else {
+                    window.scrollTo({
+                        top: 0,
+                        behavior: reducedMotion.matches ? 'auto' : 'smooth',
+                    });
+                }
+            };
+            backToTopBtn.addEventListener('click', onBackToTop);
+            cleanups.push(() => backToTopBtn.removeEventListener('click', onBackToTop));
+        }
+
         const onScroll = () => {
             const actualY = window.scrollY || 0;
             // Ignore asynchronous scroll events triggered by our own window.scrollTo()
