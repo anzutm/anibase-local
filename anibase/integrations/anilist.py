@@ -398,8 +398,10 @@ def get_anilist_info(anime_name, anilist_id=None, mal_id=None):
             rel_node = edge.get("node")
             if not rel_node or rel_node.get("type") != "ANIME":
                 continue
+            rel_titles = rel_node.get("title") or {}
             relations_list.append({
-                "title": rel_node["title"]["english"] or rel_node["title"]["romaji"],
+                "title": rel_titles.get("english") or rel_titles.get("romaji"),
+                "title_romaji": rel_titles.get("romaji") or rel_titles.get("english"),
                 "poster": rel_node["coverImage"]["extraLarge"],
                 "type": edge.get("relationType").replace("_", " ").title(),
                 "status": rel_node.get("status")
@@ -410,8 +412,10 @@ def get_anilist_info(anime_name, anilist_id=None, mal_id=None):
             rec_media = node.get("mediaRecommendation")
             if not rec_media or rec_media.get("type") != "ANIME":
                 continue
+            rec_titles = rec_media.get("title") or {}
             recommendations_list.append({
-                "title": rec_media["title"]["english"] or rec_media["title"]["romaji"],
+                "title": rec_titles.get("english") or rec_titles.get("romaji"),
+                "title_romaji": rec_titles.get("romaji") or rec_titles.get("english"),
                 "poster": rec_media["coverImage"]["extraLarge"],
                 "type": rec_media.get("type").replace("_", " ").title(),
                 "status": rec_media.get("status")

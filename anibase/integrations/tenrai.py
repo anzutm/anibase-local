@@ -135,6 +135,7 @@ def adapt_tenrai_relations(payload, limit=40):
                 continue
             adapted.append({
                 "title": title,
+                "title_romaji": entry.get("title") or title,
                 "poster": tenrai_image_url(entry.get("images")),
                 "type": str(entry.get("media_type") or entry.get("type") or "").upper() or None,
                 "status": normalize_tenrai_status(entry.get("status")),
@@ -158,6 +159,7 @@ def adapt_tenrai_recommendations(payload, limit=10):
             continue
         adapted.append({
             "title": title,
+            "title_romaji": title,
             "poster": tenrai_image_url(entry.get("images")),
             "type": normalize_tenrai_format(entry.get("type")),
             "status": normalize_tenrai_status(entry.get("status")),

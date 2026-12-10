@@ -66,7 +66,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='2') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='6') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='16') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='120') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='129') }}">
     {% if is_movie %}
     <link rel="stylesheet" href="{{ url_for('static', filename='movie-detail.css', v='29') }}">
     {% endif %}
@@ -684,8 +684,8 @@
 
                 <div class="episode-overlay">
 
-                    <div class="play-circle">
-                        ▶
+                    <div class="play-circle" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 4.86c0-1.08 1.18-1.74 2.1-1.18l11.2 6.84c.88.54.88 1.82 0 2.36L9.6 19.72c-.92.56-2.1-.1-2.1-1.18V4.86z"></path></svg>
                     </div>
 
                     <div class="episode-meta">
@@ -807,6 +807,7 @@
                 </div>
 
                 {% if char.va_name %}
+                <span class="cast-bridge" aria-hidden="true"></span>
                 {% set va_profile_id = char.va_staff_id or char.va_mal_id %}
                 {% set va_provider = 'anilist' if char.va_staff_id else 'tenrai' %}
                 <div class="va-side character-profile voice-profile">
@@ -823,6 +824,7 @@
                         {% if va_profile_id %}
                         <a href="{{ url_for('seiyuu_page', staff_id=va_profile_id, provider=va_provider, name=char.va_name, return_to=request.path) }}" class="va-name-link">
                             <span class="va-name">{{ char.va_name }}</span>
+                            <span class="va-link-arrow" aria-hidden="true">&#8599;</span>
                         </a>
                         {% else %}
                         <span class="va-name">{{ char.va_name }}</span>
@@ -877,22 +879,23 @@
             {% if rec_items %}
             <div class="related-grid discovery-grid" data-parallax-grid="discovery">
                 {% for rec in rec_items %}
+                {% set rec_display = rec.title_romaji or rec.title %}
                 <article class="related-card px-reveal" data-px-index="{{ loop.index0 }}">
                     <div class="rel-poster-wrapper">
-                        <img src="{{ url_for('poster', anime_name=rec.title) }}" alt="{{ rec.title }}" loading="lazy" decoding="async" width="188" height="282">
+                        <img src="{{ url_for('poster', anime_name=rec.title) }}" alt="{{ rec_display }}" loading="lazy" decoding="async" width="188" height="282">
                         <button
                             type="button"
                             class="rel-quick-dl-icon"
-                            data-anime-title="{{ rec.title | e }}"
+                            data-anime-title="{{ rec_display | e }}"
                             onclick="if (window.openSamehadakuModal) window.openSamehadakuModal(this.dataset.animeTitle)"
-                            title="Cari &amp; unduh {{ rec.title }}"
-                            aria-label="Download {{ rec.title }}"
+                            title="Cari &amp; unduh {{ rec_display }}"
+                            aria-label="Download {{ rec_display }}"
                         >
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                         </button>
                     </div>
                     <div class="rel-info">
-                        <h3 class="rel-title" title="{{ rec.title }}">{{ rec.title }}</h3>
+                        <h3 class="rel-title" title="{{ rec_display }}">{{ rec_display }}</h3>
                         <span class="rel-status {{ rec.status.lower() if rec.status else '' }}">
                             {{ rec.status.replace('_', ' ').title() if rec.status else 'Anime' }}
                         </span>
@@ -912,25 +915,26 @@
             {% if rel_items %}
             <div class="related-grid discovery-grid" data-parallax-grid="discovery">
                 {% for rel in rel_items %}
+                {% set rel_display = rel.title_romaji or rel.title %}
                 <article class="related-card px-reveal" data-px-index="{{ loop.index0 }}">
                     <div class="rel-poster-wrapper">
-                        <img src="{{ url_for('poster', anime_name=rel.title) }}" alt="{{ rel.title }}" loading="lazy" decoding="async" width="188" height="282">
+                        <img src="{{ url_for('poster', anime_name=rel.title) }}" alt="{{ rel_display }}" loading="lazy" decoding="async" width="188" height="282">
                         {% if rel.type %}
                         <div class="rel-type-badge">{{ rel.type }}</div>
                         {% endif %}
                         <button
                             type="button"
                             class="rel-quick-dl-icon"
-                            data-anime-title="{{ rel.title | e }}"
+                            data-anime-title="{{ rel_display | e }}"
                             onclick="if (window.openSamehadakuModal) window.openSamehadakuModal(this.dataset.animeTitle)"
-                            title="Cari &amp; unduh {{ rel.title }}"
-                            aria-label="Download {{ rel.title }}"
+                            title="Cari &amp; unduh {{ rel_display }}"
+                            aria-label="Download {{ rel_display }}"
                         >
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                         </button>
                     </div>
                     <div class="rel-info">
-                        <h3 class="rel-title" title="{{ rel.title }}">{{ rel.title }}</h3>
+                        <h3 class="rel-title" title="{{ rel_display }}">{{ rel_display }}</h3>
                         <span class="rel-status {{ rel.status.lower() if rel.status else '' }}">
                             {{ rel.status.replace('_', ' ').title() if rel.status else 'Anime' }}
                         </span>
@@ -946,6 +950,14 @@
             {% endif %}
         </div>
     </section>
+
+    <footer class="detail-colophon" aria-label="Page footer">
+        <span class="detail-colophon-brand">AniBase</span>
+        <button type="button" class="detail-back-to-top" id="detailBackToTop" aria-label="Back to top">
+            <span>Back to top</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"></polyline></svg>
+        </button>
+    </footer>
 </div>
 
 {% if is_movie and episodes %}
@@ -1965,7 +1977,7 @@ window.initializeMetadataMatch();
 </script>
 <script src="{{ url_for('static', filename='topbar-notifications.js', v='1') }}"></script>
 <script src="{{ url_for('static', filename='episode-thumbnails.js', v='2') }}"></script>
-<script src="{{ url_for('static', filename='anime-hero-motion.js', v='18') }}"></script>
+<script src="{{ url_for('static', filename='anime-hero-motion.js', v='23') }}"></script>
 {% include "_spotlight.html" %}
 <script src="{{ url_for('static', filename='spotlight.js', v='3') }}"></script>
 {% include "_global_mini_player.html" %}
