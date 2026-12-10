@@ -535,12 +535,213 @@ player.on('ready', () => {
     }
     createEpisodesDrawer();
 
-    // Sinkronisasi Fullscreen Desktop App
+    // Studio-Grade Cinema Aperture Enter / Exit Fullscreen Choreography
+    // Uses GPU-composited clip-path, transform, opacity, and blur (zero conflict with --video-zoom)
+    const activeFsAnims = [];
+    let fsVeilEl = null;
+    let fsBadgeEl = null;
+
+    function ensureFsChoreographyNodes() {
+        const container = player.elements && player.elements.container;
+        if (!container) return;
+        if (!fsVeilEl || !container.contains(fsVeilEl)) {
+            fsVeilEl = document.createElement('div');
+            fsVeilEl.className = 'player-fs-veil';
+            fsVeilEl.setAttribute('aria-hidden', 'true');
+            container.appendChild(fsVeilEl);
+        }
+        if (!fsBadgeEl || !container.contains(fsBadgeEl)) {
+            fsBadgeEl = document.createElement('div');
+            fsBadgeEl.className = 'player-fs-badge';
+            fsBadgeEl.setAttribute('aria-hidden', 'true');
+            fsBadgeEl.innerHTML = '<span class="player-fs-badge-dot"></span><span class="player-fs-badge-text">THEATER MODE</span>';
+            container.appendChild(fsBadgeEl);
+        }
+    }
+
+    function cancelFsAnims() {
+        while (activeFsAnims.length) {
+            const anim = activeFsAnims.pop();
+            try { anim.cancel(); } catch (_) {}
+        }
+    }
+
+    function runFsAnim(el, keyframes, options) {
+        if (!el || typeof el.animate !== 'function') return;
+        const anim = el.animate(keyframes, options);
+        activeFsAnims.push(anim);
+        const cleanup = () => {
+            const idx = activeFsAnims.indexOf(anim);
+            if (idx >= 0) activeFsAnims.splice(idx, 1);
+        };
+        anim.onfinish = cleanup;
+        anim.oncancel = cleanup;
+    }
+
+    function animateFullscreenTransition(entering) {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        cancelFsAnims();
+        ensureFsChoreographyNodes();
+
+        const expoOut = 'cubic-bezier(0.19, 1, 0.22, 1)';
+        const springEase = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+        requestAnimationFrame(() => {
+            if (entering) {
+                const videoWrap = player.elements?.container?.querySelector('.plyr__video-wrapper');
+                const controlsEl = player.elements?.controls;
+
+                // 1. Anamorphic Cinema Aperture Open (clip-path iris + optical exposure lift)
+                runFsAnim(
+                    videoWrap,
+                    [
+                        {
+                            clipPath: 'inset(9% 7% 9% 7% round 28px)',
+                            transform: 'scale(0.955)',
+                            filter: 'brightness(0.72) saturate(0.82)',
+                        },
+                        {
+                            clipPath: 'inset(0% 0% 0% 0% round 0px)',
+                            transform: 'scale(1)',
+                            filter: 'brightness(1) saturate(1)',
+                        },
+                    ],
+                    { duration: 480, easing: expoOut }
+                );
+
+                // 2. Theme-Tinted Rim Light Aperture Sweep
+                runFsAnim(
+                    fsVeilEl,
+                    [
+                        { opacity: 0, clipPath: 'inset(9% 7% 9% 7% round 28px)' },
+                        { opacity: 1, clipPath: 'inset(3% 2.5% 3% 2.5% round 14px)', offset: 0.32 },
+                        { opacity: 0, clipPath: 'inset(0% 0% 0% 0% round 0px)' },
+                    ],
+                    { duration: 540, easing: expoOut }
+                );
+
+                // 3. Editorial "THEATER MODE" Micro Stamp (brief blur-in & dissolve)
+                if (fsBadgeEl) {
+                    const labelEl = fsBadgeEl.querySelector('.player-fs-badge-text');
+                    if (labelEl) {
+                        const epLabel = window.IS_MOVIE
+                            ? 'CINEMA · FULLSCREEN'
+                            : `${(window.CURRENT_EP_DISPLAY_NAME || 'THEATER').toUpperCase()} · FULLSCREEN`;
+                        labelEl.textContent = epLabel;
+                    }
+                    runFsAnim(
+                        fsBadgeEl,
+                        [
+                            { opacity: 0, transform: 'translate3d(-50%, -10px, 0) scale(0.94)', filter: 'blur(8px)' },
+                            { opacity: 1, transform: 'translate3d(-50%, 0, 0) scale(1)', filter: 'blur(0px)', offset: 0.24 },
+                            { opacity: 1, transform: 'translate3d(-50%, 0, 0) scale(1)', filter: 'blur(0px)', offset: 0.72 },
+                            { opacity: 0, transform: 'translate3d(-50%, -6px, 0) scale(0.98)', filter: 'blur(6px)' },
+                        ],
+                        { duration: 1150, easing: springEase }
+                    );
+                }
+
+                // 4. Floating Glass Control Dock choreographed arrival
+                if (controlsEl && !player.elements.container.classList.contains('plyr--hide-controls')) {
+                    runFsAnim(
+                        controlsEl,
+                        [
+                            { transform: 'translate3d(-50%, 20px, 0) scale(0.96)', opacity: 0, filter: 'blur(8px)' },
+                            { transform: 'translate3d(-50%, 0, 0) scale(1)', opacity: 1, filter: 'blur(0px)' },
+                        ],
+                        { duration: 420, delay: 75, easing: springEase, fill: 'backwards' }
+                    );
+                }
+            } else {
+                const stage = document.querySelector('.video-player');
+                const headerActions = document.querySelector('.player-header-actions');
+                const titleStack = document.querySelector('.player-title-stack');
+                const headerMeta = document.querySelector('.player-header-meta');
+                const statusLeft = document.querySelector('.player-status-bar .status-left');
+                const statusNav = document.querySelector('.player-status-bar .player-navigation');
+
+                // 1. Reverse Cinema Aperture Settle back into the rounded 16:9 frame
+                runFsAnim(
+                    stage,
+                    [
+                        {
+                            transform: 'scale(1.038)',
+                            filter: 'brightness(1.08)',
+                            borderRadius: '4px',
+                        },
+                        {
+                            transform: 'scale(1)',
+                            filter: 'brightness(1)',
+                            borderRadius: '16px',
+                        },
+                    ],
+                    { duration: 420, easing: expoOut }
+                );
+
+                // Soft edge settle light pulse
+                runFsAnim(
+                    fsVeilEl,
+                    [
+                        { opacity: 0.85, clipPath: 'inset(0% 0% 0% 0% round 4px)' },
+                        { opacity: 0, clipPath: 'inset(0% 0% 0% 0% round 16px)' },
+                    ],
+                    { duration: 420, easing: expoOut }
+                );
+
+                // 2. Staggered Blur-Spring Screening Room Reassembly
+                runFsAnim(
+                    headerActions,
+                    [
+                        { opacity: 0, transform: 'translate3d(-12px, -4px, 0)', filter: 'blur(6px)' },
+                        { opacity: 1, transform: 'translate3d(0, 0, 0)', filter: 'blur(0px)' },
+                    ],
+                    { duration: 360, delay: 20, easing: springEase, fill: 'backwards' }
+                );
+                runFsAnim(
+                    titleStack,
+                    [
+                        { opacity: 0, transform: 'translate3d(0, -10px, 0)', filter: 'blur(6px)' },
+                        { opacity: 1, transform: 'translate3d(0, 0, 0)', filter: 'blur(0px)' },
+                    ],
+                    { duration: 380, delay: 45, easing: springEase, fill: 'backwards' }
+                );
+                runFsAnim(
+                    headerMeta,
+                    [
+                        { opacity: 0, transform: 'translate3d(12px, -4px, 0)', filter: 'blur(6px)' },
+                        { opacity: 1, transform: 'translate3d(0, 0, 0)', filter: 'blur(0px)' },
+                    ],
+                    { duration: 380, delay: 65, easing: springEase, fill: 'backwards' }
+                );
+                runFsAnim(
+                    statusLeft,
+                    [
+                        { opacity: 0, transform: 'translate3d(0, 12px, 0)', filter: 'blur(6px)' },
+                        { opacity: 1, transform: 'translate3d(0, 0, 0)', filter: 'blur(0px)' },
+                    ],
+                    { duration: 380, delay: 80, easing: springEase, fill: 'backwards' }
+                );
+                runFsAnim(
+                    statusNav,
+                    [
+                        { opacity: 0, transform: 'translate3d(0, 12px, 0)', filter: 'blur(6px)' },
+                        { opacity: 1, transform: 'translate3d(0, 0, 0)', filter: 'blur(0px)' },
+                    ],
+                    { duration: 380, delay: 110, easing: springEase, fill: 'backwards' }
+                );
+            }
+        });
+    }
+
+    // Sinkronisasi Fullscreen Desktop App + Cinema Animation
     player.on('enterfullscreen', () => {
         document.body.classList.add('is-desktop-fullscreen');
         if (window.pywebview && window.pywebview.api && window.pywebview.api.set_fullscreen) {
             window.pywebview.api.set_fullscreen(true);
         }
+        animateFullscreenTransition(true);
     });
 
     player.on('exitfullscreen', () => {
@@ -548,6 +749,7 @@ player.on('ready', () => {
         if (window.pywebview && window.pywebview.api && window.pywebview.api.set_fullscreen) {
             window.pywebview.api.set_fullscreen(false);
         }
+        animateFullscreenTransition(false);
     });
 
     // Fitur Resume: Lanjutkan dari detik terakhir jika ada
