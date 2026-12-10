@@ -2,191 +2,440 @@
 
 {% block title %}Movies - AniBase{% endblock %}
 {% block meta_description %}Explore feature films, anime movies, and cinematic masterworks in your local AniBase library.{% endblock %}
-{% block body_class %}movies-page support-page{% endblock %}
+{% block body_class %}movies-page movies-v2{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='movies-redesign.css', v='13') }}">
+<link rel="preconnect" href="https://s4.anilist.co" crossorigin>
+<link rel="stylesheet" href="{{ url_for('static', filename='movies-redesign.css', v='33') }}">
 {% if featured_movies %}
-<link rel="preload" as="image" href="{{ featured_movies[0].banner or url_for('banner', anime_name=featured_movies[0].title) }}" fetchpriority="high">
+<link rel="preload" as="image" href="{{ featured_movies[0].banner or url_for('hero_frame', anime_name='Movies', episode=featured_movies[0].file) }}" fetchpriority="high">
 {% endif %}
 {% endblock %}
 
 {% block content %}
-<div class="movies-cinema">
-    <header class="movies-page-heading">
-        <div><p class="movies-kicker">ANIBASE / YOUR PRIVATE CINEMA</p><h1>Movie night starts here.</h1></div>
-        <a href="#moviesCollectionTitle">Explore collection <span aria-hidden="true">&#8595;</span></a>
-    </header>
-    {% if featured_movies %}
-    <section class="movies-hero" aria-label="Featured movies">
-        {% for featured in featured_movies %}
-        <div
-            class="movies-hero-slide{% if loop.first %} active{% endif %}"
-            data-movies-hero-slide
-            aria-hidden="{{ 'false' if loop.first else 'true' }}"
-            {% if not loop.first %}inert{% endif %}
-        >
-        <img
-            class="movies-hero-backdrop"
-            src="{{ featured.banner or url_for('banner', anime_name=featured.title) }}"
-            alt=""
-            aria-hidden="true"
-            {% if loop.first %}fetchpriority="high" decoding="async"{% else %}loading="lazy" decoding="async"{% endif %}
-        >
-        <div class="movies-hero-shade" aria-hidden="true"></div>
-        <div class="movies-hero-grain" aria-hidden="true"></div>
+<div class="movies-film-grain" aria-hidden="true"></div>
 
-        <div class="movies-hero-content">
-            <p class="movies-kicker"><span></span> AniBase Cinema Selection</p>
-            <h2>{{ featured.title }}</h2>
+{% set lead_movie = featured_movies[0] if featured_movies else (movies[0] if movies else none) %}
+{% set film_count_phrase = (movies|length ~ ' Feature Film' ~ ('' if movies|length == 1 else 's')) if movies else 'Screening Room' %}
+{% set eyebrow_phrases = [film_count_phrase, 'Theatrical Archive', 'Curated Screenings', 'In Full Resolution'] %}
+{% set ns = namespace(total_mins=0, score_sum=0, score_count=0, watched_count=0) %}
+{% for m in movies %}
+    {% if m.duration %}{% set ns.total_mins = ns.total_mins + (m.duration | int) %}{% endif %}
+    {% if m.score %}{% set ns.score_sum = ns.score_sum + (m.score | float) %}{% set ns.score_count = ns.score_count + 1 %}{% endif %}
+    {% if m.watch_status_kind == 'completed' %}{% set ns.watched_count = ns.watched_count + 1 %}{% endif %}
+{% endfor %}
 
-            <div class="movies-hero-meta" aria-label="Featured movie information">
-                {% if featured.year %}<span>{{ featured.year }}</span>{% endif %}
-                {% if featured.duration %}<span>{{ featured.duration }} min</span>{% endif %}
-                <span>Movie</span>
-                {% for genre in featured.genres[:3] %}<span>{{ genre }}</span>{% endfor %}
-            </div>
-
-            {% if featured.description %}
-            <p class="movies-hero-description">
-                {{ featured.description | striptags | truncate(260) }}
-            </p>
-            {% else %}
-            <p class="movies-hero-description movies-hero-description--fallback">
-                A feature-length title from your local AniBase movie collection.
-            </p>
+<div class="movies-v2-shell" id="moviesTop">
+    <!-- 1. Interactive Theatrical Stage (Theater Projection Atmosphere + Curved 3D Cylinder + Kinetic Now Showing) -->
+    <section
+        class="movies-hero tgh-hero"
+        id="moviesTiltedHero"
+        aria-label="Private theatrical program"
+        data-tgh-speed="5.0"
+        data-tgh-tile-height="54"
+        data-tgh-aspect="1.7778"
+        data-tgh-gap="7"
+        data-tgh-axis="50"
+        data-tgh-curve="70"
+        data-tgh-fade="13"
+    >
+        <!-- Parallax Layer 1: Pure Movie-Color Ambient Screen Bleed -->
+        <div class="movies-stage-bleed" data-px-layer="bleed" aria-hidden="true">
+            {% if lead_movie %}
+            <img
+                id="moviesStageBleedImg"
+                class="movies-stage-bleed-img"
+                src="{{ lead_movie.banner or url_for('hero_frame', anime_name='Movies', episode=lead_movie.file) }}"
+                alt=""
+                fetchpriority="high"
+                decoding="async"
+            >
             {% endif %}
-
-            <div class="movies-hero-actions">
-                <a class="movies-action movies-action--primary" href="{{ url_for('player', anime_name='Movies', episode=featured.file) }}">
-                    <span aria-hidden="true">▶</span> Play
-                </a>
-                <a class="movies-action movies-action--secondary" href="{{ url_for('movie_detail_page', filename=featured.file) }}">
-                    View Details <span aria-hidden="true">→</span>
-                </a>
-            </div>
         </div>
 
-        <a
-            class="movies-hero-poster"
-            href="{{ url_for('movie_detail_page', filename=featured.file) }}"
-            aria-label="Open {{ featured.title }}"
-        >
-            <img src="{{ url_for('poster', anime_name=featured.title) }}" alt="" {% if loop.first %}fetchpriority="high" decoding="async"{% else %}loading="lazy" decoding="async"{% endif %} width="220" height="330">
-        </a>
-
-        </div>
-        {% endfor %}
-
-        {% if featured_movies|length > 1 %}
-        <button type="button" class="movies-hero-pause" id="moviesHeroPause" aria-pressed="false">Pause slideshow</button>
-        <div class="movies-hero-dots" aria-label="Choose featured movie">
-            {% for featured in featured_movies %}
-            <button
-                type="button"
-                class="movies-hero-dot{% if loop.first %} active{% endif %}"
-                data-movies-hero-dot="{{ loop.index0 }}"
-                aria-label="Show {{ featured.title }}"
-                aria-pressed="{{ 'true' if loop.first else 'false' }}"
-            ></button>
-            {% endfor %}
-        </div>
+        <!-- Parallax Ghost Watermark Index (Opposite Depth Drift) -->
+        {% if movies %}
+        <div class="movies-stage-watermark movies-tabular" id="moviesGhostWatermark" data-px-layer="mark" aria-hidden="true">01</div>
         {% endif %}
 
-        <div class="movies-hero-index" aria-label="Movie collection size">
-            <strong>{{ movies|length }}</strong>
-            <span>title{% if movies|length != 1 %}s{% endif %} available</span>
+        <!-- Parallax Layer 3: Compact Rotating Editorial Eyebrow -->
+        <div class="movies-stage-eyebrow-bar" data-px-layer="eyebrow">
+            <p class="movies-eyebrow">
+                <span class="movies-eyebrow-dot" aria-hidden="true"></span>
+                <span>Private Cinema</span>
+                <span class="movies-eyebrow-sep" aria-hidden="true">&middot;</span>
+                <span
+                    class="movies-rotating-phrase movies-tabular"
+                    id="moviesRotatingPhrase"
+                    data-phrases='{{ eyebrow_phrases | tojson | e }}'
+                >
+                    <span class="movies-phrase-slot is-current">{{ film_count_phrase }}</span>
+                </span>
+            </p>
         </div>
-    </section>
-    {% endif %}
 
-    <section class="movies-library" aria-labelledby="moviesCollectionTitle">
-        <header class="movies-library-header">
-            <div>
-                <p class="movies-kicker">THE COLLECTION</p>
-                <h2 id="moviesCollectionTitle">Find your next escape.</h2>
-                <p>Familiar favorites. New worlds. All in your library.</p>
+        <!-- Parallax Layer 2: Interactive Continuous-Glide Curved 3D Stage -->
+        <div class="tgh-stage-viewport" id="moviesTiltedViewport" data-px-layer="stage">
+            <div class="tgh-stage" id="moviesTiltedStage" role="region" aria-label="Featured films curved gallery"></div>
+
+            {% if movies|length > 1 %}
+            <button type="button" class="tgh-nav-btn tgh-nav-btn--prev" id="moviesStagePrev" aria-label="Previous film">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <button type="button" class="tgh-nav-btn tgh-nav-btn--next" id="moviesStageNext" aria-label="Next film">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+            {% endif %}
+        </div>
+
+        <!-- Parallax Layer 4: Live Kinetic "Now Showing" Block + Interactive Filmstrip Ticks -->
+        <div class="movies-now-showing" id="moviesNowShowing" data-px-layer="now">
+            {% if lead_movie %}
+            <div class="movies-now-kicker">
+                <span>Now Showing</span>
+                {% if movies|length > 1 %}
+                <span class="movies-now-sep" aria-hidden="true">&middot;</span>
+                <span class="movies-now-counter movies-tabular" id="nowShowingCounter">
+                    <span class="movies-odo-wrap" id="nowShowingOdo"><span class="movies-odo-val">01</span></span>
+                    <span class="movies-odo-total">/ {{ '%02d'|format(movies|length) }}</span>
+                </span>
+                {% endif %}
             </div>
-            {% if movies %}
-            <div class="movies-result-count" id="moviesResultCount" aria-live="polite">
-                {{ movies|length }} movie{% if movies|length != 1 %}s{% endif %}
+
+            <h1 class="movies-now-title" id="nowShowingTitle">{{ lead_movie.title }}</h1>
+
+            <p class="movies-now-meta movies-tabular" id="nowShowingMeta">
+                {% if lead_movie.year %}<span>{{ lead_movie.year }}</span>{% endif %}
+                {% if lead_movie.duration %}<span>{{ lead_movie.duration }} min</span>{% endif %}
+                {% if lead_movie.score %}<span class="movies-now-score">&#9733; {{ "%.1f"|format(lead_movie.score / 10) }}</span>{% endif %}
+                {% if lead_movie.genres %}<span>{{ lead_movie.genres[:3]|join(' / ') }}</span>{% endif %}
+            </p>
+
+            <div class="movies-now-actions">
+                <a
+                    id="nowShowingWatchBtn"
+                    class="movies-action movies-action--primary v2-flow-btn"
+                    href="{{ url_for('player', anime_name='Movies', episode=lead_movie.file) }}"
+                >
+                    <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                    <span class="v2-flow-text">Watch Film</span>
+                    <span class="v2-flow-circle" aria-hidden="true"></span>
+                    <svg class="v2-flow-arr v2-flow-arr--right" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                </a>
+                <a
+                    id="nowShowingDetailBtn"
+                    class="movies-action movies-action--secondary"
+                    href="{{ url_for('movie_detail_page', filename=lead_movie.file) }}"
+                >
+                    <span>View Details</span>
+                </a>
+            </div>
+
+            {% if movies|length > 1 %}
+            <div class="movies-stage-ticks" id="moviesStageTicks" role="tablist" aria-label="Select film in showcase">
+                {% for m in movies %}
+                <button
+                    type="button"
+                    class="movies-stage-tick{% if loop.first %} is-active{% endif %}"
+                    data-stage-tick="{{ loop.index0 }}"
+                    aria-label="{{ '%02d'|format(loop.index) }} · {{ m.title }}"
+                    aria-selected="{{ 'true' if loop.first else 'false' }}"
+                    title="{{ m.title }}"
+                ></button>
+                {% endfor %}
             </div>
             {% endif %}
-        </header>
+            {% else %}
+            <div class="movies-now-kicker">
+                <span>Private Screening Room</span>
+            </div>
+            <h1 class="movies-now-title">No Feature Films Yet</h1>
+            <p class="movies-now-meta">Add a Movies folder in Settings to build your theatrical program.</p>
+            <div class="movies-now-actions">
+                <a class="movies-action movies-action--primary v2-flow-btn" href="{{ url_for('settings_page') }}">
+                    <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                    <span class="v2-flow-text">Configure Library</span>
+                    <span class="v2-flow-circle" aria-hidden="true"></span>
+                    <svg class="v2-flow-arr v2-flow-arr--right" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- 2. Editorial Cinema Archive Stats Strip -->
+    {% if movies %}
+    <div class="movies-archive-strip movies-tabular" aria-label="Archive summary">
+        <div class="movies-archive-item">
+            <span class="movies-archive-label">Program</span>
+            <strong class="movies-archive-value">{{ movies|length }} Film{% if movies|length != 1 %}s{% endif %}</strong>
+        </div>
+        {% if ns.total_mins > 0 %}
+        <span class="movies-archive-divider" aria-hidden="true"></span>
+        <div class="movies-archive-item">
+            <span class="movies-archive-label">Total Runtime</span>
+            <strong class="movies-archive-value">{{ ns.total_mins // 60 }}h {{ '%02d'|format(ns.total_mins % 60) }}m</strong>
+        </div>
+        {% endif %}
+        {% if ns.score_count > 0 %}
+        <span class="movies-archive-divider" aria-hidden="true"></span>
+        <div class="movies-archive-item">
+            <span class="movies-archive-label">Avg Score</span>
+            <strong class="movies-archive-value movies-archive-accent">&#9733; {{ "%.1f"|format((ns.score_sum / ns.score_count) / 10) }}</strong>
+        </div>
+        {% endif %}
+        <span class="movies-archive-divider" aria-hidden="true"></span>
+        <div class="movies-archive-item">
+            <span class="movies-archive-label">Screened</span>
+            <strong class="movies-archive-value">{{ ns.watched_count }} / {{ movies|length }}</strong>
+        </div>
+        <span class="movies-archive-tagline">Private Screening Archive</span>
+    </div>
+    {% endif %}
+
+    <!-- Theatrical Stage Dataset (Widescreen 16:9 Stills + Metadata for Now Showing Sync) -->
+    <script type="application/json" id="moviesHeroStageData">{
+        "initialFile": {{ (lead_movie.file if lead_movie else "") | tojson }},
+        "films": [
+            {%- for m in movies -%}
+            {
+                "title": {{ m.title | tojson }},
+                "file": {{ m.file | tojson }},
+                "stillUrl": {{ (m.banner or url_for('hero_frame', anime_name='Movies', episode=m.file)) | tojson }},
+                "posterUrl": {{ url_for('poster', anime_name=m.title) | tojson }},
+                "watchUrl": {{ url_for('player', anime_name='Movies', episode=m.file) | tojson }},
+                "detailUrl": {{ url_for('movie_detail_page', filename=m.file) | tojson }},
+                "year": {{ (m.year or 0) | tojson }},
+                "duration": {{ (m.duration or 0) | tojson }},
+                "score": {{ (m.score or 0) | tojson }},
+                "genres": {{ (m.genres[:3] if m.genres else []) | tojson }},
+                "statusKind": {{ m.watch_status_kind | tojson }}
+            }{% if not loop.last %},{% endif %}
+            {%- endfor -%}
+        ]
+    }</script>
+
+    <!-- 3. Collection Program (Widescreen 16:9 Grid & 1-Column Film Festival Index + Tactile Hover) -->
+    <section class="movies-library" id="moviesCollectionSection" aria-labelledby="moviesCollectionTitle">
+        <div class="movies-toolbar movies-px-reveal" id="moviesToolbar">
+            <div class="movies-toolbar-left">
+                <div class="movies-heading-group">
+                    <h2 id="moviesCollectionTitle">
+                        <span class="movies-section-dot" aria-hidden="true"></span>
+                        <span>Collection</span>
+                    </h2>
+                    {% if movies %}
+                    <span class="movies-result-count movies-tabular" id="moviesResultCount" aria-live="polite">{{ movies|length }}</span>
+                    {% endif %}
+                </div>
+
+                {% if movies %}
+                <span class="movies-toolbar-sep" aria-hidden="true"></span>
+                <div class="movies-filters" id="moviesFilters" role="group" aria-label="Filter by watch status">
+                    <span class="movies-filter-slider" id="moviesFilterSlider" aria-hidden="true"></span>
+                    <button type="button" class="movies-filter-btn is-active" data-movie-filter="all" aria-pressed="true">All</button>
+                    <button type="button" class="movies-filter-btn" data-movie-filter="watching" aria-pressed="false">In Progress</button>
+                    <button type="button" class="movies-filter-btn" data-movie-filter="not_started" aria-pressed="false">Unwatched</button>
+                    <button type="button" class="movies-filter-btn" data-movie-filter="completed" aria-pressed="false">Watched</button>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if movies %}
+            <div class="movies-toolbar-right">
+                <div class="movies-control-pill" id="moviesControlPill">
+                    <div class="movies-search-expand" id="moviesSearchExpand">
+                        <button
+                            type="button"
+                            class="movies-search-trigger"
+                            id="moviesSearchTrigger"
+                            aria-label="Filter films"
+                            aria-expanded="false"
+                            title="Filter films"
+                        >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+                        </button>
+                        <input
+                            id="moviesSearch"
+                            class="movies-search-input"
+                            type="search"
+                            placeholder="Filter films…"
+                            autocomplete="off"
+                            aria-label="Filter films"
+                        >
+                    </div>
+
+                    <span class="movies-pill-sep" aria-hidden="true"></span>
+
+                    <div class="movies-sort-picker" id="moviesSortPicker">
+                        <button
+                            type="button"
+                            class="movies-sort-trigger"
+                            id="moviesSortTrigger"
+                            aria-haspopup="listbox"
+                            aria-expanded="false"
+                            title="Sort films"
+                        >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h14"></path><path d="M3 12h10"></path><path d="M3 18h6"></path><path d="m17 14 3 3 3-3"></path><path d="M20 9v8"></path></svg>
+                            <span id="moviesSortLabel">Library order</span>
+                            <svg class="movies-sort-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                        <div class="movies-sort-menu" id="moviesSortMenu" role="listbox" aria-label="Sort films" hidden>
+                            <button type="button" class="movies-sort-option is-active" role="option" aria-selected="true" data-sort-value="default"><span>Library order</span><span class="movies-sort-check" aria-hidden="true">&#10003;</span></button>
+                            <button type="button" class="movies-sort-option" role="option" aria-selected="false" data-sort-value="title"><span>Title A–Z</span><span class="movies-sort-check" aria-hidden="true">&#10003;</span></button>
+                            <button type="button" class="movies-sort-option" role="option" aria-selected="false" data-sort-value="year"><span>Newest release</span><span class="movies-sort-check" aria-hidden="true">&#10003;</span></button>
+                            <button type="button" class="movies-sort-option" role="option" aria-selected="false" data-sort-value="score"><span>Top rated</span><span class="movies-sort-check" aria-hidden="true">&#10003;</span></button>
+                        </div>
+                        <select id="moviesSort" class="sr-only" tabindex="-1" aria-hidden="true">
+                            <option value="default">Library order</option>
+                            <option value="title">Title A–Z</option>
+                            <option value="year">Newest release</option>
+                            <option value="score">Top rated</option>
+                        </select>
+                    </div>
+
+                    <span class="movies-pill-sep" aria-hidden="true"></span>
+
+                    <div class="movies-view-switcher" role="group" aria-label="Collection view mode">
+                        <button type="button" class="movies-view-btn is-active" data-movies-view="grid" aria-pressed="true" title="Widescreen Grid" aria-label="Widescreen Grid view">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="6.5" rx="1.3"></rect><rect x="13" y="4" width="8" height="6.5" rx="1.3"></rect><rect x="3" y="13.5" width="8" height="6.5" rx="1.3"></rect><rect x="13" y="13.5" width="8" height="6.5" rx="1.3"></rect></svg>
+                        </button>
+                        <button type="button" class="movies-view-btn" data-movies-view="list" aria-pressed="false" title="Program Index" aria-label="Program Index view">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
 
         {% if movies %}
-        <div class="movies-toolbar">
-            <div class="movies-filters" role="group" aria-label="Filter by watch status">
-                <button type="button" data-movie-filter="all" aria-pressed="true">All movies</button>
-                <button type="button" data-movie-filter="watching" aria-pressed="false">In progress</button>
-                <button type="button" data-movie-filter="not_started" aria-pressed="false">Unwatched</button>
-                <button type="button" data-movie-filter="completed" aria-pressed="false">Watched</button>
-            </div>
-            <div class="movies-tools">
-                <label class="movies-local-search"><span class="movies-sr-only">Search movies</span><input id="moviesSearch" type="search" placeholder="Search movies…"></label>
-                <label class="movies-sort"><span class="movies-sr-only">Sort movies</span><select id="moviesSort"><option value="default">Library order</option><option value="title">Title A–Z</option><option value="year">Newest release</option><option value="score">Highest rated</option></select></label>
-            </div>
-        </div>
-        <div class="movies-grid" id="moviesGrid">
+        <div class="movies-grid" id="moviesGrid" data-view-mode="grid">
             {% for movie in movies %}
-            <article class="movie-poster-card" data-movie-title="{{ movie.title|lower }}" data-movie-status="{{ movie.watch_status_kind }}" data-movie-year="{{ movie.year or 0 }}" data-movie-score="{{ movie.score or 0 }}">
+            {% set clean_desc = (movie.description | striptags | replace('\n', ' ') | truncate(128)) if movie.description else '' %}
+            <article
+                class="movie-card"
+                data-movie-index="{{ loop.index0 }}"
+                data-movie-title="{{ movie.title|lower }}"
+                data-movie-display="{{ movie.title | e }}"
+                data-movie-status="{{ movie.watch_status_kind }}"
+                data-movie-year="{{ movie.year or 0 }}"
+                data-movie-duration="{{ movie.duration or 0 }}"
+                data-movie-score="{{ movie.score or 0 }}"
+                data-movie-still="{{ movie.banner or url_for('hero_frame', anime_name='Movies', episode=movie.file) }}"
+                data-movie-poster="{{ url_for('poster', anime_name=movie.title) }}"
+                data-movie-synopsis="{{ clean_desc | e }}"
+            >
+                <a class="movie-card-link" href="{{ url_for('movie_detail_page', filename=movie.file) }}">
+                    <span class="movie-index-num movies-tabular" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
+
+                    <div class="movie-still-frame">
+                        <img
+                            class="movie-still-art"
+                            src="{{ movie.banner or url_for('hero_frame', anime_name='Movies', episode=movie.file) }}"
+                            data-fallback-src="{{ url_for('poster', anime_name=movie.title) }}"
+                            alt="{{ movie.title }}"
+                            loading="{{ 'eager' if loop.index <= 5 else 'lazy' }}"
+                            decoding="async"
+                            width="960"
+                            height="360"
+                        >
+                        <span class="movie-wide-badge movies-tabular" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
+                        {% if movie.score %}
+                        <span class="movie-wide-score movies-tabular" aria-hidden="true">&#9733; {{ "%.1f"|format(movie.score / 10) }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="movie-card-body">
+                        <div class="movie-card-copy">
+                            <div class="movie-title-row">
+                                {% if movie.watch_status_kind == 'watching' %}
+                                <span class="movie-progress-dot" title="In Progress" aria-label="In Progress"></span>
+                                {% endif %}
+                                <h3 class="movie-card-title">{{ movie.title }}</h3>
+                            </div>
+
+                            <p class="movie-grid-meta movies-tabular">
+                                {% if movie.year %}<span>{{ movie.year }}</span>{% endif %}
+                                {% if movie.duration %}<span>{{ movie.duration }} min</span>{% endif %}
+                                {% if movie.genres %}<span class="movie-meta-genres-grid">{{ movie.genres[:2]|join(' / ') }}</span>{% endif %}
+                                {% if movie.watch_status_kind == 'completed' %}<span class="movie-meta-watched">Watched</span>{% endif %}
+                            </p>
+                        </div>
+
+                        <span class="movie-wide-cue" aria-hidden="true">
+                            <span>Details</span>
+                            <span class="movie-wide-cue-arrow">&rarr;</span>
+                        </span>
+                    </div>
+
+                    <span class="movie-index-genres">
+                        {% if movie.genres %}{{ movie.genres[:2]|join(' / ') }}{% else %}&mdash;{% endif %}
+                    </span>
+
+                    <span class="movie-index-timing movies-tabular">
+                        {% if movie.year and movie.duration %}{{ movie.year }} &middot; {{ movie.duration }} min{% elif movie.year %}{{ movie.year }}{% elif movie.duration %}{{ movie.duration }} min{% else %}&mdash;{% endif %}
+                    </span>
+
+                    <span class="movie-index-rating movies-tabular">
+                        {% if movie.score %}&#9733; {{ "%.1f"|format(movie.score / 10) }}{% else %}&mdash;{% endif %}
+                    </span>
+                </a>
+
                 <a
-                    class="movie-card-open-link"
-                    href="{{ url_for('movie_detail_page', filename=movie.file) }}"
-                    aria-label="Open {{ movie.title }}"
-                ></a>
-                <div class="movie-poster-frame" aria-hidden="true">
-                    <img
-                        class="movie-poster-art"
-                        src="{{ url_for('poster', anime_name=movie.title) }}"
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        width="220"
-                        height="330"
-                    >
-                    <div class="movie-poster-vignette" aria-hidden="true"></div>
-                </div>
-
-                <div class="movie-card-status movie-card-status--{{ movie.watch_status_kind }}">
-                    {{ movie.watch_status_label }}
-                </div>
-
-                <div class="movie-card-content">
-                    <h3>{{ movie.title }}</h3>
-                    <div class="movie-card-meta">
-                        {% if movie.year %}<span>{{ movie.year }}</span>{% endif %}
-                        {% if movie.duration %}<span>{{ movie.duration }} min</span>{% endif %}
-                        {% if movie.score %}<span>★ {{ "%.1f"|format(movie.score / 10) }}</span>{% endif %}
-                    </div>
-                    <div class="movie-card-actions">
-                        <a class="movie-card-play" href="{{ url_for('player', anime_name='Movies', episode=movie.file) }}">
-                            <span aria-hidden="true">▶</span> Play
-                        </a>
-                    </div>
-                </div>
+                    class="movie-index-watch"
+                    href="{{ url_for('player', anime_name='Movies', episode=movie.file) }}"
+                    aria-label="Watch {{ movie.title }}"
+                >
+                    <span>Watch</span>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
             </article>
             {% endfor %}
         </div>
 
         <div class="movies-empty movies-empty--search" id="moviesSearchEmpty" hidden>
-            <span aria-hidden="true">⌕</span>
-            <h3>No matching movies</h3>
-            <p>Try another title or change your watch-status filter.</p>
-            <button type="button" id="moviesReset">Clear filters</button>
+            <h3>No matching films</h3>
+            <p>Try another title or reset your filter.</p>
+            <button type="button" class="movies-reset-btn" id="moviesReset">Reset Filters</button>
         </div>
         {% else %}
         <div class="movies-empty">
-            <span aria-hidden="true">◇</span>
-            <h3>Your cinema is waiting</h3>
-            <p>Add a valid Movies folder in Settings to build your collection.</p>
-            <a href="{{ url_for('settings_page') }}">Open Settings</a>
+            <h3>Your screening room is empty</h3>
+            <p>Add a Movies folder in Settings to index your anime films and unlock the private theatrical program.</p>
+            <a class="movies-action movies-action--primary v2-flow-btn" href="{{ url_for('settings_page') }}">
+                <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                <span class="v2-flow-text">Configure Library</span>
+                <span class="v2-flow-circle" aria-hidden="true"></span>
+                <svg class="v2-flow-arr v2-flow-arr--right" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+            </a>
         </div>
         {% endif %}
     </section>
+
+    <footer class="movies-colophon">
+        <span class="movies-colophon-brand">AniBase &middot; Private Cinema</span>
+        <button type="button" class="movies-back-top" id="moviesBackToTop">
+            <span>Back to top</span>
+            <span aria-hidden="true">&uarr;</span>
+        </button>
+    </footer>
+</div>
+
+<!-- Floating Kinetic Cinema Preview Card for Index (List) Mode Hover -->
+<div class="movies-index-preview" id="moviesIndexPreview" aria-hidden="true">
+    <div class="movies-preview-media">
+        <img id="moviesPreviewImg" class="movies-preview-img" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="">
+        <span id="moviesPreviewScore" class="movies-preview-score movies-tabular"></span>
+    </div>
+    <div class="movies-preview-body">
+        <strong id="moviesPreviewTitle" class="movies-preview-title"></strong>
+        <p id="moviesPreviewSynopsis" class="movies-preview-synopsis"></p>
+        <span id="moviesPreviewMeta" class="movies-preview-meta movies-tabular"></span>
+    </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='movies.js', v='3') }}" defer></script>
+<script src="{{ url_for('static', filename='movies.js', v='16') }}" defer></script>
 {% endblock %}

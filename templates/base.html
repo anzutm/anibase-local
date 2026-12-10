@@ -54,7 +54,7 @@
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='5') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='6') }}">
-    {% if request.endpoint in ['movies', 'studio_page', 'seiyuu_page', 'schedule', 'about', 'setup_loading', 'external_anime_detail'] %}
+    {% if request.endpoint in ['studio_page', 'seiyuu_page', 'schedule', 'about', 'setup_loading', 'external_anime_detail'] %}
     <link rel="stylesheet" href="{{ url_for('static', filename='support-pages.css', v='7') }}">
     {% endif %}
     {% block extra_head %}{% endblock %}
@@ -80,9 +80,15 @@
                 {% if request.path != '/' %}
                 <a href="{{ url_for('index') }}" class="home-micro-link">Home</a>
                 {% endif %}
-                <a href="{{ url_for('movies') }}" class="home-micro-link {% if request.path == '/movies' %}active{% endif %}" {% if request.path == '/movies' %}aria-current="page"{% endif %}>Movies</a>
-                <a href="{{ url_for('schedule') }}" class="home-micro-link {% if request.path == '/schedule' %}active{% endif %}" {% if request.path == '/schedule' %}aria-current="page"{% endif %}>Schedule</a>
-                <a href="{{ url_for('about') }}" class="home-micro-link {% if request.path == '/about' %}active{% endif %}" {% if request.path == '/about' %}aria-current="page"{% endif %}>About</a>
+                {% if request.path != '/movies' %}
+                <a href="{{ url_for('movies') }}" class="home-micro-link">Movies</a>
+                {% endif %}
+                {% if request.path != '/schedule' %}
+                <a href="{{ url_for('schedule') }}" class="home-micro-link">Schedule</a>
+                {% endif %}
+                {% if request.path != '/about' %}
+                <a href="{{ url_for('about') }}" class="home-micro-link">About</a>
+                {% endif %}
             </nav>
             <span class="home-micro-sep" aria-hidden="true"></span>
             <button type="button" class="home-micro-btn" onclick="window.AniBaseSpotlight && window.AniBaseSpotlight.open()" aria-label="Search library" title="Search (Ctrl+K)">
