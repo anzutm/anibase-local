@@ -60,8 +60,11 @@
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Regular.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
+    {% if is_movie or not episodes %}
     <link rel="preload" as="image" href="{{ (anime_info.banner or anime_info.poster) if anime_info else url_for('banner', anime_name=anime_name) }}" fetchpriority="high">
+    {% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='2') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='6') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='16') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='120') }}">
     {% if is_movie %}
@@ -70,7 +73,6 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='spotlight.css', v='3') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='global-mini-player.css', v='4') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='5') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='6') }}">
 </head>
 
 <body class="anime-detail-body anime-v2{% if is_movie %} movie-detail-body{% endif %} {% if is_linux %}titlebar-macos{% else %}titlebar-windows{% endif %}">
@@ -91,6 +93,7 @@
             <a href="{{ url_for('index') }}" class="home-micro-link">Home</a>
             <a href="{{ url_for('movies') }}" class="home-micro-link{% if is_movie %} active{% endif %}">Movies</a>
             <a href="{{ url_for('schedule') }}" class="home-micro-link">Schedule</a>
+            <a href="{{ url_for('about') }}" class="home-micro-link">About</a>
         </nav>
 
         <span class="home-micro-sep" aria-hidden="true"></span>
@@ -129,12 +132,26 @@
                 </svg>
             </button>
             {% endif %}
+            {% include "_topbar_notifications.html" %}
             <a href="{{ url_for('settings_page') }}" class="home-micro-icon" aria-label="Settings" title="Settings">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="12" cy="12" r="3"></circle>
                     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                 </svg>
             </a>
+            {% if mal_authenticated %}
+            <a href="{{ url_for('mal_profile_page') }}" class="home-micro-avatar" aria-label="MyAnimeList Profile" title="MAL Profile ({{ mal_username }})">
+                {% if mal_picture %}
+                <img src="{{ mal_picture }}" alt="{{ mal_username }}" loading="lazy" decoding="async" width="26" height="26">
+                {% else %}
+                <span>{{ mal_username[:1].upper() if mal_username else 'M' }}</span>
+                {% endif %}
+            </a>
+            {% else %}
+            <a href="{{ url_for('mal_profile_page') }}" class="home-micro-icon" aria-label="Profile" title="Profile">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            </a>
+            {% endif %}
         </div>
     </div>
 </header>
@@ -1193,6 +1210,7 @@ function initializeAnimeDetailContent() {
             const isVisible = matchesFilter && matchesSearch;
             card.hidden = !isVisible;
             if (isVisible) {
+                card.classList.remove('px-ep-pending');
                 visibleCount++;
             }
             grid.appendChild(card);
@@ -1890,9 +1908,13 @@ window.initializeMetadataMatch = function initializeMetadataMatch() {
         });
     }
 
-    document.addEventListener('keydown', (event) => {
+    if (window._anibaseMetadataMatchKeydown) {
+        document.removeEventListener('keydown', window._anibaseMetadataMatchKeydown);
+    }
+    window._anibaseMetadataMatchKeydown = (event) => {
         if (event.key === 'Escape' && !modal.hidden) closeModal();
-    });
+    };
+    document.addEventListener('keydown', window._anibaseMetadataMatchKeydown);
 };
 window.initializeMetadataMatch();
 </script>
@@ -1941,10 +1963,11 @@ window.initializeMetadataMatch();
     }
 })();
 </script>
+<script src="{{ url_for('static', filename='topbar-notifications.js', v='1') }}"></script>
 <script src="{{ url_for('static', filename='episode-thumbnails.js', v='2') }}"></script>
-<script src="{{ url_for('static', filename='anime-hero-motion.js', v='17') }}"></script>
+<script src="{{ url_for('static', filename='anime-hero-motion.js', v='18') }}"></script>
 {% include "_spotlight.html" %}
-<script src="{{ url_for('static', filename='spotlight.js', v='1') }}"></script>
+<script src="{{ url_for('static', filename='spotlight.js', v='3') }}"></script>
 {% include "_global_mini_player.html" %}
 <script src="{{ url_for('static', filename='global-mini-player.js', v='4') }}"></script>
 <script src="{{ url_for('static', filename='desktop-titlebar.js', v='4') }}"></script>

@@ -349,7 +349,12 @@ def cleanup_thumbnails_for_video_paths(video_paths, summary, thumbnail_cache_dir
         if not video_path:
             continue
         stem = hashlib.md5(video_path.encode("utf-8")).hexdigest()
-        for filename in (stem + ".jpg", stem + "_v2.jpg"):
+        candidate_files = (
+            stem + ".jpg",
+            stem + "_v2.jpg",
+            *(f"{stem}_hero_v2_s{slot}.jpg" for slot in range(4)),
+        )
+        for filename in candidate_files:
             thumbnail_path = os.path.join(thumb_root, filename)
             if os.path.isfile(thumbnail_path):
                 remove_cache_file_if_safe(summary, thumbnail_path, f"thumbnails/{filename}")

@@ -442,8 +442,6 @@
             });
         });
 
-        const searchInput = document.getElementById('animeSearch');
-        const featuredSection = document.querySelector('.featured-anime');
         const continueSection = document.getElementById('continueWatchingSection');
         const collectionGrid = document.getElementById('animeCollectionGrid');
         const cards = Array.from(document.querySelectorAll('#animeCollectionGrid .card'));
@@ -467,7 +465,6 @@
 
         let currentStatus = document.querySelector('.home-dock-chip[data-filter].active')?.getAttribute('data-filter') || 'ALL';
         let currentWatchStatus = document.querySelector('.home-dock-chip[data-watch-filter].active')?.getAttribute('data-watch-filter') || 'all';
-        let currentSearch = '';
         let currentSort = 'default';
 
         function closeDockMenus() {
@@ -576,25 +573,19 @@
         }
 
         function applyFilters() {
-            const isSearching = currentSearch.length > 0;
-
-            if (featuredSection) featuredSection.style.display = isSearching ? 'none' : 'block';
-            if (continueSection) continueSection.style.display = isSearching ? 'none' : '';
             updateFilterBadge();
 
             sortCards();
 
             let visibleCount = 0;
             cards.forEach((card) => {
-                const title = card.dataset.title || '';
                 const status = card.getAttribute('data-status');
                 const watchStatus = card.dataset.watchStatus || '';
 
-                const matchesSearch = title.includes(currentSearch);
                 const matchesStatus = (currentStatus === 'ALL' || status === currentStatus);
                 const matchesWatchStatus = (currentWatchStatus === 'all' || watchStatus === currentWatchStatus);
 
-                if (matchesSearch && matchesStatus && matchesWatchStatus) {
+                if (matchesStatus && matchesWatchStatus) {
                     card.style.display = "flex";
                     visibleCount++;
                 } else {
@@ -608,13 +599,6 @@
             }
             document.dispatchEvent(new Event('home:filtered'));
 
-        }
-
-        if (searchInput) {
-            searchInput.addEventListener('input', function(e) {
-                currentSearch = e.target.value.toLowerCase().trim();
-                applyFilters();
-            });
         }
 
         filterBtns.forEach(btn => {
@@ -643,10 +627,8 @@
         });
 
         function resetAllFilters() {
-            currentSearch = '';
             currentStatus = 'ALL';
             currentWatchStatus = 'all';
-            if (searchInput) searchInput.value = '';
             filterBtns.forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-filter') === 'ALL'));
             watchFilterBtns.forEach(btn => {
                 const isAll = btn.getAttribute('data-watch-filter') === 'all';
