@@ -1,8 +1,12 @@
 <div class="desktop-titlebar pywebview-drag-region" id="desktopTitlebar" data-default-style="{% if is_linux %}macos{% else %}windows{% endif %}" aria-label="Desktop Titlebar">
-    <!-- Left Branding / Icon -->
+    <!-- Left Branding / AniBase v2 Mark -->
     <div class="desktop-titlebar-left" aria-hidden="true">
-        <span class="desktop-titlebar-icon">A</span>
-        <span class="desktop-titlebar-appname">AniBase</span>
+        <svg class="desktop-titlebar-mark" width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <rect x="2.25" y="3.25" width="19.5" height="17.5" rx="4.5" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.6"></rect>
+            <circle class="desktop-titlebar-dot" cx="6.4" cy="7.5" r="1.45" fill="var(--v2-accent, #3b82f6)"></circle>
+            <path d="M10.1 9.15C10.1 8.53 10.77 8.15 11.3 8.47L15.95 11.32C16.46 11.63 16.46 12.37 15.95 12.68L11.3 15.53C10.77 15.85 10.1 15.47 10.1 14.85V9.15Z" fill="currentColor"></path>
+        </svg>
+        <span class="desktop-titlebar-appname">Ani<b>Base</b></span>
     </div>
 
     <!-- Center Window Title -->
@@ -18,7 +22,7 @@
         </span>
     </div>
 
-    <!-- WhiteSur / macOS Traffic Light Window Controls (Right: Min, Max, Close) -->
+    <!-- macOS Traffic Light Window Controls (Right: Min, Max, Close) -->
     <div class="desktop-titlebar-controls macos-controls" role="group" aria-label="macOS Window Controls">
         <button type="button" class="macos-btn macos-min" id="desktopBtnMinMac" title="Minimize (Win+Down)" aria-label="Minimize">
             <svg class="macos-icon icon-mac-min" viewBox="0 0 12 12" width="6" height="6">
@@ -65,9 +69,15 @@
 
 <div class="desktop-splash" id="desktopSplash" aria-hidden="true">
     <div class="desktop-splash-content">
-        <div class="desktop-splash-logo" aria-hidden="true">A</div>
+        <div class="desktop-splash-logo" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+                <rect x="2.25" y="3.25" width="19.5" height="17.5" rx="4.5" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.5"></rect>
+                <circle cx="6.4" cy="7.5" r="1.45" fill="var(--v2-accent, #3b82f6)"></circle>
+                <path d="M10.1 9.15C10.1 8.53 10.77 8.15 11.3 8.47L15.95 11.32C16.46 11.63 16.46 12.37 15.95 12.68L11.3 15.53C10.77 15.85 10.1 15.47 10.1 14.85V9.15Z" fill="currentColor"></path>
+            </svg>
+        </div>
         <div class="desktop-splash-text">
-            <h1 class="desktop-splash-appname">Ani<span>Base</span></h1>
+            <h1 class="desktop-splash-appname">Ani<b>Base</b></h1>
             <p class="desktop-splash-caption">Private Anime Screening Room</p>
         </div>
         <div class="desktop-splash-spinner" aria-hidden="true"></div>

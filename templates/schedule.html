@@ -1,555 +1,995 @@
 {% extends "base.html" %}
-{% block body_class %}support-page schedule-page-body{% endblock %}
+{% block body_class %}schedule-v2-body{% endblock %}
 
-{% block title %}Airing Schedule - AniBase{% endblock %}
-{% block meta_description %}Track weekly anime broadcasts, release timetables, and live episode countdowns on AniBase.{% endblock %}
+{% block title %}Broadcast Guide - AniBase{% endblock %}
+{% block meta_description %}Track upcoming anime broadcasts, live studio clock, release timetable, and episode countdowns on AniBase.{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='schedule-redesign.css', v='7') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='schedule-redesign.css', v='15') }}">
 {% endblock %}
 
+{% macro format_media_type(raw_fmt) -%}
+    {%- set f = (raw_fmt or '')|string|upper|trim -%}
+    {%- set fmap = {
+        'TV': 'TV',
+        'TV_SHORT': 'TV Short',
+        'MOVIE': 'Movie',
+        'SPECIAL': 'Special',
+        'OVA': 'OVA',
+        'ONA': 'ONA',
+        'MUSIC': 'Music'
+    } -%}
+    {{- fmap[f] if f in fmap else f|replace('_', ' ')|title -}}
+{%- endmacro %}
+
 {% block content %}
-<section class="collection-section schedule-page">
-    <div class="collection-glow"></div>
+<div class="sch-film-grain" aria-hidden="true"></div>
+<div class="sch-top-mask" aria-hidden="true"></div>
 
-    <div class="collection-top page-heading-top">
-        <div class="collection-heading page-heading-panel">
-            <div class="schedule-heading-main">
-                <div class="schedule-heading-copy">
-                    <span class="page-heading-eyebrow">Airing Schedule</span>
-                    <div class="section-title">
-                        <div class="section-line"></div>
-                        <h1 class="section-heading"><span>Upcoming</span> Airing</h1>
-                    </div>
-                    <p class="section-subtitle page-heading-copy">{{ schedule_range }} ({{ timezone_label }})</p>
-                    <p class="schedule-heading-support">Track what aired, what is live, and what comes next.</p>
-                    <span class="provider-indicator provider-indicator--{{ 'tenrai' if schedule_provider|lower == 'tenrai fallback' else 'anilist' }}" aria-label="Metadata provider">
-                        <span class="provider-indicator-dot" aria-hidden="true"></span>
-                        Provider: {{ schedule_provider }}
-                    </span>
-                </div>
+<div class="sch-desk-layout{% if schedule_scope == 'library' %} is-scope-library{% endif %}" id="v2RenderReady">
+    <!-- ================================================================
+         LEFT STICKY COLUMN: THE BROADCAST DESK
+         ================================================================ -->
+    <aside class="sch-desk" aria-label="Broadcast Desk">
+        <!-- Masthead -->
+        <header class="sch-masthead">
+            <span class="sch-eyebrow">Broadcast Schedule</span>
+            <h1 class="sch-title">Broadcast Guide</h1>
+            <p class="sch-subinfo">
+                <span>{{ schedule_range }}</span>
+                <span class="sch-dot" aria-hidden="true">&middot;</span>
+                <span>{{ schedule_provider }}</span>
+            </p>
+        </header>
 
-                <div class="schedule-summary">
-                    <span id="scheduleVisibleCount">{{ schedule_visible_count }} Title{% if schedule_visible_count != 1 %}s{% endif %}</span>
-                    <span>{{ schedule_lookahead_days }} Days</span>
-                    <span>{{ timezone_label }}</span>
-                    <span
-                        class="schedule-now-clock"
-                        id="scheduleNowClock"
-                        data-now-ts="{{ now_ts }}"
-                        data-now-iso="{{ now_iso }}"
-                        data-tz-offset="{{ timezone_offset_minutes }}"
-                    >Now &bull; --:--</span>
-                </div>
+        <!-- Live Studio Clock -->
+        <div class="sch-studio-clock" aria-live="off">
+            <div
+                class="sch-clock-digits"
+                id="scheduleNowClock"
+                data-now-ts="{{ now_ts }}"
+                data-now-iso="{{ now_iso }}"
+                data-tz-offset="{{ timezone_offset_minutes }}"
+                data-tz-label="{{ timezone_label }}"
+            >
+                <span id="schClockHM">--:--</span><span class="sch-clock-sec" id="schClockSec">:--</span>
             </div>
+            <div class="sch-clock-meta" id="schClockMeta">{{ timezone_label }}</div>
         </div>
-    </div>
 
-    <div class="collection-toolbar schedule-toolbar">
-        <div class="schedule-filter-tabs" aria-label="Schedule filter">
+        <!-- Cinematic Portrait On Air / Up Next Spotlight Card -->
+        {% if schedule_focus %}
+        <div class="sch-spotlight-wrap" id="schSpotlightWrap">
+            {% if schedule_focus.detail_url %}
+            <a
+                class="sch-spotlight is-{{ schedule_focus.focus_mode }}"
+                id="schSpotlightCard"
+                href="{{ schedule_focus.detail_url }}"
+                data-focus-airing-at="{{ schedule_focus.airing_at }}"
+                data-focus-airing-iso="{{ schedule_focus.airing_iso }}"
+                data-focus-in-library="{{ '1' if schedule_focus.is_in_library else '0' }}"
+            >
+            {% else %}
+            <div
+                class="sch-spotlight is-{{ schedule_focus.focus_mode }}"
+                id="schSpotlightCard"
+                data-focus-airing-at="{{ schedule_focus.airing_at }}"
+                data-focus-airing-iso="{{ schedule_focus.airing_iso }}"
+                data-focus-in-library="{{ '1' if schedule_focus.is_in_library else '0' }}"
+            >
+            {% endif %}
+                <img
+                    class="sch-spotlight-img"
+                    id="schSpotlightImg"
+                    src="{{ schedule_focus.poster }}"
+                    alt="{{ schedule_focus.title }}"
+                    fetchpriority="high"
+                    decoding="async"
+                >
+                <div class="sch-spotlight-scrim" aria-hidden="true"></div>
+
+                <div class="sch-spotlight-top">
+                    <span class="sch-spotlight-badge" id="schSpotlightBadge">
+                        {{ 'LIVE NOW' if schedule_focus.focus_mode == 'live' else 'UP NEXT' }}
+                    </span>
+                    <span class="sch-spotlight-countdown" id="schSpotlightStatus"{% if schedule_focus.focus_mode == 'live' %} hidden{% endif %}>{{ schedule_focus.focus_status }}</span>
+                </div>
+
+                <div class="sch-spotlight-bottom">
+                    <h2 class="sch-spotlight-title" id="schSpotlightTitle">{{ schedule_focus.title }}</h2>
+                    <div class="sch-spotlight-meta" id="schSpotlightMeta">
+                        <span>{% if schedule_focus.episode %}Ep {{ schedule_focus.episode }}{% else %}Ep TBA{% endif %}</span>
+                        <span class="sch-dot" aria-hidden="true">&middot;</span>
+                        <span>{{ schedule_focus.time }}</span>
+                        {% if schedule_focus.format %}
+                        <span class="sch-dot" aria-hidden="true">&middot;</span>
+                        <span>{{ format_media_type(schedule_focus.format) }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="sch-spotlight-cta" id="schSpotlightCta">
+                        <span id="schSpotlightCtaLabel">{{ 'Open in Library' if schedule_focus.detail_url else 'Search in Download Hub' }}</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </div>
+                </div>
+            {% if schedule_focus.detail_url %}
+            </a>
+            {% else %}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Scope Switcher (All Anime | My Library) -->
+        <div class="sch-scope-switch" role="tablist" aria-label="Schedule scope">
             <a
                 href="{{ url_for('schedule', scope='all') }}"
-                class="schedule-filter-tab {% if schedule_scope == 'all' %}active{% endif %}"
+                class="sch-scope-btn {% if schedule_scope == 'all' %}active{% endif %}"
                 data-schedule-scope="all"
-                {% if schedule_scope == 'all' %}aria-current="page"{% endif %}
+                role="tab"
+                aria-selected="{{ 'true' if schedule_scope == 'all' else 'false' }}"
             >
-                All Anime
-                <span>{{ schedule_all_count }}</span>
+                <span>All Anime</span>
+                <span class="sch-scope-count">{{ schedule_all_count }}</span>
             </a>
             <a
                 href="{{ url_for('schedule', scope='library') }}"
-                class="schedule-filter-tab {% if schedule_scope == 'library' %}active{% endif %}"
+                class="sch-scope-btn {% if schedule_scope == 'library' %}active{% endif %}"
                 data-schedule-scope="library"
-                {% if schedule_scope == 'library' %}aria-current="page"{% endif %}
+                role="tab"
+                aria-selected="{{ 'true' if schedule_scope == 'library' else 'false' }}"
             >
-                My Library
-                <span>{{ schedule_library_count }}</span>
+                <span>My Library</span>
+                <span class="sch-scope-count">{{ schedule_library_count }}</span>
             </a>
         </div>
 
+        <!-- Interactive 3-Day Index with Scroll-Spy -->
         {% if schedule %}
-        <nav class="schedule-day-jumps" aria-label="Jump to broadcast day">
+        <nav class="sch-day-index" aria-label="Broadcast days">
             {% for date_key, day_entries in schedule|groupby("date_key") %}
-            <a href="#schedule-day-{{ date_key }}" class="schedule-day-jump-pill" data-day-jump="{{ date_key }}">
-                {{ day_entries[0].date_label }}
+            <a
+                href="#schedule-day-{{ date_key }}"
+                class="sch-day-index-item {% if loop.first %}is-active{% endif %}"
+                data-day-jump="{{ date_key }}"
+            >
+                <span class="sch-day-index-left">
+                    <span class="sch-day-index-name">{{ day_entries[0].date_label }}</span>
+                    <span class="sch-day-index-sub">{{ day_entries[0].date_display.split(', ')[-1] if ', ' in day_entries[0].date_display else day_entries[0].date_display }}</span>
+                </span>
+                <span class="sch-day-index-count" data-day-index-count="{{ date_key }}">{{ day_entries|length }}</span>
             </a>
             {% endfor %}
         </nav>
         {% endif %}
-    </div>
+    </aside>
 
-    {% if schedule_focus %}
-    <section
-        class="schedule-now-hero is-{{ schedule_focus.focus_mode }}"
-        data-focus-airing-at="{{ schedule_focus.airing_at }}"
-        data-focus-airing-iso="{{ schedule_focus.airing_iso }}"
-        data-focus-in-library="{{ '1' if schedule_focus.is_in_library else '0' }}"
-        style="--schedule-focus-poster: url('{{ schedule_focus.poster }}');"
-    >
-        <div class="schedule-now-hero-bg" aria-hidden="true"></div>
-        <img class="schedule-now-hero-poster" src="{{ schedule_focus.poster }}" alt="{{ schedule_focus.title }}" fetchpriority="high" decoding="async" width="160" height="230">
+    <!-- ================================================================
+         RIGHT FLUID COLUMN: CHRONOLOGICAL BROADCAST TIMELINE
+         ================================================================ -->
+    <section class="sch-timeline-col" aria-label="Broadcast timeline">
+        <!-- Sticky Leak-Proof Top Toolbar (Solid #040607 mask from top: 0) -->
+        <div class="sch-timeline-bar" id="scheduleToolbar">
+            <div class="sch-timeline-bar-inner">
+                <div class="sch-search-field">
+                    <svg class="sch-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input
+                        type="search"
+                        id="scheduleSearchInput"
+                        class="sch-search-input"
+                        placeholder="Filter titles..."
+                        aria-label="Filter schedule titles"
+                        autocomplete="off"
+                    >
+                    <button type="button" id="schSearchClearBtn" class="sch-search-clear" hidden aria-label="Clear filter">&times;</button>
+                </div>
 
-        <div class="schedule-now-hero-content">
-            <div class="schedule-now-hero-topline">
-                <span class="schedule-now-hero-badge" data-focus-badge>{{ schedule_focus.focus_badge }}</span>
-                {% if schedule_focus.more_count %}
-                <span class="schedule-now-hero-more">+{{ schedule_focus.more_count }} more airing</span>
-                {% endif %}
+                <div class="sch-toolbar-actions">
+                    <span class="sch-showing-count" id="scheduleVisibleCount">{{ schedule_visible_count }} titles</span>
+                    <button type="button" class="sch-ghost-btn" id="schJumpNowBtn" hidden>Jump to now</button>
+                    <button type="button" class="sch-ghost-btn" id="schToggleAiredBtn" aria-pressed="false" hidden>Show aired</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chronological Timeline Content -->
+        <div class="sch-timeline" id="scheduleTimeline">
+            {% for date_key, day_entries in schedule|groupby("date_key") %}
+            <section class="sch-day" id="schedule-day-{{ date_key }}" data-schedule-day="{{ date_key }}">
+                <header class="sch-day-header">
+                    <div class="sch-day-header-left">
+                        <h2 class="sch-day-label">{{ day_entries[0].date_label }}</h2>
+                        <span class="sch-day-date">{{ day_entries[0].date_display }}</span>
+                    </div>
+                    <span class="sch-day-count" data-day-count>{{ day_entries|length }}</span>
+                </header>
+
+                <!-- Smart "Earlier Today" Collapse Strip (activated by JS for Today's past slots) -->
+                <button type="button" class="sch-earlier-strip" data-earlier-toggle="{{ date_key }}" hidden aria-expanded="false">
+                    <span class="sch-earlier-text">Earlier today</span>
+                    <svg class="sch-earlier-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+
+                <div class="sch-day-slots" data-day-slots="{{ date_key }}">
+                    {% for time, entries in day_entries|groupby("time") %}
+                    <div
+                        class="sch-slot"
+                        data-slot-time="{{ time }}"
+                        data-slot-date="{{ date_key }}"
+                        data-slot-ts="{{ entries[0].airing_at }}"
+                        data-slot-iso="{{ entries[0].airing_iso }}"
+                    >
+                        <div class="sch-time-col">
+                            <time class="sch-time">{{ time }}</time>
+                            <span class="sch-slot-live">Live</span>
+                        </div>
+
+                        <div class="sch-entries-col">
+                            {% for item in entries %}
+                            {% set clean_fmt = format_media_type(item.format) %}
+                            {% if item.detail_url %}
+                            <a
+                                class="sch-row is-clickable"
+                                href="{{ item.detail_url }}"
+                                data-airing-at="{{ item.airing_at }}"
+                                data-airing-iso="{{ item.airing_iso }}"
+                                data-in-library="{{ '1' if item.is_in_library else '0' }}"
+                                data-title="{{ item.title }}"
+                                data-poster="{{ item.poster }}"
+                                data-episode="{{ item.episode or '' }}"
+                                data-time="{{ item.time }}"
+                                data-format="{{ clean_fmt }}"
+                                data-detail-url="{{ item.detail_url }}"
+                            >
+                            {% else %}
+                            <article
+                                class="sch-row is-downloadable"
+                                role="button"
+                                tabindex="0"
+                                title="Search &amp; download {{ item.title }} in Download Hub"
+                                data-airing-at="{{ item.airing_at }}"
+                                data-airing-iso="{{ item.airing_iso }}"
+                                data-in-library="{{ '1' if item.is_in_library else '0' }}"
+                                data-title="{{ item.title }}"
+                                data-poster="{{ item.poster }}"
+                                data-episode="{{ item.episode or '' }}"
+                                data-time="{{ item.time }}"
+                                data-format="{{ clean_fmt }}"
+                                data-detail-url=""
+                            >
+                            {% endif %}
+                                <img
+                                    class="sch-row-poster"
+                                    src="{{ item.poster }}"
+                                    alt="{{ item.title }}"
+                                    loading="lazy"
+                                    decoding="async"
+                                    width="44"
+                                    height="60"
+                                >
+
+                                <div class="sch-row-main">
+                                    <h3 class="sch-row-title">{{ item.title }}</h3>
+                                    <div class="sch-row-meta">
+                                        <span>{% if item.episode %}Ep {{ item.episode }}{% else %}Ep TBA{% endif %}</span>
+                                        {% if clean_fmt %}
+                                        <span class="sch-dot" aria-hidden="true">&middot;</span>
+                                        <span>{{ clean_fmt }}</span>
+                                        {% endif %}
+                                        {% if item.is_in_library %}
+                                        <span class="sch-in-lib-wrap"><span class="sch-dot" aria-hidden="true">&middot;</span><span class="sch-in-lib">In Library</span></span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <span class="sch-row-status schedule-status-{{ item.status|lower|replace(' ', '-') }}" data-status-label>
+                                    {{ item.status }}
+                                </span>
+
+                                <span class="sch-row-arrow-slot" aria-hidden="true">
+                                    {% if item.detail_url %}&rarr;{% else %}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>{% endif %}
+                                </span>
+                            {% if item.detail_url %}
+                            </a>
+                            {% else %}
+                            </article>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endfor %}
+
+            <!-- Dynamic Inline NOW Line (inserted by JS between past & live/upcoming slots of Today) -->
+            <div class="sch-now-divider" id="scheduleNowDivider" hidden>
+                <span class="sch-now-label">NOW</span>
+                <span class="sch-now-rule" aria-hidden="true"></span>
             </div>
 
-            <h3>{{ schedule_focus.title }}</h3>
-
-            <div class="schedule-now-hero-meta">
-                {% if schedule_focus.episode %}<span>Ep {{ schedule_focus.episode }}</span>{% else %}<span>Episode number unavailable</span>{% endif %}
-                <span>{{ schedule_focus.time }}</span>
-                {% if schedule_focus.format %}
-                <span>{{ schedule_focus.format }}</span>
-                {% endif %}
+            {% if schedule_error %}
+            <div class="sch-empty-state">
+                <p>{{ schedule_error }}</p>
+                <button type="button" class="sch-ghost-btn" onclick="window.location.reload()">Retry</button>
             </div>
+            {% elif not schedule %}
+            <div class="sch-empty-state" id="scheduleEmptyState">
+                <p>No schedule data available.</p>
+                <button type="button" class="sch-ghost-btn" onclick="window.location.reload()">Retry</button>
+            </div>
+            {% endif %}
 
-            <p class="schedule-now-hero-status" data-focus-status>{{ schedule_focus.focus_status }}</p>
-
-            {% if schedule_focus.detail_url %}
-            <a class="schedule-now-hero-action" href="{{ schedule_focus.detail_url }}">
-                <span>View Details</span>
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            </a>
+            {% if schedule %}
+            <div class="sch-empty-state" id="scheduleEmptyState" hidden>
+                <p>No broadcasts match your current filter.</p>
+                <button type="button" class="sch-ghost-btn" data-schedule-reset>Reset Filter</button>
+            </div>
             {% endif %}
         </div>
     </section>
-    {% endif %}
-
-    <div class="schedule-timeline" id="scheduleTimeline">
-        <div class="schedule-now-marker" id="scheduleNowMarker" hidden>
-            <span>Now</span>
-        </div>
-
-        {% for date_key, day_entries in schedule|groupby("date_key") %}
-        <section class="schedule-day" id="schedule-day-{{ date_key }}" data-schedule-day="{{ date_key }}">
-            <div class="schedule-day-heading">
-                <span>{{ day_entries[0].date_label }}</span>
-                <strong>{{ day_entries[0].date_display }}</strong>
-            </div>
-
-            <div class="schedule-day-slots">
-                {% for time, entries in day_entries|groupby("time") %}
-                <section
-                    class="schedule-slot"
-                    data-slot-time="{{ time }}"
-                    data-slot-date="{{ date_key }}"
-                    data-slot-ts="{{ entries[0].airing_at }}"
-                    data-slot-iso="{{ entries[0].airing_iso }}"
-                >
-                    <div class="schedule-time-rail">
-                        <span class="schedule-time">{{ time }}</span>
-                        <span class="schedule-slot-now-label">Now</span>
-                    </div>
-
-                    <div class="schedule-slot-list">
-                        {% for item in entries %}
-                        {% if item.detail_url %}
-                        <a
-                            class="schedule-entry-card"
-                            href="{{ item.detail_url }}"
-                            data-airing-at="{{ item.airing_at }}"
-                            data-airing-iso="{{ item.airing_iso }}"
-                            data-in-library="{{ '1' if item.is_in_library else '0' }}"
-                        >
-                        {% else %}
-                        <article
-                            class="schedule-entry-card"
-                            data-airing-at="{{ item.airing_at }}"
-                            data-airing-iso="{{ item.airing_iso }}"
-                            data-in-library="{{ '1' if item.is_in_library else '0' }}"
-                        >
-                        {% endif %}
-                            <img class="schedule-thumb" src="{{ item.poster }}" alt="{{ item.title }}" loading="lazy" decoding="async" width="56" height="80">
-
-                            <div class="schedule-entry-main">
-                                <div class="schedule-entry-top">
-                                    <h3>{{ item.title }}</h3>
-                                    <span class="schedule-status schedule-status-{{ item.status|lower|replace(' ', '-') }}" data-status-label>
-                                        {{ item.status }}
-                                    </span>
-                                </div>
-
-                                <div class="schedule-entry-meta">
-                                    {% if item.episode %}<span>Ep {{ item.episode }}</span>{% else %}<span>Episode number unavailable</span>{% endif %}
-                                    <span>{{ item.time }}</span>
-                                    {% if item.format %}
-                                    <span>{{ item.format }}</span>
-                                    {% endif %}
-                                    {% if item.is_in_library %}
-                                    <span class="schedule-library-chip">In Library</span>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        {% if item.detail_url %}
-                        </a>
-                        {% else %}
-                        </article>
-                        {% endif %}
-                        {% endfor %}
-                    </div>
-                </section>
-                {% endfor %}
-            </div>
-        </section>
-        {% endfor %}
-
-        {% if schedule_error %}
-        <div class="schedule-state compact-empty-state">
-            <span class="schedule-state-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-            </span>
-            <p>{{ schedule_error }}</p>
-            <button type="button" class="empty-inline-action" onclick="window.location.reload()">Retry</button>
-        </div>
-        {% elif not schedule %}
-        <div class="schedule-state compact-empty-state" id="scheduleEmptyState">
-            <span class="schedule-state-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            </span>
-            <p>No schedule data available.</p>
-            <button type="button" class="empty-inline-action" onclick="window.location.reload()">Retry</button>
-        </div>
-        {% endif %}
-        {% if schedule %}
-        <div class="schedule-state compact-empty-state" id="scheduleEmptyState" hidden>
-            <span class="schedule-state-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            </span>
-            <p>No airing schedule found for the selected filter.</p>
-            <button type="button" class="empty-inline-action" data-schedule-reset>Reset Filter</button>
-        </div>
-        {% endif %}
-    </div>
-</section>
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-    const scheduleSearchInput = document.getElementById('animeSearch');
-    const scheduleTimeline = document.getElementById('scheduleTimeline');
-    const scheduleNowClock = document.getElementById('scheduleNowClock');
-    const scheduleNowMarker = document.getElementById('scheduleNowMarker');
-    const scheduleVisibleCount = document.getElementById('scheduleVisibleCount');
-    const scheduleEmptyState = document.getElementById('scheduleEmptyState');
-    const scheduleFocusHero = document.querySelector('.schedule-now-hero[data-focus-airing-at]');
-    const scheduleDays = Array.from(document.querySelectorAll('.schedule-day[data-schedule-day]'));
-    const scheduleSlots = Array.from(document.querySelectorAll('.schedule-slot[data-slot-ts]'));
-    const scheduleCards = Array.from(document.querySelectorAll('.schedule-entry-card[data-airing-at]'));
-    const scheduleFilterTabs = Array.from(document.querySelectorAll('.schedule-filter-tab[data-schedule-scope]'));
+(() => {
+    const clockRoot = document.getElementById('scheduleNowClock');
+    const clockHM = document.getElementById('schClockHM');
+    const clockSec = document.getElementById('schClockSec');
+    const clockMeta = document.getElementById('schClockMeta');
+    const visibleCountEl = document.getElementById('scheduleVisibleCount');
+    const searchInput = document.getElementById('scheduleSearchInput');
+    const searchClearBtn = document.getElementById('schSearchClearBtn');
+    const jumpNowBtn = document.getElementById('schJumpNowBtn');
+    const toggleAiredBtn = document.getElementById('schToggleAiredBtn');
+    const emptyStateEl = document.getElementById('scheduleEmptyState');
+    const nowDivider = document.getElementById('scheduleNowDivider');
 
-    const scheduleServerNowMs = scheduleNowClock && scheduleNowClock.dataset.nowIso
-        ? Date.parse(scheduleNowClock.dataset.nowIso)
+    const deskLayout = document.getElementById('v2RenderReady');
+    const spotlightWrap = document.getElementById('schSpotlightWrap');
+    const spotlightCard = document.getElementById('schSpotlightCard');
+    const spotlightImg = document.getElementById('schSpotlightImg');
+    const spotlightBadge = document.getElementById('schSpotlightBadge');
+    const spotlightStatus = document.getElementById('schSpotlightStatus');
+    const spotlightTitle = document.getElementById('schSpotlightTitle');
+    const spotlightMeta = document.getElementById('schSpotlightMeta');
+    const spotlightCta = document.getElementById('schSpotlightCta');
+    const spotlightCtaLabel = document.getElementById('schSpotlightCtaLabel');
+
+    const scopeTabs = Array.from(document.querySelectorAll('.sch-scope-btn[data-schedule-scope]'));
+    const dayIndexLinks = Array.from(document.querySelectorAll('.sch-day-index-item[data-day-jump]'));
+    const daySections = Array.from(document.querySelectorAll('.sch-day[data-schedule-day]'));
+    const slots = Array.from(document.querySelectorAll('.sch-slot[data-slot-ts]'));
+    const rows = Array.from(document.querySelectorAll('.sch-row[data-airing-at]'));
+
+    const serverNowMs = clockRoot && clockRoot.dataset.nowIso
+        ? Date.parse(clockRoot.dataset.nowIso)
         : Date.now();
-    const schedulePageLoadedMs = Date.now();
-    const scheduleTimezoneOffsetMinutes = scheduleNowClock
-        ? Number(scheduleNowClock.dataset.tzOffset || 0)
-        : 0;
-    let scheduleScope = '{{ schedule_scope }}';
-    let scheduleSearchTerm = '';
+    const pageLoadedMs = Date.now();
+    const tzOffsetMin = clockRoot ? Number(clockRoot.dataset.tzOffset || 0) : 0;
+    const tzLabel = clockRoot ? (clockRoot.dataset.tzLabel || '') : '';
 
-    function getScheduleNowMs() {
-        return scheduleServerNowMs + (Date.now() - schedulePageLoadedMs);
+    const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+    const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+    let scheduleScope = '{{ schedule_scope }}';
+    let searchTerm = '';
+    let showAired = false;
+
+    function getNowMs() {
+        return serverNowMs + (Date.now() - pageLoadedMs);
     }
 
-    function getTimestampMs(element, isoKey, fallbackKey) {
-        const isoValue = element.dataset[isoKey];
-        const parsedIso = isoValue ? Date.parse(isoValue) : NaN;
-        if (Number.isFinite(parsedIso)) {
-            return parsedIso;
-        }
+    function getShiftedDate(epochMs) {
+        return new Date(epochMs + tzOffsetMin * 60000);
+    }
 
-        const fallbackSeconds = Number(element.dataset[fallbackKey]);
-        return Number.isFinite(fallbackSeconds) ? fallbackSeconds * 1000 : NaN;
+    function getTimestampMs(el, isoKey, secKey) {
+        const iso = el.dataset[isoKey];
+        const parsed = iso ? Date.parse(iso) : NaN;
+        if (Number.isFinite(parsed)) return parsed;
+        const sec = Number(el.dataset[secKey]);
+        return Number.isFinite(sec) ? sec * 1000 : NaN;
     }
 
     function formatLocalDateKey(epochMs) {
-        const shifted = new Date(epochMs + scheduleTimezoneOffsetMinutes * 60000);
-        const year = shifted.getUTCFullYear();
-        const month = String(shifted.getUTCMonth() + 1).padStart(2, '0');
-        const day = String(shifted.getUTCDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
+        const d = getShiftedDate(epochMs);
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
     }
 
-    function formatScheduleClock(epochMs) {
-        const shifted = new Date(epochMs + scheduleTimezoneOffsetMinutes * 60000);
-        const hours = String(shifted.getUTCHours()).padStart(2, '0');
-        const minutes = String(shifted.getUTCMinutes()).padStart(2, '0');
-        return `${hours}:${minutes}`;
+    function formatCountdown(seconds) {
+        const totalMin = Math.max(0, Math.ceil(seconds / 60));
+        const totalHours = Math.floor(totalMin / 60);
+        if (totalHours >= 24) {
+            const days = Math.floor(totalHours / 24);
+            const remH = totalHours % 24;
+            return remH > 0 ? `in ${days}d ${remH}h` : `in ${days}d`;
+        }
+        const m = totalMin % 60;
+        if (totalHours > 0 && m > 0) return `in ${totalHours}h ${m}m`;
+        if (totalHours > 0) return `in ${totalHours}h`;
+        return `in ${m}m`;
     }
 
-    function formatScheduleCountdown(seconds) {
-        const totalMinutes = Math.max(0, Math.ceil(seconds / 60));
-        const hours = Math.floor(totalMinutes / 60);
-        const minutes = totalMinutes % 60;
+    function updateStudioClock() {
+        const d = getShiftedDate(getNowMs());
+        const hh = String(d.getUTCHours()).padStart(2, '0');
+        const mm = String(d.getUTCMinutes()).padStart(2, '0');
+        const ss = String(d.getUTCSeconds()).padStart(2, '0');
+        if (clockHM) clockHM.textContent = `${hh}:${mm}`;
+        if (clockSec) clockSec.textContent = `:${ss}`;
+        if (clockMeta) {
+            const dow = WEEKDAYS[d.getUTCDay()];
+            const day = String(d.getUTCDate()).padStart(2, '0');
+            const mon = MONTHS[d.getUTCMonth()];
+            clockMeta.textContent = `${tzLabel} \u00B7 ${dow} ${day} ${mon}`;
+        }
+    }
 
-        if (hours > 0 && minutes > 0) {
-            return `In ${hours}h ${minutes}m`;
+    function setRowStatus(row, cls, text) {
+        const el = row.querySelector('[data-status-label]');
+        if (!el) return;
+        el.textContent = text;
+        el.classList.remove('schedule-status-aired', 'schedule-status-airing-now', 'schedule-status-upcoming');
+        el.classList.add(`schedule-status-${cls}`);
+    }
+
+    const spotlightTop = spotlightCard ? spotlightCard.querySelector('.sch-spotlight-top') : null;
+    const spotlightBottom = spotlightCard ? spotlightCard.querySelector('.sch-spotlight-bottom') : null;
+    let lastSpotlightKey = '';
+    let spotlightSeq = 0;
+
+    function applySpotlightContent(r, chosenTs, isLive) {
+        spotlightCard.classList.toggle('is-live', isLive);
+        spotlightCard.classList.toggle('is-next', !isLive);
+
+        if (spotlightImg && r.dataset.poster) {
+            spotlightImg.src = r.dataset.poster;
+            spotlightImg.alt = r.dataset.title || '';
+        }
+        if (spotlightBadge) {
+            spotlightBadge.textContent = isLive ? 'LIVE NOW' : 'UP NEXT';
+        }
+        if (spotlightStatus) {
+            spotlightStatus.hidden = isLive;
+            if (!isLive) {
+                spotlightStatus.textContent = formatCountdown((chosenTs - getNowMs()) / 1000);
+            }
+        }
+        if (spotlightTitle) {
+            spotlightTitle.textContent = r.dataset.title || '';
+        }
+        if (spotlightMeta) {
+            const parts = [
+                r.dataset.episode ? `Ep ${r.dataset.episode}` : 'Ep TBA',
+                r.dataset.time || '',
+                r.dataset.format || ''
+            ].filter(Boolean);
+            spotlightMeta.innerHTML = parts
+                .map(p => `<span>${p.replace(/</g, '&lt;')}</span>`)
+                .join('<span class="sch-dot" aria-hidden="true">&middot;</span>');
         }
 
-        if (hours > 0) {
-            return `In ${hours}h`;
+        const detailUrl = r.dataset.detailUrl || '';
+        spotlightCard.dataset.activeDetailUrl = detailUrl;
+        spotlightCard.dataset.activeTitle = r.dataset.title || '';
+        spotlightCard.classList.add('is-clickable');
+        if (spotlightCard.tagName === 'A') {
+            if (detailUrl) {
+                spotlightCard.setAttribute('href', detailUrl);
+            } else {
+                spotlightCard.removeAttribute('href');
+            }
+        }
+        if (spotlightCta) spotlightCta.hidden = false;
+        if (spotlightCtaLabel) {
+            spotlightCtaLabel.textContent = detailUrl ? 'Open in Library' : 'Search in Download Hub';
+        }
+    }
+
+    function updateSpotlightFromRows(nowMs) {
+        if (!spotlightWrap || !spotlightCard) return;
+
+        // Pick the best live or upcoming show matching current scope
+        const eligible = rows.filter(r => scheduleScope !== 'library' || r.dataset.inLibrary === '1');
+        let bestLive = null;
+        let bestNext = null;
+
+        for (const r of eligible) {
+            const ts = getTimestampMs(r, 'airingIso', 'airingAt');
+            if (!Number.isFinite(ts)) continue;
+            if (ts <= nowMs && nowMs < ts + 1800000) {
+                if (!bestLive) bestLive = { row: r, ts };
+            } else if (ts > nowMs) {
+                if (!bestNext || ts < bestNext.ts) bestNext = { row: r, ts };
+            }
         }
 
-        return `In ${minutes}m`;
+        const chosen = bestLive || bestNext;
+        if (!chosen) {
+            spotlightWrap.hidden = true;
+            lastSpotlightKey = '';
+            return;
+        }
+
+        spotlightWrap.hidden = false;
+        const r = chosen.row;
+        const isLive = Boolean(bestLive);
+        const nextKey = `${r.dataset.title || ''}|${r.dataset.episode || ''}|${isLive ? '1' : '0'}`;
+
+        // Same spotlight item or initial load or reduced-motion: update directly without flicker
+        if (!lastSpotlightKey || nextKey === lastSpotlightKey || reduceMotion || typeof spotlightCard.animate !== 'function') {
+            lastSpotlightKey = nextKey;
+            applySpotlightContent(r, chosen.ts, isLive);
+            return;
+        }
+
+        lastSpotlightKey = nextKey;
+        const seq = ++spotlightSeq;
+        const nextPoster = r.dataset.poster || '';
+
+        // Subtle exit fade + scale before swapping to the new anime
+        const outOpts = { duration: 150, easing: 'ease-out', fill: 'forwards' };
+        if (spotlightImg) {
+            spotlightImg.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0.12, transform: 'scale(1.03)' }], outOpts);
+        }
+        if (spotlightBottom) {
+            spotlightBottom.animate([{ opacity: 1, transform: 'translate3d(0, 0, 0)' }, { opacity: 0, transform: 'translate3d(0, 8px, 0)' }], outOpts);
+        }
+        if (spotlightTop) {
+            spotlightTop.animate([{ opacity: 1 }, { opacity: 0 }], outOpts);
+        }
+
+        const commitIn = () => {
+            if (seq !== spotlightSeq) return;
+            applySpotlightContent(r, chosen.ts, isLive);
+            if (spotlightImg) {
+                spotlightImg.animate([
+                    { opacity: 0.12, transform: 'scale(1.07)' },
+                    { opacity: 1, transform: 'scale(1)' }
+                ], { duration: 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' });
+            }
+            if (spotlightTop) {
+                spotlightTop.animate([
+                    { opacity: 0, transform: 'translate3d(0, -4px, 0)' },
+                    { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+                ], { duration: 300, delay: 30, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' });
+            }
+            if (spotlightBottom) {
+                spotlightBottom.animate([
+                    { opacity: 0, transform: 'translate3d(0, 12px, 0)' },
+                    { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+                ], { duration: 380, delay: 45, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' });
+            }
+        };
+
+        // Preload poster image briefly (capped at 160ms) so the crossfade never flashes an empty box
+        let done = false;
+        const finish = () => {
+            if (done) return;
+            done = true;
+            commitIn();
+        };
+        if (nextPoster) {
+            const preload = new Image();
+            preload.onload = () => setTimeout(finish, 110);
+            preload.onerror = () => setTimeout(finish, 110);
+            preload.src = nextPoster;
+            setTimeout(finish, 175);
+        } else {
+            setTimeout(finish, 150);
+        }
     }
 
-    function setScheduleStatus(card, status, label) {
-        const badge = card.querySelector('[data-status-label]');
-        if (!badge) return;
-
-        badge.textContent = label;
-        badge.classList.remove(
-            'schedule-status-aired',
-            'schedule-status-airing-now',
-            'schedule-status-upcoming'
-        );
-        badge.classList.add(`schedule-status-${status}`);
-    }
-
-    function updateScheduleLiveState() {
-        const nowMs = getScheduleNowMs();
+    function applyFiltersAndLiveState() {
+        const nowMs = getNowMs();
         const todayKey = formatLocalDateKey(nowMs);
+        let totalMatching = 0;
 
-        if (scheduleNowClock) {
-            scheduleNowClock.textContent = `Now \u2022 ${formatScheduleClock(nowMs)}`;
-        }
-
-        scheduleCards.forEach(card => {
-            const airingAtMs = getTimestampMs(card, 'airingIso', 'airingAt');
-            if (!Number.isFinite(airingAtMs)) return;
-
-            card.classList.remove('is-past', 'is-current', 'is-upcoming');
-
-            if (airingAtMs <= nowMs && nowMs < airingAtMs + 1800000) {
-                card.classList.add('is-current');
-                setScheduleStatus(card, 'airing-now', 'Airing now');
-            } else if (airingAtMs > nowMs) {
-                card.classList.add('is-upcoming');
-                setScheduleStatus(card, 'upcoming', formatScheduleCountdown((airingAtMs - nowMs) / 1000));
-            } else {
-                card.classList.add('is-past');
-                setScheduleStatus(card, 'aired', 'Aired');
-            }
-        });
-
-        scheduleSlots.forEach(slot => {
-            const slotTsMs = getTimestampMs(slot, 'slotIso', 'slotTs');
-            if (!Number.isFinite(slotTsMs)) return;
-
-            slot.classList.remove('is-past', 'is-current', 'is-upcoming', 'is-current-nearest');
-
-            if (slotTsMs <= nowMs && nowMs < slotTsMs + 1800000) {
-                slot.classList.add('is-current');
-            } else if (slotTsMs > nowMs) {
-                slot.classList.add('is-upcoming');
-            } else {
-                slot.classList.add('is-past');
-            }
-        });
-
-        if (scheduleFocusHero) {
-            const focusAtMs = getTimestampMs(scheduleFocusHero, 'focusAiringIso', 'focusAiringAt');
-            const focusBadge = scheduleFocusHero.querySelector('[data-focus-badge]');
-            const focusStatus = scheduleFocusHero.querySelector('[data-focus-status]');
-
-            if (Number.isFinite(focusAtMs)) {
-                scheduleFocusHero.classList.remove('is-live', 'is-next', 'is-past');
-
-                if (focusAtMs <= nowMs && nowMs < focusAtMs + 1800000) {
-                    scheduleFocusHero.classList.add('is-live');
-                    if (focusBadge) focusBadge.textContent = 'LIVE NOW';
-                    if (focusStatus) focusStatus.textContent = 'Airing now';
-                } else if (focusAtMs > nowMs) {
-                    scheduleFocusHero.classList.add('is-next');
-                    if (focusBadge) focusBadge.textContent = 'NEXT UP';
-                    if (focusStatus) focusStatus.textContent = `Starts ${formatScheduleCountdown((focusAtMs - nowMs) / 1000).toLowerCase()}`;
+        // 1. Update live status on every row & apply scope + search
+        rows.forEach(row => {
+            const ts = getTimestampMs(row, 'airingIso', 'airingAt');
+            row.classList.remove('is-past', 'is-current', 'is-upcoming');
+            if (Number.isFinite(ts)) {
+                if (ts <= nowMs && nowMs < ts + 1800000) {
+                    row.classList.add('is-current');
+                    setRowStatus(row, 'airing-now', 'Live');
+                } else if (ts > nowMs) {
+                    row.classList.add('is-upcoming');
+                    setRowStatus(row, 'upcoming', formatCountdown((ts - nowMs) / 1000));
                 } else {
-                    scheduleFocusHero.classList.add('is-past');
-                    if (focusBadge) focusBadge.textContent = 'AIRED';
-                    if (focusStatus) focusStatus.textContent = 'Aired';
+                    row.classList.add('is-past');
+                    setRowStatus(row, 'aired', 'Aired');
                 }
             }
-        }
 
-        if (!scheduleTimeline || !scheduleNowMarker || scheduleSlots.length === 0) {
-            return;
-        }
+            const title = (row.dataset.title || '').toLowerCase();
+            const matchSearch = !searchTerm || title.includes(searchTerm);
+            const matchScope = scheduleScope !== 'library' || row.dataset.inLibrary === '1';
+            const visible = matchSearch && matchScope;
+            row.hidden = !visible;
+            if (visible) totalMatching += 1;
+        });
 
-        const todaySlots = scheduleSlots.filter(slot => (
-            slot.dataset.slotDate === todayKey
-            && slot.style.display !== 'none'
-        ));
-        if (todaySlots.length === 0) {
-            scheduleNowMarker.hidden = true;
-            return;
-        }
+        // 2. Classify slots & compute smart "Earlier Today" collapse
+        let todayPastSlots = [];
+        let todayFutureOrLiveSlots = [];
+        let todayPastRowsCount = 0;
 
-        const firstSlot = todaySlots[0];
-        const lastSlot = todaySlots[todaySlots.length - 1];
-        const firstTsMs = getTimestampMs(firstSlot, 'slotIso', 'slotTs');
-        const lastTsMs = getTimestampMs(lastSlot, 'slotIso', 'slotTs');
+        slots.forEach(slot => {
+            const visibleRows = Array.from(slot.querySelectorAll('.sch-row:not([hidden])'));
+            const hasRows = visibleRows.length > 0;
+            const slotTs = getTimestampMs(slot, 'slotIso', 'slotTs');
+            slot.classList.remove('is-past', 'is-current', 'is-upcoming');
 
-        if (!Number.isFinite(firstTsMs) || !Number.isFinite(lastTsMs)) {
-            scheduleNowMarker.hidden = true;
-            return;
-        }
-
-        let previousSlot = null;
-        let nextSlot = null;
-
-        for (const slot of todaySlots) {
-            const slotMs = getTimestampMs(slot, 'slotIso', 'slotTs');
-            if (!Number.isFinite(slotMs)) continue;
-
-            if (slotMs <= nowMs) {
-                previousSlot = slot;
+            if (Number.isFinite(slotTs)) {
+                if (slotTs <= nowMs && nowMs < slotTs + 1800000) slot.classList.add('is-current');
+                else if (slotTs > nowMs) slot.classList.add('is-upcoming');
+                else slot.classList.add('is-past');
             }
 
-            if (slotMs > nowMs) {
-                nextSlot = slot;
-                break;
-            }
-        }
+            slot.dataset.hasMatching = hasRows ? '1' : '0';
+            slot.hidden = !hasRows;
 
-        const timelineRect = scheduleTimeline.getBoundingClientRect();
-        let markerTop;
-
-        if (!previousSlot) {
-            const firstRect = firstSlot.getBoundingClientRect();
-            markerTop = firstRect.top - timelineRect.top;
-        } else if (nextSlot) {
-            const previousRect = previousSlot.getBoundingClientRect();
-            const previousTop = previousRect.top - timelineRect.top + Math.min(44, previousRect.height / 2);
-            const previousMs = getTimestampMs(previousSlot, 'slotIso', 'slotTs');
-            const nextMs = getTimestampMs(nextSlot, 'slotIso', 'slotTs');
-            const nextRect = nextSlot.getBoundingClientRect();
-            const nextTop = nextRect.top - timelineRect.top + Math.min(44, nextRect.height / 2);
-            const ratio = Math.max(0, Math.min(1, (nowMs - previousMs) / (nextMs - previousMs)));
-            markerTop = previousTop + (nextTop - previousTop) * ratio;
-        } else {
-            const previousRect = previousSlot.getBoundingClientRect();
-            markerTop = previousRect.bottom - timelineRect.top + 8;
-        }
-
-        scheduleNowMarker.style.top = `${Math.max(0, markerTop)}px`;
-        scheduleNowMarker.hidden = false;
-    }
-
-    function updateScheduleScopeUI() {
-        scheduleFilterTabs.forEach(tab => {
-            const isActive = tab.dataset.scheduleScope === scheduleScope;
-            tab.classList.toggle('active', isActive);
-            if (isActive) {
-                tab.setAttribute('aria-current', 'page');
-            } else {
-                tab.removeAttribute('aria-current');
+            if (hasRows && slot.dataset.slotDate === todayKey) {
+                if (slot.classList.contains('is-past')) {
+                    todayPastSlots.push(slot);
+                    todayPastRowsCount += visibleRows.length;
+                } else {
+                    todayFutureOrLiveSlots.push(slot);
+                }
             }
         });
+
+        // Collapse "Earlier today" by default ONLY when there are both past AND live/upcoming slots on Today and no search active
+        const canCollapseEarlier = todayPastSlots.length > 0 && todayFutureOrLiveSlots.length > 0 && !searchTerm;
+        const shouldHideEarlier = canCollapseEarlier && !showAired;
+
+        if (shouldHideEarlier) {
+            todayPastSlots.forEach(s => { s.hidden = true; });
+        }
+
+        // Update "Earlier today" strip & toolbar Show/Hide aired button
+        daySections.forEach(day => {
+            const key = day.dataset.scheduleDay;
+            const earlierBtn = day.querySelector(`[data-earlier-toggle="${key}"]`);
+            if (earlierBtn) {
+                if (key === todayKey && canCollapseEarlier) {
+                    earlierBtn.hidden = false;
+                    earlierBtn.setAttribute('aria-expanded', showAired ? 'true' : 'false');
+                    earlierBtn.classList.toggle('is-open', showAired);
+                    const textEl = earlierBtn.querySelector('.sch-earlier-text');
+                    if (textEl) {
+                        textEl.textContent = showAired
+                            ? `Hide earlier today (${todayPastRowsCount} aired)`
+                            : `Earlier today \u00B7 ${todayPastRowsCount} aired`;
+                    }
+                } else {
+                    earlierBtn.hidden = true;
+                }
+            }
+
+            const dayMatchingRows = day.querySelectorAll('.sch-row:not([hidden])').length;
+            day.hidden = dayMatchingRows === 0;
+            const dayCountEl = day.querySelector('[data-day-count]');
+            if (dayCountEl) dayCountEl.textContent = String(dayMatchingRows);
+
+            const idxLink = document.querySelector(`.sch-day-index-item[data-day-jump="${key}"]`);
+            const idxCount = document.querySelector(`[data-day-index-count="${key}"]`);
+            if (idxLink) idxLink.hidden = dayMatchingRows === 0;
+            if (idxCount) idxCount.textContent = String(dayMatchingRows);
+        });
+
+        if (toggleAiredBtn) {
+            toggleAiredBtn.hidden = !canCollapseEarlier;
+            toggleAiredBtn.setAttribute('aria-pressed', showAired ? 'true' : 'false');
+            toggleAiredBtn.textContent = showAired ? 'Hide aired' : `Show aired (${todayPastRowsCount})`;
+        }
+
+        // 3. Place inline NOW divider cleanly inside Today's slots container
+        if (nowDivider) {
+            const todaySlotsWrap = document.querySelector(`[data-day-slots="${todayKey}"]`);
+            if (todaySlotsWrap && (todayPastSlots.length > 0 || todayFutureOrLiveSlots.length > 0)) {
+                const firstUpcomingOrLive = todayFutureOrLiveSlots[0] || null;
+                if (firstUpcomingOrLive) {
+                    todaySlotsWrap.insertBefore(nowDivider, firstUpcomingOrLive);
+                } else {
+                    todaySlotsWrap.appendChild(nowDivider);
+                }
+                nowDivider.hidden = false;
+            } else {
+                nowDivider.hidden = true;
+            }
+        }
+
+        if (jumpNowBtn) {
+            jumpNowBtn.hidden = !nowDivider || nowDivider.hidden;
+        }
+
+        if (visibleCountEl) {
+            visibleCountEl.textContent = `${totalMatching} title${totalMatching === 1 ? '' : 's'}`;
+        }
+
+        if (emptyStateEl) {
+            emptyStateEl.hidden = totalMatching > 0;
+            const p = emptyStateEl.querySelector('p');
+            if (p) {
+                p.textContent = scheduleScope === 'library'
+                    ? 'No airing anime from your library found for the next {{ schedule_lookahead_days }} days.'
+                    : 'No broadcasts match your current filter.';
+            }
+        }
+
+        if (deskLayout) {
+            deskLayout.classList.toggle('is-scope-library', scheduleScope === 'library');
+        }
+
+        scopeTabs.forEach(tab => {
+            const active = tab.dataset.scheduleScope === scheduleScope;
+            tab.classList.toggle('active', active);
+            tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+
+        updateSpotlightFromRows(nowMs);
     }
 
-    function updateScheduleVisibleCount(count) {
-        if (!scheduleVisibleCount) return;
-        scheduleVisibleCount.textContent = `${count} Title${count === 1 ? '' : 's'}`;
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let scatterObserver = null;
+    let scatterBatchQueue = [];
+    let scatterBatchRaf = null;
+
+    function animateSlotScatter(slot, staggerIdx) {
+        if (!slot || slot.dataset.scatterDone === '1') return;
+        slot.dataset.scatterDone = '1';
+        slot.classList.remove('sch-scatter-pending');
+        if (reduceMotion || typeof slot.animate !== 'function') return;
+
+        // Deterministic subtle editorial scatter vector per slot index
+        const seed = Number(slot.dataset.scatterIdx || 0);
+        const dir = (seed % 2 === 0) ? 1 : -1;
+        const dx = dir * (12 + ((seed * 7) % 14));
+        const dy = 20 + ((seed * 5) % 10);
+        const rot = dir * (0.45 + ((seed * 3) % 7) * 0.08);
+        const delay = Math.min(220, staggerIdx * 36);
+
+        const anim = slot.animate([
+            {
+                opacity: 0,
+                transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(0.985)`
+            },
+            {
+                opacity: 1,
+                transform: 'translate3d(0, 0, 0) rotate(0deg) scale(1)'
+            }
+        ], {
+            duration: 540,
+            delay,
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            fill: 'backwards'
+        });
+        anim.onfinish = () => {
+            slot.style.opacity = '';
+            slot.style.transform = '';
+        };
     }
 
-    function applyScheduleFilters() {
-        let totalVisible = 0;
+    function flushScatterBatch() {
+        scatterBatchRaf = null;
+        const batch = scatterBatchQueue.slice();
+        scatterBatchQueue.length = 0;
+        batch.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+        batch.forEach((slot, i) => animateSlotScatter(slot, i));
+    }
 
-        scheduleSlots.forEach(slot => {
-            let visibleCount = 0;
-            const cards = slot.querySelectorAll('.schedule-entry-card');
+    function setupScheduleScatter(resetAll = false) {
+        if (reduceMotion || !('IntersectionObserver' in window)) {
+            slots.forEach(s => {
+                s.classList.remove('sch-scatter-pending');
+                s.dataset.scatterDone = '1';
+            });
+            return;
+        }
 
-            cards.forEach(card => {
-                const title = card.querySelector('h3').textContent.toLowerCase();
-                const matchesSearch = !scheduleSearchTerm || title.includes(scheduleSearchTerm);
-                const matchesScope = scheduleScope !== 'library' || card.dataset.inLibrary === '1';
-                const isVisible = matchesSearch && matchesScope;
+        if (scatterObserver) {
+            scatterObserver.disconnect();
+            scatterObserver = null;
+        }
+        scatterBatchQueue.length = 0;
 
-                card.style.display = isVisible ? "grid" : "none";
-                if (isVisible) {
-                    visibleCount++;
-                    totalVisible++;
+        const visibleSlots = slots.filter(s => !s.hidden);
+        const isSearching = Boolean(searchTerm);
+
+        visibleSlots.forEach((slot, idx) => {
+            slot.dataset.scatterIdx = String(idx);
+            if (isSearching) {
+                slot.classList.remove('sch-scatter-pending');
+                slot.dataset.scatterDone = '1';
+                return;
+            }
+            if (resetAll || slot.dataset.scatterDone !== '1') {
+                slot.dataset.scatterDone = '0';
+                slot.classList.add('sch-scatter-pending');
+            }
+        });
+
+        if (isSearching) return;
+
+        scatterObserver = new IntersectionObserver((entries) => {
+            let queued = false;
+            entries.forEach(entry => {
+                if (entry.isIntersecting && !entry.target.hidden && entry.target.dataset.scatterDone !== '1') {
+                    scatterObserver.unobserve(entry.target);
+                    scatterBatchQueue.push(entry.target);
+                    queued = true;
                 }
             });
+            if (queued && !scatterBatchRaf) {
+                scatterBatchRaf = requestAnimationFrame(flushScatterBatch);
+            }
+        }, { rootMargin: '0px 0px -24px 0px', threshold: 0.04 });
 
-            slot.style.display = visibleCount > 0 ? "grid" : "none";
-        });
-
-        scheduleDays.forEach(day => {
-            const visibleSlots = day.querySelectorAll('.schedule-slot:not([style*="display: none"])');
-            const hasVisible = visibleSlots.length > 0;
-            day.style.display = hasVisible ? "grid" : "none";
-            const jumpPill = document.querySelector(`.schedule-day-jump-pill[data-day-jump="${day.dataset.scheduleDay}"]`);
-            if (jumpPill) {
-                jumpPill.hidden = !hasVisible;
+        visibleSlots.forEach(slot => {
+            if (slot.dataset.scatterDone !== '1') {
+                scatterObserver.observe(slot);
             }
         });
-
-        if (scheduleFocusHero) {
-            scheduleFocusHero.hidden = scheduleScope === 'library'
-                && scheduleFocusHero.dataset.focusInLibrary !== '1';
-        }
-
-        if (scheduleEmptyState) {
-            scheduleEmptyState.hidden = totalVisible > 0;
-            const message = scheduleScope === 'library'
-                ? 'No airing anime from your library found for the next {{ schedule_lookahead_days }} days.'
-                : 'No airing schedule found for the selected filter.';
-            const messageNode = scheduleEmptyState.querySelector('p');
-            if (messageNode) messageNode.textContent = message;
-        }
-
-        updateScheduleVisibleCount(totalVisible);
-        updateScheduleScopeUI();
-        updateScheduleLiveState();
     }
 
-    scheduleFilterTabs.forEach(tab => {
-        tab.addEventListener('click', function(event) {
-            event.preventDefault();
-            scheduleScope = this.dataset.scheduleScope || 'all';
+    // Quick download action for non-library rows & non-library Spotlight card
+    rows.forEach(row => {
+        if (!row.classList.contains('is-downloadable')) return;
+        const openHub = () => {
+            const title = row.dataset.title || '';
+            if (title && typeof window.openSamehadakuModal === 'function') {
+                window.openSamehadakuModal(title, title);
+            }
+        };
+        row.addEventListener('click', openHub);
+        row.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openHub();
+            }
+        });
+    });
 
+    if (spotlightCard) {
+        spotlightCard.addEventListener('click', (e) => {
+            const detailUrl = spotlightCard.dataset.activeDetailUrl || spotlightCard.getAttribute('href') || '';
+            if (!detailUrl) {
+                e.preventDefault();
+                const title = spotlightCard.dataset.activeTitle || spotlightTitle?.textContent || '';
+                if (title && typeof window.openSamehadakuModal === 'function') {
+                    window.openSamehadakuModal(title, title);
+                }
+            }
+        });
+    }
+
+    // Scope switcher events
+    scopeTabs.forEach(tab => {
+        tab.addEventListener('click', (e) => {
+            e.preventDefault();
+            scheduleScope = tab.dataset.scheduleScope || 'all';
             const url = new URL(window.location.href);
             url.searchParams.set('scope', scheduleScope);
             window.history.pushState({ scheduleScope }, '', url);
-
-            applyScheduleFilters();
+            applyFiltersAndLiveState();
+            setupScheduleScatter(true);
         });
     });
 
-    const scheduleReset = document.querySelector('[data-schedule-reset]');
-    if (scheduleReset) {
-        scheduleReset.addEventListener('click', function() {
-            scheduleScope = 'all';
-            scheduleSearchTerm = '';
-            if (scheduleSearchInput) scheduleSearchInput.value = '';
-            applyScheduleFilters();
+    // Earlier Today strip & toolbar toggle
+    function toggleEarlierAired() {
+        showAired = !showAired;
+        applyFiltersAndLiveState();
+        setupScheduleScatter(false);
+    }
+
+    document.querySelectorAll('[data-earlier-toggle]').forEach(btn => {
+        btn.addEventListener('click', toggleEarlierAired);
+    });
+    if (toggleAiredBtn) {
+        toggleAiredBtn.addEventListener('click', toggleEarlierAired);
+    }
+
+    // Jump to Now
+    if (jumpNowBtn) {
+        jumpNowBtn.addEventListener('click', () => {
+            if (nowDivider && !nowDivider.hidden) {
+                nowDivider.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
         });
     }
 
-    window.addEventListener('popstate', function() {
+    // Smooth scroll on 3-Day Index click
+    dayIndexLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            const key = link.dataset.dayJump;
+            const target = document.getElementById(`schedule-day-${key}`);
+            if (target && !target.hidden) {
+                e.preventDefault();
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                dayIndexLinks.forEach(l => l.classList.toggle('is-active', l === link));
+            }
+        });
+    });
+
+    // Scroll-Spy for 3-Day Index
+    if ('IntersectionObserver' in window && daySections.length > 0) {
+        const spy = new IntersectionObserver((entries) => {
+            const visible = entries
+                .filter(e => e.isIntersecting && !e.target.hidden)
+                .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+            if (visible.length > 0) {
+                const activeKey = visible[0].target.dataset.scheduleDay;
+                dayIndexLinks.forEach(l => l.classList.toggle('is-active', l.dataset.dayJump === activeKey));
+            }
+        }, { rootMargin: '-140px 0px -55% 0px', threshold: 0.01 });
+        daySections.forEach(sec => spy.observe(sec));
+    }
+
+    // Search filter
+    if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+            searchTerm = e.target.value.toLowerCase().trim();
+            if (searchClearBtn) searchClearBtn.hidden = !searchTerm;
+            applyFiltersAndLiveState();
+            setupScheduleScatter(false);
+        });
+    }
+    if (searchClearBtn && searchInput) {
+        searchClearBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            searchTerm = '';
+            searchClearBtn.hidden = true;
+            searchInput.focus();
+            applyFiltersAndLiveState();
+            setupScheduleScatter(false);
+        });
+    }
+
+    const resetBtn = document.querySelector('[data-schedule-reset]');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            scheduleScope = 'all';
+            searchTerm = '';
+            if (searchInput) searchInput.value = '';
+            if (searchClearBtn) searchClearBtn.hidden = true;
+            applyFiltersAndLiveState();
+            setupScheduleScatter(true);
+        });
+    }
+
+    window.addEventListener('popstate', () => {
         const params = new URLSearchParams(window.location.search);
         scheduleScope = params.get('scope') === 'library' ? 'library' : 'all';
-        applyScheduleFilters();
+        applyFiltersAndLiveState();
+        setupScheduleScatter(true);
     });
 
-    if (scheduleSearchInput) {
-        scheduleSearchInput.addEventListener('input', function(e) {
-            scheduleSearchTerm = e.target.value.toLowerCase().trim();
-            applyScheduleFilters();
-        });
-    }
+    // Init & Real-Time Studio Clock (1s) + Live Countdown refresh (30s)
+    updateStudioClock();
+    applyFiltersAndLiveState();
+    setupScheduleScatter(true);
 
-    applyScheduleFilters();
-    window.setInterval(function() {
-        if (!document.hidden) updateScheduleLiveState();
-    }, 60000);
-    document.addEventListener('visibilitychange', function() {
-        if (!document.hidden) updateScheduleLiveState();
+    window.setInterval(() => {
+        if (!document.hidden) updateStudioClock();
+    }, 1000);
+
+    window.setInterval(() => {
+        if (!document.hidden) applyFiltersAndLiveState();
+    }, 30000);
+
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            updateStudioClock();
+            applyFiltersAndLiveState();
+        }
     });
+})();
 </script>
 {% endblock %}
