@@ -23,9 +23,9 @@
 .spotlight-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(4, 6, 7, 0.56);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    background: var(--v2-modal-backdrop, rgba(4, 6, 7, 0.56));
+    backdrop-filter: var(--v2-modal-backdrop-blur, blur(6px));
+    -webkit-backdrop-filter: var(--v2-modal-backdrop-blur, blur(6px));
 }
 
 /* Modal Shell — unified with Metadata Match Command Palette */
@@ -38,14 +38,14 @@
     flex-direction: column;
     overflow: hidden;
     border-radius: 20px;
-    border: 1px solid color-mix(in srgb, var(--v2-accent-border) 34%, rgba(255, 255, 255, 0.11));
-    background: rgba(10, 13, 17, 0.76);
-    backdrop-filter: blur(28px) saturate(150%);
-    -webkit-backdrop-filter: blur(28px) saturate(150%);
-    box-shadow:
+    border: 1px solid var(--v2-modal-border, color-mix(in srgb, var(--v2-accent-border) 34%, rgba(255, 255, 255, 0.11)));
+    background: var(--v2-modal-bg, rgba(10, 13, 17, 0.76));
+    backdrop-filter: var(--v2-modal-blur, blur(28px) saturate(150%));
+    -webkit-backdrop-filter: var(--v2-modal-blur, blur(28px) saturate(150%));
+    box-shadow: var(--v2-modal-shadow,
         0 32px 96px rgba(0, 0, 0, 0.78),
         0 8px 24px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        inset 0 1px 0 rgba(255, 255, 255, 0.12));
     color: #f4f4f5;
     transform: translate3d(0, 10px, 0) scale(0.98);
     transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -268,10 +268,18 @@
     height: 56px;
     border-radius: 7px;
     object-fit: cover;
+    overflow: hidden;
+    font-size: 0;
+    color: transparent;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.08);
     flex-shrink: 0;
     box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42);
+}
+
+.spotlight-item-poster.is-broken {
+    content: url("data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=");
+    background: #0c1014 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='rgba(244,244,245,0.24)' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='2.5'/%3E%3Cpath d='M7 4v16M17 4v16'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
 }
 
 .spotlight-action-icon {
@@ -383,8 +391,12 @@
 }
 
 .spotlight-meta-sep {
-    margin: 0 6px;
-    color: rgba(244, 244, 245, 0.26);
+    margin: 0 5px;
+    color: rgba(244, 244, 245, 0.44);
+    flex-shrink: 0;
+}
+
+.spotlight-meta-year {
     flex-shrink: 0;
 }
 
@@ -529,7 +541,8 @@
     height: 5px;
     border-radius: 999px;
     background: var(--v2-accent);
-    opacity: 0.75;
+    box-shadow: 0 0 6px var(--v2-accent-border);
+    opacity: 0.85;
 }
 
 /* Legacy topbar search box shortcut chip (kept for support pages) */

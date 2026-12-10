@@ -79,14 +79,14 @@
     <link rel="preload" as="image" href="{{ (anime_info.banner or anime_info.poster) if anime_info else url_for('banner', anime_name=anime_name) }}" fetchpriority="high">
     {% endif %}
     <link rel="expect" href="#v2RenderReady" blocking="render">
-    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='17') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='13') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='23') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='18') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='15') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='24') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='131') }}">
     {% if is_movie %}
     <link rel="stylesheet" href="{{ url_for('static', filename='movie-detail.css', v='29') }}">
     {% endif %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='spotlight.css', v='5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='spotlight.css', v='7') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='global-mini-player.css', v='7') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='7') }}">
 </head>
@@ -2013,16 +2013,16 @@ window.initializeMetadataMatch();
     }
 })();
 </script>
-<script src="{{ url_for('static', filename='topbar-notifications.js', v='3') }}"></script>
+<script src="{{ url_for('static', filename='topbar-notifications.js', v='4') }}"></script>
 <script src="{{ url_for('static', filename='episode-thumbnails.js', v='2') }}"></script>
 <script src="{{ url_for('static', filename='anime-hero-motion.js', v='23') }}"></script>
 {% include "_spotlight.html" %}
-<script src="{{ url_for('static', filename='spotlight.js', v='6') }}"></script>
+<script src="{{ url_for('static', filename='spotlight.js', v='7') }}"></script>
 {% include "_global_mini_player.html" %}
 <script src="{{ url_for('static', filename='global-mini-player.js', v='5') }}"></script>
 <script src="{{ url_for('static', filename='desktop-titlebar.js', v='4') }}"></script>
 <script src="{{ url_for('static', filename='page-transitions.js', v='5') }}"></script>
-<script src="{{ url_for('static', filename='samehadaku-downloader.js', v='10') }}" defer></script>
+<script src="{{ url_for('static', filename='samehadaku-downloader.js', v='11') }}" defer></script>
 <script type="speculationrules">
 {
   "prefetch": [

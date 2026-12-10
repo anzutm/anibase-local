@@ -339,6 +339,8 @@
 
     const ENTER_ICON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 10 4 15 9 20"></polyline><path d="M20 4v7a4 4 0 0 1-4 4H4"></path></svg>`;
 
+    const SPOTLIGHT_SEP = '<span class="spotlight-meta-sep" aria-hidden="true">&middot;</span>';
+
     function createAnimeItemElement(item) {
         const div = document.createElement('div');
         div.className = 'spotlight-item';
@@ -352,22 +354,24 @@
         const statusFull = statusLabel ? `${statusLabel}${progressLabel}` : '';
         const scoreStr = formatSpotlightScore(item.score);
 
-        const trailingParts = [];
-        if (item.year) trailingParts.push(escapeHtml(item.year));
-        if (genresText) trailingParts.push(escapeHtml(genresText));
-        const trailingText = trailingParts.join(' · ');
+        const metaParts = [];
+        if (statusFull) {
+            metaParts.push(`<span class="spotlight-meta-status ${escapeHtml(statusKind)}">${escapeHtml(statusFull)}</span>`);
+        }
+        if (item.year) {
+            metaParts.push(`<span class="spotlight-meta-year">${escapeHtml(item.year)}</span>`);
+        }
+        if (genresText) {
+            metaParts.push(`<span class="spotlight-meta-text">${escapeHtml(genresText)}</span>`);
+        }
 
         div.innerHTML = `
-            <img class="spotlight-item-poster" src="${escapeHtml(item.poster)}" alt="" loading="lazy">
+            <img class="spotlight-item-poster" src="${escapeHtml(item.poster)}" alt="" loading="lazy" onerror="this.onerror=null;this.classList.add('is-broken');">
             <div class="spotlight-item-body">
                 <div class="spotlight-item-title-row">
                     <span class="spotlight-item-title">${escapeHtml(item.title)}</span>
                 </div>
-                <div class="spotlight-item-desc">
-                    ${statusFull ? `<span class="spotlight-meta-status ${escapeHtml(statusKind)}">${escapeHtml(statusFull)}</span>` : ''}
-                    ${statusFull && trailingText ? `<span class="spotlight-meta-sep" aria-hidden="true">&middot;</span>` : ''}
-                    ${trailingText ? `<span class="spotlight-meta-text">${trailingText}</span>` : ''}
-                </div>
+                <div class="spotlight-item-desc">${metaParts.join(SPOTLIGHT_SEP)}</div>
             </div>
             <div class="spotlight-item-right">
                 ${scoreStr ? `<span class="spotlight-item-score"><span class="spotlight-score-star" aria-hidden="true">&#9733;</span>${scoreStr}</span>` : ''}
@@ -388,21 +392,23 @@
         const statusKind = item.watch_status_kind || 'not_started';
         const statusLabel = formatStatusLabel(item.watch_status_label || '');
         const scoreStr = formatSpotlightScore(item.score);
-        const trailingParts = ['Movie'];
-        if (item.year) trailingParts.push(escapeHtml(item.year));
-        const trailingText = trailingParts.join(' · ');
+
+        const metaParts = [];
+        if (statusLabel) {
+            metaParts.push(`<span class="spotlight-meta-status ${escapeHtml(statusKind)}">${escapeHtml(statusLabel)}</span>`);
+        }
+        metaParts.push('<span class="spotlight-meta-year">Movie</span>');
+        if (item.year) {
+            metaParts.push(`<span class="spotlight-meta-text">${escapeHtml(item.year)}</span>`);
+        }
 
         div.innerHTML = `
-            <img class="spotlight-item-poster" src="${escapeHtml(item.poster)}" alt="" loading="lazy">
+            <img class="spotlight-item-poster" src="${escapeHtml(item.poster)}" alt="" loading="lazy" onerror="this.onerror=null;this.classList.add('is-broken');">
             <div class="spotlight-item-body">
                 <div class="spotlight-item-title-row">
                     <span class="spotlight-item-title">${escapeHtml(item.title)}</span>
                 </div>
-                <div class="spotlight-item-desc">
-                    ${statusLabel ? `<span class="spotlight-meta-status ${escapeHtml(statusKind)}">${escapeHtml(statusLabel)}</span>` : ''}
-                    ${statusLabel && trailingText ? `<span class="spotlight-meta-sep" aria-hidden="true">&middot;</span>` : ''}
-                    <span class="spotlight-meta-text">${trailingText}</span>
-                </div>
+                <div class="spotlight-item-desc">${metaParts.join(SPOTLIGHT_SEP)}</div>
             </div>
             <div class="spotlight-item-right">
                 ${scoreStr ? `<span class="spotlight-item-score"><span class="spotlight-score-star" aria-hidden="true">&#9733;</span>${scoreStr}</span>` : ''}

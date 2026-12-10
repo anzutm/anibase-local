@@ -948,9 +948,7 @@
             <div class="samehadaku-episodes-header">
                 <div class="samehadaku-episodes-nav-bar">
                     <button type="button" class="samehadaku-back-to-series" onclick="window.__backToPreviousView()" title="Back">
-                        <svg class="samehadaku-back-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M19 12H5M12 19l-7-7 7-7"/>
-                        </svg>
+                        <svg class="samehadaku-back-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
                         <span>Back</span>
                     </button>
                     <div class="samehadaku-section-badge">
@@ -1013,9 +1011,7 @@
                 showMessage(`
                     No results found for "<strong>${escapeHtml(query)}</strong>" on ${escapeHtml(providerName)}. Try a shorter keyword.<br><br>
                     <button type="button" class="samehadaku-back-to-series" onclick="window.__backToPreviousView()" title="Back to Latest Releases">
-                        <svg class="samehadaku-back-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M19 12H5M12 19l-7-7 7-7"/>
-                        </svg>
+                        <svg class="samehadaku-back-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
                         <span>Back to Latest</span>
                     </button>
                 `, false, true);
@@ -1051,9 +1047,7 @@
         let html = `
             <div class="samehadaku-section-header">
                 <button type="button" class="samehadaku-back-to-series" onclick="window.__backToPreviousView()" title="Back to Latest">
-                    <svg class="samehadaku-back-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M19 12H5M12 19l-7-7 7-7"/>
-                    </svg>
+                    <svg class="samehadaku-back-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
                     <span>Back to Latest</span>
                 </button>
                 <span class="samehadaku-section-badge">${results.length} results · ${providerLabel}</span>
@@ -1154,9 +1148,7 @@
             <div class="samehadaku-episodes-header">
                 <div class="samehadaku-episodes-nav-bar">
                     <button type="button" class="samehadaku-back-to-series" onclick="window.__backToPreviousView()" title="Back to previous view">
-                        <svg class="samehadaku-back-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M19 12H5M12 19l-7-7 7-7"/>
-                        </svg>
+                        <svg class="samehadaku-back-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
                         <span>Back</span>
                     </button>
                     <div class="samehadaku-section-badge">

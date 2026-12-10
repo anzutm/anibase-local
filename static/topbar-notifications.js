@@ -61,7 +61,6 @@
         let alerts = [];
         let ongoingNotifs = [];
         let unreadOngoingCount = 0;
-        let scheduleBadgeCount = 0;
         let serverNowMs = Date.now();
         let loadedAtMs = Date.now();
 
@@ -83,23 +82,29 @@
             return `in ${minutes}m`;
         }
 
-        function updateTotalBadge() {
-            const total = (scheduleBadgeCount || 0) + (unreadOngoingCount || 0);
-            if (total <= 0) {
+        function syncUnreadState() {
+            const unread = Math.max(0, Number(unreadOngoingCount) || 0);
+            unreadOngoingCount = unread;
+
+            if (unread <= 0) {
                 badge.hidden = true;
                 badge.textContent = '';
             } else {
                 badge.hidden = false;
-                badge.textContent = total > 9 ? '9+' : String(total);
+                badge.textContent = unread > 9 ? '9+' : String(unread);
             }
 
             if (epBadge) {
-                if (unreadOngoingCount > 0) {
+                if (unread > 0) {
                     epBadge.hidden = false;
-                    epBadge.textContent = String(unreadOngoingCount);
+                    epBadge.textContent = String(unread);
                 } else {
                     epBadge.hidden = true;
                 }
+            }
+
+            if (ongoingSummary && ongoingLoaded) {
+                ongoingSummary.textContent = `${unread} unread · ${ongoingNotifs.length} latest`;
             }
         }
 
@@ -130,14 +135,12 @@
             const nowMs = getAlertsNowMs();
             let airingNow = 0;
             let upcoming = 0;
-            scheduleBadgeCount = 0;
 
             list.innerHTML = '';
 
             if (!alerts.length) {
                 summary.textContent = '0 airing · 0 upcoming';
                 list.innerHTML = '<div class="notification-empty">No schedule alerts for the rest of today.</div>';
-                updateTotalBadge();
                 return;
             }
 
@@ -145,7 +148,6 @@
                 const state = getAlertState(item, nowMs);
                 if (state.mode === 'live') airingNow++;
                 if (state.mode === 'upcoming') upcoming++;
-                if (state.badgeRelevant) scheduleBadgeCount++;
 
                 const node = document.createElement(item.detail_url ? 'a' : 'div');
                 node.className = `notification-item is-${state.mode}`;
@@ -163,6 +165,10 @@
                 image.src = item.poster;
                 image.alt = '';
                 image.loading = 'lazy';
+                image.onerror = () => {
+                    image.onerror = null;
+                    image.src = '/static/arcana.jpg';
+                };
 
                 const body = document.createElement('span');
                 body.className = 'notification-item-body';
@@ -185,7 +191,6 @@
             });
 
             summary.textContent = `${airingNow} airing · ${upcoming} upcoming`;
-            updateTotalBadge();
         }
 
         async function loadAlerts() {
@@ -203,8 +208,6 @@
                 if (!response.ok || data.ok === false) {
                     if (summary) summary.textContent = 'Schedule unavailable';
                     if (list) list.innerHTML = '<div class="notification-empty">Schedule alerts are unavailable right now.</div>';
-                    scheduleBadgeCount = 0;
-                    updateTotalBadge();
                     return;
                 }
 
@@ -213,9 +216,15 @@
                 alertsLoaded = true;
                 if (summary) summary.textContent = 'Schedule unavailable';
                 if (list) list.innerHTML = '<div class="notification-empty">Schedule alerts are unavailable right now.</div>';
-                scheduleBadgeCount = 0;
-                updateTotalBadge();
             }
+        }
+
+        function createNotifSep() {
+            const sep = document.createElement('span');
+            sep.className = 'ongoing-notif-sep';
+            sep.setAttribute('aria-hidden', 'true');
+            sep.textContent = '·';
+            return sep;
         }
 
         function renderOngoingNotifications() {
@@ -223,12 +232,12 @@
             ongoingList.innerHTML = '';
 
             if (!ongoingNotifs.length) {
-                ongoingSummary.textContent = '0 unread · 0 latest';
+                syncUnreadState();
                 ongoingList.innerHTML = '<div class="notification-empty">No new undownloaded episodes.</div>';
                 return;
             }
 
-            ongoingSummary.textContent = `${unreadOngoingCount} unread · ${ongoingNotifs.length} latest`;
+            syncUnreadState();
 
             ongoingNotifs.forEach(notif => {
                 const item = document.createElement('div');
@@ -259,17 +268,18 @@
                 epSpan.className = 'ongoing-notif-ep-tag';
                 epSpan.textContent = `Ep ${notif.episode_number}`;
 
-                const sep1 = document.createElement('span');
-                sep1.className = 'ongoing-notif-sep';
-                sep1.setAttribute('aria-hidden', 'true');
-                sep1.textContent = '·';
-
                 const sourceSpan = document.createElement('span');
                 sourceSpan.className = 'ongoing-notif-source';
-                const relTime = formatRelativeTimeEn(notif.released_on);
-                sourceSpan.textContent = relTime ? `Samehadaku · ${relTime}` : 'Samehadaku';
+                sourceSpan.textContent = 'Samehadaku';
 
-                metaLine.append(epSpan, sep1, sourceSpan);
+                metaLine.append(epSpan, createNotifSep(), sourceSpan);
+                const relTime = formatRelativeTimeEn(notif.released_on);
+                if (relTime) {
+                    const timeSpan = document.createElement('span');
+                    timeSpan.className = 'ongoing-notif-time';
+                    timeSpan.textContent = relTime;
+                    metaLine.append(createNotifSep(), timeSpan);
+                }
                 body.append(title, metaLine);
 
                 const actions = document.createElement('div');
@@ -311,7 +321,7 @@
                         item.classList.remove('unread');
                         item.classList.add('read');
                         dismissBtn.remove();
-                        ongoingSummary.textContent = `${unreadOngoingCount} unread · ${ongoingNotifs.length} latest`;
+                        syncUnreadState();
                     };
                     actions.appendChild(dismissBtn);
                 }
@@ -327,10 +337,12 @@
                 const data = await res.json();
                 if (data && data.ok) {
                     ongoingNotifs = data.notifications || [];
-                    unreadOngoingCount = data.unread_count || 0;
+                    unreadOngoingCount = typeof data.unread_count === 'number'
+                        ? data.unread_count
+                        : ongoingNotifs.filter(n => !n.is_read).length;
                     ongoingLoaded = true;
                     renderOngoingNotifications();
-                    updateTotalBadge();
+                    syncUnreadState();
                 }
             } catch (e) {
                 console.debug('Failed to load ongoing notifications:', e);
@@ -350,8 +362,10 @@
                 });
                 const data = await res.json();
                 if (data && data.ok) {
-                    unreadOngoingCount = data.unread_count || 0;
-                    updateTotalBadge();
+                    unreadOngoingCount = typeof data.unread_count === 'number'
+                        ? data.unread_count
+                        : Math.max(0, unreadOngoingCount - 1);
+                    syncUnreadState();
                 }
             } catch (e) {
                 console.debug('Failed to mark notification read:', e);
@@ -374,7 +388,7 @@
                     unreadOngoingCount = 0;
                     ongoingNotifs.forEach(n => { n.is_read = true; });
                     renderOngoingNotifications();
-                    updateTotalBadge();
+                    syncUnreadState();
                 }
             } catch (e) {
                 console.debug('Failed to mark all notifications read:', e);
@@ -480,7 +494,7 @@
             .then(d => {
                 if (d && d.ok) {
                     unreadOngoingCount = d.unread_count || 0;
-                    updateTotalBadge();
+                    syncUnreadState();
                 }
             })
             .catch(() => {});
