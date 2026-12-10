@@ -79,7 +79,7 @@
     <link rel="preload" as="image" href="{{ (anime_info.banner or anime_info.poster) if anime_info else url_for('banner', anime_name=anime_name) }}" fetchpriority="high">
     {% endif %}
     <link rel="expect" href="#v2RenderReady" blocking="render">
-    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='13') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='17') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='6') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='18') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='131') }}">
@@ -442,28 +442,22 @@
     <div class="metadata-match-backdrop" data-metadata-match-close></div>
     <section class="metadata-match-dialog" role="dialog" aria-modal="true" aria-labelledby="metadataMatchTitle">
         <header class="metadata-match-header">
-            <div>
-                <span class="metadata-match-eyebrow">Metadata matching</span>
-                <h2 id="metadataMatchTitle">{{ "Match this movie" if is_movie else ("Match this season" if selected_season else "Match this folder") }}</h2>
-                <p>
-                    {{ "Movie" if is_movie else "Folder" }}: <strong>{{ anime_name }}</strong>
-                    {% if selected_season %}&middot; Season: <strong>{{ selected_season }}</strong>{% endif %}
-                </p>
+            <div class="metadata-match-context">
+                <span class="metadata-match-eyebrow" id="metadataMatchTitle">{{ "Match movie" if is_movie else ("Match season" if selected_season else "Match folder") }}</span>
+                <span class="metadata-match-slash" aria-hidden="true">/</span>
+                <span class="metadata-match-folder" title="{{ anime_name }}{% if selected_season %} · {{ selected_season }}{% endif %}">
+                    {{ anime_name }}{% if selected_season %} &middot; {{ selected_season }}{% endif %}
+                </span>
             </div>
             <button type="button" class="metadata-match-close" data-metadata-match-close aria-label="Close">&times;</button>
         </header>
 
-        {% if metadata_mapping %}
-        <div class="metadata-current-match">
-            <span>Manual match active</span>
-            <strong>{{ metadata_mapping.title }}</strong>
-            <small>{{ metadata_mapping.provider|capitalize }} ID {{ metadata_mapping.anilist_id or metadata_mapping.mal_id }}</small>
-        </div>
-        {% endif %}
-
         <form class="metadata-search-form" id="metadataSearchForm">
-            <label for="metadataSearchInput">Search title</label>
             <div class="metadata-search-row">
+                <svg class="metadata-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
                 <input
                     id="metadataSearchInput"
                     name="q"
@@ -471,6 +465,8 @@
                     minlength="2"
                     maxlength="120"
                     value="{{ metadata_search_name or anime_name }}"
+                    placeholder="Search anime title..."
+                    aria-label="Search title"
                     autocomplete="off"
                     required
                 >
@@ -478,18 +474,31 @@
             </div>
         </form>
 
-        <div class="metadata-match-status" id="metadataMatchStatus" role="status" aria-live="polite">
-            Search for the correct title, then choose its metadata.
+        {% if metadata_mapping %}
+        <div class="metadata-current-match">
+            <span>Manual match</span>
+            <strong>{{ metadata_mapping.title }}</strong>
+            <small>{{ metadata_mapping.provider|capitalize }} #{{ metadata_mapping.anilist_id or metadata_mapping.mal_id }}</small>
         </div>
+        {% endif %}
+
         <div class="metadata-search-results" id="metadataSearchResults"></div>
 
-        {% if metadata_mapping %}
         <footer class="metadata-match-footer">
-            <button type="button" class="metadata-auto-match-btn" id="metadataAutoMatchBtn">
-                Return to automatic matching
-            </button>
+            <div class="metadata-match-status" id="metadataMatchStatus" role="status" aria-live="polite">
+                Search for the correct title, then choose its metadata.
+            </div>
+            <div class="metadata-match-footer-right">
+                {% if metadata_mapping %}
+                <button type="button" class="metadata-auto-match-btn" id="metadataAutoMatchBtn">
+                    Auto match
+                </button>
+                {% endif %}
+                <span class="metadata-match-hints" aria-hidden="true">
+                    <kbd>&crarr;</kbd> Search &middot; <kbd>Esc</kbd> Close
+                </span>
+            </div>
         </footer>
-        {% endif %}
     </section>
 </div>
 
@@ -1036,9 +1045,14 @@ window.ANIBASE_DELETE_CONFIG = Object.freeze({
 });
 
 function playEpisode(ep){
-    window.location.href = playerUrlTemplate
+    const targetUrl = playerUrlTemplate
         .replace("__ANIME__", encodeURIComponent(playerAnimeName))
         .replace("__EPISODE__", encodeEpisodePath(ep));
+    if (typeof window.AniBaseNavigate === 'function') {
+        window.AniBaseNavigate(targetUrl, { dir: 'forward' });
+    } else {
+        window.location.href = targetUrl;
+    }
 }
 </script>
 
@@ -2007,7 +2021,7 @@ window.initializeMetadataMatch();
 {% include "_global_mini_player.html" %}
 <script src="{{ url_for('static', filename='global-mini-player.js', v='4') }}"></script>
 <script src="{{ url_for('static', filename='desktop-titlebar.js', v='4') }}"></script>
-<script src="{{ url_for('static', filename='page-transitions.js', v='4') }}"></script>
+<script src="{{ url_for('static', filename='page-transitions.js', v='5') }}"></script>
 <script src="{{ url_for('static', filename='samehadaku-downloader.js', v='3') }}" defer></script>
 <script type="speculationrules">
 {

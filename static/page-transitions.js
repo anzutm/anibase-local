@@ -73,7 +73,13 @@
     }
 
     function inferDirection(fromPath, toPath, anchor) {
-        if (anchor && anchor.classList && anchor.classList.contains('anime-topbar-back')) {
+        if (
+            anchor &&
+            anchor.classList &&
+            (anchor.classList.contains('anime-topbar-back') ||
+                anchor.classList.contains('player-back') ||
+                anchor.classList.contains('player-home'))
+        ) {
             return 'back';
         }
         var fromDepth = getRouteDepth(fromPath);
@@ -136,9 +142,18 @@
             return false;
         }
 
+        if (
+            anchor.id === 'prevEpisodeLink' ||
+            anchor.id === 'nextEpisodeLink' ||
+            anchor.id === 'miniPlayerBrowseBtn' ||
+            anchor.classList.contains('episode-item') ||
+            anchor.classList.contains('player-episode-card')
+        ) {
+            return false;
+        }
+
         var p = url.pathname;
         if (
-            p.indexOf('/player/') === 0 ||
             p.indexOf('/api/') === 0 ||
             p.indexOf('/stream/') === 0 ||
             p.indexOf('/mal/login') === 0 ||
@@ -369,6 +384,54 @@
         },
         false
     );
+
+    function navigateWithTransition(href, opts) {
+        if (!href) return;
+        var url;
+        try {
+            url = new URL(href, window.location.href);
+        } catch (_) {
+            window.location.assign(href);
+            return;
+        }
+        if (prefersReduced || isLeaving || url.origin !== window.location.origin) {
+            window.location.assign(url.href);
+            return;
+        }
+        var dir = (opts && opts.dir) || inferDirection(window.location.pathname, url.pathname, null);
+        root.dataset.navDir = dir;
+        saveIntent(dir, url.pathname);
+
+        if (supportsCrossDocVT) {
+            window.location.assign(url.href);
+            return;
+        }
+
+        isLeaving = true;
+        root.classList.add('v2-curtain-leaving', 'v2-curtain-' + dir);
+
+        var curtain = document.querySelector('.v2-cinema-curtain');
+        var navigated = false;
+        var goNow = function () {
+            if (navigated) return;
+            navigated = true;
+            if (curtain) {
+                curtain.removeEventListener('animationend', onCoverEnd);
+            }
+            window.location.assign(url.href);
+        };
+        var onCoverEnd = function (ev) {
+            if (ev.target === curtain) {
+                requestAnimationFrame(goNow);
+            }
+        };
+        if (curtain) {
+            curtain.addEventListener('animationend', onCoverEnd);
+        }
+        setTimeout(goNow, LEAVE_SAFETY_MS);
+    }
+
+    window.AniBaseNavigate = navigateWithTransition;
 
     /* ----------------------------------------------------------------------
        4) bfcache / Back-Forward Safety Reset

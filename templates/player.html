@@ -31,14 +31,32 @@
     <!-- Plyr & SubtitlesOctopus Styles -->
     <link rel="stylesheet" href="{{ url_for('static', filename='plyr.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='subtitles.css', v='1') }}" />
-    <style>html,body{background-color:#040607;color:#f4f4f5;font-family:'Neue Montreal',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}</style>
+    <style>
+        html,body{background-color:#040607;color:#f4f4f5;font-family:'Neue Montreal',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
+        @view-transition{navigation:auto;}
+        html.v2-curtain-prep .v2-cinema-curtain{display:block;position:fixed;inset:0;z-index:850;background:#040607;pointer-events:none;}
+    </style>
+    <script>
+        (function(){try{
+            if(document.prerendering)return;
+            if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+            var raw=sessionStorage.getItem('anibase_v2_nav');if(!raw)return;
+            var d=JSON.parse(raw);
+            if(!d||Date.now()-(d.ts||0)>4000){sessionStorage.removeItem('anibase_v2_nav');return;}
+            var dir=d.dir==='back'?'back':'forward';
+            document.documentElement.dataset.navDir=dir;
+            var hasVT=('onpagereveal'in window)&&('onpageswap'in window)&&('CSSViewTransitionRule'in window);
+            if(!hasVT){document.documentElement.classList.add('v2-curtain-prep','v2-curtain-'+dir);}
+        }catch(_){}})();
+    </script>
     <meta name="theme-color" content="#040607">
 
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Regular.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
-    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='13') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='player-redesign.css', v='38') }}">
+    <link rel="expect" href="#v2RenderReady" blocking="render">
+    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='17') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='player-redesign.css', v='43') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='6') }}">
 </head>
 
@@ -46,8 +64,9 @@
 {% include "_desktop_titlebar.html" %}
 
 <div class="player-film-grain" aria-hidden="true"></div>
+<div class="v2-cinema-curtain" aria-hidden="true"></div>
 
-<div class="player-cinema-shell">
+<div class="player-cinema-shell v2-page-stage">
 <div class="player-page">
 
     <header class="player-header">
@@ -126,7 +145,7 @@
         <div id="playerPlaceholder" class="player-placeholder" hidden aria-hidden="true"></div>
         <div class="video-player-container" id="videoPlayerContainer">
             <div class="video-player">
-                <video id="player" playsinline controls crossorigin preload="auto">
+                <video id="player" autoplay playsinline controls crossorigin preload="auto">
                     <source src="{{ url_for('stream_video', anime_name=anime_name, episode=episode) }}">
                     <track
                         kind="subtitles" 
@@ -584,10 +603,12 @@
 </script>
 <script src="{{ url_for('static', filename='subtitles.js', v='1') }}"></script>
 <script src="{{ url_for('static', filename='discord-presence.js', v='1') }}"></script>
-<script src="{{ url_for('static', filename='player.js', v='player-ui-43') }}"></script>
+<script src="{{ url_for('static', filename='player.js', v='player-ui-45') }}"></script>
 <script src="{{ url_for('static', filename='episode-thumbnails.js', v='2') }}"></script>
 
 <script src="{{ url_for('static', filename='desktop-titlebar.js', v='4') }}"></script>
+<script src="{{ url_for('static', filename='page-transitions.js', v='5') }}"></script>
+<span id="v2RenderReady" hidden></span>
 </body>
 
 </html>
