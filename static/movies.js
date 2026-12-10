@@ -490,7 +490,11 @@
                     if (delta === 0) {
                         const currentFilm = films[mod(roundedCenter, count)];
                         if (currentFilm && currentFilm.detailUrl) {
-                            window.location.href = currentFilm.detailUrl;
+                            if (typeof window.AniBaseNavigate === 'function') {
+                                window.AniBaseNavigate(currentFilm.detailUrl, { dir: 'forward' });
+                            } else {
+                                window.location.href = currentFilm.detailUrl;
+                            }
                         }
                         return;
                     }

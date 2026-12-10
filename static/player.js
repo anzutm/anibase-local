@@ -752,7 +752,7 @@ player.on('ready', () => {
         animateFullscreenTransition(false);
     });
 
-    // Fitur Resume: Lanjutkan dari detik terakhir jika ada
+    // Fitur Resume + Bulletproof Initial Autoplay (Chromium, Zen/Firefox, & Desktop App)
     try {
         const urlParams = new URLSearchParams(window.location.search);
         const paramT = parseFloat(urlParams.get('t'));
@@ -762,13 +762,55 @@ player.on('ready', () => {
         sessionStorage.removeItem('anibase_persistent_mini_player');
     } catch (_) {}
 
-    if (window.RESUME_TIME > 0) {
-        // Seek once metadata is available, before waiting for the first frame.
-        const resume = () => { player.currentTime = window.RESUME_TIME; };
-        if (videoElement.readyState >= 1) resume();
-        else videoElement.addEventListener('loadedmetadata', resume,
-            { once: true, signal: mediaLoadController.signal });
+    let userManuallyPaused = false;
+    let autoplayStarted = false;
+    let resumeApplied = !(window.RESUME_TIME > 0);
+    const initialSignal = mediaLoadController.signal;
+
+    const markManualPause = () => {
+        if (autoplayStarted) userManuallyPaused = true;
+    };
+    videoElement.addEventListener('pause', markManualPause, { signal: initialSignal });
+
+    function attemptInitialAutoplay() {
+        if (userManuallyPaused || !videoElement.paused || videoElement.ended) {
+            autoplayStarted = true;
+            return;
+        }
+        const playPromise = videoElement.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+            playPromise.then(() => {
+                autoplayStarted = true;
+            }).catch(() => {});
+        } else {
+            autoplayStarted = true;
+        }
     }
+
+    function applyResumeAndPlay() {
+        if (!resumeApplied && window.RESUME_TIME > 0) {
+            resumeApplied = true;
+            try {
+                player.currentTime = window.RESUME_TIME;
+            } catch (_) {}
+        }
+        attemptInitialAutoplay();
+    }
+
+    if (videoElement.readyState >= 1) {
+        applyResumeAndPlay();
+    } else {
+        videoElement.addEventListener('loadedmetadata', applyResumeAndPlay, {
+            once: true,
+            signal: initialSignal,
+        });
+    }
+    // Safety retry once first frame can play (covers streams whose metadata arrives before playable buffer)
+    videoElement.addEventListener('canplay', () => {
+        if (!autoplayStarted && !userManuallyPaused && videoElement.paused) {
+            attemptInitialAutoplay();
+        }
+    }, { once: true, signal: initialSignal });
 });
 
 // Master Keyboard Shortcut Dispatcher
