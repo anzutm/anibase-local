@@ -18,41 +18,42 @@
     </button>
 
     <div class="notification-panel" id="scheduleNotificationPanel" hidden>
-        <div class="notification-panel-tabs">
-            <button type="button" class="notif-tab-btn active" id="btnTabOngoingAlerts">
-                Episode Baru <span class="notif-tab-badge" id="epNotifCountBadge" hidden>0</span>
-            </button>
-            <button type="button" class="notif-tab-btn" id="btnTabScheduleAlerts">
-                Jadwal Tayang
+        <div class="notification-panel-bar">
+            <div class="notification-panel-tabs" role="tablist" aria-label="Notification categories">
+                <button type="button" class="notif-tab-btn active" id="btnTabOngoingAlerts" role="tab" aria-selected="true" aria-controls="tabContentOngoingAlerts">
+                    <span>New Episodes</span>
+                    <span class="notif-tab-count" id="epNotifCountBadge" hidden>0</span>
+                </button>
+                <button type="button" class="notif-tab-btn" id="btnTabScheduleAlerts" role="tab" aria-selected="false" aria-controls="tabContentScheduleAlerts">
+                    <span>Schedule</span>
+                </button>
+            </div>
+            <button type="button" class="notif-refresh-icon-btn" id="btnCheckOngoingNow" title="Check for new releases" aria-label="Check for new releases">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <polyline points="1 20 1 14 7 14"></polyline>
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
             </button>
         </div>
 
-        <div class="notif-tab-content" id="tabContentOngoingAlerts">
-            <div class="notification-panel-head">
-                <div>
-                    <h2>Episode Baru Rilis</h2>
-                    <p id="ongoingNotificationSummary">Memeriksa episode baru...</p>
-                </div>
-                <div class="notif-head-actions">
-                    <button type="button" class="notif-action-text-btn" id="btnCheckOngoingNow" title="Periksa rilisan Samehadaku">Periksa</button>
-                    <button type="button" class="notif-action-text-btn" id="btnMarkAllNotifsRead" title="Tandai semua sudah dibaca">Tandai Dibaca</button>
-                </div>
-            </div>
+        <div class="notif-tab-content" id="tabContentOngoingAlerts" role="tabpanel">
             <div class="notification-list" id="ongoingNotificationList">
-                <div class="notification-empty">Tidak ada rilis episode baru yang belum diunduh.</div>
+                <div class="notification-empty">No new undownloaded episodes.</div>
+            </div>
+            <div class="notification-panel-footer">
+                <span class="notification-footer-status" id="ongoingNotificationSummary">Checking for new episodes...</span>
+                <button type="button" class="notif-footer-action" id="btnMarkAllNotifsRead" title="Mark all as read">Mark all read</button>
             </div>
         </div>
 
-        <div class="notif-tab-content" id="tabContentScheduleAlerts" hidden>
-            <div class="notification-panel-head">
-                <div>
-                    <h2>Jadwal Tayang</h2>
-                    <p id="notificationSummary">Loading schedule alerts...</p>
-                </div>
-                <a href="{{ url_for('schedule') }}">View Schedule</a>
-            </div>
+        <div class="notif-tab-content" id="tabContentScheduleAlerts" role="tabpanel" hidden>
             <div class="notification-list" id="notificationList">
-                <div class="notification-empty">Loading schedule alerts...</div>
+                <div class="notification-empty">Loading schedule...</div>
+            </div>
+            <div class="notification-panel-footer">
+                <span class="notification-footer-status" id="notificationSummary">Loading schedule...</span>
+                <a href="{{ url_for('schedule') }}" class="notif-footer-action">View schedule &rarr;</a>
             </div>
         </div>
     </div>

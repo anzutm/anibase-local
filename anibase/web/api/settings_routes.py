@@ -418,9 +418,9 @@ def cleanup_cache_settings():
     elif target in ("vacuum", "database"):
         opt_res = api.optimize_database()
         if opt_res.get("ok"):
-            message = "Database SQLite berhasil dioptimalkan dan dikompresi (VACUUM & ANALYZE selesai)."
+            message = "SQLite database optimized and compacted (VACUUM & ANALYZE complete)."
         else:
-            message = f"Optimasi database gagal: {opt_res.get('error')}"
+            message = f"Database optimization failed: {opt_res.get('error')}"
         summary = api.make_cache_cleanup_summary()
     else:
         target = "orphan"
@@ -527,7 +527,7 @@ def api_settings_test_discord():
             "ok": False,
             "connected": False,
             "status": "missing_id",
-            "message": "Discord Client ID belum diisi. Masukkan Client ID terlebih dahulu.",
+            "message": "Discord Client ID is empty. Please enter a Client ID first.",
         })
 
     if not client_id.isdigit():
@@ -535,7 +535,7 @@ def api_settings_test_discord():
             "ok": False,
             "connected": False,
             "status": "invalid_id",
-            "message": "Format Discord Client ID tidak valid (harus berupa deretan angka).",
+            "message": "Invalid Discord Client ID format (must be numeric).",
         })
 
     if api.constants.Presence is None:
@@ -543,7 +543,7 @@ def api_settings_test_discord():
             "ok": False,
             "connected": False,
             "status": "missing_dependency",
-            "message": "Library pypresence tidak tersedia.",
+            "message": "pypresence library is not installed.",
         })
 
     test_client = None
@@ -558,7 +558,7 @@ def api_settings_test_discord():
             "ok": True,
             "connected": True,
             "status": "connected",
-            "message": "Koneksi berhasil! Discord Desktop terdeteksi aktif dan Client ID valid.",
+            "message": "Connected! Discord Desktop is active and Client ID is valid.",
         })
     except Exception as e:
         err_name = type(e).__name__
@@ -568,20 +568,20 @@ def api_settings_test_discord():
                 "ok": True,
                 "connected": False,
                 "status": "discord_not_running",
-                "message": "Discord Desktop tidak terdeteksi berjalan di komputer ini. Silakan buka aplikasi Discord.",
+                "message": "Discord Desktop was not detected on this computer. Please open Discord.",
             })
         if err_name == "InvalidID" or "4000" in err_str:
             return jsonify({
                 "ok": False,
                 "connected": False,
                 "status": "invalid_id",
-                "message": "Client ID tidak valid atau tidak terdaftar di Discord Developer Portal.",
+                "message": "Invalid or unregistered Client ID in Discord Developer Portal.",
             })
         return jsonify({
             "ok": False,
             "connected": False,
             "status": "error",
-            "message": f"Koneksi gagal: {err_str}",
+            "message": f"Connection failed: {err_str}",
         })
     finally:
         if test_client is not None:
@@ -610,7 +610,7 @@ def api_settings_test_lendrive():
             "valid": False,
             "challenge": False,
             "error": "invalid_url",
-            "message": err_msg or "URL server Lendrive tidak valid atau tidak diizinkan.",
+            "message": err_msg or "Invalid or disallowed Lendrive server URL.",
         }), 400
 
     parsed_target = urlparse(base_url)
@@ -667,7 +667,7 @@ def api_settings_test_lendrive():
                     "valid": False,
                     "challenge": False,
                     "error": "invalid_redirect",
-                    "message": hop_err or "Redirect menuju host yang tidak diizinkan.",
+                    "message": hop_err or "Redirect to a disallowed host.",
                 }), 400
             next_host = (urlparse(safe_next_url).hostname or "").lower()
             if next_host != current_host:
@@ -682,7 +682,7 @@ def api_settings_test_lendrive():
                 "valid": False,
                 "challenge": True,
                 "status_code": resp.status_code,
-                "message": "Proteksi Cloudflare/WAF terdeteksi aktif. Cookie belum diisi atau sudah kedaluwarsa.",
+                "message": "Cloudflare/WAF protection is active. Cookie is missing or expired.",
             })
         if resp.status_code == 200:
             return jsonify({
@@ -690,7 +690,7 @@ def api_settings_test_lendrive():
                 "valid": True,
                 "challenge": False,
                 "status_code": 200,
-                "message": "Koneksi ke Lendrive berhasil! Akses web terbuka dan tidak terhalang WAF challenge.",
+                "message": "Connected to Lendrive! Web access is open without a WAF challenge.",
             })
         return jsonify({
             "ok": True,
@@ -711,7 +711,7 @@ def api_settings_test_lendrive():
             "ok": False,
             "valid": False,
             "challenge": False,
-            "message": f"Gagal menghubungi server Lendrive: {str(e)}",
+            "message": f"Failed to reach Lendrive server: {str(e)}",
         })
     finally:
         if resp is not None and hasattr(resp, "close"):

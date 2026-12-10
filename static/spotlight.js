@@ -99,8 +99,18 @@
         const queryToSearch = (typeof initialQuery === 'string') ? initialQuery : '';
         if (input) {
             input.value = queryToSearch;
-            input.focus();
-            input.select();
+            const focusInput = () => {
+                if (!isOpen || !input) return;
+                input.focus({ preventScroll: true });
+                if (queryToSearch) input.select();
+            };
+            focusInput();
+            requestAnimationFrame(focusInput);
+            setTimeout(() => {
+                if (isOpen && input && document.activeElement !== input) {
+                    focusInput();
+                }
+            }, 50);
         }
 
         if (clearBtn) {
@@ -548,17 +558,36 @@
             .replace(/'/g, '&#39;');
     }
 
-    // Global Shortcut Listener
+    // Global Shortcut & Active Spotlight Keyboard Capture
     window.addEventListener('keydown', (e) => {
         const isModifier = e.ctrlKey || e.metaKey;
         if (isModifier && (e.key === 'k' || e.key === 'K')) {
             e.preventDefault();
+            e.stopPropagation();
             toggleSpotlight();
-        } else if (e.key === 'Escape' && isOpen) {
+            return;
+        }
+        if (!isOpen) return;
+
+        if (e.key === 'Escape') {
             e.preventDefault();
             closeSpotlight();
+            return;
         }
-    });
+
+        // Keep Arrow/Enter navigation working even if focus slipped off the input
+        if (e.target !== input && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter')) {
+            handleKeyNavigation(e);
+            return;
+        }
+
+        // Auto-focus search input the instant the user starts typing any letter/number/Backspace
+        if (input && document.activeElement !== input && !isModifier && !e.altKey) {
+            if (e.key.length === 1 || e.key === 'Backspace') {
+                input.focus({ preventScroll: true });
+            }
+        }
+    }, true);
 
     // Public API
     window.AniBaseSpotlight = {

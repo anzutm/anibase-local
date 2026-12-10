@@ -99,20 +99,34 @@
 }
 
 /* Right 3-Zone Dark Glass Pill: [Nav] | [Search Ctrl K] | [Utils & Profile] */
+/* Backdrop-filter lives on ::before so child popovers (#scheduleNotificationPanel) can blur the live page behind them */
 #anibaseTopbar .home-micro-pill {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    padding: 4px 6px;
+    padding: 5px 7px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, .13);
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    pointer-events: auto;
+}
+
+#anibaseTopbar .home-micro-pill::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    border: 1px solid rgba(255, 255, 255, .11);
     background: rgba(9, 11, 13, .76);
     backdrop-filter: blur(18px) saturate(145%);
     -webkit-backdrop-filter: blur(18px) saturate(145%);
     box-shadow:
         0 14px 36px rgba(0, 0, 0, .58),
-        inset 0 1px 0 rgba(255, 255, 255, .11);
-    pointer-events: auto;
+        inset 0 1px 0 rgba(255, 255, 255, .09);
+    pointer-events: none;
 }
 
 #anibaseTopbar .home-micro-links {
@@ -248,6 +262,122 @@
     display: none !important;
 }
 
+/* Live Download Progress Ring & Completion Check Animation on Topbar Download Icon */
+#anibaseTopbar .home-micro-icon[data-samehadaku-trigger] {
+    position: relative;
+}
+
+#anibaseTopbar .home-micro-icon[data-samehadaku-trigger] > svg:first-of-type {
+    transition: opacity .22s ease, transform .24s cubic-bezier(0.16, 1, 0.3, 1), color .2s ease;
+}
+
+#anibaseTopbar .topbar-dl-ring {
+    position: absolute;
+    inset: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
+    transform: rotate(-90deg);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .22s ease;
+}
+
+#anibaseTopbar .topbar-dl-ring-track {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.14);
+    stroke-width: 2;
+}
+
+#anibaseTopbar .topbar-dl-ring-arc {
+    fill: none;
+    stroke: var(--topbar-accent, #3b82f6);
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-dasharray: 81.68;
+    stroke-dashoffset: var(--dl-offset, 62);
+    transition: stroke-dashoffset .35s cubic-bezier(0.22, 1, 0.36, 1), stroke .22s ease;
+}
+
+#anibaseTopbar .topbar-dl-check {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 14px;
+    height: 14px;
+    color: #4ade80;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.55);
+    transition: opacity .22s ease, transform .3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+#anibaseTopbar .topbar-dl-check path {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    transition: stroke-dashoffset .34s cubic-bezier(0.22, 1, 0.36, 1) .06s;
+}
+
+/* Active Downloading State */
+#anibaseTopbar .home-micro-icon[data-samehadaku-trigger].is-downloading {
+    color: var(--topbar-accent, #60a5fa);
+    background: color-mix(in srgb, var(--topbar-accent, #3b82f6) 10%, transparent);
+}
+
+#anibaseTopbar .home-micro-icon[data-samehadaku-trigger].is-downloading .topbar-dl-ring {
+    opacity: 1;
+}
+
+#anibaseTopbar .home-micro-icon[data-samehadaku-trigger].is-downloading.is-indeterminate .topbar-dl-ring {
+    animation: topbarDlSpin 1.15s linear infinite;
+}
+
+#anibaseTopbar .home-micro-icon[data-samehadaku-trigger].is-downloading.is-indeterminate .topbar-dl-ring-arc {
+    stroke-dashoffset: 56;
+}
+
+#anibaseTopbar .home-micro-icon[data-samehadaku-trigger].is-downloading > svg:first-of-type {
+    animation: topbarDlArrowPulse 1.35s ease-in-out infinite;
+}
+
+/* Completed Success State */
+#anibaseTopbar .home-micro-icon[data-samehadaku-trigger].is-download-done {
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.12);
+}
+
+#anibaseTopbar .home-micro-icon[data-samehadaku-trigger].is-download-done > svg:first-of-type {
+    opacity: 0;
+    transform: scale(0.55);
+}
+
+#anibaseTopbar .home-micro-icon[data-samehadaku-trigger].is-download-done .topbar-dl-ring {
+    opacity: 1;
+}
+
+#anibaseTopbar .home-micro-icon[data-samehadaku-trigger].is-download-done .topbar-dl-ring-arc {
+    stroke: #4ade80;
+    stroke-dashoffset: 0;
+}
+
+#anibaseTopbar .home-micro-icon[data-samehadaku-trigger].is-download-done .topbar-dl-check {
+    opacity: 1;
+    transform: scale(1);
+}
+
+#anibaseTopbar .home-micro-icon[data-samehadaku-trigger].is-download-done .topbar-dl-check path {
+    stroke-dashoffset: 0;
+}
+
+@keyframes topbarDlSpin {
+    from { transform: rotate(-90deg); }
+    to { transform: rotate(270deg); }
+}
+
+@keyframes topbarDlArrowPulse {
+    0%, 100% { transform: translateY(-1px); }
+    50% { transform: translateY(1.5px); }
+}
+
 #anibaseTopbar .home-micro-avatar {
     width: 26px;
     height: 26px;
@@ -281,210 +411,452 @@
     object-fit: cover;
 }
 
-/* Notification Dropdown Panel (Unified Dark Glass) */
+/* Notification Dropdown Panel — Unified v2 Editorial Glass (Matches Spotlight & Match Folder) */
 #anibaseTopbar .notification-panel {
     position: absolute;
     top: calc(100% + 12px);
     right: -36px;
-    width: min(410px, calc(100vw - 28px));
+    width: min(430px, calc(100vw - 28px));
     padding: 0;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, .12);
-    border-radius: 16px;
-    background: rgba(11, 14, 17, .92);
+    border: 1px solid color-mix(in srgb, var(--topbar-accent-border) 34%, rgba(255, 255, 255, .11));
+    border-radius: 18px;
+    background: rgba(10, 13, 17, .78);
     box-shadow:
-        0 24px 54px rgba(0, 0, 0, .78),
-        inset 0 1px 0 rgba(255, 255, 255, .08);
-    backdrop-filter: blur(20px) saturate(150%);
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
+        0 28px 72px rgba(0, 0, 0, .78),
+        0 8px 24px rgba(0, 0, 0, .45),
+        inset 0 1px 0 rgba(255, 255, 255, .12);
+    backdrop-filter: blur(28px) saturate(150%);
+    -webkit-backdrop-filter: blur(28px) saturate(150%);
     transform-origin: calc(100% - 52px) top;
     animation: topbarPanelIn .2s cubic-bezier(.16, 1, .3, 1) both;
 }
 
-#anibaseTopbar .notification-panel::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 18px;
-    z-index: 2;
-    width: 48px;
-    height: 2px;
-    background: var(--topbar-accent);
-}
-
-#anibaseTopbar .notification-panel-head {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 16px;
+/* Single Slim Header Bar (Tabs + Ghost Refresh Icon) */
+#anibaseTopbar .notification-panel-bar {
+    display: flex;
     align-items: center;
-    padding: 16px 18px 13px;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 12px 0 16px;
     border-bottom: 1px solid rgba(255, 255, 255, .08);
-    background: linear-gradient(135deg, var(--topbar-accent-soft), transparent 48%);
+    background: transparent;
 }
 
-#anibaseTopbar .notification-panel-head h2 {
-    margin: 0 0 3px;
-    color: var(--topbar-ink);
-    font-family: var(--topbar-font);
-    font-size: 14px;
-    font-weight: 700;
-    line-height: 1.3;
-    letter-spacing: -.015em;
+#anibaseTopbar .notification-panel-tabs {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    border-bottom: 0;
+    padding: 0;
+    background: transparent;
 }
 
-#anibaseTopbar .notification-panel-head p {
-    margin: 0;
-    color: rgba(152, 162, 179, .86);
-    font-size: 11px;
-    line-height: 1.4;
-}
-
-#anibaseTopbar .notification-panel-head a {
-    min-height: 28px;
+#anibaseTopbar .notif-tab-btn {
+    position: relative;
+    flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
-    padding: 0 10px;
-    border: 1px solid var(--topbar-accent-border);
-    border-radius: 999px;
-    color: var(--topbar-accent-bright);
-    background: var(--topbar-accent-soft);
-    font-size: 10.5px;
+    gap: 6px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: rgba(244, 244, 245, .52);
+    font-family: var(--topbar-font);
+    font-size: 12.5px;
     font-weight: 600;
-    text-decoration: none;
-    transition: transform .18s ease, border-color .18s ease;
+    letter-spacing: -.01em;
+    cursor: pointer;
+    transition: color .16s ease;
 }
 
-#anibaseTopbar .notification-panel-head a:hover {
-    border-color: var(--topbar-accent);
-    transform: translateY(-1px);
+#anibaseTopbar .notif-tab-btn::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--topbar-accent);
+    box-shadow: 0 0 10px var(--topbar-accent-border);
+    opacity: 0;
+    transform: scaleX(.5);
+    transition: opacity .16s ease, transform .2s cubic-bezier(.22, 1, .36, 1);
 }
 
+#anibaseTopbar .notif-tab-btn:hover {
+    color: rgba(244, 244, 245, .86);
+    background: transparent;
+}
+
+#anibaseTopbar .notif-tab-btn.active {
+    color: #ffffff;
+    background: transparent;
+    border-bottom: 0;
+}
+
+#anibaseTopbar .notif-tab-btn.active::after {
+    opacity: 1;
+    transform: scaleX(1);
+}
+
+#anibaseTopbar .notif-tab-count {
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--topbar-accent-bright);
+}
+
+#anibaseTopbar .notif-tab-count[hidden] {
+    display: none !important;
+}
+
+#anibaseTopbar .notif-refresh-icon-btn {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(244, 244, 245, .50);
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color .16s ease, color .16s ease;
+}
+
+#anibaseTopbar .notif-refresh-icon-btn:hover {
+    background: rgba(255, 255, 255, .08);
+    color: #ffffff;
+}
+
+#anibaseTopbar .notif-refresh-icon-btn:disabled {
+    cursor: wait;
+    opacity: .6;
+}
+
+#anibaseTopbar .notif-refresh-icon-btn.is-spinning svg {
+    animation: notifRefreshSpin .75s linear infinite;
+}
+
+@keyframes notifRefreshSpin {
+    to { transform: rotate(360deg); }
+}
+
+#anibaseTopbar .notif-tab-content[hidden] {
+    display: none !important;
+}
+
+/* Scrollable Borderless List with Soft Bottom Fade */
 #anibaseTopbar .notification-list {
-    max-height: min(440px, calc(100vh - 130px));
-    padding: 7px;
+    max-height: min(390px, calc(100vh - 180px));
+    padding: 0 0 10px;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, .18) transparent;
+    scrollbar-color: rgba(255, 255, 255, .15) transparent;
+    mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 20px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 20px), transparent 100%);
 }
 
+/* Tab 1: New Episodes Rows */
+#anibaseTopbar .ongoing-notif-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    margin: 0;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .055);
+    border-radius: 0;
+    background: transparent;
+    transition: background-color .15s ease;
+}
+
+#anibaseTopbar .ongoing-notif-item:last-child {
+    border-bottom: 0;
+}
+
+#anibaseTopbar .ongoing-notif-item:hover {
+    background: rgba(255, 255, 255, .04);
+}
+
+#anibaseTopbar .ongoing-notif-item.unread {
+    background: color-mix(in srgb, var(--topbar-accent-soft) 36%, transparent);
+}
+
+#anibaseTopbar .ongoing-notif-item.unread:hover {
+    background: color-mix(in srgb, var(--topbar-accent-soft) 52%, rgba(255, 255, 255, .03));
+}
+
+#anibaseTopbar .ongoing-notif-thumb {
+    width: 38px;
+    height: 52px;
+    border-radius: 6px;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, .08);
+    background: #0a0d0f;
+    flex-shrink: 0;
+    box-shadow: 0 5px 12px rgba(0, 0, 0, .38);
+}
+
+#anibaseTopbar .ongoing-notif-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+#anibaseTopbar .ongoing-notif-title {
+    color: rgba(244, 244, 245, .94);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -.012em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#anibaseTopbar .ongoing-notif-meta {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    min-width: 0;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, .48);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#anibaseTopbar .ongoing-notif-ep-tag {
+    display: inline-flex;
+    align-items: center;
+    color: var(--topbar-accent-bright);
+    font-weight: 500;
+    flex-shrink: 0;
+}
+
+#anibaseTopbar .ongoing-notif-sep {
+    margin: 0 6px;
+    color: rgba(244, 244, 245, .24);
+    flex-shrink: 0;
+}
+
+#anibaseTopbar .ongoing-notif-source {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#anibaseTopbar .ongoing-notif-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+/* Subtle Dark-Glass / Ghost Download Button */
+#anibaseTopbar .ongoing-notif-btn-dl {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, .10);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .045);
+    color: rgba(244, 244, 245, .82);
+    font-family: var(--topbar-font);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: none;
+    transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+
+#anibaseTopbar .ongoing-notif-btn-dl:hover {
+    background: var(--topbar-accent-soft);
+    border-color: var(--topbar-accent-border);
+    color: #ffffff;
+    transform: none;
+}
+
+#anibaseTopbar .ongoing-notif-saved {
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(244, 244, 245, .44);
+    padding: 0 4px;
+}
+
+#anibaseTopbar .ongoing-notif-btn-dismiss {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: rgba(244, 244, 245, .42);
+    font-size: 15px;
+    line-height: 1;
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+#anibaseTopbar .ongoing-notif-btn-dismiss:hover {
+    background: rgba(255, 255, 255, .08);
+    color: #ffffff;
+}
+
+/* Tab 2: Schedule Rows (Clean 2-Side Horizontal Layout) */
 #anibaseTopbar .notification-item {
     position: relative;
-    min-height: 74px;
     display: grid;
-    grid-template-columns: 46px minmax(0, 1fr);
-    gap: 11px;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 12px;
     align-items: center;
-    padding: 8px 10px 8px 8px;
-    overflow: hidden;
-    border: 1px solid transparent;
-    border-radius: 11px;
+    padding: 10px 16px;
+    margin: 0;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .055);
+    border-radius: 0;
     color: inherit;
     background: transparent;
     box-shadow: none;
     text-decoration: none;
-    transition: transform .22s ease, border-color .2s ease, background-color .2s ease;
+    transition: background-color .15s ease;
 }
 
-#anibaseTopbar .notification-item + .notification-item {
-    margin-top: 2px;
-}
-
-#anibaseTopbar .notification-item::before {
-    content: "";
-    position: absolute;
-    top: 13px;
-    bottom: 13px;
-    left: 0;
-    width: 2px;
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--topbar-accent) 58%, transparent);
-    opacity: .55;
+#anibaseTopbar .notification-item:last-child {
+    border-bottom: 0;
 }
 
 #anibaseTopbar .notification-item[href]:hover {
-    border-color: var(--topbar-accent-border);
-    background: color-mix(in srgb, var(--topbar-accent) 8%, transparent);
-    transform: translateX(2px);
+    background: rgba(255, 255, 255, .04);
 }
 
 #anibaseTopbar .notification-item img {
-    width: 46px;
-    height: 62px;
+    width: 38px;
+    height: 52px;
     object-fit: cover;
-    border: 1px solid rgba(255, 255, 255, .1);
-    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 6px;
     background: #0a0d0f;
-    box-shadow: 0 8px 18px rgba(0, 0, 0, .28);
+    box-shadow: 0 5px 12px rgba(0, 0, 0, .38);
 }
 
 #anibaseTopbar .notification-item-body {
     min-width: 0;
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 3px;
-    align-content: center;
 }
 
 #anibaseTopbar .notification-item strong {
     overflow: hidden;
-    color: var(--topbar-ink);
-    font-size: 12px;
+    color: rgba(244, 244, 245, .94);
+    font-size: 13px;
     font-weight: 600;
     line-height: 1.3;
+    letter-spacing: -.012em;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 #anibaseTopbar .notification-item small {
-    color: rgba(152, 162, 179, .82);
-    font-size: 10.5px;
+    color: rgba(244, 244, 245, .48);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
     line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-#anibaseTopbar .notification-item em {
-    width: max-content;
-    min-height: 20px;
-    margin-top: 2px;
-    padding: 3px 7px;
-    border: 1px solid var(--topbar-accent-border);
-    border-radius: 999px;
+/* Right-Aligned Plain Countdown Column */
+#anibaseTopbar .notification-item-countdown {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, .56);
+    white-space: nowrap;
+    text-align: right;
+}
+
+#anibaseTopbar .notification-item-countdown.is-live {
     color: var(--topbar-accent-bright);
-    background: var(--topbar-accent-soft);
-    font-size: 9.5px;
-    font-style: normal;
     font-weight: 600;
 }
 
-#anibaseTopbar .notification-item.is-live {
-    border-color: var(--topbar-accent-border);
-    background: linear-gradient(90deg, var(--topbar-accent-soft), transparent 70%);
-}
-
-#anibaseTopbar .notification-item.is-live::before {
+#anibaseTopbar .notification-item-countdown.is-live::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
     background: var(--topbar-accent);
-    opacity: 1;
+    box-shadow: 0 0 8px var(--topbar-accent-border);
+    flex-shrink: 0;
 }
 
 #anibaseTopbar .notification-item.is-aired {
-    opacity: .62;
-}
-
-#anibaseTopbar .notification-item.is-aired::before {
-    background: rgba(255, 255, 255, .24);
-}
-
-#anibaseTopbar .notification-item.is-aired em {
-    border-color: rgba(255, 255, 255, .12);
-    color: rgba(152, 162, 179, .86);
-    background: rgba(255, 255, 255, .05);
+    opacity: .56;
 }
 
 #anibaseTopbar .notification-empty {
-    padding: 34px 20px;
-    color: rgba(152, 162, 179, .86);
-    font-size: 12px;
-    line-height: 1.55;
+    padding: 36px 20px;
+    color: rgba(244, 244, 245, .46);
+    font-size: 12.5px;
+    line-height: 1.5;
     text-align: center;
+}
+
+/* Slim Utility Footer */
+#anibaseTopbar .notification-panel-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    border-top: 1px solid rgba(255, 255, 255, .08);
+    background: rgba(255, 255, 255, .015);
+    font-size: 11.5px;
+}
+
+#anibaseTopbar .notification-footer-status {
+    color: rgba(244, 244, 245, .44);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#anibaseTopbar .notif-footer-action {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: rgba(244, 244, 245, .68);
+    font-family: var(--topbar-font);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color .15s ease;
+}
+
+#anibaseTopbar .notif-footer-action:hover {
+    color: var(--topbar-accent-bright);
 }
 
 @keyframes topbarPanelIn {

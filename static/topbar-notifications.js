@@ -1,6 +1,40 @@
 (function() {
     'use strict';
 
+    const DOWNLOAD_ICON_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>';
+
+    const REL_TIME_UNITS = {
+        detik: ['sec', 'sec'],
+        menit: ['min', 'mins'],
+        jam: ['hour', 'hours'],
+        hari: ['day', 'days'],
+        minggu: ['week', 'weeks'],
+        bulan: ['month', 'months'],
+        tahun: ['year', 'years'],
+    };
+
+    function formatRelativeTimeEn(raw) {
+        const s = String(raw || '').trim();
+        if (!s) return '';
+        const low = s.toLowerCase();
+        if (low === 'baru saja' || low === 'just now' || low === 'sekarang' || low === 'barusan') {
+            return 'Just now';
+        }
+        if (low === 'kemarin') return '1 day ago';
+        const exact = s.match(/^(\d+)\s+(detik|menit|jam|hari|minggu|bulan|tahun)(?:\s+yang\s+lalu)?$/i);
+        if (exact) {
+            const n = parseInt(exact[1], 10);
+            const pair = REL_TIME_UNITS[exact[2].toLowerCase()];
+            return `${n} ${n === 1 ? pair[0] : pair[1]} ago`;
+        }
+        return s.replace(/\b(\d+)\s+(detik|menit|jam|hari|minggu|bulan|tahun)\s+yang\s+lalu\b/gi, (_, num, unit) => {
+            const n = parseInt(num, 10);
+            const pair = REL_TIME_UNITS[unit.toLowerCase()];
+            return `${n} ${n === 1 ? pair[0] : pair[1]} ago`;
+        });
+    }
+    window.AniBaseFormatRelativeTime = formatRelativeTimeEn;
+
     function initTopbarNotifications() {
         const bell = document.getElementById('notificationBell');
         const panel = document.getElementById('scheduleNotificationPanel');
@@ -44,9 +78,9 @@
             const hours = Math.floor(totalMinutes / 60);
             const minutes = totalMinutes % 60;
 
-            if (hours > 0 && minutes > 0) return `Starts in ${hours}h ${minutes}m`;
-            if (hours > 0) return `Starts in ${hours}h`;
-            return `Starts in ${minutes}m`;
+            if (hours > 0 && minutes > 0) return `in ${hours}h ${minutes}m`;
+            if (hours > 0) return `in ${hours}h`;
+            return `in ${minutes}m`;
         }
 
         function updateTotalBadge() {
@@ -77,7 +111,7 @@
             }
 
             if (airingAtMs <= nowMs && nowMs < airingAtMs + 1800000) {
-                return { mode: 'live', label: 'LIVE NOW', badgeRelevant: true };
+                return { mode: 'live', label: 'Airing', badgeRelevant: true };
             }
 
             if (airingAtMs > nowMs) {
@@ -101,7 +135,7 @@
             list.innerHTML = '';
 
             if (!alerts.length) {
-                summary.textContent = 'No airing or upcoming titles today';
+                summary.textContent = '0 airing · 0 upcoming';
                 list.innerHTML = '<div class="notification-empty">No schedule alerts for the rest of today.</div>';
                 updateTotalBadge();
                 return;
@@ -120,33 +154,37 @@
                 }
 
                 const meta = [
-                    item.episode ? `Ep ${item.episode}` : 'Episode TBA',
-                    item.time,
-                    item.format
+                    item.episode ? `Ep ${item.episode}` : 'Ep TBA',
+                    item.format,
+                    item.time
                 ].filter(Boolean).join(' · ');
 
                 const image = document.createElement('img');
                 image.src = item.poster;
                 image.alt = '';
+                image.loading = 'lazy';
 
                 const body = document.createElement('span');
                 body.className = 'notification-item-body';
 
                 const title = document.createElement('strong');
                 title.textContent = item.title;
+                title.title = item.title;
 
                 const metaLine = document.createElement('small');
                 metaLine.textContent = meta;
 
-                const status = document.createElement('em');
-                status.textContent = state.label;
+                body.append(title, metaLine);
 
-                body.append(title, metaLine, status);
-                node.append(image, body);
+                const countdown = document.createElement('span');
+                countdown.className = `notification-item-countdown is-${state.mode}`;
+                countdown.textContent = state.label;
+
+                node.append(image, body, countdown);
                 list.appendChild(node);
             });
 
-            summary.textContent = `${airingNow} airing now · ${upcoming} upcoming`;
+            summary.textContent = `${airingNow} airing · ${upcoming} upcoming`;
             updateTotalBadge();
         }
 
@@ -163,7 +201,7 @@
                 loadedAtMs = Date.now();
 
                 if (!response.ok || data.ok === false) {
-                    if (summary) summary.textContent = data.summary || 'Schedule unavailable';
+                    if (summary) summary.textContent = 'Schedule unavailable';
                     if (list) list.innerHTML = '<div class="notification-empty">Schedule alerts are unavailable right now.</div>';
                     scheduleBadgeCount = 0;
                     updateTotalBadge();
@@ -185,12 +223,12 @@
             ongoingList.innerHTML = '';
 
             if (!ongoingNotifs.length) {
-                ongoingSummary.textContent = 'Tidak ada episode baru';
-                ongoingList.innerHTML = '<div class="notification-empty">Tidak ada rilis episode baru yang belum diunduh.</div>';
+                ongoingSummary.textContent = '0 unread · 0 latest';
+                ongoingList.innerHTML = '<div class="notification-empty">No new undownloaded episodes.</div>';
                 return;
             }
 
-            ongoingSummary.textContent = `${unreadOngoingCount} belum dibaca · ${ongoingNotifs.length} rilis terbaru`;
+            ongoingSummary.textContent = `${unreadOngoingCount} unread · ${ongoingNotifs.length} latest`;
 
             ongoingNotifs.forEach(notif => {
                 const item = document.createElement('div');
@@ -200,6 +238,7 @@
                 img.className = 'ongoing-notif-thumb';
                 img.src = notif.thumbnail || '/static/arcana.jpg';
                 img.alt = '';
+                img.loading = 'lazy';
                 img.onerror = () => {
                     img.onerror = null;
                     img.src = '/static/arcana.jpg';
@@ -213,15 +252,25 @@
                 title.textContent = notif.anime_name;
                 title.title = notif.anime_name;
 
-                const ep = document.createElement('div');
-                ep.className = 'ongoing-notif-ep';
-                ep.textContent = `Episode ${notif.episode_number} baru rilis!`;
+                const metaLine = document.createElement('div');
+                metaLine.className = 'ongoing-notif-meta';
 
-                const timeMeta = document.createElement('div');
-                timeMeta.className = 'ongoing-notif-time';
-                timeMeta.textContent = notif.released_on ? `Samehadaku · ${notif.released_on}` : 'Tersedia di Samehadaku';
+                const epSpan = document.createElement('span');
+                epSpan.className = 'ongoing-notif-ep-tag';
+                epSpan.textContent = `Ep ${notif.episode_number}`;
 
-                body.append(title, ep, timeMeta);
+                const sep1 = document.createElement('span');
+                sep1.className = 'ongoing-notif-sep';
+                sep1.setAttribute('aria-hidden', 'true');
+                sep1.textContent = '·';
+
+                const sourceSpan = document.createElement('span');
+                sourceSpan.className = 'ongoing-notif-source';
+                const relTime = formatRelativeTimeEn(notif.released_on);
+                sourceSpan.textContent = relTime ? `Samehadaku · ${relTime}` : 'Samehadaku';
+
+                metaLine.append(epSpan, sep1, sourceSpan);
+                body.append(title, metaLine);
 
                 const actions = document.createElement('div');
                 actions.className = 'ongoing-notif-actions';
@@ -230,8 +279,8 @@
                     const dlBtn = document.createElement('button');
                     dlBtn.type = 'button';
                     dlBtn.className = 'ongoing-notif-btn-dl';
-                    dlBtn.textContent = '⬇️ Unduh';
-                    dlBtn.title = `Unduh ${notif.anime_name} Episode ${notif.episode_number}`;
+                    dlBtn.innerHTML = `${DOWNLOAD_ICON_SVG}<span>Download</span>`;
+                    dlBtn.title = `Download ${notif.anime_name} Ep ${notif.episode_number}`;
                     dlBtn.onclick = (e) => {
                         e.stopPropagation();
                         if (window.__startOngoingQuickDownload) {
@@ -243,24 +292,27 @@
                     actions.appendChild(dlBtn);
                 } else {
                     const dlTag = document.createElement('span');
-                    dlTag.className = 'samehadaku-ep-badge-local';
-                    dlTag.textContent = '✓ Terunduh';
+                    dlTag.className = 'ongoing-notif-saved';
+                    dlTag.textContent = 'Saved';
                     actions.appendChild(dlTag);
                 }
 
-                const dismissBtn = document.createElement('button');
-                dismissBtn.type = 'button';
-                dismissBtn.className = 'ongoing-notif-btn-dismiss';
-                dismissBtn.innerHTML = '&times;';
-                dismissBtn.title = 'Tandai sudah dibaca';
-                dismissBtn.onclick = async (e) => {
-                    e.stopPropagation();
-                    await markNotifRead(notif.id);
-                    item.classList.remove('unread');
-                    item.classList.add('read');
-                    dismissBtn.remove();
-                };
                 if (!notif.is_read) {
+                    const dismissBtn = document.createElement('button');
+                    dismissBtn.type = 'button';
+                    dismissBtn.className = 'ongoing-notif-btn-dismiss';
+                    dismissBtn.innerHTML = '&times;';
+                    dismissBtn.title = 'Mark as read';
+                    dismissBtn.setAttribute('aria-label', 'Mark as read');
+                    dismissBtn.onclick = async (e) => {
+                        e.stopPropagation();
+                        await markNotifRead(notif.id);
+                        notif.is_read = true;
+                        item.classList.remove('unread');
+                        item.classList.add('read');
+                        dismissBtn.remove();
+                        ongoingSummary.textContent = `${unreadOngoingCount} unread · ${ongoingNotifs.length} latest`;
+                    };
                     actions.appendChild(dismissBtn);
                 }
 
@@ -331,9 +383,8 @@
 
         async function checkOngoingNow() {
             if (!btnCheckOngoing) return;
-            const origText = btnCheckOngoing.textContent;
             btnCheckOngoing.disabled = true;
-            btnCheckOngoing.textContent = 'Memeriksa...';
+            btnCheckOngoing.classList.add('is-spinning');
             try {
                 const token = getActionToken();
                 const res = await fetch('/api/ongoing-tracker/check', {
@@ -352,7 +403,7 @@
                 console.debug('Failed check ongoing releases:', e);
             } finally {
                 btnCheckOngoing.disabled = false;
-                btnCheckOngoing.textContent = origText;
+                btnCheckOngoing.classList.remove('is-spinning');
             }
         }
 
@@ -360,7 +411,9 @@
         if (btnTabOngoing && btnTabSchedule) {
             btnTabOngoing.addEventListener('click', () => {
                 btnTabOngoing.classList.add('active');
+                btnTabOngoing.setAttribute('aria-selected', 'true');
                 btnTabSchedule.classList.remove('active');
+                btnTabSchedule.setAttribute('aria-selected', 'false');
                 if (tabContentOngoing) tabContentOngoing.hidden = false;
                 if (tabContentSchedule) tabContentSchedule.hidden = true;
                 if (!ongoingLoaded) loadOngoingNotifications();
@@ -368,7 +421,9 @@
 
             btnTabSchedule.addEventListener('click', () => {
                 btnTabSchedule.classList.add('active');
+                btnTabSchedule.setAttribute('aria-selected', 'true');
                 btnTabOngoing.classList.remove('active');
+                btnTabOngoing.setAttribute('aria-selected', 'false');
                 if (tabContentSchedule) tabContentSchedule.hidden = false;
                 if (tabContentOngoing) tabContentOngoing.hidden = true;
                 if (!alertsLoaded) loadAlerts();

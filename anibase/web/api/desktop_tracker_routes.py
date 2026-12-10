@@ -120,7 +120,7 @@ def api_desktop_install_update():
     if not result.get("ok"):
         return json_error(
             "auto_update_failed",
-            result.get("error") or "Gagal memulai pembaruan otomatis.",
+            result.get("error") or "Failed to start auto-update.",
             400,
         )
     return jsonify(result)
@@ -266,7 +266,7 @@ def api_ongoing_tracker_quick_download():
     if not result.get("ok"):
         return json_error(
             "download_start_failed",
-            result.get("error", "Gagal memulai unduhan"),
+            result.get("error", "Failed to start download"),
             400,
         )
     return jsonify(result)
