@@ -1184,3 +1184,195 @@ body.metadata-modal-open {
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
 }
+
+
+/* ==========================================================================
+   v2 FlowButton Micro-Interaction (Shared across Off-White Primary CTAs)
+   ========================================================================== */
+
+:root {
+    --v2-flow-hover-ink: #ffffff;
+}
+
+:root[data-theme="dark-orange"] {
+    --v2-flow-hover-ink: #09090b;
+}
+
+.v2-flow-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 0 32px;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 100px;
+    border: 0;
+    background: #f4f4f5;
+    color: #09090b;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+        border-radius 600ms cubic-bezier(0.23, 1, 0.32, 1),
+        background-color 180ms ease 0ms,
+        color 600ms cubic-bezier(0.23, 1, 0.32, 1),
+        box-shadow 600ms cubic-bezier(0.23, 1, 0.32, 1),
+        transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.v2-flow-btn[hidden] {
+    display: none;
+}
+
+.v2-flow-btn:hover:not(:disabled),
+.v2-flow-btn:focus-visible:not(:disabled) {
+    border-radius: 12px;
+    background: var(--v2-accent);
+    color: var(--v2-flow-hover-ink, #ffffff);
+    box-shadow: 0 14px 32px -8px color-mix(in srgb, var(--v2-accent) 52%, rgba(0, 0, 0, 0.56));
+    transition:
+        border-radius 600ms cubic-bezier(0.23, 1, 0.32, 1),
+        background-color 240ms ease 240ms,
+        color 600ms cubic-bezier(0.23, 1, 0.32, 1),
+        box-shadow 600ms cubic-bezier(0.23, 1, 0.32, 1),
+        transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.v2-flow-btn:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.v2-flow-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.v2-flow-circle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 380px;
+    height: 380px;
+    border-radius: 50%;
+    background: var(--v2-accent);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.04);
+    pointer-events: none;
+    z-index: 0;
+    transition:
+        transform 800ms cubic-bezier(0.19, 1, 0.22, 1),
+        opacity 520ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.v2-flow-btn:hover:not(:disabled) .v2-flow-circle,
+.v2-flow-btn:focus-visible:not(:disabled) .v2-flow-circle {
+    transform: translate(-50%, -50%) scale(1.15);
+    opacity: 1;
+}
+
+.v2-flow-text {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transform: translateX(-10px);
+    transition: transform 800ms ease-out;
+}
+
+.v2-flow-btn:hover:not(:disabled) .v2-flow-text,
+.v2-flow-btn:focus-visible:not(:disabled) .v2-flow-text {
+    transform: translateX(10px);
+}
+
+.v2-flow-arr {
+    position: absolute;
+    top: 50%;
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    z-index: 3;
+    pointer-events: none;
+    transform: translateY(-50%);
+    transition:
+        left 800ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        right 800ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        stroke 600ms ease,
+        opacity 420ms ease;
+}
+
+.v2-flow-arr--left {
+    left: -25%;
+    opacity: 0;
+}
+
+.v2-flow-btn:hover:not(:disabled) .v2-flow-arr--left,
+.v2-flow-btn:focus-visible:not(:disabled) .v2-flow-arr--left {
+    left: 14px;
+    opacity: 1;
+}
+
+.v2-flow-arr--right {
+    right: 14px;
+    opacity: 1;
+}
+
+.v2-flow-btn:hover:not(:disabled) .v2-flow-arr--right,
+.v2-flow-btn:focus-visible:not(:disabled) .v2-flow-arr--right {
+    right: -25%;
+    opacity: 0;
+}
+
+/* Compact variant for Player 34px-38px primary actions */
+.v2-flow-btn--sm {
+    padding: 0 28px;
+}
+
+.v2-flow-btn--sm:hover:not(:disabled),
+.v2-flow-btn--sm:focus-visible:not(:disabled) {
+    border-radius: 10px;
+}
+
+.v2-flow-btn--sm .v2-flow-circle {
+    width: 300px;
+    height: 300px;
+}
+
+.v2-flow-btn--sm .v2-flow-text {
+    transform: translateX(-8px);
+}
+
+.v2-flow-btn--sm:hover:not(:disabled) .v2-flow-text,
+.v2-flow-btn--sm:focus-visible:not(:disabled) .v2-flow-text {
+    transform: translateX(8px);
+}
+
+.v2-flow-btn--sm .v2-flow-arr {
+    width: 14px;
+    height: 14px;
+}
+
+.v2-flow-btn--sm:hover:not(:disabled) .v2-flow-arr--left,
+.v2-flow-btn--sm:focus-visible:not(:disabled) .v2-flow-arr--left {
+    left: 11px;
+}
+
+.v2-flow-btn--sm .v2-flow-arr--right {
+    right: 11px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .v2-flow-btn,
+    .v2-flow-circle,
+    .v2-flow-text,
+    .v2-flow-arr {
+        transition: none !important;
+    }
+
+    .v2-flow-btn:active:not(:disabled) {
+        transform: none;
+    }
+}

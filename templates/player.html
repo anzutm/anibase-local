@@ -37,8 +37,8 @@
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Regular.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
-    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='3') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='player-redesign.css', v='37') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='player-redesign.css', v='38') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='5') }}">
 </head>
 
@@ -267,13 +267,16 @@
 
                     <a
                         id="nextEpisodeLink"
-                        class="nav-btn next"
+                        class="nav-btn next v2-flow-btn v2-flow-btn--sm"
                         href="{% if next_episode %}{{ url_for('player', anime_name=anime_name, episode=next_episode) }}{% else %}#{% endif %}"
                         data-player-nav
                         data-episode-path="{{ next_episode or '' }}"
                         {% if not next_episode %}hidden aria-disabled="true"{% endif %}
                     >
-                        Next episode <span aria-hidden="true">&rsaquo;</span>
+                        <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                        <span class="v2-flow-text">Next episode</span>
+                        <span class="v2-flow-circle" aria-hidden="true"></span>
+                        <svg class="v2-flow-arr v2-flow-arr--right" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
                     </a>
                 </div>
             </div>
@@ -499,8 +502,11 @@
 
             <div class="rating-modal-actions">
                 <button type="button" id="skipRatingModalBtn" class="rating-btn rating-btn-secondary">Maybe Later</button>
-                <button type="submit" id="submitRatingModalBtn" class="rating-btn rating-btn-primary">
-                    <span id="submitRatingBtnText">Save Rating & Review</span>
+                <button type="submit" id="submitRatingModalBtn" class="rating-btn rating-btn-primary v2-flow-btn v2-flow-btn--sm">
+                    <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                    <span class="v2-flow-text"><span id="submitRatingBtnText">Save Rating &amp; Review</span></span>
+                    <span class="v2-flow-circle" aria-hidden="true"></span>
+                    <svg class="v2-flow-arr v2-flow-arr--right" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
                 </button>
             </div>
             <div id="ratingModalStatus" class="rating-modal-status" hidden></div>
@@ -578,7 +584,7 @@
 </script>
 <script src="{{ url_for('static', filename='subtitles.js', v='1') }}"></script>
 <script src="{{ url_for('static', filename='discord-presence.js', v='1') }}"></script>
-<script src="{{ url_for('static', filename='player.js', v='player-ui-42') }}"></script>
+<script src="{{ url_for('static', filename='player.js', v='player-ui-43') }}"></script>
 <script src="{{ url_for('static', filename='episode-thumbnails.js', v='2') }}"></script>
 
 <script src="{{ url_for('static', filename='desktop-titlebar.js', v='4') }}"></script>

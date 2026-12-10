@@ -435,15 +435,9 @@ body.anime-detail-body.anime-v2 .hero-play-cta {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 9px;
     width: auto;
     height: 40px;
     min-height: 40px;
-    padding: 0 22px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--anime-ink);
-    color: var(--anime-ink-dark);
     font-family: var(--anime-font);
     font-size: 13px;
     font-weight: 700;
@@ -451,10 +445,19 @@ body.anime-detail-body.anime-v2 .hero-play-cta {
     white-space: nowrap;
     cursor: pointer;
     box-shadow: 0 12px 28px rgba(0, 0, 0, .42);
+}
+
+body.anime-detail-body.anime-v2 .hero-play-cta:not(.v2-flow-btn) {
+    gap: 9px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--anime-ink);
+    color: var(--anime-ink-dark);
     transition: transform .22s cubic-bezier(.16, 1, .3, 1), background-color .2s ease, color .2s ease, box-shadow .22s ease;
 }
 
-body.anime-detail-body.anime-v2 .hero-play-cta:hover {
+body.anime-detail-body.anime-v2 .hero-play-cta:not(.v2-flow-btn):hover {
     transform: translateY(-1px);
     background: var(--anime-cta-hover-bg);
     color: var(--anime-cta-hover-ink);

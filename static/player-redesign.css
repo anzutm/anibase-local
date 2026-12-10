@@ -1239,13 +1239,7 @@ body.player-body .player-zoom-preset.is-active {
 body.player-body .nav-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
     height: 36px;
-    padding: 0 15px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    background: rgba(255, 255, 255, 0.05);
-    color: rgba(244, 244, 245, 0.90);
     font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
     font-size: 13px;
     font-weight: 500;
@@ -1253,29 +1247,41 @@ body.player-body .nav-btn {
     text-decoration: none;
     cursor: pointer;
     white-space: nowrap;
+}
+
+body.player-body .nav-btn:not(.v2-flow-btn) {
+    gap: 6px;
+    padding: 0 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(244, 244, 245, 0.90);
     transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-body.player-body .nav-btn:hover {
+body.player-body .nav-btn:not(.v2-flow-btn):hover {
     background: rgba(255, 255, 255, 0.11);
     border-color: rgba(255, 255, 255, 0.20);
     color: #ffffff;
     transform: translateY(-1px);
 }
 
-body.player-body .nav-btn:active {
+body.player-body .nav-btn:not(.v2-flow-btn):active {
     transform: scale(0.96);
 }
 
 /* Primary Off-White CTA matching Home v2 & Anime v2 */
 body.player-body .nav-btn.next {
-    background: #f4f4f5;
-    border-color: #f4f4f5;
-    color: var(--player-ink-dark, #09090b);
     font-weight: 600;
 }
 
-body.player-body .nav-btn.next:hover {
+body.player-body .nav-btn.next:not(.v2-flow-btn) {
+    background: #f4f4f5;
+    border-color: #f4f4f5;
+    color: var(--player-ink-dark, #09090b);
+}
+
+body.player-body .nav-btn.next:not(.v2-flow-btn):hover {
     background: var(--player-cta-hover-bg, #34d399);
     border-color: var(--player-cta-hover-bg, #34d399);
     color: var(--player-cta-hover-ink, #031a0c);
@@ -1551,23 +1557,30 @@ body.player-body .player-next-actions {
 body.player-body .player-next-play,
 body.player-body .player-next-cancel {
     height: 34px;
-    padding: 0 14px;
-    border-radius: 999px;
     font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
+}
+
+body.player-body .player-next-play:not(.v2-flow-btn),
+body.player-body .player-next-cancel {
+    padding: 0 14px;
+    border-radius: 999px;
     transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 body.player-body .player-next-play {
     flex: 1 1 auto;
+}
+
+body.player-body .player-next-play:not(.v2-flow-btn) {
     border: 1px solid #f4f4f5;
     background: #f4f4f5;
     color: var(--player-ink-dark, #09090b);
 }
 
-body.player-body .player-next-play:hover {
+body.player-body .player-next-play:not(.v2-flow-btn):hover {
     background: var(--player-cta-hover-bg, #34d399);
     border-color: var(--player-cta-hover-bg, #34d399);
     color: var(--player-cta-hover-ink, #031a0c);
@@ -2418,12 +2431,15 @@ body.player-body .rating-modal-actions {
 
 body.player-body .rating-btn {
     height: 38px;
-    padding: 0 18px;
-    border-radius: 999px;
     font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+}
+
+body.player-body .rating-btn:not(.v2-flow-btn) {
+    padding: 0 18px;
+    border-radius: 999px;
     transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
@@ -2439,13 +2455,13 @@ body.player-body .rating-btn-secondary:hover {
     color: #ffffff;
 }
 
-body.player-body .rating-btn-primary {
+body.player-body .rating-btn-primary:not(.v2-flow-btn) {
     border: 1px solid #f4f4f5;
     background: #f4f4f5;
     color: var(--player-ink-dark, #09090b);
 }
 
-body.player-body .rating-btn-primary:hover {
+body.player-body .rating-btn-primary:not(.v2-flow-btn):hover {
     background: var(--player-cta-hover-bg, #34d399);
     border-color: var(--player-cta-hover-bg, #34d399);
     color: var(--player-cta-hover-ink, #031a0c);
