@@ -3,7 +3,7 @@
     <div class="spotlight-modal" role="dialog" aria-modal="true" aria-label="Spotlight Command Palette">
         <div class="spotlight-header">
             <span class="spotlight-search-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
@@ -19,8 +19,7 @@
                 aria-controls="spotlightResults"
             >
             <div class="spotlight-header-actions">
-                <button type="button" class="spotlight-clear-btn" id="spotlightClearBtn" aria-label="Clear query" hidden>&times;</button>
-                <kbd class="spotlight-esc-badge" id="spotlightEscBtn" title="Close (Esc)">ESC</kbd>
+                <button type="button" class="spotlight-clear-btn" id="spotlightClearBtn" aria-label="Clear or close" title="Clear or close">&times;</button>
             </div>
         </div>
 
@@ -34,7 +33,9 @@
         <div class="spotlight-footer">
             <div class="spotlight-footer-hints">
                 <span class="spotlight-hint"><kbd>&uarr;</kbd><kbd>&darr;</kbd> Navigate</span>
+                <span class="spotlight-hint-sep" aria-hidden="true">&middot;</span>
                 <span class="spotlight-hint"><kbd>&crarr;</kbd> Open</span>
+                <span class="spotlight-hint-sep" aria-hidden="true">&middot;</span>
                 <span class="spotlight-hint"><kbd>Esc</kbd> Close</span>
             </div>
             <div class="spotlight-footer-brand">

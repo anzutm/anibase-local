@@ -1,4 +1,4 @@
-/* static/spotlight.css - Global Spotlight Command Palette (Ctrl+K) */
+/* static/spotlight.css - Global Spotlight Command Palette (Ctrl+K) — v2 Editorial Spotlight */
 
 .spotlight-overlay {
     position: fixed;
@@ -7,13 +7,10 @@
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding-top: clamp(40px, 12vh, 120px);
-    padding-left: 16px;
-    padding-right: 16px;
-    padding-bottom: 24px;
+    padding: clamp(44px, 11vh, 112px) 16px 24px;
     opacity: 0;
     visibility: hidden;
-    transition: opacity 0.22s var(--ease, cubic-bezier(0.16, 1, 0.3, 1)), visibility 0.22s;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
     pointer-events: none;
 }
 
@@ -26,129 +23,134 @@
 .spotlight-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(0, 1, 6, 0.78);
-    backdrop-filter: var(--glass, blur(24px) saturate(180%));
-    -webkit-backdrop-filter: var(--glass, blur(24px) saturate(180%));
+    background: rgba(4, 6, 7, 0.56);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
 }
 
+/* Modal Shell — unified with Metadata Match Command Palette */
 .spotlight-modal {
     position: relative;
     width: 100%;
-    max-width: 680px;
-    max-height: calc(100vh - clamp(60px, 16vh, 160px));
-    background:
-        radial-gradient(ellipse 90% 45% at 50% -12%, color-mix(in srgb, var(--primary, #0000FF) 18%, transparent), transparent 75%),
-        linear-gradient(180deg, color-mix(in srgb, var(--bg2, #03050a) 94%, #141826 6%) 0%, color-mix(in srgb, var(--bg, #000004) 96%, #05070f 4%) 100%);
-    border: 1px solid color-mix(in srgb, var(--border-bright, rgba(255, 255, 255, 0.22)) 70%, transparent);
-    border-radius: 20px;
-    box-shadow: 
-        0 28px 75px -15px rgba(0, 0, 0, 0.88),
-        0 0 0 1px color-mix(in srgb, var(--border, rgba(255, 255, 255, 0.12)) 55%, transparent),
-        0 0 50px -10px var(--card-glow, rgba(0, 0, 255, 0.25));
+    max-width: 640px;
+    max-height: min(680px, calc(100vh - clamp(68px, 15vh, 148px)));
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    transform: scale(0.96) translateY(-8px);
-    transition: transform 0.24s var(--ease, cubic-bezier(0.16, 1, 0.3, 1));
+    border-radius: 20px;
+    border: 1px solid color-mix(in srgb, var(--v2-accent-border) 34%, rgba(255, 255, 255, 0.11));
+    background: rgba(10, 13, 17, 0.76);
+    backdrop-filter: blur(28px) saturate(150%);
+    -webkit-backdrop-filter: blur(28px) saturate(150%);
+    box-shadow:
+        0 32px 96px rgba(0, 0, 0, 0.78),
+        0 8px 24px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    color: #f4f4f5;
+    transform: translate3d(0, 10px, 0) scale(0.98);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .spotlight-overlay.is-open .spotlight-modal {
-    transform: scale(1) translateY(0);
+    transform: translate3d(0, 0, 0) scale(1);
 }
 
-/* Header & Input Bar */
+/* 1. Seamless Borderless Search Bar */
 .spotlight-header {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 16px 20px;
-    border-bottom: 1px solid color-mix(in srgb, var(--border, rgba(255, 255, 255, 0.12)) 75%, transparent);
-    background: color-mix(in srgb, var(--card, rgba(255, 255, 255, 0.055)) 40%, transparent);
+    padding: 8px 14px 8px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: transparent;
+    flex-shrink: 0;
+    transition: border-color 0.2s ease;
+}
+
+.spotlight-header:focus-within {
+    border-bottom-color: color-mix(in srgb, var(--v2-accent-border) 55%, rgba(255, 255, 255, 0.14));
 }
 
 .spotlight-search-icon {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--cyan, #00D8FF);
-    filter: drop-shadow(0 0 6px var(--glow-cyan, rgba(0, 216, 255, 0.28)));
+    color: rgba(244, 244, 245, 0.44);
     flex-shrink: 0;
+    transition: color 0.18s ease;
+}
+
+.spotlight-header:focus-within .spotlight-search-icon {
+    color: var(--v2-accent-bright);
 }
 
 .spotlight-input {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    outline: none !important;
+    box-shadow: none !important;
     background: transparent;
-    border: none;
-    outline: none;
-    color: var(--text, #F5F7FF);
-    font-size: 1.05rem;
-    font-weight: 500;
-    line-height: 1.4;
+    color: #ffffff;
     font-family: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.4;
+}
+
+.spotlight-input:focus,
+.spotlight-input:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
 }
 
 .spotlight-input::placeholder {
-    color: color-mix(in srgb, var(--text-secondary, #A5B4D6) 60%, transparent);
+    color: rgba(244, 244, 245, 0.34);
     font-weight: 400;
 }
 
 .spotlight-header-actions {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
     flex-shrink: 0;
 }
 
+/* Clean Ghost / Borderless Clear-or-Close Button */
 .spotlight-clear-btn {
-    background: color-mix(in srgb, var(--card, rgba(255, 255, 255, 0.055)) 75%, transparent);
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
-    color: var(--text-secondary, #A5B4D6);
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    cursor: pointer;
-    font-size: 15px;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.50);
+    font-size: 20px;
     line-height: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.15s var(--ease, ease), color 0.15s, border-color 0.15s;
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .spotlight-clear-btn:hover {
-    background: var(--card-hover, rgba(255, 255, 255, 0.1));
-    border-color: var(--border-bright, rgba(255, 255, 255, 0.22));
-    color: var(--text, #F5F7FF);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
 }
 
-.spotlight-esc-badge {
-    background: color-mix(in srgb, var(--card, rgba(255, 255, 255, 0.055)) 75%, transparent);
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
-    color: var(--text-secondary, #A5B4D6);
-    font-size: 0.72rem;
-    font-weight: 650;
-    padding: 3px 7px;
-    border-radius: 6px;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-    user-select: none;
-    transition: background 0.15s var(--ease, ease), color 0.15s, border-color 0.15s;
-}
-
-.spotlight-esc-badge:hover {
-    background: var(--card-hover, rgba(255, 255, 255, 0.1));
-    border-color: var(--border-bright, rgba(255, 255, 255, 0.22));
-    color: var(--text, #F5F7FF);
-}
-
-/* Results List */
+/* 2. Borderless Editorial Results List */
 .spotlight-results {
-    flex: 1;
+    flex: 1 1 auto;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 12px 14px;
-    max-height: 58vh;
+    padding: 0 0 12px;
+    max-height: min(460px, 56vh);
     scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+    mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 22px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 22px), transparent 100%);
 }
 
 .spotlight-results::-webkit-scrollbar {
@@ -156,106 +158,155 @@
 }
 
 .spotlight-results::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--text-secondary, #A5B4D6) 24%, transparent);
+    background: rgba(255, 255, 255, 0.16);
     border-radius: 4px;
 }
 
 .spotlight-results::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--text-secondary, #A5B4D6) 40%, transparent);
+    background: rgba(255, 255, 255, 0.28);
 }
 
 /* Section Grouping */
 .spotlight-section {
-    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.spotlight-section:last-child {
+    border-bottom: 0;
 }
 
 .spotlight-section-title {
-    font-size: 0.72rem;
-    font-weight: 750;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-secondary, #A5B4D6);
-    opacity: 0.85;
-    padding: 6px 10px;
-    margin-bottom: 4px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-}
-
-.spotlight-section-count {
-    font-size: 0.68rem;
+    padding: 11px 20px 7px;
+    font-size: 10.5px;
     font-weight: 700;
-    background: color-mix(in srgb, var(--primary, #0000FF) 14%, var(--card, rgba(255, 255, 255, 0.055)));
-    border: 1px solid color-mix(in srgb, var(--primary, #0000FF) 30%, var(--border, rgba(255, 255, 255, 0.12)));
-    color: var(--text, #F5F7FF);
-    padding: 2px 7px;
-    border-radius: 999px;
-}
-
-/* Result Items */
-.spotlight-item {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 9px 12px;
-    border-radius: 12px;
-    color: var(--text, #F5F7FF);
-    text-decoration: none;
-    cursor: pointer;
-    border: 1px solid transparent;
-    background: transparent;
-    transition: background 0.16s var(--ease, ease), border-color 0.16s var(--ease, ease), transform 0.16s var(--ease, ease), box-shadow 0.16s var(--ease, ease);
+    text-transform: uppercase;
+    letter-spacing: 0.11em;
+    color: var(--v2-accent-bright);
     user-select: none;
 }
 
-.spotlight-item:hover,
-.spotlight-item.is-selected {
-    background: color-mix(in srgb, var(--primary, #0000FF) 15%, var(--card, rgba(255, 255, 255, 0.055)));
-    border-color: color-mix(in srgb, var(--primary, #0000FF) 52%, var(--border-bright, rgba(255, 255, 255, 0.22)));
-    box-shadow: 0 4px 20px color-mix(in srgb, var(--primary, #0000FF) 18%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    transform: translateX(3px);
+.spotlight-section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
 }
 
-/* Item Thumbnails */
-.spotlight-item-poster {
-    width: 44px;
-    height: 62px;
-    border-radius: 8px;
-    object-fit: cover;
-    background: var(--card, rgba(255, 255, 255, 0.055));
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+.spotlight-section-label::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--v2-accent);
+    box-shadow: 0 0 8px var(--v2-accent-border);
     flex-shrink: 0;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.spotlight-section-count {
+    font-size: 11px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    color: rgba(244, 244, 245, 0.40);
+}
+
+/* 3. Borderless Result Rows & Subtle 2px Active Indicator */
+.spotlight-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 20px;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 0;
+    background: transparent;
+    color: #f4f4f5;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease;
+}
+
+.spotlight-item:last-child {
+    border-bottom: 0;
+}
+
+.spotlight-item::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    border-radius: 0 2px 2px 0;
+    background: var(--v2-accent);
+    box-shadow: 0 0 10px var(--v2-accent-border);
+    opacity: 0;
+    transform: scaleY(0.4);
+    transition: opacity 0.16s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spotlight-item:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.spotlight-item.is-selected {
+    background: color-mix(in srgb, var(--v2-accent-soft) 52%, rgba(255, 255, 255, 0.04));
+}
+
+.spotlight-item.is-selected::before {
+    opacity: 1;
+    transform: scaleY(1);
+}
+
+/* Item Thumbnails & Action Icons */
+.spotlight-item-poster {
+    width: 40px;
+    height: 56px;
+    border-radius: 7px;
+    object-fit: cover;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    flex-shrink: 0;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42);
 }
 
 .spotlight-action-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 11px;
-    background: color-mix(in srgb, var(--cyan, #00D8FF) 12%, var(--card, rgba(255, 255, 255, 0.055)));
-    border: 1px solid color-mix(in srgb, var(--cyan, #00D8FF) 32%, var(--border, rgba(255, 255, 255, 0.12)));
-    color: var(--cyan, #00D8FF);
-    display: flex;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: rgba(244, 244, 245, 0.72);
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--cyan, #00D8FF) 15%, transparent);
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.spotlight-item.is-selected .spotlight-action-icon {
+    background: var(--v2-accent-soft);
+    border-color: var(--v2-accent-border);
+    color: var(--v2-accent-bright);
 }
 
 .spotlight-action-icon svg {
-    width: 20px;
-    height: 20px;
+    width: 17px;
+    height: 17px;
     stroke: currentColor;
     fill: none;
-    stroke-width: 2;
+    stroke-width: 1.9;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
 
 /* Item Meta Content */
 .spotlight-item-body {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
 }
 
@@ -267,123 +318,147 @@
 }
 
 .spotlight-item-title {
-    font-size: 0.94rem;
-    font-weight: 650;
-    color: var(--text, #F5F7FF);
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: rgba(244, 244, 245, 0.92);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    transition: color 0.15s ease, text-shadow 0.15s ease;
+    transition: color 0.14s ease;
 }
 
 .spotlight-item.is-selected .spotlight-item-title {
     color: #ffffff;
-    text-shadow: 0 0 14px color-mix(in srgb, var(--cyan, #00D8FF) 45%, transparent);
 }
 
-.spotlight-score-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    font-size: 0.72rem;
-    font-weight: 750;
-    color: #fbbf24;
-    background: rgba(251, 191, 36, 0.12);
-    border: 1px solid rgba(251, 191, 36, 0.32);
-    padding: 1.5px 6px;
-    border-radius: 6px;
-    flex-shrink: 0;
-}
-
-.spotlight-score-badge svg {
-    flex-shrink: 0;
-}
-
+/* Single Plain Inline Metadata Line (Zero Capsule Spam) */
 .spotlight-item-desc {
-    font-size: 0.81rem;
-    color: var(--text-secondary, #A5B4D6);
+    display: flex;
+    align-items: center;
+    gap: 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--v2-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    display: flex;
+}
+
+.spotlight-meta-status {
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
-}
-
-/* Status Badges */
-.spotlight-status-badge {
-    font-size: 0.67rem;
-    font-weight: 750;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 2px 7px;
-    border-radius: 5px;
+    gap: 5px;
     flex-shrink: 0;
-    line-height: 1.35;
+    color: rgba(244, 244, 245, 0.72);
+    font-weight: 500;
 }
 
-.spotlight-status-badge.watching {
-    background: color-mix(in srgb, var(--cyan, #00D8FF) 14%, transparent);
-    color: var(--cyan, #00D8FF);
-    border: 1px solid color-mix(in srgb, var(--cyan, #00D8FF) 38%, transparent);
+.spotlight-meta-status::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(244, 244, 245, 0.36);
+    flex-shrink: 0;
 }
 
-.spotlight-status-badge.completed {
-    background: rgba(34, 197, 94, 0.14);
-    color: #4ade80;
-    border: 1px solid rgba(34, 197, 94, 0.35);
+.spotlight-meta-status.watching {
+    color: var(--v2-accent-bright);
 }
 
-.spotlight-status-badge.up_to_date {
-    background: rgba(168, 85, 247, 0.14);
-    color: #c084fc;
-    border: 1px solid rgba(168, 85, 247, 0.35);
+.spotlight-meta-status.watching::before {
+    background: var(--v2-accent);
+    box-shadow: 0 0 6px var(--v2-accent-border);
 }
 
-.spotlight-status-badge.not_started {
-    background: color-mix(in srgb, var(--card, rgba(255, 255, 255, 0.055)) 60%, transparent);
-    color: var(--text-secondary, #A5B4D6);
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+.spotlight-meta-status.completed,
+.spotlight-meta-status.up_to_date {
+    color: rgba(244, 244, 245, 0.72);
 }
 
-/* Item Action Key Shortcut */
+.spotlight-meta-status.completed::before,
+.spotlight-meta-status.up_to_date::before {
+    background: var(--v2-accent-bright);
+}
+
+.spotlight-meta-sep {
+    margin: 0 6px;
+    color: rgba(244, 244, 245, 0.26);
+    flex-shrink: 0;
+}
+
+.spotlight-meta-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Right Column: Vertically Aligned Score + Active Enter Icon */
+.spotlight-item-right {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-shrink: 0;
+    margin-left: 8px;
+}
+
+.spotlight-item-score {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 44px;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, 0.78);
+    text-align: right;
+}
+
+.spotlight-item-score .spotlight-score-star {
+    color: #f59e0b;
+    font-size: 11px;
+    line-height: 1;
+}
+
 .spotlight-item-enter {
-    color: var(--text-secondary, #A5B4D6);
+    width: 16px;
+    color: var(--v2-accent-bright);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     opacity: 0;
-    transform: translateX(-4px);
-    transition: opacity 0.16s var(--ease, ease), transform 0.16s var(--ease, ease), color 0.16s var(--ease, ease);
+    transform: translateX(-3px);
+    transition: opacity 0.15s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
     flex-shrink: 0;
 }
 
 .spotlight-item.is-selected .spotlight-item-enter {
-    opacity: 1;
+    opacity: 0.9;
     transform: translateX(0);
-    color: var(--cyan, #00D8FF);
 }
 
-/* Empty State */
+/* Empty & Loading State */
 .spotlight-empty-state {
-    padding: 40px 20px;
+    padding: 36px 20px;
     text-align: center;
-    color: var(--text-secondary, #A5B4D6);
+    color: var(--v2-muted);
 }
 
 .spotlight-empty-text {
-    font-size: 0.92rem;
+    font-size: 13px;
     margin: 0;
 }
 
 .spotlight-spinner {
-    width: 26px;
-    height: 26px;
-    border: 2.5px solid color-mix(in srgb, var(--border, rgba(255, 255, 255, 0.12)) 80%, transparent);
-    border-top-color: var(--cyan, #00D8FF);
-    filter: drop-shadow(0 0 6px var(--glow-cyan, rgba(0, 216, 255, 0.28)));
+    width: 22px;
+    height: 22px;
+    border: 2px solid rgba(255, 255, 255, 0.12);
+    border-top-color: var(--v2-accent-bright);
     border-radius: 50%;
-    margin: 0 auto 12px;
+    margin: 0 auto 10px;
     animation: spotlightSpin 0.7s linear infinite;
 }
 
@@ -391,39 +466,58 @@
     to { transform: rotate(360deg); }
 }
 
-/* Footer Navigation Bar */
+/* 4. Subtle Utility Footer — unified with Match Folder */
 .spotlight-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 20px;
-    background: color-mix(in srgb, var(--bg2, #03050a) 95%, var(--bg, #000004));
-    border-top: 1px solid color-mix(in srgb, var(--border, rgba(255, 255, 255, 0.12)) 70%, transparent);
-    font-size: 0.75rem;
-    color: var(--text-secondary, #A5B4D6);
+    gap: 12px;
+    padding: 10px 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.015);
+    font-size: 11px;
+    color: rgba(244, 244, 245, 0.40);
+    flex-shrink: 0;
 }
 
 .spotlight-footer-hints {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 14px;
+    gap: 6px;
+}
+
+.spotlight-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.spotlight-hint-sep {
+    color: rgba(244, 244, 245, 0.22);
+    margin: 0 2px;
 }
 
 .spotlight-hint kbd {
-    background: color-mix(in srgb, var(--card, rgba(255, 255, 255, 0.055)) 85%, transparent);
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
-    color: var(--text, #F5F7FF);
-    padding: 2px 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
     border-radius: 5px;
-    font-size: 0.68rem;
-    margin-right: 4px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.055);
+    color: rgba(244, 244, 245, 0.68);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
 }
 
 .spotlight-footer-brand {
-    font-size: 0.72rem;
-    color: var(--text-secondary, #A5B4D6);
-    font-weight: 600;
+    font-size: 11px;
+    color: rgba(244, 244, 245, 0.34);
+    font-weight: 500;
+    letter-spacing: 0.01em;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -431,14 +525,14 @@
 
 .spotlight-footer-brand::before {
     content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--cyan, #00D8FF);
-    box-shadow: 0 0 8px var(--cyan, #00D8FF);
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--v2-accent);
+    opacity: 0.75;
 }
 
-/* Topbar search box shortcut chip */
+/* Legacy topbar search box shortcut chip (kept for support pages) */
 .search-box {
     position: relative;
     cursor: pointer;
@@ -449,11 +543,11 @@
     right: 10px;
     top: 50%;
     transform: translateY(-50%);
-    background: color-mix(in srgb, var(--card, rgba(255, 255, 255, 0.055)) 80%, transparent);
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
-    color: var(--text-secondary, #A5B4D6);
-    font-size: 0.68rem;
-    font-weight: 700;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--v2-muted);
+    font-size: 10.5px;
+    font-weight: 600;
     padding: 2px 6px;
     border-radius: 5px;
     pointer-events: none;
@@ -464,79 +558,23 @@
     gap: 2px;
 }
 
-/* Floating spotlight trigger on anime detail page */
-.anime-floating-spotlight {
-    position: fixed;
-    top: 22px;
-    right: max(18px, calc((100vw - 1760px) / 2 + 24px));
-    z-index: 20000;
-    width: max-content;
-    min-height: 42px;
-    padding: 0 16px;
-    border-radius: 14px;
-    background:
-        linear-gradient(135deg, color-mix(in srgb, var(--card, rgba(255, 255, 255, 0.055)) 60%, transparent), transparent),
-        color-mix(in srgb, var(--bg2, #03050a) 82%, transparent);
-    border: 1px solid var(--border-bright, rgba(255, 255, 255, 0.22));
-    box-shadow:
-        0 18px 48px rgba(0, 0, 0, 0.45),
-        0 0 25px var(--card-glow, rgba(0, 0, 255, 0.25)),
-        inset 0 1px 0 rgba(255, 255, 255, 0.14);
-    color: var(--text, #F5F7FF);
-    font-family: inherit;
-    font-size: 0.85rem;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    backdrop-filter: var(--glass, blur(24px) saturate(180%));
-    -webkit-backdrop-filter: var(--glass, blur(24px) saturate(180%));
-    transition: transform 0.2s var(--ease, cubic-bezier(0.16, 1, 0.3, 1)), border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
-}
-
-.anime-floating-spotlight:hover {
-    transform: translateY(-2px);
-    border-color: var(--cyan, #00D8FF);
-    background:
-        linear-gradient(135deg, color-mix(in srgb, var(--primary, #0000FF) 16%, var(--card, rgba(255, 255, 255, 0.055))), transparent),
-        color-mix(in srgb, var(--bg2, #03050a) 88%, transparent);
-    box-shadow:
-        0 20px 48px rgba(0, 0, 0, 0.5),
-        0 0 30px var(--card-glow, rgba(0, 0, 255, 0.3)),
-        inset 0 1px 0 rgba(255, 255, 255, 0.2);
-}
-
-.anime-floating-spotlight svg {
-    color: var(--cyan, #00D8FF);
-}
-
-.anime-floating-spotlight span {
-    background: color-mix(in srgb, var(--card, rgba(255, 255, 255, 0.055)) 85%, transparent);
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
-    padding: 2px 6px;
-    border-radius: 5px;
-    font-size: 0.72rem;
-    color: var(--text-secondary, #A5B4D6);
-}
-
 @media (max-width: 640px) {
-    .anime-floating-spotlight span {
-        display: none;
-    }
-    .anime-floating-spotlight {
-        padding: 0 12px;
-    }
     .spotlight-modal {
         max-height: 85vh;
-        border-radius: 14px;
+        border-radius: 16px;
+    }
+    .spotlight-item {
+        padding: 10px 14px;
     }
     .spotlight-item-poster {
-        width: 38px;
-        height: 52px;
+        width: 36px;
+        height: 50px;
     }
-    .spotlight-footer-hints {
-        gap: 8px;
+    .spotlight-footer {
+        padding: 10px 14px;
+    }
+    .spotlight-footer-brand {
+        display: none;
     }
     .search-box-shortcut {
         display: none;
