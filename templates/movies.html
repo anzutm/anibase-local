@@ -6,7 +6,7 @@
 
 {% block extra_head %}
 <link rel="preconnect" href="https://s4.anilist.co" crossorigin>
-<link rel="stylesheet" href="{{ url_for('static', filename='movies-redesign.css', v='34') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='movies-redesign.css', v='35') }}">
 {% if featured_movies %}
 <link rel="preload" as="image" href="{{ featured_movies[0].banner or url_for('hero_frame', anime_name='Movies', episode=featured_movies[0].file) }}" fetchpriority="high">
 {% endif %}
@@ -334,11 +334,12 @@
                             class="movie-still-art"
                             src="{{ movie.banner or url_for('hero_frame', anime_name='Movies', episode=movie.file) }}"
                             data-fallback-src="{{ url_for('poster', anime_name=movie.title) }}"
-                            alt="{{ movie.title }}"
+                            alt=""
                             loading="{{ 'eager' if loop.index <= 5 else 'lazy' }}"
                             decoding="async"
                             width="960"
                             height="360"
+                            onerror="if(!this.dataset.fbTried&&this.dataset.fallbackSrc){this.dataset.fbTried='1';this.src=this.dataset.fallbackSrc;}else{this.onerror=null;const f=this.closest('.movie-still-frame');if(f){f.classList.remove('is-loading');f.classList.add('is-broken');}}"
                         >
                         <span class="movie-wide-badge movies-tabular" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
                         {% if movie.score %}
@@ -437,5 +438,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='movies.js', v='18') }}"></script>
+<script src="{{ url_for('static', filename='movies.js', v='19') }}"></script>
 {% endblock %}

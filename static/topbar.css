@@ -644,12 +644,16 @@
 }
 
 #anibaseTopbar .ongoing-notif-sep {
-    margin: 0 6px;
-    color: rgba(244, 244, 245, .24);
+    margin: 0 5px;
+    color: rgba(244, 244, 245, .32);
     flex-shrink: 0;
 }
 
 #anibaseTopbar .ongoing-notif-source {
+    flex-shrink: 0;
+}
+
+#anibaseTopbar .ongoing-notif-time {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

@@ -307,6 +307,16 @@ html.v2-curtain-enter.v2-curtain-back .v2-cinema-curtain {
     --v2-glass-bg: rgba(15, 18, 20, 0.58);
     --v2-glass-bg-strong: rgba(12, 15, 17, 0.88);
     --v2-glass-border: rgba(255, 255, 255, 0.10);
+    /* Unified v2 Modal Glass Tokens (shared by Spotlight, Match Folder, Download Hub, Player Modals) */
+    --v2-modal-backdrop: rgba(4, 6, 7, 0.56);
+    --v2-modal-backdrop-blur: blur(6px);
+    --v2-modal-bg: rgba(10, 13, 17, 0.76);
+    --v2-modal-blur: blur(28px) saturate(150%);
+    --v2-modal-border: color-mix(in srgb, var(--v2-accent-border) 34%, rgba(255, 255, 255, 0.11));
+    --v2-modal-shadow:
+        0 32px 96px rgba(0, 0, 0, 0.78),
+        0 8px 24px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
     --v2-ink: #f4f4f5;
     --v2-ink-dark: #09090b;
     --v2-muted: #98a2b3;
@@ -804,10 +814,10 @@ body.metadata-modal-open {
 .metadata-match-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(4, 6, 7, 0.56);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    animation: v2ModalBackdropIn 220ms ease both;
+    background: var(--v2-modal-backdrop);
+    backdrop-filter: var(--v2-modal-backdrop-blur);
+    -webkit-backdrop-filter: var(--v2-modal-backdrop-blur);
+    animation: v2ModalBackdropIn 220ms ease;
 }
 
 .metadata-match-dialog {
@@ -818,17 +828,14 @@ body.metadata-modal-open {
     flex-direction: column;
     overflow: hidden;
     padding: 0;
-    border: 1px solid color-mix(in srgb, var(--v2-accent-border) 34%, rgba(255, 255, 255, 0.11));
+    border: 1px solid var(--v2-modal-border);
     border-radius: 20px;
-    background: rgba(10, 13, 17, 0.76);
-    backdrop-filter: blur(28px) saturate(150%);
-    -webkit-backdrop-filter: blur(28px) saturate(150%);
-    box-shadow:
-        0 32px 96px rgba(0, 0, 0, 0.78),
-        0 8px 24px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    background: var(--v2-modal-bg);
+    backdrop-filter: var(--v2-modal-blur);
+    -webkit-backdrop-filter: var(--v2-modal-blur);
+    box-shadow: var(--v2-modal-shadow);
     color: #f4f4f5;
-    animation: v2ModalDialogIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: v2ModalDialogIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes v2ModalBackdropIn {

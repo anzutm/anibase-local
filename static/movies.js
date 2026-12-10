@@ -968,28 +968,57 @@
     document.querySelectorAll('.movie-still-art[data-fallback-src]').forEach((imgEl) => {
         const frame = imgEl.closest('.movie-still-frame');
         const markLoaded = () => {
-            if (frame) frame.classList.remove('is-loading');
+            if (frame) {
+                frame.classList.remove('is-loading');
+                frame.classList.remove('is-broken');
+            }
         };
-        if (imgEl.complete && imgEl.naturalWidth > 0) {
-            markLoaded();
-        } else {
-            if (frame) frame.classList.add('is-loading');
-            imgEl.addEventListener('load', markLoaded, { once: true });
-        }
-        imgEl.addEventListener('error', () => {
+        const handleBroken = () => {
             const fallback = imgEl.dataset.fallbackSrc;
-            if (fallback && imgEl.src !== fallback) {
+            if (fallback && imgEl.dataset.fbTried !== '1') {
+                imgEl.dataset.fbTried = '1';
                 imgEl.src = fallback;
-            } else {
+            } else if (frame) {
+                frame.classList.remove('is-loading');
+                frame.classList.add('is-broken');
+            }
+        };
+
+        imgEl.addEventListener('load', () => {
+            if (imgEl.naturalWidth > 0) {
                 markLoaded();
+            } else {
+                handleBroken();
             }
         });
+        imgEl.addEventListener('error', handleBroken);
+
+        if (imgEl.complete) {
+            if (imgEl.naturalWidth > 0) {
+                markLoaded();
+            } else {
+                handleBroken();
+            }
+        } else if (frame) {
+            frame.classList.add('is-loading');
+        }
     });
 
     if (previewImg) {
+        const previewMedia = previewImg.closest('.movies-preview-media');
+        previewImg.addEventListener('load', () => {
+            if (previewMedia && previewImg.naturalWidth > 0) {
+                previewMedia.classList.remove('is-broken');
+            }
+        });
         previewImg.addEventListener('error', () => {
             const fb = previewImg.dataset.fallbackSrc;
-            if (fb && previewImg.src !== fb) previewImg.src = fb;
+            if (fb && previewImg.dataset.fbTried !== '1') {
+                previewImg.dataset.fbTried = '1';
+                previewImg.src = fb;
+            } else if (previewMedia) {
+                previewMedia.classList.add('is-broken');
+            }
         });
     }
 
@@ -1021,8 +1050,11 @@
         if (previewImg && still && previewImg.dataset.src !== still) {
             previewImg.dataset.src = still;
             previewImg.dataset.fallbackSrc = poster;
+            previewImg.dataset.fbTried = '0';
+            const pm = previewImg.closest('.movies-preview-media');
+            if (pm) pm.classList.remove('is-broken');
             previewImg.src = still;
-            previewImg.alt = title;
+            previewImg.alt = '';
         }
         if (previewTitle) previewTitle.textContent = title;
         if (previewSynopsis) previewSynopsis.textContent = synopsis;
