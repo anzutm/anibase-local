@@ -41,9 +41,13 @@
 
         clearBtn?.addEventListener('click', () => {
             if (!input) return;
-            input.value = '';
-            input.focus();
-            handleInput();
+            if (input.value.trim()) {
+                input.value = '';
+                input.focus();
+                handleInput();
+            } else {
+                closeSpotlight();
+            }
         });
 
         input?.addEventListener('input', handleInput);
@@ -99,7 +103,11 @@
             input.select();
         }
 
-        if (clearBtn) clearBtn.hidden = !queryToSearch.trim();
+        if (clearBtn) {
+            clearBtn.hidden = false;
+            clearBtn.setAttribute('aria-label', queryToSearch.trim() ? 'Clear query' : 'Close spotlight');
+            clearBtn.title = queryToSearch.trim() ? 'Clear query' : 'Close (Esc)';
+        }
 
         fetchSpotlightData(queryToSearch.trim());
     }
@@ -134,7 +142,10 @@
 
     function handleInput() {
         const query = (input?.value || '').trim();
-        if (clearBtn) clearBtn.hidden = !query;
+        if (clearBtn) {
+            clearBtn.setAttribute('aria-label', query ? 'Clear query' : 'Close spotlight');
+            clearBtn.title = query ? 'Clear query' : 'Close (Esc)';
+        }
 
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => {
@@ -235,7 +246,7 @@
             section.className = 'spotlight-section';
             section.innerHTML = `
                 <div class="spotlight-section-title">
-                    <span>Anime Series</span>
+                    <span class="spotlight-section-label">Anime Series</span>
                     <span class="spotlight-section-count">${animeList.length}</span>
                 </div>
             `;
@@ -258,7 +269,7 @@
             section.className = 'spotlight-section';
             section.innerHTML = `
                 <div class="spotlight-section-title">
-                    <span>Movies</span>
+                    <span class="spotlight-section-label">Movies</span>
                     <span class="spotlight-section-count">${movieList.length}</span>
                 </div>
             `;
@@ -281,7 +292,7 @@
             section.className = 'spotlight-section';
             section.innerHTML = `
                 <div class="spotlight-section-title">
-                    <span>Quick Commands</span>
+                    <span class="spotlight-section-label">Commands</span>
                     <span class="spotlight-section-count">${actionList.length}</span>
                 </div>
             `;
@@ -302,33 +313,56 @@
         highlightSelectedItem();
     }
 
+    function formatSpotlightScore(raw) {
+        const n = Number(raw);
+        if (!Number.isFinite(n) || n <= 0) return '';
+        const scaled = n > 10 ? n / 10 : n;
+        return scaled.toFixed(1);
+    }
+
+    function formatStatusLabel(raw) {
+        if (!raw) return '';
+        return String(raw)
+            .toLowerCase()
+            .replace(/\b\w/g, (ch) => ch.toUpperCase());
+    }
+
+    const ENTER_ICON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 10 4 15 9 20"></polyline><path d="M20 4v7a4 4 0 0 1-4 4H4"></path></svg>`;
+
     function createAnimeItemElement(item) {
         const div = document.createElement('div');
         div.className = 'spotlight-item';
         div.setAttribute('role', 'option');
         div.setAttribute('aria-selected', 'false');
 
-        const genresText = Array.isArray(item.genres) ? item.genres.join(' · ') : '';
+        const genresText = Array.isArray(item.genres) ? item.genres.slice(0, 3).join(' / ') : '';
         const statusKind = item.watch_status_kind || 'not_started';
-        const statusLabel = item.watch_status_label || '';
-        const progressLabel = item.watch_progress_label ? `(${item.watch_progress_label})` : '';
+        const statusLabel = formatStatusLabel(item.watch_status_label || '');
+        const progressLabel = item.watch_progress_label ? ` ${item.watch_progress_label}` : '';
+        const statusFull = statusLabel ? `${statusLabel}${progressLabel}` : '';
+        const scoreStr = formatSpotlightScore(item.score);
 
-        const STAR_ICON = `<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
-        const ENTER_ICON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"></polyline><path d="M20 4v7a4 4 0 0 1-4 4H4"></path></svg>`;
+        const trailingParts = [];
+        if (item.year) trailingParts.push(escapeHtml(item.year));
+        if (genresText) trailingParts.push(escapeHtml(genresText));
+        const trailingText = trailingParts.join(' · ');
 
         div.innerHTML = `
             <img class="spotlight-item-poster" src="${escapeHtml(item.poster)}" alt="" loading="lazy">
             <div class="spotlight-item-body">
                 <div class="spotlight-item-title-row">
                     <span class="spotlight-item-title">${escapeHtml(item.title)}</span>
-                    ${item.score ? `<span class="spotlight-score-badge">${STAR_ICON} ${escapeHtml(item.score)}</span>` : ''}
                 </div>
                 <div class="spotlight-item-desc">
-                    ${statusLabel ? `<span class="spotlight-status-badge ${statusKind}">${escapeHtml(statusLabel)} ${escapeHtml(progressLabel)}</span>` : ''}
-                    <span>${item.year ? escapeHtml(item.year) + (genresText ? ' · ' : '') : ''}${escapeHtml(genresText)}</span>
+                    ${statusFull ? `<span class="spotlight-meta-status ${escapeHtml(statusKind)}">${escapeHtml(statusFull)}</span>` : ''}
+                    ${statusFull && trailingText ? `<span class="spotlight-meta-sep" aria-hidden="true">&middot;</span>` : ''}
+                    ${trailingText ? `<span class="spotlight-meta-text">${trailingText}</span>` : ''}
                 </div>
             </div>
-            <span class="spotlight-item-enter">${ENTER_ICON}</span>
+            <div class="spotlight-item-right">
+                ${scoreStr ? `<span class="spotlight-item-score"><span class="spotlight-score-star" aria-hidden="true">&#9733;</span>${scoreStr}</span>` : ''}
+                <span class="spotlight-item-enter">${ENTER_ICON}</span>
+            </div>
         `;
 
         div.addEventListener('click', () => executeItem(item));
@@ -342,23 +376,28 @@
         div.setAttribute('aria-selected', 'false');
 
         const statusKind = item.watch_status_kind || 'not_started';
-        const statusLabel = item.watch_status_label || '';
-        const STAR_ICON = `<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
-        const ENTER_ICON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"></polyline><path d="M20 4v7a4 4 0 0 1-4 4H4"></path></svg>`;
+        const statusLabel = formatStatusLabel(item.watch_status_label || '');
+        const scoreStr = formatSpotlightScore(item.score);
+        const trailingParts = ['Movie'];
+        if (item.year) trailingParts.push(escapeHtml(item.year));
+        const trailingText = trailingParts.join(' · ');
 
         div.innerHTML = `
             <img class="spotlight-item-poster" src="${escapeHtml(item.poster)}" alt="" loading="lazy">
             <div class="spotlight-item-body">
                 <div class="spotlight-item-title-row">
                     <span class="spotlight-item-title">${escapeHtml(item.title)}</span>
-                    ${item.score ? `<span class="spotlight-score-badge">${STAR_ICON} ${escapeHtml(item.score)}</span>` : ''}
                 </div>
                 <div class="spotlight-item-desc">
-                    ${statusLabel ? `<span class="spotlight-status-badge ${statusKind}">${escapeHtml(statusLabel)}</span>` : ''}
-                    <span>Movie${item.year ? ' · ' + escapeHtml(item.year) : ''}</span>
+                    ${statusLabel ? `<span class="spotlight-meta-status ${escapeHtml(statusKind)}">${escapeHtml(statusLabel)}</span>` : ''}
+                    ${statusLabel && trailingText ? `<span class="spotlight-meta-sep" aria-hidden="true">&middot;</span>` : ''}
+                    <span class="spotlight-meta-text">${trailingText}</span>
                 </div>
             </div>
-            <span class="spotlight-item-enter">${ENTER_ICON}</span>
+            <div class="spotlight-item-right">
+                ${scoreStr ? `<span class="spotlight-item-score"><span class="spotlight-score-star" aria-hidden="true">&#9733;</span>${scoreStr}</span>` : ''}
+                <span class="spotlight-item-enter">${ENTER_ICON}</span>
+            </div>
         `;
 
         div.addEventListener('click', () => executeItem(item));
@@ -372,7 +411,6 @@
         div.setAttribute('aria-selected', 'false');
 
         const iconSvg = ACTION_ICONS[item.icon] || ACTION_ICONS.home;
-        const ENTER_ICON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 10 4 15 9 20"></polyline><path d="M20 4v7a4 4 0 0 1-4 4H4"></path></svg>`;
 
         div.innerHTML = `
             <div class="spotlight-action-icon" aria-hidden="true">${iconSvg}</div>
@@ -381,10 +419,12 @@
                     <span class="spotlight-item-title">${escapeHtml(item.title)}</span>
                 </div>
                 <div class="spotlight-item-desc">
-                    <span>${escapeHtml(item.subtitle)}</span>
+                    <span class="spotlight-meta-text">${escapeHtml(item.subtitle)}</span>
                 </div>
             </div>
-            <span class="spotlight-item-enter">${ENTER_ICON}</span>
+            <div class="spotlight-item-right">
+                <span class="spotlight-item-enter">${ENTER_ICON}</span>
+            </div>
         `;
 
         div.addEventListener('click', () => executeItem(item));
@@ -444,7 +484,11 @@
 
         if (item.url) {
             closeSpotlight();
-            window.location.href = item.url;
+            if (typeof window.AniBaseNavigate === 'function') {
+                window.AniBaseNavigate(item.url);
+            } else {
+                window.location.href = item.url;
+            }
         }
     }
 
