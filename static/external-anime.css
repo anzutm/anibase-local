@@ -891,8 +891,11 @@ body.external-anime-body {
 }
 
 .ext-subtitle-native {
-    font-size: 13.5px;
-    color: rgba(148, 163, 184, 0.72);
+    font-family: var(--font-jp);
+    font-size: 14.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: color-mix(in srgb, var(--v2-ink) 80%, var(--v2-muted));
     margin-bottom: 16px;
 }
 

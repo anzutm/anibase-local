@@ -93,12 +93,15 @@
         }
     }
 
-    function setRowStatus(row, cls, text) {
+    function setRowStatus(row, cls, text, isSoon = false) {
         const el = row.querySelector('[data-status-label]');
         if (!el) return;
         el.textContent = text;
-        el.classList.remove('schedule-status-aired', 'schedule-status-airing-now', 'schedule-status-upcoming');
+        el.classList.remove('schedule-status-aired', 'schedule-status-airing-now', 'schedule-status-upcoming', 'is-soon');
         el.classList.add(`schedule-status-${cls}`);
+        if (isSoon && cls === 'upcoming') {
+            el.classList.add('is-soon');
+        }
     }
 
     const spotlightTop = spotlightCard ? spotlightCard.querySelector('.sch-spotlight-top') : null;
@@ -253,6 +256,17 @@
         const todayKey = formatLocalDateKey(nowMs);
         let totalMatching = 0;
 
+        let nearestUpcomingTs = Infinity;
+        rows.forEach(row => {
+            const matchSearch = !searchTerm || (row.dataset.title || '').toLowerCase().includes(searchTerm);
+            const matchScope = scheduleScope !== 'library' || row.dataset.inLibrary === '1';
+            if (!matchSearch || !matchScope) return;
+            const ts = getTimestampMs(row, 'airingIso', 'airingAt');
+            if (Number.isFinite(ts) && ts > nowMs && ts < nearestUpcomingTs) {
+                nearestUpcomingTs = ts;
+            }
+        });
+
         // 1. Update live status on every row & apply scope + search
         rows.forEach(row => {
             const ts = getTimestampMs(row, 'airingIso', 'airingAt');
@@ -263,7 +277,9 @@
                     setRowStatus(row, 'airing-now', 'Live');
                 } else if (ts > nowMs) {
                     row.classList.add('is-upcoming');
-                    setRowStatus(row, 'upcoming', formatCountdown((ts - nowMs) / 1000));
+                    const diffMs = ts - nowMs;
+                    const isSoon = diffMs <= 7200000 || ts === nearestUpcomingTs;
+                    setRowStatus(row, 'upcoming', formatCountdown(diffMs / 1000), isSoon);
                 } else {
                     row.classList.add('is-past');
                     setRowStatus(row, 'aired', 'Aired');

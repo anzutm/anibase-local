@@ -79,14 +79,14 @@
     <link rel="preload" as="image" href="{{ (anime_info.banner or anime_info.poster) if anime_info else url_for('banner', anime_name=anime_name) }}" fetchpriority="high">
     {% endif %}
     <link rel="expect" href="#v2RenderReady" blocking="render">
-    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='18') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='15') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='20') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='16') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='24') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='131') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='132') }}">
     {% if is_movie %}
     <link rel="stylesheet" href="{{ url_for('static', filename='movie-detail.css', v='29') }}">
     {% endif %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='spotlight.css', v='7') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='spotlight.css', v='8') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='global-mini-player.css', v='7') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='7') }}">
 </head>
@@ -584,7 +584,6 @@
     <section class="detail-section detail-episodes-section" id="episodeSection" aria-labelledby="episodesHeading">
         <div class="detail-section-head">
             <div class="detail-section-title">
-                <span class="detail-section-dot" aria-hidden="true"></span>
                 <h2 id="episodesHeading">Episodes</h2>
                 {% if episodes %}
                 <span class="detail-section-count" id="episodeCountPill">{{ episodes | length }}</span>
@@ -814,7 +813,6 @@
     <section class="detail-section character-section" id="castSection" aria-labelledby="castHeading">
         <div class="detail-section-head">
             <div class="detail-section-title">
-                <span class="detail-section-dot" aria-hidden="true"></span>
                 <h2 id="castHeading">Cast</h2>
                 {% if cast_items %}
                 <span class="detail-section-count">{{ cast_items | length }}</span>
@@ -877,7 +875,6 @@
     <section class="detail-section related-section discovery-section" id="discoverySection" aria-labelledby="discoveryHeading">
         <div class="detail-section-head">
             <div class="detail-section-title">
-                <span class="detail-section-dot" aria-hidden="true"></span>
                 <h2 id="discoveryHeading">More Like This</h2>
             </div>
 

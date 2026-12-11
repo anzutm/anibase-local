@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}AniBase - Private Anime Screening Room{% endblock %}
+{% block title %}AniBase{% endblock %}
 {% block meta_description %}Browse and stream your private anime collection with real-time broadcast schedules, resume playback, and synced AniList metadata on AniBase.{% endblock %}
 
 {% block body_class %}home-page{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='101') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='102') }}">
 {% if featured_slides %}
 <link rel="preload" as="image" href="{{ url_for('banner', anime_name=featured_slides[0].anime.name) }}" fetchpriority="high">
 {% endif %}
@@ -49,7 +49,6 @@
                             <div class="home-spotlight-slide featured-slide {% if loop.first %}active{% endif %}" data-slide-index="{{ loop.index0 }}" aria-hidden="{{ 'false' if loop.first else 'true' }}" {% if not loop.first %}inert{% endif %}>
                                 <div class="home-spotlight-copy">
                                     <span class="home-feature-label">
-                                        <i aria-hidden="true"></i>
                                         <span>FEATURED</span>
                                         <span class="home-feature-slash" aria-hidden="true">/</span>
                                         <span>{{ "%02d"|format(loop.index) }}&middot;{{ "%02d"|format(featured_slides|length) }}</span>
@@ -79,9 +78,9 @@
                         </div>
                         {% else %}
                         <div class="parallax__empty-copy">
-                            <span class="home-feature-label"><i aria-hidden="true"></i> <span>ANIBASE</span></span>
-                            <h1>Private Screening Room</h1>
-                            <p class="home-spotlight-meta">Add your local anime folder to launch the parallax showcase &amp; poster scatter gallery.</p>
+                            <span class="home-feature-label"><span>ANIBASE</span></span>
+                            <h1>Your Anime Library</h1>
+                            <p class="home-spotlight-meta">Add your local anime folder in Settings to index your library.</p>
                             <div class="home-hero-actions">
                                 <a class="home-primary-action v2-flow-btn" href="{{ url_for('settings_page') }}">
                                     <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
@@ -119,7 +118,6 @@
 <section class="home-resume-band" id="continueWatchingSection" aria-label="Continue Watching" {% if not continue_watching %}hidden{% endif %}>
     <div class="home-resume-bar">
         <div class="home-resume-title-wrap">
-            <i class="home-resume-dot" aria-hidden="true"></i>
             <span class="home-resume-eyebrow">Resume</span>
         </div>
         <span class="home-resume-count" id="homeResumeCount" aria-label="{{ continue_watching|length }} items">{{ continue_watching|length }}</span>
@@ -435,7 +433,7 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='home-motion.js', v='9') }}"></script>
-<script src="{{ url_for('static', filename='home-scatter.js', v='26') }}"></script>
+<script src="{{ url_for('static', filename='home-scatter.js', v='27') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         document.querySelectorAll('a[href="#homeCollectionSection"]').forEach(link => {

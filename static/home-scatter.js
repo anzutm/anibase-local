@@ -1081,7 +1081,17 @@ document.addEventListener('DOMContentLoaded', () => {
         capTitle.textContent = item.title;
         const capMeta = document.createElement('span');
         capMeta.className = 'scatter-caption-meta';
-        capMeta.textContent = item.watchStatus ? `${item.meta} \u00B7 ${item.watchStatus}` : item.meta;
+        if (item.watchStatus) {
+            const metaText = document.createTextNode(`${item.meta} \u00B7 `);
+            const statusSpan = document.createElement('span');
+            statusSpan.className = 'scatter-caption-status';
+            statusSpan.dataset.statusKind = item.watchKind || 'not_started';
+            statusSpan.textContent = item.watchStatus;
+            capMeta.appendChild(metaText);
+            capMeta.appendChild(statusSpan);
+        } else {
+            capMeta.textContent = item.meta;
+        }
         caption.appendChild(capTitle);
         caption.appendChild(capMeta);
 

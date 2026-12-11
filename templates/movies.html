@@ -6,7 +6,7 @@
 
 {% block extra_head %}
 <link rel="preconnect" href="https://s4.anilist.co" crossorigin>
-<link rel="stylesheet" href="{{ url_for('static', filename='movies-redesign.css', v='35') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='movies-redesign.css', v='37') }}">
 {% if featured_movies %}
 <link rel="preload" as="image" href="{{ featured_movies[0].banner or url_for('hero_frame', anime_name='Movies', episode=featured_movies[0].file) }}" fetchpriority="high">
 {% endif %}
@@ -16,8 +16,7 @@
 <div class="movies-film-grain" aria-hidden="true"></div>
 
 {% set lead_movie = featured_movies[0] if featured_movies else (movies[0] if movies else none) %}
-{% set film_count_phrase = (movies|length ~ ' Feature Film' ~ ('' if movies|length == 1 else 's')) if movies else 'Screening Room' %}
-{% set eyebrow_phrases = [film_count_phrase, 'Theatrical Archive', 'Curated Screenings', 'In Full Resolution'] %}
+{% set film_count_phrase = (movies|length ~ ' Film' ~ ('' if movies|length == 1 else 's')) if movies else 'Empty Library' %}
 {% set ns = namespace(total_mins=0, score_sum=0, score_count=0, watched_count=0) %}
 {% for m in movies %}
     {% if m.duration %}{% set ns.total_mins = ns.total_mins + (m.duration | int) %}{% endif %}
@@ -58,19 +57,12 @@
         <div class="movies-stage-watermark movies-tabular" id="moviesGhostWatermark" data-px-layer="mark" aria-hidden="true">01</div>
         {% endif %}
 
-        <!-- Parallax Layer 3: Compact Rotating Editorial Eyebrow -->
+        <!-- Parallax Layer 3: Compact Editorial Eyebrow -->
         <div class="movies-stage-eyebrow-bar" data-px-layer="eyebrow">
             <p class="movies-eyebrow">
-                <span class="movies-eyebrow-dot" aria-hidden="true"></span>
-                <span>Private Cinema</span>
+                <span>Movies</span>
                 <span class="movies-eyebrow-sep" aria-hidden="true">&middot;</span>
-                <span
-                    class="movies-rotating-phrase movies-tabular"
-                    id="moviesRotatingPhrase"
-                    data-phrases='{{ eyebrow_phrases | tojson | e }}'
-                >
-                    <span class="movies-phrase-slot is-current">{{ film_count_phrase }}</span>
-                </span>
+                <span class="movies-tabular">{{ film_count_phrase }}</span>
             </p>
         </div>
 
@@ -147,10 +139,10 @@
             {% endif %}
             {% else %}
             <div class="movies-now-kicker">
-                <span>Private Screening Room</span>
+                <span>Movies</span>
             </div>
-            <h1 class="movies-now-title">No Feature Films Yet</h1>
-            <p class="movies-now-meta">Add a Movies folder in Settings to build your theatrical program.</p>
+            <h1 class="movies-now-title">No Films Yet</h1>
+            <p class="movies-now-meta">Add a Movies folder in Settings to index your anime films.</p>
             <div class="movies-now-actions">
                 <a class="movies-action movies-action--primary v2-flow-btn" href="{{ url_for('settings_page') }}">
                     <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
@@ -186,10 +178,9 @@
         {% endif %}
         <span class="movies-archive-divider" aria-hidden="true"></span>
         <div class="movies-archive-item">
-            <span class="movies-archive-label">Screened</span>
+            <span class="movies-archive-label">Watched</span>
             <strong class="movies-archive-value">{{ ns.watched_count }} / {{ movies|length }}</strong>
         </div>
-        <span class="movies-archive-tagline">Private Screening Archive</span>
     </div>
     {% endif %}
 
@@ -221,7 +212,6 @@
             <div class="movies-toolbar-left">
                 <div class="movies-heading-group">
                     <h2 id="moviesCollectionTitle">
-                        <span class="movies-section-dot" aria-hidden="true"></span>
                         <span>Collection</span>
                     </h2>
                     {% if movies %}
@@ -415,7 +405,7 @@
     </section>
 
     <footer class="movies-colophon">
-        <span class="movies-colophon-brand">AniBase &middot; Private Cinema</span>
+        <span class="movies-colophon-brand">AniBase &middot; Movies</span>
         <button type="button" class="movies-back-top" id="moviesBackToTop">
             <span>Back to top</span>
             <span aria-hidden="true">&uarr;</span>

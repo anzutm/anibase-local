@@ -191,17 +191,6 @@
 .spotlight-section-label {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-}
-
-.spotlight-section-label::before {
-    content: "";
-    width: 5px;
-    height: 5px;
-    border-radius: 999px;
-    background: var(--v2-accent);
-    box-shadow: 0 0 8px var(--v2-accent-border);
-    flex-shrink: 0;
 }
 
 .spotlight-section-count {
@@ -527,22 +516,11 @@
 
 .spotlight-footer-brand {
     font-size: 11px;
-    color: rgba(244, 244, 245, 0.34);
+    color: rgba(244, 244, 245, 0.42);
     font-weight: 500;
     letter-spacing: 0.01em;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-}
-
-.spotlight-footer-brand::before {
-    content: "";
-    width: 5px;
-    height: 5px;
-    border-radius: 999px;
-    background: var(--v2-accent);
-    box-shadow: 0 0 6px var(--v2-accent-border);
-    opacity: 0.85;
 }
 
 /* Legacy topbar search box shortcut chip (kept for support pages) */
