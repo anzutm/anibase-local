@@ -5,7 +5,7 @@
 
 {% block body_class %}home-page{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='102') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='103') }}">
 {% if featured_slides %}
 <link rel="preload" as="image" href="{{ url_for('banner', anime_name=featured_slides[0].anime.name) }}" fetchpriority="high">
 {% endif %}
@@ -326,8 +326,14 @@
         data-library-empty="{{ 'true' if library_is_empty else 'false' }}"
         {% if not library_is_empty %}hidden{% endif %}
     >
-        <span aria-hidden="true">{% if library_is_empty %}+{% else %}?{% endif %}</span>
-        <p>
+        <span class="library-filter-empty-icon" aria-hidden="true">
+            {% if library_is_empty %}
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path><line x1="12" y1="11" x2="12" y2="17"></line><line x1="9" y1="14" x2="15" y2="14"></line></svg>
+            {% else %}
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            {% endif %}
+        </span>
+        <p class="library-filter-empty-text">
             {% if library_is_empty %}
             Add your anime folder to start building the library.
             {% else %}
@@ -337,7 +343,7 @@
         {% if library_is_empty %}
         <a class="empty-inline-action" href="{{ url_for('settings_page') }}">Add Folder</a>
         {% else %}
-        <button type="button" class="empty-inline-action" id="libraryResetFilters">Reset Filter</button>
+        <button type="button" class="empty-inline-action" id="libraryResetFilters">Reset Filters</button>
         {% endif %}
     </div>
 </section>
