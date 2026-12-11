@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}Movies - AniBase{% endblock %}
-{% block meta_description %}Explore feature films, anime movies, and cinematic masterworks in your local AniBase library.{% endblock %}
+{% block meta_description %}Explore anime movies in your local AniBase library.{% endblock %}
 {% block body_class %}movies-page movies-v2{% endblock %}
 
 {% block extra_head %}
@@ -16,7 +16,7 @@
 <div class="movies-film-grain" aria-hidden="true"></div>
 
 {% set lead_movie = featured_movies[0] if featured_movies else (movies[0] if movies else none) %}
-{% set film_count_phrase = (movies|length ~ ' Film' ~ ('' if movies|length == 1 else 's')) if movies else 'Empty Library' %}
+{% set film_count_phrase = (movies|length ~ ' Title' ~ ('' if movies|length == 1 else 's')) if movies else 'Empty Library' %}
 {% set ns = namespace(total_mins=0, score_sum=0, score_count=0, watched_count=0) %}
 {% for m in movies %}
     {% if m.duration %}{% set ns.total_mins = ns.total_mins + (m.duration | int) %}{% endif %}
@@ -29,7 +29,7 @@
     <section
         class="movies-hero tgh-hero"
         id="moviesTiltedHero"
-        aria-label="Private theatrical program"
+        aria-label="Featured movies"
         data-tgh-speed="5.0"
         data-tgh-tile-height="54"
         data-tgh-aspect="1.7778"
@@ -68,13 +68,13 @@
 
         <!-- Parallax Layer 2: Interactive Continuous-Glide Curved 3D Stage -->
         <div class="tgh-stage-viewport" id="moviesTiltedViewport" data-px-layer="stage">
-            <div class="tgh-stage" id="moviesTiltedStage" role="region" aria-label="Featured films curved gallery"></div>
+            <div class="tgh-stage" id="moviesTiltedStage" role="region" aria-label="Featured movies curved gallery"></div>
 
             {% if movies|length > 1 %}
-            <button type="button" class="tgh-nav-btn tgh-nav-btn--prev" id="moviesStagePrev" aria-label="Previous film">
+            <button type="button" class="tgh-nav-btn tgh-nav-btn--prev" id="moviesStagePrev" aria-label="Previous movie">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
             </button>
-            <button type="button" class="tgh-nav-btn tgh-nav-btn--next" id="moviesStageNext" aria-label="Next film">
+            <button type="button" class="tgh-nav-btn tgh-nav-btn--next" id="moviesStageNext" aria-label="Next movie">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </button>
             {% endif %}
@@ -84,7 +84,7 @@
         <div class="movies-now-showing" id="moviesNowShowing" data-px-layer="now">
             {% if lead_movie %}
             <div class="movies-now-kicker">
-                <span>Now Showing</span>
+                <span>Featured</span>
                 {% if movies|length > 1 %}
                 <span class="movies-now-sep" aria-hidden="true">&middot;</span>
                 <span class="movies-now-counter movies-tabular" id="nowShowingCounter">
@@ -110,7 +110,7 @@
                     href="{{ url_for('player', anime_name='Movies', episode=lead_movie.file) }}"
                 >
                     <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
-                    <span class="v2-flow-text">Watch Film</span>
+                    <span class="v2-flow-text">Watch Movie</span>
                     <span class="v2-flow-circle" aria-hidden="true"></span>
                     <svg class="v2-flow-arr v2-flow-arr--right" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
                 </a>
@@ -124,7 +124,7 @@
             </div>
 
             {% if movies|length > 1 %}
-            <div class="movies-stage-ticks" id="moviesStageTicks" role="tablist" aria-label="Select film in showcase">
+            <div class="movies-stage-ticks" id="moviesStageTicks" role="tablist" aria-label="Select movie in showcase">
                 {% for m in movies %}
                 <button
                     type="button"
@@ -141,8 +141,8 @@
             <div class="movies-now-kicker">
                 <span>Movies</span>
             </div>
-            <h1 class="movies-now-title">No Films Yet</h1>
-            <p class="movies-now-meta">Add a Movies folder in Settings to index your anime films.</p>
+            <h1 class="movies-now-title">No Movies Yet</h1>
+            <p class="movies-now-meta">Add a Movies folder in Settings to index your anime movies.</p>
             <div class="movies-now-actions">
                 <a class="movies-action movies-action--primary v2-flow-btn" href="{{ url_for('settings_page') }}">
                     <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
@@ -160,7 +160,7 @@
     <div class="movies-archive-strip movies-tabular" aria-label="Archive summary">
         <div class="movies-archive-item">
             <span class="movies-archive-label">Program</span>
-            <strong class="movies-archive-value">{{ movies|length }} Film{% if movies|length != 1 %}s{% endif %}</strong>
+            <strong class="movies-archive-value">{{ movies|length }} Movie{% if movies|length != 1 %}s{% endif %}</strong>
         </div>
         {% if ns.total_mins > 0 %}
         <span class="movies-archive-divider" aria-hidden="true"></span>
@@ -239,9 +239,9 @@
                             type="button"
                             class="movies-search-trigger"
                             id="moviesSearchTrigger"
-                            aria-label="Filter films"
+                            aria-label="Filter movies"
                             aria-expanded="false"
-                            title="Filter films"
+                            title="Filter movies"
                         >
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
                         </button>
@@ -249,9 +249,9 @@
                             id="moviesSearch"
                             class="movies-search-input"
                             type="search"
-                            placeholder="Filter films…"
+                            placeholder="Filter movies…"
                             autocomplete="off"
-                            aria-label="Filter films"
+                            aria-label="Filter movies"
                         >
                     </div>
 
@@ -264,13 +264,13 @@
                             id="moviesSortTrigger"
                             aria-haspopup="listbox"
                             aria-expanded="false"
-                            title="Sort films"
+                            title="Sort movies"
                         >
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h14"></path><path d="M3 12h10"></path><path d="M3 18h6"></path><path d="m17 14 3 3 3-3"></path><path d="M20 9v8"></path></svg>
                             <span id="moviesSortLabel">Library order</span>
                             <svg class="movies-sort-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
                         </button>
-                        <div class="movies-sort-menu" id="moviesSortMenu" role="listbox" aria-label="Sort films" hidden>
+                        <div class="movies-sort-menu" id="moviesSortMenu" role="listbox" aria-label="Sort movies" hidden>
                             <button type="button" class="movies-sort-option is-active" role="option" aria-selected="true" data-sort-value="default"><span>Library order</span><span class="movies-sort-check" aria-hidden="true">&#10003;</span></button>
                             <button type="button" class="movies-sort-option" role="option" aria-selected="false" data-sort-value="title"><span>Title A–Z</span><span class="movies-sort-check" aria-hidden="true">&#10003;</span></button>
                             <button type="button" class="movies-sort-option" role="option" aria-selected="false" data-sort-value="year"><span>Newest release</span><span class="movies-sort-check" aria-hidden="true">&#10003;</span></button>
@@ -386,14 +386,14 @@
         </div>
 
         <div class="movies-empty movies-empty--search" id="moviesSearchEmpty" hidden>
-            <h3>No matching films</h3>
+            <h3>No matching movies</h3>
             <p>Try another title or reset your filter.</p>
             <button type="button" class="movies-reset-btn" id="moviesReset">Reset Filters</button>
         </div>
         {% else %}
         <div class="movies-empty">
-            <h3>Your screening room is empty</h3>
-            <p>Add a Movies folder in Settings to index your anime films and unlock the private theatrical program.</p>
+            <h3>No movies yet</h3>
+            <p>Add a Movies folder in Settings to index your anime movies.</p>
             <a class="movies-action movies-action--primary v2-flow-btn" href="{{ url_for('settings_page') }}">
                 <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
                 <span class="v2-flow-text">Configure Library</span>

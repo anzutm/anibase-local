@@ -184,6 +184,88 @@ class MoviePlayerTests(unittest.TestCase):
             for key, value in orig.items():
                 setattr(main, key, value)
 
+    def test_movie_detail_renders_film_section_progress_and_specs(self):
+        from anibase.watch import get_watch_history_key
+
+        history_key = get_watch_history_key("Movies", self.movie1_file)
+        mock_history = {
+            history_key: {"episode": self.movie1_file, "last_seconds": 2520}  # 42 min
+        }
+        mock_tech = {
+            "file_size": "3.42 GB",
+            "duration_seconds": 8520,  # 142 min
+            "video": "HEVC · 1080p",
+            "audio": "AAC 2.0 · Japanese",
+            "subtitles": "",  # Empty row should be hidden
+        }
+        with patch(
+            "anibase.web.routes_pages.probe_movie_tech_info",
+            return_value=mock_tech,
+        ), patch(
+            "anibase.web.routes_pages.load_history_data",
+            return_value=mock_history,
+        ):
+            response = self.client.get(f"/movie/{self.movie1_file}")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn(">Movie<", html)
+        self.assertNotIn("cinema-film-preview", html)
+        self.assertIn("cinema-progress-track", html)
+        self.assertIn("42 / 142 min", html)
+        self.assertIn("100 min left", html)
+        self.assertIn("Start over", html)
+        self.assertIn("?t=0", html)
+        self.assertIn("3.42 GB", html)
+        self.assertIn("HEVC · 1080p", html)
+        self.assertIn("AAC 2.0 · Japanese", html)
+        self.assertNotIn("<dt>Subtitles</dt>", html)
+        self.assertNotIn("Continue from 42 min", html)
+
+    def test_movie_detail_hides_progress_bar_when_unwatched(self):
+        mock_tech = {
+            "file_size": "2.10 GB",
+            "duration_seconds": 7200,
+            "video": "H.264 · 1080p",
+            "audio": "AAC 2.0",
+            "subtitles": "English",
+        }
+        with patch(
+            "anibase.web.routes_pages.probe_movie_tech_info",
+            return_value=mock_tech,
+        ), patch(
+            "anibase.web.routes_pages.load_history_data",
+            return_value={},
+        ):
+            response = self.client.get(f"/movie/{self.movie1_file}")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn(">Movie<", html)
+        self.assertNotIn("cinema-progress-track", html)
+        self.assertNotIn("Start over", html)
+        self.assertIn("2.10 GB", html)
+        self.assertIn("H.264 · 1080p", html)
+        self.assertIn("English", html)
+
+    def test_player_initial_seek_query_preserves_saved_resume_time(self):
+        from anibase.watch import get_watch_history_key
+
+        history_key = get_watch_history_key("Movies", self.movie1_file)
+        mock_history = {
+            history_key: {"episode": self.movie1_file, "last_seconds": 420}
+        }
+        with patch(
+            "anibase.web.routes_pages.load_history_data",
+            return_value=mock_history,
+        ):
+            response = self.client.get(f"/player/Movies/{self.movie1_file}?t=1800")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('data-initial-seek="1800.0"', html)
+        self.assertIn('data-resume-time="420"', html)
+
 
 if __name__ == "__main__":
     unittest.main()

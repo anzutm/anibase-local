@@ -189,6 +189,7 @@
         const sceneCycleBtn = hero ? hero.querySelector('#heroSceneCycleBtn') : null;
         const isLayeredHero = Boolean(hero && hero.hasAttribute('data-parallax-layers'));
         const posterShell = hero ? hero.querySelector('.cinema-poster') : null;
+        const heroPlayBtn = hero ? hero.querySelector('.cinema-hero-play-btn') : null;
         const details = hero ? hero.querySelector('.hero-details, .cinema-intro') : null;
         const synopsisRoot = hero || document;
         const synopsis = synopsisRoot.querySelector('.hero-synopsis');
@@ -831,21 +832,28 @@
                     hero.style.setProperty('--px-l4-y', `${l4Y.toFixed(2)}px`);
                 } else {
                     if (banner) {
-                        const bgY = Math.min(h * 0.13, curHeroP * h * 0.30);
-                        const bgScale = 1 + curHeroP * 0.04;
+                        const bgY = curHeroP * h * 0.56;
+                        const bgScale = 1 + curHeroP * 0.08;
                         banner.style.setProperty('--hero-bg-y', `${bgY.toFixed(2)}px`);
                         banner.style.setProperty('--hero-bg-scale', bgScale.toFixed(4));
                     }
                     if (posterShell) {
-                        const posterY = -(curHeroP * 18);
+                        const posterY = curHeroP * h * 0.16;
                         posterShell.style.setProperty('--hero-poster-y', `${posterY.toFixed(2)}px`);
                         posterShell.style.setProperty('--poster-rx', `${curRx.toFixed(2)}deg`);
                         posterShell.style.setProperty('--poster-ry', `${curRy.toFixed(2)}deg`);
                     }
                     if (details) {
-                        const detailsY = -(curHeroP * 18);
+                        const detailsY = curHeroP * h * 0.24;
+                        const detailsOpacity = clamp(1 - Math.max(0, curHeroP - 0.52) / 0.48, 0.12, 1);
                         details.style.setProperty('--hero-details-y', `${detailsY.toFixed(2)}px`);
-                        details.style.setProperty('--hero-details-opacity', '1');
+                        details.style.setProperty('--hero-details-opacity', detailsOpacity.toFixed(3));
+                    }
+                    if (heroPlayBtn) {
+                        const playY = curHeroP * h * 0.28;
+                        const playOpacity = clamp(1 - curHeroP * 1.4, 0, 1);
+                        heroPlayBtn.style.setProperty('--hero-play-y', `${playY.toFixed(2)}px`);
+                        heroPlayBtn.style.setProperty('--hero-play-o', playOpacity.toFixed(3));
                     }
                 }
 

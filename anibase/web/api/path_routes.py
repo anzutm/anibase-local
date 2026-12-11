@@ -90,11 +90,11 @@ def inspect_folder_path(path_str: str, is_movie: bool = False) -> dict:
 
     if is_movie:
         if videos > 0:
-            count_label = f"{videos} berkas film"
+            count_label = f"{videos} movie {'file' if videos == 1 else 'files'}"
         elif subfolders > 0:
-            count_label = f"{subfolders} folder film"
+            count_label = f"{subfolders} movie {'folder' if subfolders == 1 else 'folders'}"
         else:
-            count_label = "Folder kosong (0 film)"
+            count_label = "Empty folder (0 movies)"
     else:
         if subfolders > 0:
             count_label = f"{subfolders} folder anime"

@@ -1811,7 +1811,7 @@
                         const badge = document.createElement('span');
                         badge.className = 'samehadaku-ep-badge-local';
                         badge.title = 'Already in your local library';
-                        badge.textContent = '✓ Di Library';
+                        badge.textContent = 'In Library';
                         titleRow.appendChild(badge);
                     }
                 }

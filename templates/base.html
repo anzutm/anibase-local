@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}AniBase{% endblock %}</title>
-    <meta name="description" content="{% block meta_description %}AniBase is your private local anime screening room and media library manager with AniList metadata, ASS subtitles, and offline tracking.{% endblock %}">
+    <meta name="description" content="{% block meta_description %}AniBase is your local anime library manager with AniList metadata, ASS subtitles, and offline watch tracking.{% endblock %}">
 
     <!-- Open Graph & Social Meta -->
     <meta property="og:site_name" content="AniBase">
@@ -186,7 +186,7 @@
       ]
     }
     </script>
-    <script src="{{ url_for('static', filename='samehadaku-downloader.js', v='11') }}" defer></script>
+    <script src="{{ url_for('static', filename='samehadaku-downloader.js', v='12') }}" defer></script>
     {% block scripts %}{% endblock %}
     <span id="v2RenderReady" hidden></span>
 </body>

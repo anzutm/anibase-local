@@ -152,7 +152,6 @@
     <div class="scatter-stage" id="homeScatterStage" hidden>
         <div class="scatter-ambient-glow" aria-hidden="true"></div>
         <div class="scatter-mouse-spotlight" id="homeScatterSpotlight" aria-hidden="true"></div>
-        <div class="scatter-watermark" aria-hidden="true">SCREENING ROOM</div>
         <ul class="scatter-list" id="homeScatterList" aria-label="Anime poster scatter gallery"></ul>
     </div>
 
@@ -302,7 +301,7 @@
 
                     <div class="grid-hover-foot">
                         <span class="grid-hover-ep">
-                            {% if movie.duration %}{{ movie.duration }} min{% else %}Feature Film{% endif %}
+                            {% if movie.duration %}{{ movie.duration }} min{% else %}Movie{% endif %}
                         </span>
                         <span class="grid-hover-arrow" aria-hidden="true">&rarr;</span>
                     </div>

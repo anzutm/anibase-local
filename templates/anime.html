@@ -84,7 +84,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='24') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='135') }}">
     {% if is_movie %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='movie-detail.css', v='29') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='movie-detail.css', v='40') }}">
     {% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='spotlight.css', v='8') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='global-mini-player.css', v='7') }}">
@@ -107,7 +107,7 @@
     <div class="home-micro-pill">
         <nav class="home-micro-links" aria-label="Main navigation">
             <a href="{{ url_for('index') }}" class="home-micro-link">Home</a>
-            <a href="{{ url_for('movies') }}" class="home-micro-link{% if is_movie %} active{% endif %}">Movies</a>
+            <a href="{{ url_for('movies') }}" class="home-micro-link">Movies</a>
             <a href="{{ url_for('schedule') }}" class="home-micro-link">Schedule</a>
             <a href="{{ url_for('about') }}" class="home-micro-link">About</a>
         </nav>
@@ -132,14 +132,13 @@
         <span class="home-micro-sep" aria-hidden="true"></span>
 
         <div class="home-micro-utils">
-            {% if not is_movie %}
             <button
                 type="button"
                 class="home-micro-icon"
                 data-samehadaku-trigger
                 data-anime-title="{{ (anime_info.title or anime_name) if anime_info else anime_name }}"
-                aria-label="Download episodes"
-                title="Download episodes"
+                aria-label="{{ 'Download Hub' if is_movie else 'Download episodes' }}"
+                title="{{ 'Download Hub' if is_movie else 'Download episodes' }}"
             >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -147,7 +146,6 @@
                     <line x1="12" y1="15" x2="12" y2="3"></line>
                 </svg>
             </button>
-            {% endif %}
             {% include "_topbar_notifications.html" %}
             <a href="{{ url_for('settings_page') }}" class="home-micro-icon" aria-label="Settings" title="Settings">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -176,54 +174,158 @@
 
 <main class="v2-page-stage">
 {% if is_movie %}
-<header class="cinema-hero">
+{% set m_format = movie_format_label or 'Movie' %}
+{% set m_status = movie_status_label or '' %}
+{% set m_status_raw = (anime_info.status or '') if anime_info else '' %}
+{% set m_score = movie_score_display or '' %}
+{% set m_duration = (anime_info.duration ~ ' min') if (anime_info and anime_info.duration) else (episodes[0].duration if (episodes and episodes[0].duration) else '') %}
+<header
+    class="cinema-hero"
+    id="movieCinemaHero"
+    {% if episodes %}data-play-url="{{ url_for('player', anime_name='Movies', episode=episodes[0].file) }}"{% endif %}
+>
     <img class="cinema-backdrop" src="{{ (anime_info.banner or anime_info.poster) if anime_info else url_for('banner', anime_name=anime_name) }}" alt="" fetchpriority="high" decoding="async">
+    {% if episodes %}
+    <a
+        href="{{ url_for('player', anime_name='Movies', episode=episodes[0].file) }}"
+        class="cinema-hero-play-btn"
+        id="movieHeroCenterPlay"
+        aria-label="{{ ('Resume ' ~ anime_name) if resume_time else ('Play ' ~ anime_name) }}"
+        title="{{ 'Resume Movie' if resume_time else 'Play Movie' }}"
+    >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+    </a>
+    {% endif %}
     <div class="cinema-hero-inner">
-        <div class="cinema-intro">
-            <p class="cinema-eyebrow">ANIBASE <span>/</span> YOUR PRIVATE CINEMA</p>
-            <div class="cinema-facts">
-                <span class="cinema-format">MOVIE</span>
-                {% if anime_info and anime_info.year %}<span>{{ anime_info.year }}</span>{% endif %}
-                {% if anime_info and anime_info.duration %}<span>{{ anime_info.duration }} min</span>{% endif %}
-                {% if anime_info and anime_info.score %}<span class="cinema-rating">&#9733; {{ "%.1f"|format(anime_info.score / 10) }} <small>/ 10</small></span>{% endif %}
+        <div class="cinema-intro hero-details">
+            <div class="hero-top-meta">
+                <div class="hero-status-row">
+                    {% if m_status %}
+                    <span class="hero-status-pill {{ m_status_raw.lower() }}">
+                        <span class="hero-status-dot" aria-hidden="true"></span>
+                        <span>{{ m_status }}</span>
+                    </span>
+                    {% endif %}
+                    <span class="hero-provider-tag">{{ m_format }}</span>
+                    {% if anime_info and anime_info.year %}
+                    <span class="hero-provider-tag cinema-num">{{ anime_info.year }}</span>
+                    {% endif %}
+                    {% if m_score %}
+                    <span class="hero-airing-pill hero-eyebrow-score cinema-num">&#9733; {{ m_score }}</span>
+                    {% endif %}
+                </div>
             </div>
+
             <h1>{{ anime_info.title or anime_name if anime_info else anime_name }}</h1>
-            {% if anime_info and anime_info.genres %}
-            <div class="cinema-genres" aria-label="Genres">{% for genre in anime_info.genres %}<span>{{ genre }}</span>{% endfor %}</div>
-            {% endif %}
-            <p class="cinema-tagline">A little escape. A whole new world.</p>
-            <div class="cinema-cta-row">
-                {% if episodes %}
-                <a class="cinema-watch" href="{{ url_for('player', anime_name='Movies', episode=episodes[0].file) }}" id="movieHeroPlay"><span aria-hidden="true">&#9654;</span> {{ 'Resume movie' if resume_time else 'Watch movie' }}</a>
+
+            <div class="hero-fact-strip" aria-label="Movie details">
+                {% if m_duration %}
+                <span class="hero-fact-item cinema-num">{{ m_duration }}</span>
                 {% endif %}
-                <a class="cinema-about-link" href="#movieAbout">Explore the story <span aria-hidden="true">&#8595;</span></a>
-                <button type="button" class="metadata-match-trigger cinema-metadata-match" data-metadata-match-open>
-                    <span aria-hidden="true">&#10022;</span>
-                    <span>{{ "Change Metadata Match" if metadata_mapping else "Fix Metadata Match" }}</span>
-                </button>
+                {% if anime_info and anime_info.studio %}
+                <a
+                    class="hero-fact-item hero-studio-link"
+                    href="{{ url_for('studio_page', studio_name=anime_info.studio, return_to=request.path) }}"
+                >
+                    <span>{{ anime_info.studio }}</span>
+                    <span aria-hidden="true">&#8599;</span>
+                </a>
+                {% endif %}
             </div>
-            {% if episodes and resume_time %}<p class="cinema-resume">Continue from {{ (resume_time / 60)|int }} min &middot; Your progress is saved automatically</p>{% endif %}
+
+            {% if anime_info and anime_info.genres %}
+            <div class="overview-inline-meta hero-inline-genres" aria-label="Genres">
+                {% for genre in anime_info.genres %}
+                <span>{{ genre }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if anime_info and anime_info.description %}
+            <div class="hero-synopsis-wrap hero-inline-synopsis">
+                <p class="anime-description hero-synopsis">{{ anime_info.description | striptags }}</p>
+                <button type="button" class="hero-synopsis-toggle" hidden aria-expanded="false">Read more</button>
+            </div>
+            {% endif %}
+
+            <div class="detail-info-grid hero-action-bar">
+                {% if episodes %}
+                <a
+                    class="watch-btn detail-watch-btn hero-play-cta v2-flow-btn movie-cinema-launch"
+                    href="{{ url_for('player', anime_name='Movies', episode=episodes[0].file) }}"
+                    id="movieHeroPlay"
+                >
+                    <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                    <span class="v2-flow-text">{{ 'Resume Movie' if resume_time else 'Open Cinema Player' }}</span>
+                    <span class="v2-flow-circle" aria-hidden="true"></span>
+                    <svg class="v2-flow-arr v2-flow-arr--right" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                </a>
+                {% endif %}
+
+                {% if anime_info and anime_info.trailer and anime_info.trailer.watch_url %}
+                <a
+                    href="{{ anime_info.trailer.watch_url }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hero-secondary-cta hero-trailer-btn"
+                    title="Watch official trailer"
+                >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"></polygon></svg>
+                    <span>Trailer</span>
+                </a>
+                {% endif %}
+
+                {% if episodes %}
+                <button
+                    type="button"
+                    class="hero-icon-btn"
+                    id="movieVlcBtn"
+                    data-play-url="{{ url_for('play_episode', anime_name='Movies', episode=episodes[0].file) }}"
+                    title="Open in Media Player"
+                    aria-label="Open in Media Player"
+                >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                </button>
+                {% endif %}
+
+                <button
+                    type="button"
+                    class="metadata-match-trigger hero-icon-btn"
+                    data-metadata-match-open
+                    title="{{ 'Change Metadata Match' if metadata_mapping else 'Fix Metadata Match' }}"
+                    aria-label="{{ 'Change Metadata Match' if metadata_mapping else 'Fix Metadata Match' }}"
+                >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                </button>
+
+                {% if episodes %}
+                <button
+                    type="button"
+                    id="movieDeleteBtn"
+                    class="detail-delete-card hero-icon-btn hero-delete-btn"
+                    title="Delete Movie"
+                    aria-label="Delete Movie"
+                >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+                </button>
+                {% endif %}
+            </div>
         </div>
+
         <div class="cinema-poster">
-            <img class="hero-poster" src="{{ anime_info.poster if anime_info and anime_info.poster else url_for('poster', anime_name=anime_name) }}" alt="Poster for {{ anime_name }}" fetchpriority="high" decoding="async" width="220" height="330">
-            <span>FROM YOUR LOCAL COLLECTION</span>
+            <img
+                class="hero-poster"
+                src="{{ anime_info.poster if anime_info and anime_info.poster else url_for('poster', anime_name=anime_name) }}"
+                alt="Poster for {{ anime_name }}"
+                fetchpriority="high"
+                decoding="async"
+                width="216"
+                height="324"
+                onerror="this.classList.add('is-broken');this.src='/static/arcana.jpg';this.onerror=null;"
+            >
         </div>
     </div>
 </header>
-<section class="cinema-about" id="movieAbout" aria-labelledby="movieAboutTitle">
-    <div class="cinema-story">
-        <p class="cinema-eyebrow">THE STORY</p>
-        <h2 id="movieAboutTitle">An escape worth taking.</h2>
-        {% if anime_info and anime_info.description %}
-        <div class="cinema-synopsis">{{ anime_info.description | striptags }}</div>
-        {% else %}<p class="cinema-synopsis">No synopsis available for this movie yet.</p>{% endif %}
-    </div>
-    <dl class="cinema-credits">
-        <div><dt>Studio</dt><dd>{% if anime_info and anime_info.studio %}<a href="{{ url_for('studio_page', studio_name=anime_info.studio, return_to=request.path) }}">{{ anime_info.studio }} &#8599;</a>{% else %}Not available{% endif %}</dd></div>
-        <div><dt>Format</dt><dd>{{ anime_info.format or 'Movie' if anime_info else 'Movie' }}</dd></div>
-        <div><dt>Release</dt><dd>{{ anime_info.status|replace('_', ' ')|title if anime_info and anime_info.status else 'Not available' }}</dd></div>
-    </dl>
-</section>
 {% else %}
 {% set hero_scene_ep = resume_episode if resume_episode else (episodes[0] if episodes else none) %}
 <div class="hero hero-parallax-shell" data-parallax-layers data-anime-key="{{ anime_name | e }}">
@@ -502,84 +604,82 @@
     </section>
 </div>
 
-{% if is_movie and episodes %}
-<section class="movie-watch-section" id="movieWatch">
-    <div class="cinema-screen-heading">
-        <div><p class="cinema-eyebrow">THE SCREENING ROOM</p><h2>Settle in. Press play.</h2></div>
-        <span class="cinema-badge-meta">{% if episodes[0].duration %}{{ episodes[0].duration }}{% endif %}{% if episodes[0].duration and episodes[0].resolution %} &middot; {% endif %}{% if episodes[0].resolution %}{{ episodes[0].resolution }}{% endif %}</span>
-    </div>
-    <div class="movie-watch-shell">
-        <a
-            href="{{ url_for('player', anime_name='Movies', episode=episodes[0].file) }}"
-            class="movie-cinema-launch"
-            aria-label="Launch {{ anime_name }} in Modern Cinema Player"
-        >
-            <div class="movie-screen cinema-preview-screen">
-                <img
-                    class="movie-preview-art"
-                    src="{{ episodes[0].thumbnail }}"
-                    alt="{{ anime_name }}"
-                    loading="lazy"
-                    decoding="async"
-                >
-                <div class="movie-screen-vignette" aria-hidden="true"></div>
-                <div class="cinema-play-glow" aria-hidden="true">
-                    <div class="cinema-play-circle">
-                        <span class="cinema-play-triangle">&#9654;</span>
-                    </div>
-                    <span class="cinema-play-caption">{{ 'Resume Movie' if resume_time else 'Play Movie in Cinema Player' }}</span>
-                    {% if resume_time %}
-                    <span class="cinema-resume-badge">{{ (resume_time / 60)|int }} min watched</span>
-                    {% endif %}
-                </div>
-            </div>
-        </a>
-
-        <div class="movie-watch-bar">
-            <div>
-                <span class="movie-watch-label">Now showing</span>
-                <strong>{{ anime_name }}</strong>
-            </div>
-
-            <div class="movie-player-actions">
-                <a
-                    href="{{ url_for('player', anime_name='Movies', episode=episodes[0].file) }}"
-                    class="movie-action-btn movie-play-primary-btn"
-                >
-                    <span aria-hidden="true">&#9654;</span>
-                    <span>{{ 'Resume Movie' if resume_time else 'Open Cinema Player' }}</span>
-                </a>
-
-                <button
-                    type="button"
-                    class="movie-action-btn movie-vlc-btn"
-                    id="movieVlcBtn"
-                    data-play-url="{{ url_for('play_episode', anime_name='Movies', episode=episodes[0].file) }}"
-                >
-                    <span aria-hidden="true">&#9654;</span>
-                    <span>Open in Media Player</span>
-                </button>
-
-                <button
-                    type="button"
-                    class="movie-action-btn movie-delete-action"
-                    id="movieDeleteBtn"
-                >
-                    <span aria-hidden="true">&#128465;</span>
-                    <span>Delete Movie</span>
-                </button>
-            </div>
-        </div>
-    </div>
-</section>
-{% endif %}
-
 {% set rec_items = anime_info.recommendations if (anime_info and anime_info.recommendations) else [] %}
 {% set rel_items = anime_info.relations if (anime_info and anime_info.relations) else [] %}
 {% set cast_items = anime_info.characters if (anime_info and anime_info.characters) else [] %}
 {% set default_discovery_tab = 'recommended' if (rec_items or not rel_items) else 'related' %}
 
 <div class="detail-scroll-flow" id="detailScrollFlow">
+    {% if is_movie and episodes and movie_film %}
+    <section class="detail-section cinema-film-section" id="movieAbout" aria-labelledby="movieFilmHeading">
+        <div class="detail-section-head">
+            <div class="detail-section-title">
+                <h2 id="movieFilmHeading">Movie</h2>
+            </div>
+        </div>
+
+        <div class="cinema-film-stack">
+            {% if movie_film.has_progress %}
+            <div class="cinema-film-progress">
+                <div class="cinema-progress-track" aria-hidden="true">
+                    <div class="cinema-progress-fill" data-progress="{{ movie_film.progress_pct }}"></div>
+                </div>
+
+                <div class="cinema-film-progress-meta cinema-num">
+                    <span class="cinema-progress-left">
+                        {% if movie_film.total_min > 0 %}
+                        {{ movie_film.watched_min }} / {{ movie_film.total_min }} min
+                        {% else %}
+                        {{ movie_film.watched_min }} min watched
+                        {% endif %}
+                    </span>
+                    <span class="cinema-progress-right">
+                        {% if movie_film.total_min > 0 %}
+                        <span>{{ movie_film.remaining_min }} min left</span>
+                        <span class="cinema-meta-sep" aria-hidden="true">&middot;</span>
+                        {% endif %}
+                        <a href="{{ movie_film.start_over_url }}" class="cinema-start-over">Start over</a>
+                    </span>
+                </div>
+            </div>
+            {% endif %}
+
+            <dl class="cinema-film-specs{% if movie_film.has_progress %} has-progress-divider{% endif %}">
+                {% if movie_film.file_name %}
+                <div class="cinema-spec-col cinema-spec-col--file">
+                    <dt>File</dt>
+                    <dd title="{{ movie_film.file_name }}">{{ movie_film.file_name }}</dd>
+                </div>
+                {% endif %}
+                {% if movie_film.file_size %}
+                <div class="cinema-spec-col">
+                    <dt>Size</dt>
+                    <dd class="cinema-num">{{ movie_film.file_size }}</dd>
+                </div>
+                {% endif %}
+                {% if movie_film.video %}
+                <div class="cinema-spec-col">
+                    <dt>Video</dt>
+                    <dd class="cinema-num">{{ movie_film.video }}</dd>
+                </div>
+                {% endif %}
+                {% if movie_film.audio %}
+                <div class="cinema-spec-col">
+                    <dt>Audio</dt>
+                    <dd>{{ movie_film.audio }}</dd>
+                </div>
+                {% endif %}
+                {% if movie_film.subtitles %}
+                <div class="cinema-spec-col">
+                    <dt>Subtitles</dt>
+                    <dd title="{{ movie_film.subtitles }}">{{ movie_film.subtitles }}</dd>
+                </div>
+                {% endif %}
+            </dl>
+        </div>
+    </section>
+    {% endif %}
+
     {% if not is_movie %}
     <section class="detail-section detail-episodes-section" id="episodeSection" aria-labelledby="episodesHeading">
         <div class="detail-section-head">
@@ -990,7 +1090,9 @@
 
 {% if is_movie and episodes %}
 <div id="screenshotToast" class="toast movie-toast">
-    <span class="toast-icon">&#128247;</span>
+    <span class="toast-icon" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+    </span>
     <span id="toastMessage">Screenshot saved</span>
 </div>
 <div id="malScrobbleToast" class="mal-scrobble-toast" role="status" aria-live="polite">
@@ -1639,35 +1741,7 @@ window.addEventListener('pageshow', (event) => {
 });
 </script>
 {% if is_movie and episodes %}
-<script>
-(function() {
-    const vlcBtn = document.getElementById('movieVlcBtn');
-    if (vlcBtn) {
-        vlcBtn.addEventListener('click', async () => {
-            const playUrl = vlcBtn.dataset.playUrl;
-            if (!playUrl) return;
-            const headers = { 'Content-Type': 'application/json' };
-            if (window.ANIBASE_ACTION_TOKEN) {
-                headers['X-AniBase-Action-Token'] = window.ANIBASE_ACTION_TOKEN;
-            }
-            try {
-                vlcBtn.disabled = true;
-                const res = await fetch(playUrl, { method: 'POST', headers });
-                const data = await res.json().catch(() => ({}));
-                if (data.status === 'playing') {
-                    alert('Opening movie in Media Player...');
-                } else {
-                    alert(data.message || 'Unable to open Media Player');
-                }
-            } catch (err) {
-                alert('Unable to contact server');
-            } finally {
-                vlcBtn.disabled = false;
-            }
-        });
-    }
-})();
-</script>
+<script src="{{ url_for('static', filename='movie-detail.js', v='3') }}" defer></script>
 {% endif %}
 <script>
 document.addEventListener('click', async function(event) {
@@ -1717,17 +1791,13 @@ document.addEventListener('click', async function(event) {
             alert('Failed to delete: ' + (data.message || 'Unknown error'));
             movieDeleteBtn.disabled = false;
             movieDeleteBtn.style.opacity = '1';
-            movieDeleteBtn.innerHTML = isMovie
-                ? '<span aria-hidden="true">&#128465;</span><span>Delete Movie</span>'
-                : '<span aria-hidden="true">&#128465;</span><span>Delete anime</span>';
+            movieDeleteBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
         }
     } catch (e) {
         alert('A network error occurred.');
         movieDeleteBtn.disabled = false;
         movieDeleteBtn.style.opacity = '1';
-        movieDeleteBtn.innerHTML = isMovie
-            ? '<span aria-hidden="true">&#128465;</span><span>Delete Movie</span>'
-            : '<span aria-hidden="true">&#128465;</span><span>Delete anime</span>';
+        movieDeleteBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
     }
 });
 </script>
@@ -2012,7 +2082,7 @@ window.initializeMetadataMatch();
 </script>
 <script src="{{ url_for('static', filename='topbar-notifications.js', v='4') }}"></script>
 <script src="{{ url_for('static', filename='episode-thumbnails.js', v='2') }}"></script>
-<script src="{{ url_for('static', filename='anime-hero-motion.js', v='26') }}"></script>
+<script src="{{ url_for('static', filename='anime-hero-motion.js', v='27') }}"></script>
 {% include "_spotlight.html" %}
 <script src="{{ url_for('static', filename='spotlight.js', v='7') }}"></script>
 {% include "_global_mini_player.html" %}
