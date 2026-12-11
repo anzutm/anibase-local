@@ -75,7 +75,7 @@ Four themes: `:root` **Dark Blue** (default), `[data-theme="dark-green"]`, `[dat
 | Surface | Templates | CSS / JS | Backend |
 | --- | --- | --- | --- |
 | Global Shell & Topbar | `base.html`, `_desktop_titlebar.html` | `core.css`, `topbar.css`, `desktop-titlebar.css`, `page-transitions.js` | `web/helpers.py` |
-| Home | `index.html` | `home.css`, `home-motion.js`, `home-scatter.js` | `/`, `api/library_routes.py` |
+| Home | `index.html` | `home.css`, `home.js`, `home-motion.js`, `home-scatter.js` | `/`, `api/library_routes.py` |
 | Anime & Movie Detail | `anime.html` | `anime-redesign.css`, `movie-detail.css`, `anime-hero-motion.js`, `movie-detail.js` | `/anime/<anime_name>`, `/movie/<filename>`, `anibase/media.py` |
 | Movies Index | `movies.html` | `movies-redesign.css`, `movies.js` | `/movies`, `api/media_routes.py` |
 | Player & Mini Player | `player.html`, `_global_mini_player.html` | `player-redesign.css`, `player.js`, `global-mini-player.css`, `global-mini-player.js` | `/player/<anime_name>/<episode>`, `api/media_routes.py` |

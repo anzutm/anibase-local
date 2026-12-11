@@ -5,7 +5,7 @@
 
 {% block body_class %}home-page{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='107') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='111') }}">
 {% if featured_slides %}
 <link rel="preload" as="image" href="{{ url_for('banner', anime_name=featured_slides[0].anime.name) }}" fetchpriority="high">
 {% endif %}
@@ -48,38 +48,38 @@
                             {% for slide in featured_slides %}
                             <div class="home-spotlight-slide featured-slide {% if loop.first %}active{% endif %}" data-slide-index="{{ loop.index0 }}" aria-hidden="{{ 'false' if loop.first else 'true' }}" {% if not loop.first %}inert{% endif %}>
                                 <div class="home-spotlight-copy">
+                                    {% set slide_status = (slide.anime.status or (slide.info.status if slide.info else '') or '')|upper %}
+                                    {% set slide_status_label = 'RELEASING' if slide_status == 'RELEASING' else ('FINISHED' if slide_status == 'FINISHED' else (slide_status|replace('_', ' ') if slide_status else 'IN LIBRARY')) %}
                                     <span class="home-feature-label">
-                                        <span>{{ "%02d"|format(loop.index) }}&middot;{{ "%02d"|format(featured_slides|length) }}</span>
-                                        {% if slide.anime.score %}
+                                        {% if slide_status == 'RELEASING' %}<i aria-hidden="true"></i>{% endif %}
+                                        <span>{{ slide_status_label }}</span>
                                         <span class="home-feature-slash" aria-hidden="true">/</span>
-                                        <span>&starf; {{ "%.1f"|format((slide.anime.score or 0) / 10) }}</span>
-                                        {% endif %}
+                                        <span>{{ "%02d"|format(loop.index) }}&middot;{{ "%02d"|format(featured_slides|length) }}</span>
                                     </span>
                                     {% if loop.first %}
                                     <h1>{{ slide.anime.name }}</h1>
                                     {% else %}
                                     <h2>{{ slide.anime.name }}</h2>
                                     {% endif %}
-                                    <p class="home-spotlight-meta">{{ slide.anime.episodes }} Episodes{% if slide.info and slide.info.year %} &middot; {{ slide.info.year }}{% endif %}{% if slide.info and slide.info.genres %} &middot; {{ slide.info.genres[:3]|join(' / ') }}{% endif %}</p>
+                                    <p class="home-spotlight-meta">{% if slide.anime.score %}<span class="home-spotlight-rating">&starf; {{ "%.1f"|format((slide.anime.score or 0) / 10) }}</span><span class="home-meta-sep" aria-hidden="true">&middot;</span>{% endif %}{{ slide.anime.episodes }} Episodes{% if slide.info and slide.info.year %}<span class="home-meta-sep" aria-hidden="true">&middot;</span>{{ slide.info.year }}{% endif %}{% if slide.info and slide.info.genres %}<span class="home-meta-sep" aria-hidden="true">&middot;</span>{{ slide.info.genres[:3]|join(' / ') }}{% endif %}</p>
                                     {% set resume_item = (continue_watching or [])|selectattr('name', 'equalto', slide.anime.name)|first %}
                                     <div class="home-hero-actions">
                                         {% if resume_item %}
                                         <a class="home-primary-action v2-flow-btn" href="{{ url_for('player', anime_name=resume_item.name, episode=resume_item.episode) }}">
-                                            <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                                            <svg class="v2-flow-arr v2-flow-arr--left home-play-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
                                             <span class="v2-flow-text">Resume</span>
                                             <span class="v2-flow-circle" aria-hidden="true"></span>
-                                            <svg class="v2-flow-arr v2-flow-arr--right" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                                            <svg class="v2-flow-arr v2-flow-arr--right home-play-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
                                         </a>
-                                        <a class="home-secondary-action" href="{{ url_for('anime_detail', anime_name=slide.anime.name) }}">Explore Anime</a>
                                         {% else %}
                                         <a class="home-primary-action v2-flow-btn" href="{{ url_for('anime_detail', anime_name=slide.anime.name) }}">
-                                            <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
-                                            <span class="v2-flow-text">Explore Anime</span>
+                                            <svg class="v2-flow-arr v2-flow-arr--left home-play-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                                            <span class="v2-flow-text">Watch Now</span>
                                             <span class="v2-flow-circle" aria-hidden="true"></span>
-                                            <svg class="v2-flow-arr v2-flow-arr--right" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                                            <svg class="v2-flow-arr v2-flow-arr--right home-play-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
                                         </a>
-                                        <a href="#homeCollectionSection" class="home-secondary-action">Browse library <svg class="home-action-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg></a>
                                         {% endif %}
+                                        <a href="#homeCollectionSection" class="home-secondary-action">Explore Anime <svg class="home-action-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg></a>
                                     </div>
                                 </div>
                             </div>
@@ -187,14 +187,16 @@
                     height="330"
                 >
 
-                <div class="anime-watch-corner-badge {% if anime.watch_status_kind in ['up_to_date', 'completed'] %}is-complete{% elif anime.watch_status_kind == 'not_started' %}not-started{% endif %}">
+                {% if anime.watch_status_kind != 'not_started' %}
+                <div class="anime-watch-corner-badge {% if anime.watch_status_kind in ['up_to_date', 'completed'] %}is-complete{% endif %}">
                     <span>
                         {{ anime.watch_status_label }} {{ anime.watch_progress_label }}
                     </span>
                     {% if anime.watch_status_kind in ['up_to_date', 'completed'] %}
-                    <i aria-hidden="true">✓</i>
+                    <i aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></i>
                     {% endif %}
                 </div>
+                {% endif %}
 
                 {% if anime.status == 'RELEASING' and anime.next_airing %}
                 <div
@@ -285,7 +287,8 @@
                     height="330"
                 >
 
-                <div class="anime-watch-corner-badge {% if movie.watch_status_kind in ['up_to_date', 'completed'] %}is-complete{% elif movie.watch_status_kind == 'not_started' %}not-started{% endif %}">
+                {% if movie.watch_status_kind != 'not_started' %}
+                <div class="anime-watch-corner-badge {% if movie.watch_status_kind in ['up_to_date', 'completed'] %}is-complete{% endif %}">
                     <span>
                         {{ movie.watch_status_label }} {{ movie.watch_progress_label }}
                     </span>
@@ -293,6 +296,7 @@
                     <i aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></i>
                     {% endif %}
                 </div>
+                {% endif %}
 
                 <div class="poster-overlay">
                     <div class="poster-card-meta">
@@ -446,6 +450,6 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='home-motion.js', v='9') }}"></script>
-<script src="{{ url_for('static', filename='home-scatter.js', v='27') }}"></script>
+<script src="{{ url_for('static', filename='home-scatter.js', v='28') }}"></script>
 <script src="{{ url_for('static', filename='home.js', v='1') }}"></script>
 {% endblock %}
