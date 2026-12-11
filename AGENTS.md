@@ -19,7 +19,7 @@ Single source of truth for engineering, design, and workflow rules in this repos
 
 ## 2. Actual Theme Tokens (`static/core.css`)
 
-Themes switch via `:root` (**Dark Blue**, default), `:root[data-theme="dark-green"]`, and `:root[data-theme="dark-orange"]`.
+Themes switch via `:root` (**Dark Blue**, default), `:root[data-theme="dark-green"]`, `:root[data-theme="dark-orange"]`, and `:root[data-theme="dark-rose"]` (**Crimson Rose**).
 
 | Category                    | Actual CSS Variables                                                                                                             | Theme Values                                                                                     |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -27,7 +27,7 @@ Themes switch via `:root` (**Dark Blue**, default), `:root[data-theme="dark-gree
 | **Borders**                 | `--v2-glass-border`, `--v2-accent-border`, `--v2-modal-border`                                                                   | `rgba(255,255,255,0.10)`, theme accent `@ 0.42`, `color-mix(--v2-accent-border 34%, white 11%)`  |
 | **Unified Modal Glass**     | `--v2-modal-backdrop`, `--v2-modal-backdrop-blur`, `--v2-modal-bg`, `--v2-modal-blur`, `--v2-modal-shadow`                       | `rgba(4,6,7,0.56)`, `blur(6px)`, `rgba(10,13,17,0.76)`, `blur(28px) saturate(150%)`              |
 | **Text & Ink**              | `--v2-ink`, `--v2-ink-dark`, `--v2-muted`                                                                                        | `#f4f4f5`, `#09090b`, `#98a2b3`                                                                  |
-| **Active Accent**           | `--v2-accent`, `--v2-accent-bright`, `--v2-accent-soft`, `--v2-accent-border`                                                    | **Blue:** `#3b82f6`/`#60a5fa` · **Green:** `#10b981`/`#34d399` · **Orange:** `#f59e0b`/`#fbbf24` |
+| **Active Accent**           | `--v2-accent`, `--v2-accent-bright`, `--v2-accent-soft`, `--v2-accent-border`                                                    | **Blue:** `#3b82f6`/`#60a5fa` · **Green:** `#10b981`/`#34d399` · **Orange:** `#f59e0b`/`#fbbf24` · **Rose:** `#e11d48`/`#fb7185` |
 | **Legacy Compat (v1 only)** | `--bg`, `--bg2`, `--card`, `--border`, `--text`, `--text-secondary`, `--primary`, `--primary-hover`, `--cyan`, `--surface-glass` | Do not introduce in new v2 work; migrate v1 pages to `--v2-*` during redesign.                   |
 
 **Strict Token Rule:** NEVER hardcode accent or surface hex/rgba values in CSS, inline HTML, or JS string templates. Always reference the `--v2-*` variables above so all three themes stay 100% synchronized.

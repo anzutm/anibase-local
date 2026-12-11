@@ -46,6 +46,11 @@ body.home-page {
     --home-cta-hover-ink: #1a0c02;
 }
 
+:root[data-theme="dark-rose"] body.home-page {
+    --home-cta-hover-bg: var(--primary-hover, #fb7185);
+    --home-cta-hover-ink: #1a040a;
+}
+
 .home-page main {
     padding: 0;
     background: var(--home-canvas);

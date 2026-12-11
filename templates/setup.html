@@ -2,7 +2,7 @@
 
 {% block title %}Setup - AniBase{% endblock %}
 {% block meta_description %}Set up and configure your local anime media library with AniBase.{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='setup.css', v='5') }}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='setup.css', v='6') }}">{% endblock %}
 {% block body_class %}setup-body setup-onboarding{% endblock %}
 {% block topbar %}{% endblock %}
 
@@ -197,6 +197,21 @@
                                         <span class="theme-card-copy">
                                             <strong>Dark Green</strong>
                                             <small>Fresh and understated.</small>
+                                        </span>
+                                        <span class="theme-radio" aria-hidden="true"></span>
+                                    </span>
+                                </label>
+
+                                <label class="theme-preset-card" data-theme-choice="dark-rose">
+                                    <input type="radio" name="theme_preset" value="dark-rose" {% if settings.theme_preset == 'dark-rose' %}checked{% endif %}>
+                                    <span class="theme-preview theme-preview-rose">
+                                        <i></i><i></i><i></i>
+                                        <b>CRIMSON ROSE</b>
+                                    </span>
+                                    <span class="theme-card-footer">
+                                        <span class="theme-card-copy">
+                                            <strong>Crimson Rose</strong>
+                                            <small>Deep crimson and rose.</small>
                                         </span>
                                         <span class="theme-radio" aria-hidden="true"></span>
                                     </span>

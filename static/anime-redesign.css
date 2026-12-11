@@ -54,6 +54,15 @@ body.anime-detail-body.anime-v2 {
     --anime-cta-hover-ink: #1a0c02;
 }
 
+:root[data-theme="dark-rose"] body.anime-detail-body.anime-v2 {
+    --anime-accent: #e11d48;
+    --anime-accent-bright: #fb7185;
+    --anime-accent-soft: rgba(225, 29, 72, .14);
+    --anime-accent-border: rgba(225, 29, 72, .40);
+    --anime-cta-hover-bg: var(--primary-hover, #fb7185);
+    --anime-cta-hover-ink: #1a040a;
+}
+
 body.anime-detail-body.anime-v2 {
     padding: 0 0 48px !important;
     min-height: 100svh;

@@ -158,7 +158,8 @@ DOWNLOAD_TEMP_EXTENSIONS = (
 THEME_PRESETS = {
     "dark-blue",
     "dark-orange",
-    "dark-green"
+    "dark-green",
+    "dark-rose"
 }
 
 # Shortcut Definitions

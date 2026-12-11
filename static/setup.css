@@ -653,7 +653,7 @@ body.setup-onboarding {
 
 .setup-onboarding .setup-theme-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
 }
 
@@ -718,6 +718,10 @@ body.setup-onboarding {
 
 .setup-onboarding .theme-preview-green {
     background: radial-gradient(circle at 80% 15%, rgba(52, 211, 153, 0.45), transparent 62%), linear-gradient(145deg, #061b14, #12402d);
+}
+
+.setup-onboarding .theme-preview-rose {
+    background: radial-gradient(circle at 80% 15%, rgba(251, 113, 133, 0.48), transparent 62%), linear-gradient(145deg, #1d0710, #4a1026);
 }
 
 .setup-onboarding .theme-preview i {
