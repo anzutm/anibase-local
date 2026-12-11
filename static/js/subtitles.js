@@ -1,7 +1,7 @@
 /* Preserve fansub ASS coordinates in the video frame, not in the page layout. */
 (() => {
     'use strict';
-    const assetRoot = new URL('./vendor/subtitles-octopus/', document.currentScript.src);
+    const assetRoot = new URL('../vendor/subtitles-octopus/', document.currentScript.src);
     const emptyTrack = 'data:text/vtt,WEBVTT%0A%0A';
     let rendererScript;
 

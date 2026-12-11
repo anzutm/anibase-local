@@ -23,7 +23,7 @@ import anibase.desktop.shell as desktop_shell
 import anibase.constants as anibase_constants
 from anibase.settings import load_settings, save_settings, get_action_token, get_default_settings, apply_settings
 from anibase.web import create_app
-import build_arch_linux as build
+from scripts import build_arch_linux as build
 
 
 class DesktopApiTests(unittest.TestCase):

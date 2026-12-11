@@ -337,7 +337,7 @@ def start_background_services():
 
 
 def get_icon_path():
-    for candidate in ("favicon.ico", "arcana.jpg", "logo_transparent_cropped.png"):
+    for candidate in ("favicon.ico", "img/arcana.jpg"):
         candidate_path = os.path.join(RESOURCE_DIR, "static", candidate)
         if os.path.exists(candidate_path):
             return candidate_path
@@ -1039,7 +1039,7 @@ def _get_tray_png_icon_path():
             res_dir = ""
 
     if res_dir:
-        for candidate in ("logo_transparent_cropped.png", "arcana.jpg"):
+        for candidate in ("img/arcana.jpg",):
             candidate_path = os.path.join(res_dir, "static", candidate)
             if os.path.isfile(candidate_path):
                 return candidate_path
