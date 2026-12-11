@@ -1,3 +1,4 @@
+Set-Location (Split-Path -Parent $PSScriptRoot)
 [CmdletBinding()]
 param(
     [switch]$SkipFfmpegInstall

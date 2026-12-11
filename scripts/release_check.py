@@ -5,10 +5,13 @@ import os
 import argparse
 from pathlib import Path
 
-from build_arch_linux import validate_assets
+try:
+    from scripts.build_arch_linux import validate_assets
+except ImportError:
+    from build_arch_linux import validate_assets
 
 
-PROJECT_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RELEASES_DIR = PROJECT_ROOT / "releases"
 APP_NAME = "AniBase"
 EXE_NAME = "AniBase.exe" if os.name == "nt" else "AniBase"
@@ -19,7 +22,7 @@ REQUIRED_PORTABLE_TOOLS = (
     f"tools/ffprobe{TOOL_SUFFIX}",
     "tools/FFMPEG_LICENSE.txt",
 )
-COMPILE_TARGETS = ("main.py", "tray_ui.py", "build_arch_linux.py", "build_windows.py", "release_check.py")
+COMPILE_TARGETS = ("main.py", "tray_ui.py", "scripts/build_arch_linux.py", "scripts/build_windows.py", "scripts/release_check.py")
 PRIVATE_RUNTIME_FILES = {
     "settings.json",
     "library.db",
