@@ -21,7 +21,10 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-import build_arch_linux as base_build
+try:
+    from scripts import build_arch_linux as base_build
+except ImportError:
+    import build_arch_linux as base_build
 
 
 PYTHON_EMBED_VERSION = "3.12.10"

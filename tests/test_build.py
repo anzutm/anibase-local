@@ -3,7 +3,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-import build_arch_linux as build
+from scripts import build_arch_linux as build
 
 
 class BuildPythonVersionTests(unittest.TestCase):
@@ -253,7 +253,7 @@ class BuildPackagingTests(unittest.TestCase):
         self.assertFalse((win_rel_dir / "anibase.png").exists())
 
     def test_pyinstaller_command_windows_options(self):
-        with patch("build_arch_linux.os.name", "nt"), \
+        with patch("scripts.build_arch_linux.os.name", "nt"), \
              patch.object(build, "BUILD_DIR", self.root / "build"), \
              patch.object(build.subprocess, "run") as run:
             build.run_pyinstaller("v1.5.5")
@@ -270,7 +270,7 @@ class BuildPackagingTests(unittest.TestCase):
         )
 
     def test_pyinstaller_command_linux_options(self):
-        with patch("build_arch_linux.os.name", "posix"), \
+        with patch("scripts.build_arch_linux.os.name", "posix"), \
              patch.object(build, "BUILD_DIR", self.root / "build"), \
              patch.object(build.subprocess, "run") as run:
             build.run_pyinstaller("v1.5.3")
@@ -403,7 +403,7 @@ class BuildPackagingTests(unittest.TestCase):
             mock_remote.assert_called_once()
 
     def test_default_build_produces_arch_linux_folder_and_zip(self):
-        with patch("build_arch_linux.os.name", "posix"), \
+        with patch("scripts.build_arch_linux.os.name", "posix"), \
              patch.object(build, "is_arch_linux", return_value=True), \
              patch.object(build.platform, "machine", return_value="x86_64"), \
              patch.object(build.sys, "argv", ["build.py", "v1.5.7"]), \
