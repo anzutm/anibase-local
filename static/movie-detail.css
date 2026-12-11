@@ -1,56 +1,123 @@
-/* AniBase v2 Movie Detail — Soft Editorial Dark Glassmorphism
- * Inherits shared tokens, topbar, Cast/Recommended/Related CardDeal, and Modal
- * directly from anime-redesign.css. Zero legacy override stacking.
- */
+/* ==========================================================================
+   AniBase v2 — Movie Detail Layout Supplement
+   Reuses Hero typography, badges, synopsis Read More, CTA pill, round icon
+   buttons, Cast, and More Like This directly from anime-redesign.css.
+   100% --v2-* Theme Tokens (Dark Blue · Dark Green · Dark Orange)
+   ========================================================================== */
+
+body.movie-detail-body.anime-v2 .cinema-num {
+    font-variant-numeric: tabular-nums;
+}
 
 /* ==========================================================================
-   Cinema Hero — Full-Bleed Parallax Backdrop & Editorial Intro
+   1. Cinema Hero — Matches Anime Detail Backdrop Luminance & Scrim
    ========================================================================== */
 
 body.movie-detail-body.anime-v2 .cinema-hero {
     position: relative;
     width: 100%;
-    min-height: 580px;
-    background: #000000;
+    min-height: 540px;
+    background: var(--v2-canvas);
     overflow: hidden;
     isolation: isolate;
 }
 
+body.movie-detail-body.anime-v2 .cinema-hero.is-banner-hover {
+    cursor: pointer;
+}
+
+/* Always-Visible Centered 72px Frosted-Glass Play Circle (Matches Anime Detail .play-circle) */
+body.movie-detail-body.anime-v2 .cinema-hero-play-btn {
+    position: absolute;
+    top: 48%;
+    left: 50%;
+    transform: translate(-50%, calc(-50% + var(--hero-play-y, 0px))) scale(1);
+    opacity: var(--hero-play-o, 1);
+    z-index: 4;
+    width: 72px;
+    height: 72px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-left: 3px;
+    background: color-mix(in srgb, var(--v2-surface) 54%, transparent);
+    backdrop-filter: blur(12px) saturate(145%);
+    -webkit-backdrop-filter: blur(12px) saturate(145%);
+    border: 1px solid color-mix(in srgb, var(--v2-accent-bright) 38%, color-mix(in srgb, var(--v2-ink) 28%, transparent));
+    color: var(--v2-ink);
+    box-shadow:
+        0 14px 32px color-mix(in srgb, var(--v2-canvas) 62%, transparent),
+        inset 0 1px 0 color-mix(in srgb, var(--v2-ink) 26%, transparent),
+        0 0 22px color-mix(in srgb, var(--v2-accent) 26%, transparent);
+    text-decoration: none;
+    transition:
+        transform 0.26s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.24s ease,
+        background-color 0.24s ease,
+        box-shadow 0.24s ease,
+        color 0.24s ease;
+}
+
+body.movie-detail-body.anime-v2 .cinema-hero-play-btn svg {
+    display: block;
+    filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--v2-canvas) 55%, transparent));
+}
+
+body.movie-detail-body.anime-v2 .cinema-hero.is-banner-hover .cinema-hero-play-btn,
+body.movie-detail-body.anime-v2 .cinema-hero-play-btn:hover,
+body.movie-detail-body.anime-v2 .cinema-hero-play-btn:focus-visible {
+    background: color-mix(in srgb, var(--v2-surface) 74%, var(--v2-accent-soft));
+    border-color: color-mix(in srgb, var(--v2-accent-bright) 72%, var(--v2-ink));
+    color: var(--v2-ink);
+    box-shadow:
+        0 18px 38px color-mix(in srgb, var(--v2-canvas) 72%, transparent),
+        inset 0 1px 0 color-mix(in srgb, var(--v2-ink) 36%, transparent),
+        0 0 30px color-mix(in srgb, var(--v2-accent) 44%, transparent);
+    transform: translate(-50%, calc(-50% + var(--hero-play-y, 0px))) scale(1.08);
+}
+
+body.movie-detail-body.anime-v2 .cinema-hero-play-btn:focus-visible {
+    outline: 2px solid var(--v2-accent-bright);
+    outline-offset: 4px;
+}
+
 body.movie-detail-body.anime-v2 .cinema-backdrop {
     position: absolute;
-    inset: -5% 0 -5% 0;
+    inset: -14% 0 -14% 0;
     width: 100%;
-    height: 110%;
+    height: 128%;
     object-fit: cover;
-    object-position: center 22%;
-    filter: saturate(1.06) contrast(1.04) brightness(.84);
+    object-position: center 32%;
+    filter: saturate(1.06) contrast(1.04) brightness(0.88);
     transform: translate3d(0, var(--hero-bg-y, 0px), 0) scale(var(--hero-bg-scale, 1));
-    transform-origin: center top;
+    transform-origin: center center;
     will-change: transform;
     pointer-events: none;
     z-index: 1;
 }
 
+/* Matches Anime Detail hero-overlay + horizon fade scrim luminance */
 body.movie-detail-body.anime-v2 .cinema-hero::after {
-    content: '';
+    content: "";
     position: absolute;
     inset: 0;
     z-index: 2;
     pointer-events: none;
     background:
-        linear-gradient(
-            180deg,
-            rgba(4, 6, 7, .24) 0%,
-            rgba(4, 6, 7, .30) 28%,
-            rgba(4, 6, 7, .74) 64%,
-            rgba(4, 6, 7, .94) 88%,
-            var(--anime-canvas) 100%
+        radial-gradient(
+            ellipse 64% 66% at 14% 90%,
+            color-mix(in srgb, var(--v2-canvas) 88%, transparent) 0%,
+            color-mix(in srgb, var(--v2-canvas) 46%, transparent) 44%,
+            transparent 76%
         ),
         linear-gradient(
-            90deg,
-            rgba(4, 6, 7, .86) 0%,
-            rgba(4, 6, 7, .54) 48%,
-            rgba(4, 6, 7, .14) 100%
+            180deg,
+            color-mix(in srgb, var(--v2-canvas) 42%, transparent) 0%,
+            transparent 18%,
+            transparent 58%,
+            color-mix(in srgb, var(--v2-canvas) 54%, transparent) 86%,
+            var(--v2-canvas) 100%
         );
 }
 
@@ -58,559 +125,224 @@ body.movie-detail-body.anime-v2 .cinema-hero-inner {
     position: relative;
     z-index: 3;
     width: 100%;
-    max-width: var(--anime-container-max, 1440px);
-    margin: 0 auto;
     min-height: 540px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 216px;
     align-items: end;
     gap: clamp(24px, 4vw, 56px);
-    padding: 108px var(--anime-rail-pad) 40px;
+    padding: 112px clamp(24px, 4.5vw, 64px) 38px;
     box-sizing: border-box;
 }
 
 body.movie-detail-body.anime-v2 .cinema-intro {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+    position: relative;
+    z-index: 5;
     min-width: 0;
+    max-width: min(540px, 42vw);
     transform: translate3d(0, var(--hero-details-y, 0px), 0);
     opacity: var(--hero-details-opacity, 1);
     will-change: transform, opacity;
 }
 
-body.movie-detail-body.anime-v2 .cinema-eyebrow {
+/* Match Anime Detail .hero-title typography & color identically */
+body.movie-detail-body.anime-v2 .cinema-intro > h1 {
     margin: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: rgba(244, 244, 245, .74);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-}
-
-body.movie-detail-body.anime-v2 .cinema-eyebrow::before {
-    content: '';
-    width: 6.5px;
-    height: 6.5px;
-    border-radius: 50%;
-    background: var(--anime-accent);
-    box-shadow: 0 0 9px var(--anime-accent);
-    flex-shrink: 0;
-}
-
-body.movie-detail-body.anime-v2 .cinema-eyebrow span {
-    color: rgba(244, 244, 245, .32);
-    font-weight: 400;
-}
-
-body.movie-detail-body.anime-v2 .cinema-facts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 0;
-    color: rgba(244, 244, 245, .76);
-    font-size: 12.5px;
-    font-weight: 500;
-}
-
-body.movie-detail-body.anime-v2 .cinema-facts > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-
-body.movie-detail-body.anime-v2 .cinema-facts > span + span::before {
-    content: '\00B7';
-    margin: 0 9px;
-    color: rgba(244, 244, 245, .34);
-}
-
-body.movie-detail-body.anime-v2 .cinema-format {
-    color: var(--anime-accent-bright);
+    color: var(--v2-ink);
+    font-family: var(--font-sans);
+    font-size: clamp(2rem, 3.8vw, 3.25rem);
     font-weight: 700;
-    letter-spacing: .08em;
-}
-
-body.movie-detail-body.anime-v2 .cinema-rating {
-    color: #ffffff;
-    font-weight: 700;
-}
-
-body.movie-detail-body.anime-v2 .cinema-rating small {
-    color: rgba(244, 244, 245, .52);
-    font-weight: 500;
-}
-
-body.movie-detail-body.anime-v2 .cinema-intro h1 {
-    margin: 0;
-    color: #ffffff;
-    font-family: var(--anime-font);
-    font-size: clamp(2.1rem, 4.1vw, 3.6rem);
-    font-weight: 800;
-    letter-spacing: -.032em;
-    line-height: 1.01;
+    line-height: 1.03;
+    letter-spacing: -0.03em;
+    max-width: 22ch;
     text-wrap: balance;
-    text-shadow: 0 6px 28px rgba(0, 0, 0, .65);
+    text-shadow: 0 8px 34px color-mix(in srgb, var(--v2-canvas) 62%, transparent);
 }
 
-body.movie-detail-body.anime-v2 .cinema-genres {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-body.movie-detail-body.anime-v2 .cinema-genres span {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, .1);
-    background: rgba(255, 255, 255, .05);
-    color: rgba(244, 244, 245, .82);
-    font-size: 11px;
-    font-weight: 500;
-}
-
-body.movie-detail-body.anime-v2 .cinema-tagline {
-    margin: 0;
-    color: rgba(244, 244, 245, .6);
-    font-size: 13.5px;
-    font-style: italic;
-}
-
-body.movie-detail-body.anime-v2 .cinema-cta-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    margin-top: 6px;
-}
-
-body.movie-detail-body.anime-v2 .cinema-watch {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    height: 40px;
-    padding: 0 22px;
-    border-radius: 999px;
-    border: 1px solid #f4f4f5;
-    background: #f4f4f5;
-    color: var(--anime-ink-dark);
-    font-family: var(--anime-font);
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: -.01em;
-    text-decoration: none;
-    box-shadow: 0 12px 28px -10px rgba(0, 0, 0, .72);
-    transition: background-color .22s ease, border-color .22s ease, color .22s ease, transform .22s cubic-bezier(.16, 1, .3, 1), box-shadow .22s ease;
-}
-
-body.movie-detail-body.anime-v2 .cinema-watch:hover {
-    background: var(--anime-cta-hover-bg);
-    border-color: var(--anime-cta-hover-bg);
-    color: var(--anime-cta-hover-ink);
-    transform: translateY(-1px);
-    box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--anime-cta-hover-bg) 52%, transparent);
-}
-
-body.movie-detail-body.anime-v2 .cinema-about-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 40px;
-    padding: 0 20px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, .2);
-    background: rgba(15, 18, 20, .42);
-    backdrop-filter: var(--anime-glass-blur);
-    -webkit-backdrop-filter: var(--anime-glass-blur);
-    color: var(--anime-ink);
-    font-size: 13px;
-    font-weight: 500;
-    text-decoration: none;
-    transition: border-color .2s ease, background-color .2s ease, color .2s ease, transform .2s ease;
-}
-
-body.movie-detail-body.anime-v2 .cinema-about-link:hover {
-    border-color: rgba(255, 255, 255, .42);
-    background: rgba(255, 255, 255, .08);
-    color: #ffffff;
-    transform: translateY(-1px);
-}
-
-body.movie-detail-body.anime-v2 .cinema-metadata-match {
-    height: 40px;
-    padding: 0 16px;
-}
-
-body.movie-detail-body.anime-v2 .cinema-resume {
-    margin: 2px 0 0;
-    color: var(--anime-accent-bright);
-    font-size: 12px;
-    font-weight: 500;
-}
-
+/* Signature 2:3 Movie Poster on Right Side of Hero */
 body.movie-detail-body.anime-v2 .cinema-poster {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    transform: translate3d(0, var(--hero-poster-y, 0px), 0);
+    position: relative;
+    z-index: 5;
+    width: 216px;
+    aspect-ratio: 2 / 3;
+    border-radius: 13px;
+    overflow: hidden;
+    contain: layout paint;
+    background: var(--v2-surface);
+    border: 1px solid var(--v2-glass-border);
+    box-shadow: var(--v2-modal-shadow);
+    transform: translate3d(0, var(--hero-poster-y, 0px), 0) perspective(800px) rotateX(var(--poster-rx, 0deg)) rotateY(var(--poster-ry, 0deg));
     will-change: transform;
 }
 
 body.movie-detail-body.anime-v2 .cinema-poster img {
     display: block;
-    width: 216px;
-    height: auto;
-    aspect-ratio: 2 / 3;
-    border-radius: 14px;
-    object-fit: cover;
-    border: 1px solid rgba(255, 255, 255, .14);
-    background: var(--anime-surface);
-    box-shadow: 0 28px 64px -14px rgba(0, 0, 0, .94);
-}
-
-body.movie-detail-body.anime-v2 .cinema-poster span {
-    color: rgba(244, 244, 245, .44);
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-}
-
-/* ==========================================================================
-   The Story & Credits
-   ========================================================================== */
-
-body.movie-detail-body.anime-v2 .cinema-about {
-    position: relative;
-    z-index: 4;
-    width: 100%;
-    max-width: var(--anime-container-max, 1440px);
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(240px, .7fr);
-    gap: clamp(24px, 4vw, 56px);
-    padding: 28px var(--anime-rail-pad) 20px;
-    box-sizing: border-box;
-}
-
-body.movie-detail-body.anime-v2 .cinema-story h2 {
-    margin: 8px 0 12px;
-    color: var(--anime-ink);
-    font-size: clamp(1.35rem, 2.2vw, 1.85rem);
-    font-weight: 700;
-    letter-spacing: -.025em;
-}
-
-body.movie-detail-body.anime-v2 .cinema-synopsis {
-    margin: 0;
-    color: rgba(244, 244, 245, .74);
-    font-size: 14px;
-    line-height: 1.66;
-    max-width: 72ch;
-}
-
-body.movie-detail-body.anime-v2 .cinema-credits {
-    margin: 0;
-    padding: 18px 20px;
-    align-self: start;
-    border-radius: 16px;
-    border: var(--anime-glass-border);
-    background: var(--anime-glass-bg);
-    backdrop-filter: var(--anime-glass-blur);
-    -webkit-backdrop-filter: var(--anime-glass-blur);
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    box-shadow: 0 16px 36px -14px rgba(0, 0, 0, .74), inset 0 1px 0 rgba(255, 255, 255, .06);
-}
-
-body.movie-detail-body.anime-v2 .cinema-credits > div {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid rgba(255, 255, 255, .07);
-}
-
-body.movie-detail-body.anime-v2 .cinema-credits > div:last-child {
-    padding-bottom: 0;
-    border-bottom: 0;
-}
-
-body.movie-detail-body.anime-v2 .cinema-credits dt {
-    color: var(--anime-muted);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-}
-
-body.movie-detail-body.anime-v2 .cinema-credits dd {
-    margin: 0;
-    color: var(--anime-ink);
-    font-size: 13px;
-    font-weight: 600;
-    text-align: right;
-}
-
-body.movie-detail-body.anime-v2 .cinema-credits dd a {
-    color: var(--anime-accent-bright);
-    text-decoration: none;
-}
-
-body.movie-detail-body.anime-v2 .cinema-credits dd a:hover {
-    text-decoration: underline;
-}
-
-/* ==========================================================================
-   The Screening Room — Cinema Preview & Player Controls
-   ========================================================================== */
-
-body.movie-detail-body.anime-v2 .movie-watch-section {
-    position: relative;
-    z-index: 4;
-    width: 100%;
-    max-width: var(--anime-container-max, 1440px);
-    margin: 0 auto;
-    padding: 24px var(--anime-rail-pad) 20px;
-    box-sizing: border-box;
-}
-
-body.movie-detail-body.anime-v2 .cinema-screen-heading {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 16px;
-}
-
-body.movie-detail-body.anime-v2 .cinema-screen-heading h2 {
-    margin: 6px 0 0;
-    color: var(--anime-ink);
-    font-size: clamp(1.25rem, 2vw, 1.6rem);
-    font-weight: 700;
-    letter-spacing: -.024em;
-}
-
-body.movie-detail-body.anime-v2 .cinema-badge-meta {
-    display: inline-flex;
-    align-items: center;
-    height: 26px;
-    padding: 0 11px;
-    border-radius: 999px;
-    border: var(--anime-glass-border);
-    background: var(--anime-glass-bg);
-    color: var(--anime-muted);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .04em;
-}
-
-body.movie-detail-body.anime-v2 .cinema-badge-meta:empty {
-    display: none;
-}
-
-body.movie-detail-body.anime-v2 .movie-watch-shell {
-    border-radius: 18px;
-    border: var(--anime-glass-border);
-    background: var(--anime-surface);
-    overflow: hidden;
-    box-shadow: 0 26px 64px -16px rgba(0, 0, 0, .92);
-}
-
-body.movie-detail-body.anime-v2 .movie-cinema-launch {
-    display: block;
-    text-decoration: none;
-    color: inherit;
-}
-
-body.movie-detail-body.anime-v2 .movie-screen.cinema-preview-screen {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 21 / 9;
-    max-height: 460px;
-    overflow: hidden;
-    background: #050709;
-}
-
-body.movie-detail-body.anime-v2 .movie-preview-art {
-    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform .6s cubic-bezier(.16, 1, .3, 1);
+    font-size: 0;
+    color: transparent;
 }
 
-body.movie-detail-body.anime-v2 .movie-cinema-launch:hover .movie-preview-art {
-    transform: scale(1.035);
-}
-
-body.movie-detail-body.anime-v2 .movie-screen-vignette {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle at center, rgba(4, 6, 7, .22), rgba(4, 6, 7, .76));
-}
-
-body.movie-detail-body.anime-v2 .cinema-play-glow {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-}
-
-body.movie-detail-body.anime-v2 .cinema-play-circle {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    padding-left: 3px;
-    background: rgba(244, 244, 245, .94);
-    color: var(--anime-ink-dark);
-    font-size: 20px;
-    box-shadow: 0 18px 44px rgba(0, 0, 0, .72);
-    transition: transform .26s cubic-bezier(.16, 1, .3, 1), background-color .2s ease, color .2s ease, box-shadow .24s ease;
-}
-
-body.movie-detail-body.anime-v2 .movie-cinema-launch:hover .cinema-play-circle {
-    transform: scale(1.08);
-    background: var(--anime-cta-hover-bg);
-    color: var(--anime-cta-hover-ink);
-    box-shadow: 0 18px 44px color-mix(in srgb, var(--anime-cta-hover-bg) 45%, transparent);
-}
-
-body.movie-detail-body.anime-v2 .cinema-play-caption {
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: .02em;
-    text-shadow: 0 2px 10px rgba(0, 0, 0, .75);
-}
-
-body.movie-detail-body.anime-v2 .cinema-resume-badge {
-    padding: 4px 10px;
-    border-radius: 999px;
-    border: 1px solid var(--anime-accent-border);
-    background: var(--anime-glass-bg-strong);
-    color: var(--anime-accent-bright);
-    font-size: 11px;
-    font-weight: 600;
-}
-
-body.movie-detail-body.anime-v2 .movie-watch-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 16px 20px;
-    border-top: 1px solid rgba(255, 255, 255, .08);
-    background: rgba(10, 13, 16, .92);
-}
-
-body.movie-detail-body.anime-v2 .movie-watch-label {
-    display: block;
-    color: var(--anime-muted);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-}
-
-body.movie-detail-body.anime-v2 .movie-watch-bar strong {
-    color: #ffffff;
-    font-size: 15px;
-    font-weight: 700;
-}
-
-body.movie-detail-body.anime-v2 .movie-player-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-}
-
-body.movie-detail-body.anime-v2 .movie-action-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    height: 36px;
-    padding: 0 15px;
-    border-radius: 999px;
-    border: var(--anime-glass-border);
-    background: rgba(255, 255, 255, .06);
-    color: var(--anime-ink);
-    font-family: var(--anime-font);
-    font-size: 12px;
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
-}
-
-body.movie-detail-body.anime-v2 .movie-action-btn:hover {
-    background: rgba(255, 255, 255, .12);
-    border-color: rgba(255, 255, 255, .24);
-    color: #ffffff;
-}
-
-body.movie-detail-body.anime-v2 .movie-play-primary-btn {
-    border-color: #f4f4f5;
-    background: #f4f4f5;
-    color: var(--anime-ink-dark);
-}
-
-body.movie-detail-body.anime-v2 .movie-play-primary-btn:hover {
-    background: var(--anime-cta-hover-bg);
-    border-color: var(--anime-cta-hover-bg);
-    color: var(--anime-cta-hover-ink);
-}
-
-body.movie-detail-body.anime-v2 .movie-delete-action:hover {
-    background: rgba(239, 68, 68, .16);
-    border-color: rgba(239, 68, 68, .45);
-    color: #fecaca;
+body.movie-detail-body.anime-v2 .cinema-poster img.is-broken {
+    opacity: 0.45;
 }
 
 /* ==========================================================================
-   Responsive & Reduced Motion
+   2. Film Section — Progress Bar (When Watched) + 1-Row Columnar Specs
    ========================================================================== */
 
-@media (max-width: 900px) {
+body.movie-detail-body.anime-v2 .cinema-film-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+/* Full-Width Progress Bar & Metadata Strip */
+body.movie-detail-body.anime-v2 .cinema-film-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+body.movie-detail-body.anime-v2 .cinema-progress-track {
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--v2-glass-border);
+    overflow: hidden;
+}
+
+body.movie-detail-body.anime-v2 .cinema-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--v2-accent-bright);
+}
+
+body.movie-detail-body.anime-v2 .cinema-film-progress-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+body.movie-detail-body.anime-v2 .cinema-progress-left {
+    color: color-mix(in srgb, var(--v2-ink) 88%, var(--v2-muted));
+}
+
+body.movie-detail-body.anime-v2 .cinema-progress-right {
+    display: inline-flex;
+    align-items: center;
+    color: var(--v2-muted);
+}
+
+body.movie-detail-body.anime-v2 .cinema-meta-sep {
+    margin: 0 7px;
+    color: color-mix(in srgb, var(--v2-muted) 60%, transparent);
+}
+
+body.movie-detail-body.anime-v2 .cinema-start-over {
+    color: color-mix(in srgb, var(--v2-ink) 84%, var(--v2-muted));
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+body.movie-detail-body.anime-v2 .cinema-start-over:hover,
+body.movie-detail-body.anime-v2 .cinema-start-over:focus-visible {
+    color: var(--v2-accent-bright);
+    outline: none;
+}
+
+/* Single-Row Columnar Specs (Label on Top, Value Below, Hairline Dividers) */
+body.movie-detail-body.anime-v2 .cinema-film-specs {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+}
+
+body.movie-detail-body.anime-v2 .cinema-film-specs.has-progress-divider {
+    margin-top: 2px;
+    padding-top: 16px;
+    border-top: 1px solid var(--v2-glass-border);
+}
+
+body.movie-detail-body.anime-v2 .cinema-spec-col {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 18px;
+    border-left: 1px solid color-mix(in srgb, var(--v2-glass-border) 72%, transparent);
+}
+
+body.movie-detail-body.anime-v2 .cinema-spec-col:first-child {
+    padding-left: 0;
+    border-left: 0;
+}
+
+body.movie-detail-body.anime-v2 .cinema-spec-col:last-child {
+    padding-right: 0;
+}
+
+body.movie-detail-body.anime-v2 .cinema-spec-col--file {
+    flex: 1.7 1 0;
+}
+
+body.movie-detail-body.anime-v2 .cinema-spec-col dt {
+    color: var(--v2-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+body.movie-detail-body.anime-v2 .cinema-spec-col dd {
+    margin: 0;
+    color: var(--v2-ink);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   3. Responsive & Reduced Motion
+   ========================================================================== */
+
+@media (max-width: 960px) {
     body.movie-detail-body.anime-v2 .cinema-hero-inner {
         grid-template-columns: minmax(0, 1fr);
-        padding: 96px 20px 36px;
-        min-height: 480px;
+        min-height: 440px;
+        padding: 96px clamp(16px, 4.5vw, 32px) 32px;
+    }
+
+    body.movie-detail-body.anime-v2 .cinema-hero-play-btn {
+        display: none;
+    }
+
+    body.movie-detail-body.anime-v2 .cinema-intro {
+        max-width: 100%;
     }
 
     body.movie-detail-body.anime-v2 .cinema-poster {
         display: none;
     }
 
-    body.movie-detail-body.anime-v2 .cinema-about {
-        grid-template-columns: minmax(0, 1fr);
-        padding: 24px 20px 18px;
+    body.movie-detail-body.anime-v2 .cinema-film-specs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px 20px;
     }
 
-    body.movie-detail-body.anime-v2 .movie-watch-section {
-        padding: 20px 20px 18px;
-    }
-
-    body.movie-detail-body.anime-v2 .movie-screen.cinema-preview-screen {
-        aspect-ratio: 16 / 9;
+    body.movie-detail-body.anime-v2 .cinema-spec-col {
+        padding: 0;
+        border-left: 0;
     }
 }
 

@@ -588,6 +588,7 @@
     data-total-ep="{{ total_episodes }}"
     data-next-ep="{{ next_episode }}"
     data-resume-time="{{ resume_time or 0 }}"
+    data-initial-seek="{{ initial_seek_time if initial_seek_time is not none else '' }}"
     data-vlc-available="{{ '1' if vlc_available else '0' }}"
     data-auto-next="{{ '1' if player_auto_next else '0' }}"
     data-default-audio="{{ player_default_audio_lang or 'jpn' }}"
@@ -618,6 +619,7 @@
         window.TOTAL_EPISODES = config.totalEp;
         window.NEXT_EP_PATH = (config.nextEp && config.nextEp !== 'None') ? config.nextEp : null;
         window.RESUME_TIME = parseFloat(config.resumeTime || 0);
+        window.INITIAL_SEEK_TIME = (config.initialSeek !== undefined && config.initialSeek !== '') ? parseFloat(config.initialSeek) : null;
         window.VLC_AVAILABLE = config.vlcAvailable === '1';
         window.PLAYER_AUTO_NEXT = config.autoNext === '1';
         window.PLAYER_DEFAULT_AUDIO = config.defaultAudio || 'jpn';
@@ -644,7 +646,7 @@
 </script>
 <script src="{{ url_for('static', filename='subtitles.js', v='1') }}"></script>
 <script src="{{ url_for('static', filename='discord-presence.js', v='1') }}"></script>
-<script src="{{ url_for('static', filename='player.js', v='player-ui-48') }}"></script>
+<script src="{{ url_for('static', filename='player.js', v='player-ui-50') }}"></script>
 <script src="{{ url_for('static', filename='episode-thumbnails.js', v='2') }}"></script>
 
 <script src="{{ url_for('static', filename='desktop-titlebar.js', v='4') }}"></script>

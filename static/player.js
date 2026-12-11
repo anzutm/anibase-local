@@ -761,16 +761,23 @@ player.on('ready', () => {
     // Fitur Resume + Bulletproof Initial Autoplay (Chromium, Zen/Firefox, & Desktop App)
     try {
         const urlParams = new URLSearchParams(window.location.search);
-        const paramT = parseFloat(urlParams.get('t'));
-        if (Number.isFinite(paramT) && paramT > 0) {
-            window.RESUME_TIME = paramT;
+        const rawT = urlParams.get('t');
+        if (rawT !== null && rawT !== '') {
+            const paramT = parseFloat(rawT);
+            if (Number.isFinite(paramT) && paramT >= 0) {
+                window.INITIAL_SEEK_TIME = paramT;
+            }
         }
         sessionStorage.removeItem('anibase_persistent_mini_player');
     } catch (_) {}
 
+    const hasExplicitStartSeek = Number.isFinite(window.INITIAL_SEEK_TIME) && window.INITIAL_SEEK_TIME >= 0;
+    const initialSeekTarget = hasExplicitStartSeek ? window.INITIAL_SEEK_TIME : window.RESUME_TIME;
+    window.__anibaseHasPlayedAfterSeek = !hasExplicitStartSeek;
+
     let userManuallyPaused = false;
     let autoplayStarted = false;
-    let resumeApplied = !(window.RESUME_TIME > 0);
+    let resumeApplied = !(initialSeekTarget > 0);
     const initialSignal = mediaLoadController.signal;
 
     const markManualPause = () => {
@@ -794,10 +801,10 @@ player.on('ready', () => {
     }
 
     function applyResumeAndPlay() {
-        if (!resumeApplied && window.RESUME_TIME > 0) {
+        if (!resumeApplied && initialSeekTarget > 0) {
             resumeApplied = true;
             try {
-                player.currentTime = window.RESUME_TIME;
+                player.currentTime = initialSeekTarget;
             } catch (_) {}
         }
         attemptInitialAutoplay();
@@ -1202,7 +1209,7 @@ function toggleSubtitlesShortcut() {
     if (typeof currentSubtitleTrackId !== 'undefined' && typeof disableSubtitles === 'function') {
         if (currentSubtitleTrackId !== 'off') {
             disableSubtitles();
-            showScreenshotToast('Subtitles: Off', { icon: '&#128172;', duration: 1500 });
+            showScreenshotToast('Subtitles: Off', { icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M7 15h4M15 15h2M7 11h2M13 11h4"></path></svg>', duration: 1500 });
         } else {
             const preferredLang = typeof getPreferredSubtitleLang === 'function' ? getPreferredSubtitleLang() : null;
             const track = (preferredLang && availableSubtitleTracks.find(t => t.language === preferredLang)) ||
@@ -1210,7 +1217,7 @@ function toggleSubtitlesShortcut() {
                           availableSubtitleTracks[0];
             if (track && typeof selectSubtitleTrack === 'function') {
                 selectSubtitleTrack(track.id, track.language);
-                showScreenshotToast(`Subtitles: ${track.title || track.language || 'On'}`, { icon: '&#128172;', duration: 1500 });
+                showScreenshotToast(`Subtitles: ${track.title || track.language || 'On'}`, { icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M7 15h4M15 15h2M7 11h2M13 11h4"></path></svg>', duration: 1500 });
             } else {
                 player.toggleCaptions();
             }
@@ -1256,7 +1263,7 @@ function takeScreenshotShortcut() {
     })
     .then(data => {
         if (data.status === 'success') {
-            showScreenshotToast('Screenshot saved', { icon: '&#128247;' });
+            showScreenshotToast('Screenshot saved', { icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>' });
         } else {
             showScreenshotToast(data.message || 'Unable to save screenshot');
         }
@@ -1542,6 +1549,9 @@ function formatTime(seconds) {
 }
 
 function updateStatus() {
+    if (window.__anibaseHasPlayedAfterSeek === false) {
+        return;
+    }
     const currentTime = player.currentTime;
     const duration = player.duration;
     const timeStr = `${formatTime(currentTime)} / ${formatTime(duration)}`;
@@ -1567,6 +1577,9 @@ function updateStatus() {
 }
 
 function sendWatchProgress(useKeepalive = false) {
+    if (window.__anibaseHasPlayedAfterSeek === false) {
+        return;
+    }
     const currentTime = player.currentTime || 0;
     const duration = player.duration || 0;
 
@@ -1912,6 +1925,7 @@ function switchEpisode(episodePath, options = {}) {
 
 // Manage Discord status on playback
 player.on('play', () => {
+    window.__anibaseHasPlayedAfterSeek = true;
     updateStatus();
     sendWatchProgress();
     if (rpcInterval) clearInterval(rpcInterval);
@@ -2042,7 +2056,7 @@ function showToast(toastId, messageId, actionButton, message, options = {}) {
         if (options.icon) {
             iconSpan.innerHTML = options.icon;
         } else if (toastId === 'screenshotToast') {
-            iconSpan.innerHTML = '&#128247;'; // Default camera icon
+            iconSpan.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>';
         }
     }
 
@@ -2069,7 +2083,7 @@ function showVlcToast(message, options = {}) {
 function showMalScrobbleToast(message, options = {}) {
     const toast = document.getElementById('malScrobbleToast');
     if (!toast) {
-        showScreenshotToast(message || 'Scrobbled to MyAnimeList', { icon: '&#128214;', duration: 3500 });
+        showScreenshotToast(message || 'Scrobbled to MyAnimeList', { icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>', duration: 3500 });
         return;
     }
     const epEl = document.getElementById('malScrobbleEpisode');
@@ -2139,7 +2153,7 @@ function setVideoZoom(value, announce = false) {
     });
     if (zoomOutBtn) zoomOutBtn.disabled = roundedZoom <= VIDEO_ZOOM_MIN;
     if (zoomInBtn) zoomInBtn.disabled = roundedZoom >= VIDEO_ZOOM_MAX;
-    if (announce) showScreenshotToast(`Video zoom: ${roundedZoom}%`, { icon: '&#128269;', duration: 1400 });
+    if (announce) showScreenshotToast(`Video zoom: ${roundedZoom}%`, { icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>', duration: 1400 });
 }
 
 function changeVideoZoom(direction) {
@@ -3141,7 +3155,7 @@ function updatePipButtonUI() {
 
 async function togglePictureInPicture() {
     if (!isPipSupported()) {
-        showScreenshotToast('Picture-in-Picture not supported in this browser; opening Mini Player instead.', { icon: '&#128250;', duration: 2500 });
+        showScreenshotToast('Picture-in-Picture not supported in this browser; opening Mini Player instead.', { icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><rect x="12" y="9" width="8" height="6" rx="1"></rect></svg>', duration: 2500 });
         toggleMiniPlayer(true, true);
         return;
     }
@@ -3186,12 +3200,12 @@ async function togglePictureInPicture() {
 if (videoElement) {
     videoElement.addEventListener('enterpictureinpicture', () => {
         updatePipButtonUI();
-        showScreenshotToast('Picture-in-Picture active', { icon: '&#128250;', duration: 1800 });
+        showScreenshotToast('Picture-in-Picture active', { icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><rect x="12" y="9" width="8" height="6" rx="1"></rect></svg>', duration: 1800 });
     });
 
     videoElement.addEventListener('leavepictureinpicture', () => {
         updatePipButtonUI();
-        showScreenshotToast('Exited Picture-in-Picture', { icon: '&#128250;', duration: 1400 });
+        showScreenshotToast('Exited Picture-in-Picture', { icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><rect x="12" y="9" width="8" height="6" rx="1"></rect></svg>', duration: 1400 });
     });
 
     videoElement.addEventListener('webkitpresentationmodechanged', () => {
@@ -3240,7 +3254,7 @@ function toggleMiniPlayer(forceState, isManual = false) {
         if (isManual) {
             isManualMini = true;
             savePersistentMiniPlayerState(true);
-            showScreenshotToast('Mini Player active. Navigate anywhere to keep watching!', { icon: '&#128250;', duration: 2500 });
+            showScreenshotToast('Mini Player active. Navigate anywhere to keep watching.', { icon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><rect x="12" y="9" width="8" height="6" rx="1"></rect></svg>', duration: 2500 });
         }
 
         window.dispatchEvent(new Event('resize'));

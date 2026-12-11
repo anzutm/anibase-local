@@ -50,6 +50,7 @@ from anibase.media import (
     get_episode_sort_key,
     parse_episode_identity,
     get_episode_cache,
+    probe_movie_tech_info,
 )
 from anibase.metadata import (
     get_cached_airing_schedule,
@@ -879,6 +880,27 @@ def movies():
     )
 
 
+def _parse_duration_string_seconds(raw_duration):
+    text = str(raw_duration or "").strip()
+    if not text:
+        return 0
+    if text.lower().endswith("min"):
+        try:
+            return int(float(text[:-3].strip()) * 60)
+        except ValueError:
+            return 0
+    parts = text.split(":")
+    try:
+        nums = [int(p) for p in parts]
+    except ValueError:
+        return 0
+    if len(nums) == 3:
+        return nums[0] * 3600 + nums[1] * 60 + nums[2]
+    if len(nums) == 2:
+        return nums[0] * 60 + nums[1]
+    return 0
+
+
 def movie_detail_page(filename):
     video_path = safe_join_media_path(
         constants.MOVIE_PATH,
@@ -919,6 +941,52 @@ def movie_detail_page(filename):
     if h_data and h_data.get("episode") == filename:
         resume_time = h_data.get("last_seconds", 0)
 
+    _fmt_key, movie_format_label = _normalize_studio_format(
+        anime_info.get("format") if anime_info else None
+    )
+    movie_format_label = movie_format_label or "Movie"
+    _status_key, movie_status_label = _normalize_studio_status(
+        anime_info.get("status") if anime_info else None
+    )
+    movie_score_10 = _normalize_studio_score(
+        anime_info.get("score") if anime_info else None
+    )
+    movie_score_display = f"{movie_score_10:.1f}" if movie_score_10 is not None else ""
+
+    tech_info = probe_movie_tech_info(video_path)
+    duration_seconds = int(tech_info.get("duration_seconds") or 0)
+    if duration_seconds <= 0:
+        duration_seconds = _parse_duration_string_seconds(episode_info.get("duration"))
+    if duration_seconds <= 0 and anime_info and anime_info.get("duration"):
+        try:
+            duration_seconds = int(anime_info["duration"]) * 60
+        except (TypeError, ValueError):
+            duration_seconds = 0
+
+    watched_min = int(resume_time // 60) if resume_time and resume_time > 0 else 0
+    total_min = int(round(duration_seconds / 60.0)) if duration_seconds > 0 else 0
+    remaining_min = max(0, total_min - watched_min) if total_min > 0 else 0
+    progress_pct = (
+        int(round(min(100.0, (float(resume_time) / float(duration_seconds)) * 100.0)))
+        if resume_time and resume_time > 0 and duration_seconds > 0
+        else 0
+    )
+    video_info = tech_info.get("video") or episode_info.get("resolution") or ""
+
+    movie_film = {
+        "start_over_url": url_for("player", anime_name="Movies", episode=filename, t=0),
+        "has_progress": bool(resume_time and resume_time > 0),
+        "watched_min": watched_min,
+        "total_min": total_min,
+        "remaining_min": remaining_min,
+        "progress_pct": progress_pct,
+        "file_name": filename,
+        "file_size": tech_info.get("file_size") or "",
+        "video": video_info,
+        "audio": tech_info.get("audio") or "",
+        "subtitles": tech_info.get("subtitles") or "",
+    }
+
     return render_template(
         "anime.html",
         anime_name=clean_title,      # Used for metadata/poster
@@ -929,7 +997,11 @@ def movie_detail_page(filename):
         metadata_mapping=get_metadata_mapping(clean_title),
         metadata_search_name=clean_title,
         is_movie=True,
-        resume_time=resume_time
+        resume_time=resume_time,
+        movie_format_label=movie_format_label,
+        movie_status_label=movie_status_label,
+        movie_score_display=movie_score_display,
+        movie_film=movie_film,
     )
 
 
@@ -1473,6 +1545,16 @@ def player(anime_name, episode):
         if h_data.get("episode") == episode:
             resume_time = h_data.get("last_seconds", 0)
 
+    initial_seek_time = None
+    raw_start_t = request.args.get("t", "").strip()
+    if raw_start_t:
+        try:
+            parsed_t = float(raw_start_t)
+            if parsed_t >= 0 and parsed_t < 86400:
+                initial_seek_time = parsed_t
+        except (TypeError, ValueError):
+            initial_seek_time = None
+
     if anime_name == "Movies":
         current_episode_number = current_index + 1
         current_episode_label = "Movie"
@@ -1501,6 +1583,7 @@ def player(anime_name, episode):
         previous_episode=previous_episode,
         next_episode=next_episode,
         resume_time=resume_time,
+        initial_seek_time=initial_seek_time,
         watch_history_key=watch_history_key,
         watch_display_name=watch_display_name,
         is_movie=anime_name == "Movies",
