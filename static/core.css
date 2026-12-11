@@ -461,6 +461,20 @@ html.v2-curtain-enter.v2-curtain-back .v2-cinema-curtain {
     --glow-cyan: rgba(16, 185, 129, 0.24);
 }
 
+:root[data-theme="dark-rose"] {
+    --v2-accent: #e11d48;
+    --v2-accent-bright: #fb7185;
+    --v2-accent-soft: rgba(225, 29, 72, 0.14);
+    --v2-accent-border: rgba(225, 29, 72, 0.42);
+    --card-glow: rgba(225, 29, 72, 0.28);
+    --text-secondary: #cbb1b8;
+    --primary: #e11d48;
+    --primary-hover: #fb7185;
+    --primary-gradient: linear-gradient(135deg, #fb7185 0%, #e11d48 50%, #be123c 100%);
+    --cyan: #fb7185;
+    --glow-cyan: rgba(251, 113, 133, 0.24);
+}
+
 /* ==========================================================================
    Base Document & Scrollbars
    ========================================================================== */

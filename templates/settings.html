@@ -3,7 +3,7 @@
 {% block title %}Settings - AniBase{% endblock %}
 {% block meta_description %}Manage library paths, playback, integrations, and automation on AniBase.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='settings.css', v='10') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='settings.css', v='11') }}">
 {% endblock %}
 {% block body_class %}settings-body{% endblock %}
 
@@ -821,6 +821,22 @@
                                 <span>
                                     <strong>Dark Green</strong>
                                     <small>Fresh emerald and lime accent palette.</small>
+                                </span>
+                            </label>
+
+                            <label class="theme-preset-card" data-theme-choice="dark-rose">
+                                <input
+                                    type="radio"
+                                    name="theme_preset"
+                                    value="dark-rose"
+                                    {% if settings.theme_preset == 'dark-rose' %}checked{% endif %}
+                                >
+                                <span class="theme-preview theme-preview-rose">
+                                    <i></i><i></i><i></i>
+                                </span>
+                                <span>
+                                    <strong>Crimson Rose</strong>
+                                    <small>Deep crimson and rose accent palette.</small>
                                 </span>
                             </label>
                         </div>

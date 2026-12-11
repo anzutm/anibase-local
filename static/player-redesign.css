@@ -57,6 +57,15 @@ body.player-body.player-v2 {
     --player-cta-hover-ink: #1a0c02;
 }
 
+:root[data-theme="dark-rose"] body.player-body.player-v2 {
+    --player-accent: #e11d48;
+    --player-accent-bright: #fb7185;
+    --player-accent-soft: rgba(225, 29, 72, 0.14);
+    --player-accent-border: rgba(225, 29, 72, 0.40);
+    --player-cta-hover-bg: var(--primary-hover, #fb7185);
+    --player-cta-hover-ink: #1a040a;
+}
+
 body.player-body.player-v2 *,
 body.player-body.player-v2 *::before,
 body.player-body.player-v2 *::after {

@@ -79,10 +79,10 @@
     <link rel="preload" as="image" href="{{ (anime_info.banner or anime_info.poster) if anime_info else url_for('banner', anime_name=anime_name) }}" fetchpriority="high">
     {% endif %}
     <link rel="expect" href="#v2RenderReady" blocking="render">
-    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='20') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='21') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='16') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='24') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='135') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='136') }}">
     {% if is_movie %}
     <link rel="stylesheet" href="{{ url_for('static', filename='movie-detail.css', v='40') }}">
     {% endif %}
