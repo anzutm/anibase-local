@@ -5,7 +5,7 @@
 
 {% block body_class %}home-page{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css', v='118') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css', v='119') }}">
 {% if featured_slides %}
 <link rel="preload" as="image" href="{{ url_for('banner', anime_name=featured_slides[0].anime.name) }}" fetchpriority="high">
 {% endif %}
@@ -57,9 +57,9 @@
                                         <span>{{ "%02d"|format(loop.index) }}&middot;{{ "%02d"|format(featured_slides|length) }}</span>
                                     </span>
                                     {% if loop.first %}
-                                    <h1>{{ slide.anime.name }}</h1>
+                                    <h1 lang="{{ slide.anime.title_lang|default('en') }}">{{ slide.anime.name }}</h1>
                                     {% else %}
-                                    <h2>{{ slide.anime.name }}</h2>
+                                    <h2 lang="{{ slide.anime.title_lang|default('en') }}">{{ slide.anime.name }}</h2>
                                     {% endif %}
                                     <p class="home-spotlight-meta">{% if slide.anime.score %}<span class="home-spotlight-rating">&starf; {{ "%.1f"|format((slide.anime.score or 0) / 10) }}</span><span class="home-meta-sep" aria-hidden="true">&middot;</span>{% endif %}{{ slide.anime.episodes }} Episodes{% if slide.info and slide.info.year %}<span class="home-meta-sep" aria-hidden="true">&middot;</span>{{ slide.info.year }}{% endif %}{% if slide.info and slide.info.genres %}<span class="home-meta-sep" aria-hidden="true">&middot;</span>{{ slide.info.genres[:3]|join(' / ') }}{% endif %}</p>
                                     {% set resume_item = (continue_watching or [])|selectattr('name', 'equalto', slide.anime.name)|first %}
@@ -74,7 +74,7 @@
                                         {% else %}
                                         <a class="home-primary-action v2-flow-btn" href="{{ url_for('anime_detail', anime_name=slide.anime.name) }}">
                                             <svg class="v2-flow-arr v2-flow-arr--left home-play-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-                                            <span class="v2-flow-text">Watch Now</span>
+                                            <span class="v2-flow-text">View Details</span>
                                             <span class="v2-flow-circle" aria-hidden="true"></span>
                                             <svg class="v2-flow-arr v2-flow-arr--right home-play-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
                                         </a>
@@ -87,7 +87,7 @@
                         </div>
                         {% else %}
                         <div class="parallax__empty-copy">
-                            <h1>Your Anime Library</h1>
+                            <h1 lang="en">Your Anime Library</h1>
                             <p class="home-spotlight-meta">Add your local anime folder in Settings to index your library.</p>
                             <div class="home-hero-actions">
                                 <a class="home-primary-action v2-flow-btn" href="{{ url_for('settings_page') }}">
@@ -142,7 +142,7 @@
                     </div>
                 </div>
                 <div class="home-resume-info">
-                    <h3>{{ item.display_name }}</h3>
+                    <h3 lang="{{ item.title_lang|default('en') }}">{{ item.display_name }}</h3>
                     <p>
                         <span class="home-resume-ep-tag">{% if item.is_movie %}Movie{% else %}{{ item.episode_display_name or ('EP ' ~ item.episode_num) }}{% endif %}</span>
                         <span class="home-resume-meta-sep" aria-hidden="true">&middot;</span>
@@ -160,7 +160,7 @@
     <div class="scatter-stage" id="homeScatterStage" hidden>
         <div class="scatter-ambient-glow" aria-hidden="true"></div>
         <div class="scatter-mouse-spotlight" id="homeScatterSpotlight" aria-hidden="true"></div>
-        <ul class="scatter-list" id="homeScatterList" aria-label="Anime poster scatter gallery"></ul>
+        <ul class="scatter-list" id="homeScatterList" aria-label="Anime poster scatter gallery" data-poster-fallback="{{ url_for('static', filename='img/arcana.jpg') }}"></ul>
     </div>
 
     <div class="grid" id="animeCollectionGrid">
@@ -185,6 +185,7 @@
                     decoding="async"
                     width="225"
                     height="330"
+                    onerror="this.classList.add('is-broken');this.src='{{ url_for('static', filename='img/arcana.jpg') }}';this.onerror=null;"
                 >
 
                 {% if anime.watch_status_kind != 'not_started' %}
@@ -236,7 +237,7 @@
                         {% endif %}
                     </div>
 
-                    <h3>{{ anime.name }}</h3>
+                    <h3 lang="{{ anime.title_lang|default('en') }}">{{ anime.name }}</h3>
 
                     <div class="grid-hover-foot">
                         <span class="grid-hover-ep">
@@ -285,6 +286,7 @@
                     decoding="async"
                     width="225"
                     height="330"
+                    onerror="this.classList.add('is-broken');this.src='{{ url_for('static', filename='img/arcana.jpg') }}';this.onerror=null;"
                 >
 
                 {% if movie.watch_status_kind != 'not_started' %}
@@ -309,7 +311,7 @@
                         <span>Movie</span>
                     </div>
 
-                    <h3>{{ movie.title }}</h3>
+                    <h3 lang="{{ movie.title_lang|default('en') }}">{{ movie.title }}</h3>
 
                     <div class="grid-hover-foot">
                         <span class="grid-hover-ep">
@@ -321,7 +323,7 @@
                     {% if movie.watch_status_kind in ['watching', 'completed', 'up_to_date'] %}
                     <progress
                         class="grid-ep-progress"
-                        value="{% if movie.watch_status_kind in ['completed', 'up_to_date'] %}100{% else %}45{% endif %}"
+                        value="{{ movie.watch_progress_percent|default(0) }}"
                         max="100"
                         aria-hidden="true"
                     ></progress>
@@ -332,6 +334,17 @@
         {% endfor %}
     </div>
 
+    {% if library_error %}
+    <div class="library-filter-empty library-filter-empty--error" id="libraryErrorState" role="alert">
+        <span class="library-filter-empty-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        </span>
+        <p class="library-filter-empty-text">
+            The library could not be loaded. Check the database and try again.
+        </p>
+        <button type="button" class="empty-inline-action" id="libraryErrorRetry">Retry</button>
+    </div>
+    {% else %}
     <div
         class="library-filter-empty {% if library_is_empty %}library-filter-empty--setup{% endif %}"
         id="libraryFilterEmpty"
@@ -358,8 +371,16 @@
         <button type="button" class="empty-inline-action" id="libraryResetFilters">Reset Filters</button>
         {% endif %}
     </div>
+    {% endif %}
 </section>
     </div>
+</div>
+
+<div class="toast home-toast" id="homeStatus" role="status" aria-live="polite">
+    <span class="toast-icon" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+    </span>
+    <span id="homeStatusText"></span>
 </div>
 
 <div class="home-dock-anchor" id="homeDockAnchor">
@@ -374,55 +395,55 @@
         <span class="home-dock-sep" aria-hidden="true"></span>
 
         <div class="home-dock-menu-wrap" id="homeFilterControl">
-            <button type="button" class="home-dock-btn" id="homeFilterTrigger" aria-haspopup="true" aria-expanded="false">
+            <button type="button" class="home-dock-btn" id="homeFilterTrigger" aria-expanded="false" aria-controls="homeFilterPopover">
                 <span>Filter</span>
                 <span class="home-dock-badge" id="homeFilterBadge" hidden>0</span>
                 <svg class="home-dock-caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 15 12 9 18 15"></polyline></svg>
             </button>
-            <div class="home-dock-popover home-dock-popover--filter" id="homeFilterPopover" hidden>
-                <div class="home-dock-pop-group">
-                    <span class="home-dock-pop-label">Release</span>
+            <div class="home-dock-popover home-dock-popover--filter" id="homeFilterPopover" role="group" aria-label="Filter library" hidden>
+                <div class="home-dock-pop-group" role="group" aria-label="Release status">
+                    <span class="home-dock-pop-label" id="homeReleaseLabel">Release</span>
                     <div class="home-dock-chips">
-                        <button type="button" data-filter="ALL" class="home-dock-chip {% if status_filter == 'ALL' %}active{% endif %}">All ({{ all_count }})</button>
-                        <button type="button" data-filter="RELEASING" class="home-dock-chip {% if status_filter == 'RELEASING' %}active{% endif %}">Releasing ({{ releasing_count }})</button>
-                        <button type="button" data-filter="FINISHED" class="home-dock-chip {% if status_filter == 'FINISHED' %}active{% endif %}">Finished ({{ finished_count }})</button>
+                        <button type="button" data-filter="ALL" class="home-dock-chip {% if status_filter == 'ALL' %}active{% endif %}" aria-pressed="{{ 'true' if status_filter == 'ALL' else 'false' }}">All ({{ all_count }})</button>
+                        <button type="button" data-filter="RELEASING" class="home-dock-chip {% if status_filter == 'RELEASING' %}active{% endif %}" aria-pressed="{{ 'true' if status_filter == 'RELEASING' else 'false' }}">Releasing ({{ releasing_count }} anime)</button>
+                        <button type="button" data-filter="FINISHED" class="home-dock-chip {% if status_filter == 'FINISHED' %}active{% endif %}" aria-pressed="{{ 'true' if status_filter == 'FINISHED' else 'false' }}">Finished ({{ finished_count }} anime)</button>
                     </div>
                 </div>
-                <div class="home-dock-pop-group">
-                    <span class="home-dock-pop-label">Watch Status</span>
+                <div class="home-dock-pop-group" role="group" aria-label="Watch status">
+                    <span class="home-dock-pop-label" id="homeWatchLabel">Watch Status</span>
                     <div class="home-dock-chips home-dock-chips--watch">
-                        <button type="button" class="home-dock-chip active" data-watch-filter="all">All</button>
-                        <button type="button" class="home-dock-chip" data-watch-filter="not_started">Not Started</button>
-                        <button type="button" class="home-dock-chip" data-watch-filter="watching">Watching</button>
-                        <button type="button" class="home-dock-chip" data-watch-filter="up_to_date">Up to Date</button>
-                        <button type="button" class="home-dock-chip" data-watch-filter="completed">Completed</button>
+                        <button type="button" class="home-dock-chip active" data-watch-filter="all" aria-pressed="true">All</button>
+                        <button type="button" class="home-dock-chip" data-watch-filter="not_started" aria-pressed="false">Not Started</button>
+                        <button type="button" class="home-dock-chip" data-watch-filter="watching" aria-pressed="false">Watching</button>
+                        <button type="button" class="home-dock-chip" data-watch-filter="up_to_date" aria-pressed="false">Up to Date</button>
+                        <button type="button" class="home-dock-chip" data-watch-filter="completed" aria-pressed="false">Completed</button>
                     </div>
                 </div>
                 <div class="home-dock-pop-foot">
-                    <span class="home-dock-pop-count" id="homeScatterCounter">{{ all_count }} titles</span>
+                    <span class="home-dock-pop-count" id="homeScatterCounter" aria-live="polite" aria-atomic="true">{{ all_count }} titles</span>
                     <button type="button" class="home-dock-pop-reset" id="homeDockResetFilters" hidden>Reset</button>
                 </div>
             </div>
         </div>
 
         <div class="home-dock-menu-wrap" id="animeSortControl">
-            <button type="button" class="home-dock-btn" id="animeSortTrigger" aria-haspopup="listbox" aria-expanded="false">
+            <button type="button" class="home-dock-btn" id="animeSortTrigger" aria-expanded="false" aria-controls="animeSortMenu">
                 <span id="animeSortLabel">Default</span>
                 <svg class="home-dock-caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 15 12 9 18 15"></polyline></svg>
             </button>
-            <div class="home-dock-popover home-dock-popover--sort" id="animeSortMenu" role="listbox" hidden>
-                <button type="button" class="home-dock-opt sort-option active" data-sort="default" role="option" aria-selected="true">Default</button>
-                <button type="button" class="home-dock-opt sort-option" data-sort="title-asc" role="option">Title A-Z</button>
-                <button type="button" class="home-dock-opt sort-option" data-sort="title-desc" role="option">Title Z-A</button>
-                <button type="button" class="home-dock-opt sort-option" data-sort="score-desc" role="option">Highest Score</button>
-                <button type="button" class="home-dock-opt sort-option" data-sort="episodes-desc" role="option">Most Episodes</button>
+            <div class="home-dock-popover home-dock-popover--sort" id="animeSortMenu" role="group" aria-label="Sort library" hidden>
+                <button type="button" class="home-dock-opt sort-option active" data-sort="default" aria-pressed="true">Default</button>
+                <button type="button" class="home-dock-opt sort-option" data-sort="title-asc" aria-pressed="false">Title A-Z</button>
+                <button type="button" class="home-dock-opt sort-option" data-sort="title-desc" aria-pressed="false">Title Z-A</button>
+                <button type="button" class="home-dock-opt sort-option" data-sort="score-desc" aria-pressed="false">Highest Score</button>
+                <button type="button" class="home-dock-opt sort-option" data-sort="episodes-desc" aria-pressed="false">Most Episodes</button>
             </div>
         </div>
 
         <div class="home-dock-scatter-group" id="homeScatterControlsGroup">
             <span class="home-dock-sep" aria-hidden="true"></span>
             <button type="button" class="home-dock-icon-btn" id="homeScatterPrev" aria-label="Previous batch" title="Previous batch"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
-            <span class="home-dock-page" id="homeScatterPage">1/1</span>
+            <span class="home-dock-page" id="homeScatterPage" aria-live="polite" aria-atomic="true">1/1</span>
             <button type="button" class="home-dock-icon-btn" id="homeScatterNext" aria-label="Next batch" title="Next batch"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
         </div>
 
@@ -449,7 +470,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/home-motion.js', v='9') }}"></script>
-<script src="{{ url_for('static', filename='js/home-scatter.js', v='29') }}"></script>
-<script src="{{ url_for('static', filename='js/home.js', v='1') }}"></script>
+<script src="{{ url_for('static', filename='js/home-motion.js', v='10') }}"></script>
+<script src="{{ url_for('static', filename='js/home-scatter.js', v='30') }}"></script>
+<script src="{{ url_for('static', filename='js/home.js', v='2') }}"></script>
 {% endblock %}

@@ -20,6 +20,7 @@ body.home-page {
     --home-accent-soft: var(--v2-accent-soft);
     --home-accent-border: var(--v2-accent-border);
     --home-completed-dot: var(--v2-accent-bright);
+    --home-danger: #f97316;
     --home-cta-hover-bg: var(--v2-accent-bright);
     --home-cta-hover-ink: var(--v2-ink-dark);
     --home-font-display: var(--font-sans);
@@ -589,6 +590,28 @@ body.home-page {
     display: none;
 }
 
+/* Transient Home status message (resume removal failures, etc.) */
+
+.home-page .home-toast {
+    bottom: 96px;
+    max-width: min(420px, calc(100vw - 32px));
+    text-align: center;
+}
+
+.home-page .home-toast .toast-icon {
+    display: none;
+}
+
+.home-page .home-toast.is-error {
+    border-color: color-mix(in srgb, var(--home-danger) 55%, transparent);
+    color: color-mix(in srgb, var(--v2-ink) 92%, var(--home-danger));
+}
+
+.home-page .home-toast.is-error .toast-icon {
+    display: inline-flex;
+    color: var(--home-danger);
+}
+
 /* macOS-Style Floating Bottom-Center Dock (strictly visible inside Gallery area) */
 
 .home-page .home-dock-anchor {
@@ -1131,7 +1154,7 @@ body.home-page {
     background: radial-gradient(
         circle,
         color-mix(in srgb, var(--home-accent) 7.5%, transparent) 0%,
-        rgba(34, 197, 94, .025) 38%,
+        color-mix(in srgb, var(--home-completed-dot) 2.5%, transparent) 38%,
         transparent 68%
     );
     opacity: var(--spot-opacity, 0);
@@ -1299,13 +1322,13 @@ body.home-page {
 .home-page .scatter-poster-badge[data-status-kind="completed"],
 .home-page .scatter-poster-badge[data-status-kind="up_to_date"] {
     color: var(--v2-ink);
-    border-color: rgba(56, 189, 248, .38);
+    border-color: color-mix(in srgb, var(--home-completed-dot) 38%, transparent);
 }
 
 .home-page .scatter-poster-badge[data-status-kind="completed"] .scatter-status-dot,
 .home-page .scatter-poster-badge[data-status-kind="up_to_date"] .scatter-status-dot {
     background: var(--home-completed-dot);
-    box-shadow: 0 0 8px rgba(56, 189, 248, .75);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-completed-dot) 75%, transparent);
 }
 
 /* Hover Gradient Overlay + Thin Episode Progress Bar */
@@ -1557,6 +1580,15 @@ body.home-page {
     transition: transform .52s cubic-bezier(.16, 1, .3, 1);
 }
 
+.home-page #animeCollectionGrid .poster.is-broken,
+.home-page .scatter-poster-img.is-broken {
+    background:
+        radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--v2-ink) 9%, transparent), transparent 62%),
+        var(--home-surface);
+    color: transparent;
+    font-size: 0;
+}
+
 .home-page #animeCollectionGrid .card:hover .poster,
 .home-page #animeCollectionGrid .card:focus-within .poster {
     transform: scale(1.045);
@@ -1623,7 +1655,7 @@ body.home-page {
 .home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="up_to_date"] .anime-watch-corner-badge::before,
 .home-page .index-collection-section > #animeCollectionGrid .anime-watch-corner-badge.is-complete::before {
     background: var(--home-completed-dot);
-    box-shadow: 0 0 8px rgba(56, 189, 248, .75);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-completed-dot) 75%, transparent);
 }
 
 .home-page .index-collection-section > #animeCollectionGrid .anime-watch-corner-badge span {
@@ -2088,8 +2120,8 @@ body.home-page {
 }
 
 .home-page .home-resume-remove:hover {
-    background: rgba(239, 68, 68, .26);
-    border-color: rgba(239, 68, 68, .55);
+    background: color-mix(in srgb, var(--home-danger) 26%, transparent);
+    border-color: color-mix(in srgb, var(--home-danger) 55%, transparent);
     color: var(--v2-ink);
 }
 
@@ -2177,6 +2209,13 @@ body.home-page {
     .home-page .parallax__header.home-spotlight {
         height: auto;
         min-height: 500px;
+    }
+
+    /* Percentage-height layers collapse when the header height is auto, so
+       pin the visual stage to the header box instead of the content box. */
+    .home-page .parallax__visuals {
+        position: absolute;
+        inset: 0;
     }
 
     .home-page .parallax__center-shell {

@@ -110,6 +110,7 @@ from anibase.web.helpers import (
     build_settings_status_cards,
     get_anime,
     get_movies,
+    get_title_language,
     internal_url_for,
     get_current_theme,
 )
@@ -1014,16 +1015,19 @@ def movie_detail_page(filename):
 
 
 def index():
-    status_filter = request.args.get(
-        "status",
-        "ALL"
-    )
+    status_filter = str(request.args.get("status", "ALL") or "ALL").strip().upper()
+    if status_filter not in {"ALL", "RELEASING", "FINISHED"}:
+        status_filter = "ALL"
 
-    anime_list = get_anime()
+    anime_result = get_anime(return_error=True)
+    if isinstance(anime_result, tuple):
+        anime_list, library_error = anime_result
+    else:
+        anime_list, library_error = anime_result, None
     home_movies = get_movies()
 
     all_count = len(anime_list) + len(home_movies)
-    library_is_empty = all_count == 0
+    library_is_empty = all_count == 0 and not library_error
 
     releasing_count = len([
         anime
@@ -1039,8 +1043,9 @@ def index():
 
     featured_slides = []
     if anime_list:
-        # Pick up to 5 random anime for the hero slider
-        slider_candidates = random.sample(
+        # Deterministic daily rotation keeps the hero stable between refreshes.
+        daily_rng = random.Random(datetime.now().strftime("%Y-%m-%d"))
+        slider_candidates = daily_rng.sample(
             anime_list,
             min(len(anime_list), 5)
         )
@@ -1053,6 +1058,8 @@ def index():
 
     # Helper function to get history could be used here
     history = load_history_data()
+    valid_anime_names = {item.get("name") for item in anime_list if item.get("name")}
+    valid_movie_files = {item.get("file") for item in home_movies if item.get("file")}
 
     continue_watching = []
     for history_key, data in history.items():
@@ -1076,6 +1083,12 @@ def index():
             or data.get("media_name") == "Movies"
         )
 
+        if is_movie:
+            if episode not in valid_movie_files:
+                continue
+        elif history_key not in valid_anime_names:
+            continue
+
         media_name = "Movies" if is_movie else data.get("media_name", history_key)
         display_name = (
             data.get("display_name")
@@ -1086,6 +1099,7 @@ def index():
             "history_key": history_key,
             "name": media_name,
             "display_name": display_name,
+            "title_lang": get_title_language(display_name),
             "is_movie": is_movie,
             "episode": episode,
             "episode_num": data.get("episode_num"),
@@ -1111,6 +1125,7 @@ def index():
         anime_list=anime_list,
         home_movies=home_movies,
         library_is_empty=library_is_empty,
+        library_error=library_error,
         featured_slides=featured_slides,
         continue_watching=continue_watching,
         status_filter=status_filter,

@@ -51,7 +51,7 @@ class SpotlightSearchApiTests(unittest.TestCase):
 
     def test_spotlight_templates_and_assets_integrated(self):
         import os
-        from build_arch_linux import REQUIRED_ASSETS
+        from scripts.build_arch_linux import REQUIRED_ASSETS
         project_root = os.path.dirname(os.path.dirname(__file__))
 
         self.assertTrue(os.path.exists(os.path.join(project_root, "templates", "_spotlight.html")))

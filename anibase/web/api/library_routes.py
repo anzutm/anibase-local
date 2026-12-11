@@ -14,6 +14,8 @@ from urllib.parse import urlparse
 import requests
 from flask import abort, jsonify, request, send_file
 
+from anibase.constants import RESOURCE_DIR
+from anibase.logging import app_log
 from anibase.web.api._compat import routes_api as _api
 from anibase.web.helpers import (
     get_json_body,
@@ -21,6 +23,46 @@ from anibase.web.helpers import (
     json_error,
     require_action_token,
 )
+
+_POSTER_WARM_LOCK = threading.Lock()
+_POSTER_WARM_INFLIGHT = set()
+_POSTER_WARM_SLOTS = threading.BoundedSemaphore(4)
+
+
+def _placeholder_image_response():
+    placeholder = os.path.join(RESOURCE_DIR, "static", "img", "arcana.jpg")
+    if os.path.exists(placeholder):
+        # Do not let the browser cache the placeholder: a warmed cache should
+        # replace it on the next request. `apply_cache_headers()` reads this
+        # marker because it runs after the route.
+        response = send_file(placeholder, max_age=0)
+        response.headers["X-AniBase-Placeholder"] = "1"
+        return response
+    return "", 404
+
+
+def _warm_poster_cache(api, anime_name):
+    """Warm the poster cache without blocking the image request."""
+    with _POSTER_WARM_LOCK:
+        if anime_name in _POSTER_WARM_INFLIGHT:
+            return
+        _POSTER_WARM_INFLIGHT.add(anime_name)
+
+    def _worker():
+        if not _POSTER_WARM_SLOTS.acquire(blocking=False):
+            with _POSTER_WARM_LOCK:
+                _POSTER_WARM_INFLIGHT.discard(anime_name)
+            return
+        try:
+            api.get_anilist_poster(anime_name)
+        except Exception as error:
+            app_log(f"Async poster warm failed for {anime_name}: {error}", "WARN")
+        finally:
+            _POSTER_WARM_SLOTS.release()
+            with _POSTER_WARM_LOCK:
+                _POSTER_WARM_INFLIGHT.discard(anime_name)
+
+    threading.Thread(target=_worker, name="poster-cache-warm", daemon=True).start()
 
 
 @host_only
@@ -284,11 +326,8 @@ def poster(anime_name):
     if os.path.exists(poster_path):
         return send_file(poster_path, max_age=86400)
 
-    poster_path = api.get_anilist_poster(anime_name)
-    if poster_path:
-        return send_file(poster_path, max_age=86400)
-
-    return "", 404
+    _warm_poster_cache(api, anime_name)
+    return _placeholder_image_response()
 
 
 def banner(anime_name):
@@ -301,16 +340,13 @@ def banner(anime_name):
     if os.path.exists(banner_path):
         return send_file(banner_path, max_age=86400)
 
-    api.get_anilist_poster(anime_name)
-
-    if os.path.exists(banner_path):
-        return send_file(banner_path, max_age=86400)
+    _warm_poster_cache(api, anime_name)
 
     poster_path = os.path.join(api.POSTER_CACHE, f"{safe_name}.jpg")
     if os.path.exists(poster_path):
         return send_file(poster_path, max_age=86400)
 
-    return "", 404
+    return _placeholder_image_response()
 
 
 def character_img(anime_name, filename):

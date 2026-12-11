@@ -31,6 +31,26 @@ document.addEventListener('DOMContentLoaded', function() {
     const sortOptions = document.querySelectorAll('.home-dock-opt[data-sort]');
     const refreshLibraryButton = document.getElementById('homeRefreshLibrary');
     const refreshLibraryStatus = document.getElementById('homeRefreshStatus');
+    const homeStatus = document.getElementById('homeStatus');
+    const homeStatusText = document.getElementById('homeStatusText');
+
+    let homeStatusTimer = null;
+    function showHomeStatus(message, isError = false) {
+        if (!homeStatus || !homeStatusText) return;
+        homeStatusText.textContent = message;
+        homeStatus.classList.toggle('is-error', isError);
+        homeStatus.classList.add('show');
+        if (homeStatusTimer) clearTimeout(homeStatusTimer);
+        homeStatusTimer = setTimeout(() => {
+            homeStatus.classList.remove('show');
+            homeStatusTimer = null;
+        }, 4200);
+    }
+
+    const libraryErrorRetry = document.getElementById('libraryErrorRetry');
+    if (libraryErrorRetry) {
+        libraryErrorRetry.addEventListener('click', () => window.location.reload());
+    }
 
     let currentStatus = document.querySelector('.home-dock-chip[data-filter].active')?.getAttribute('data-filter') || 'ALL';
     let currentWatchStatus = document.querySelector('.home-dock-chip[data-watch-filter].active')?.getAttribute('data-watch-filter') || 'all';
@@ -176,8 +196,11 @@ document.addEventListener('DOMContentLoaded', function() {
     filterBtns.forEach(btn => {
         btn.addEventListener('click', function(e) {
             e.preventDefault();
-            filterBtns.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
+            filterBtns.forEach(b => {
+                const active = b === this;
+                b.classList.toggle('active', active);
+                b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
             currentStatus = this.getAttribute('data-filter');
             applyFilters();
         });
@@ -201,7 +224,11 @@ document.addEventListener('DOMContentLoaded', function() {
     function resetAllFilters() {
         currentStatus = 'ALL';
         currentWatchStatus = 'all';
-        filterBtns.forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-filter') === 'ALL'));
+        filterBtns.forEach(btn => {
+            const active = btn.getAttribute('data-filter') === 'ALL';
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
         watchFilterBtns.forEach(btn => {
             const isAll = btn.getAttribute('data-watch-filter') === 'all';
             btn.classList.toggle('active', isAll);
@@ -249,11 +276,11 @@ document.addEventListener('DOMContentLoaded', function() {
         option.addEventListener('click', function() {
             sortOptions.forEach(item => {
                 item.classList.remove('active');
-                item.setAttribute('aria-selected', 'false');
+                item.setAttribute('aria-pressed', 'false');
             });
 
             this.classList.add('active');
-            this.setAttribute('aria-selected', 'true');
+            this.setAttribute('aria-pressed', 'true');
             currentSort = this.dataset.sort || 'default';
             if (sortLabel) {
                 sortLabel.textContent = this.textContent.trim();
@@ -283,6 +310,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const items = continueGrid ? Array.from(continueGrid.querySelectorAll('.home-resume-card')) : [];
         if (continueCountBadge) {
             continueCountBadge.textContent = String(items.length);
+            continueCountBadge.setAttribute('aria-label', `${items.length} items`);
         }
         if (continueSection) {
             continueSection.hidden = items.length === 0;
@@ -385,19 +413,18 @@ document.addEventListener('DOMContentLoaded', function() {
                     body: JSON.stringify({ history_key: historyKey })
                 });
                 const data = await response.json().catch(() => ({}));
-                if (!response.ok) {
+                if (!response.ok || !data.ok) {
                     throw new Error(data.message || 'Failed to remove watch history entry');
                 }
 
-                if (data.ok) {
-                    const card = this.closest('.home-resume-card');
-                    if (card) {
-                        card.remove();
-                    }
-                    updateContinueCount();
+                const card = this.closest('.home-resume-card');
+                if (card) {
+                    card.remove();
                 }
+                updateContinueCount();
             } catch (error) {
                 console.error('Failed to remove watch history entry', error);
+                showHomeStatus(error.message || 'Failed to remove watch history entry.', true);
             } finally {
                 this.disabled = false;
                 if (this.isConnected) {

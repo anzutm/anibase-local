@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const scatterControlsGroup = document.getElementById('homeScatterControlsGroup');
     const dockAnchor = document.getElementById('homeDockAnchor');
     const collectionSection = document.getElementById('homeCollectionSection');
-    const animeSearchInput = document.getElementById('animeSearch');
+    const posterFallback = listEl?.dataset.posterFallback || '';
 
     if (!collectionGrid || !stage || !listEl || !switcherBtns.length) return;
 
@@ -1020,10 +1020,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const img = document.createElement('img');
         img.className = 'scatter-poster-img';
-        img.src = item.poster;
         img.alt = item.title;
         img.loading = 'lazy';
         img.decoding = 'async';
+        img.addEventListener('error', () => {
+            img.classList.add('is-broken');
+            if (posterFallback && img.getAttribute('src') !== posterFallback) {
+                img.src = posterFallback;
+            }
+        }, { once: true });
+        img.src = item.poster || posterFallback;
         img.width = mode === 'list' ? 56 : 200;
         img.height = mode === 'list' ? 84 : 300;
         frame.appendChild(img);
@@ -1380,11 +1386,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateDockVisibility() {
         dockRaf = null;
         if (!dockAnchor || !collectionSection) return;
-        const searchVal = (animeSearchInput?.value || '').trim();
         const rect = collectionSection.getBoundingClientRect();
         const vh = window.innerHeight || 900;
-        const inGallery = searchVal.length > 0
-            || (rect.top < vh - 60 && rect.bottom > 80)
+        const inGallery = (rect.top < vh - 60 && rect.bottom > 80)
             || rect.top <= 40;
         dockAnchor.classList.toggle('is-visible', inGallery);
         if (!inGallery) {

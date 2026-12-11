@@ -859,7 +859,14 @@ def _schedule_metadata_refresh(anime_name):
     threading.Thread(target=_worker, name="bg-meta-refresh", daemon=True).start()
 
 
-def get_anime():
+def get_title_language(title):
+    """Return the HTML language tag for a media title (Japanese only when CJK is present)."""
+    if re.search(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff66-\uff9f]", str(title or "")):
+        return "ja"
+    return "en"
+
+
+def get_anime(return_error=False):
     """Mengambil daftar anime dari database SQLite (Instan)."""
     anime_list = []
     status_data = load_watch_status()
@@ -871,6 +878,8 @@ def get_anime():
             rows = [dict(row) for row in cursor]
     except Exception as e:
         app_log(f"Database query error: {e}", "ERROR")
+        if return_error:
+            return anime_list, str(e)
         return anime_list
 
     async_refresh = (get_cached_anilist_info is _DEFAULT_GET_CACHED_ANILIST_INFO)
@@ -903,8 +912,11 @@ def get_anime():
             "status": item["status"],
             "format": metadata.get("format"),
             "next_airing": metadata.get("next_airing"),
+            "title_lang": get_title_language(item["name"]),
             **watch_summary
         })
+    if return_error:
+        return anime_list, None
     return anime_list
 
 
@@ -939,11 +951,15 @@ def get_movies():
                     episode_status = {}
             else:
                 episode_status = get_episode_watch_status("Movies", file)
-            progress = float(episode_status.get("progress", 0) or 0)
+            try:
+                progress = float(episode_status.get("progress", 0) or 0)
+            except (TypeError, ValueError):
+                progress = 0.0
             watched = bool(
                 episode_status.get("watched")
                 or progress >= 90
             )
+            watch_progress_percent = 100 if watched else max(0, min(100, round(progress)))
             watch_progress_label = "1/1" if watched else "0/1"
             if watched:
                 watch_status_label = "COMPLETED"
@@ -965,6 +981,8 @@ def get_movies():
                 "description": movie_info.get("description") if movie_info else None,
                 "duration": movie_info.get("duration") if movie_info else None,
                 "genres": (movie_info.get("genres") or []) if movie_info else [],
+                "title_lang": get_title_language(clean_title),
+                "watch_progress_percent": watch_progress_percent,
                 "watch_progress_label": watch_progress_label,
                 "watch_status_label": watch_status_label,
                 "watch_status_kind": watch_status_kind
@@ -1244,6 +1262,11 @@ def apply_cache_headers(response):
         return response
 
     path = request.path
+    if response.headers.get("X-AniBase-Placeholder") == "1":
+        response.headers.pop("X-AniBase-Placeholder", None)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
     if path.startswith("/static/"):
         if "v" in request.args:
             response.headers["Cache-Control"] = "public, max-age=2592000, immutable"
