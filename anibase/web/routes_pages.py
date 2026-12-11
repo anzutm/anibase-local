@@ -3,6 +3,7 @@
 
 import os
 import re
+import sys
 import random
 import shutil
 from datetime import datetime, timedelta
@@ -217,11 +218,18 @@ def settings_page():
         }
 
     cache_sizes = get_cache_size_breakdown()
+    theme_preview_posters = [
+        {"title": item["name"], "url": url_for("poster", anime_name=item["name"])}
+        for item in (anime_folders or [])[:3]
+        if item.get("name")
+    ]
 
     return render_template(
         "settings.html",
         settings=settings,
         cache_sizes=cache_sizes,
+        is_linux=sys.platform.startswith("linux"),
+        theme_preview_posters=theme_preview_posters,
         settings_status_cards=build_settings_status_cards(settings, media_diagnostics),
         media_diagnostics=media_diagnostics,
         anime_folders=anime_folders,

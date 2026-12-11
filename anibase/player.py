@@ -139,6 +139,8 @@ def detect_installed_media_players():
             "/usr/bin/celluloid",
             "/usr/local/bin/celluloid",
             "/snap/bin/celluloid",
+            "/var/lib/flatpak/exports/bin/io.github.celluloid_player.Celluloid",
+            os.path.join(os.path.expanduser("~"), ".local", "share", "flatpak", "exports", "bin", "io.github.celluloid_player.Celluloid"),
         ]),
         ("Haruna (KDE)", [
             "/usr/bin/haruna",
@@ -154,7 +156,7 @@ def detect_installed_media_players():
 
     # Also try PATH lookup for the main players on Linux/macOS
     if os.name != "nt":
-        for player_name, cmd in [("VLC Media Player", "vlc"), ("MPV Player", "mpv")]:
+        for player_name, cmd in [("VLC Media Player", "vlc"), ("MPV Player", "mpv"), ("Celluloid (GNOME MPV)", "celluloid")]:
             which_path = shutil.which(cmd)
             if which_path:
                 # Prepend to the right candidate list

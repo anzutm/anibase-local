@@ -65,7 +65,7 @@ class TestSettingsLibraryPaths(unittest.TestCase):
         self.assertTrue(res["exists"])
         self.assertTrue(res["is_dir"])
         self.assertEqual(res["subfolders"], 2)
-        self.assertIn("2 folder anime", res["message"])
+        self.assertIn("2 anime folders", res["message"])
         self.assertIn("free", res["message"])
 
     def test_analyze_path_hierarchy(self):
@@ -148,6 +148,61 @@ class TestSettingsLibraryPaths(unittest.TestCase):
         data = res.get_json()
         self.assertTrue(data["ok"])
         self.assertIsInstance(data["players"], list)
+
+    def test_detect_players_includes_flatpak_celluloid_and_validates_it(self):
+        from anibase.player import detect_installed_media_players, diagnose_vlc_path
+        flatpak_bin = os.path.join(self.tmp_dir.name, "io.github.celluloid_player.Celluloid")
+        with open(flatpak_bin, "w", encoding="utf-8") as f:
+            f.write("#!/bin/sh\nexec flatpak run io.github.celluloid_player.Celluloid \"$@\"\n")
+
+        orig_isfile = os.path.isfile
+        def fake_isfile(p):
+            if os.path.normpath(p) == "/var/lib/flatpak/exports/bin/io.github.celluloid_player.Celluloid":
+                return True
+            return orig_isfile(p)
+
+        with patch("anibase.player.os.path.isfile", side_effect=fake_isfile):
+            detected = detect_installed_media_players()
+        celluloid_entries = [p for p in detected if "Celluloid" in p["name"]]
+        self.assertTrue(celluloid_entries)
+        self.assertEqual(
+            celluloid_entries[0]["path"],
+            "/var/lib/flatpak/exports/bin/io.github.celluloid_player.Celluloid",
+        )
+        diag = diagnose_vlc_path(flatpak_bin)
+        self.assertTrue(diag["available"])
+        self.assertEqual(diag["status"], "available")
+
+    def test_inspect_folder_path_returns_posters_cap_and_disk_pct(self):
+        anime_dir = os.path.join(self.tmp_dir.name, "ManyAnime")
+        for i in range(10):
+            os.makedirs(os.path.join(anime_dir, f"Anime {i:02d}"))
+
+        res = inspect_folder_path(anime_dir, is_movie=False)
+        self.assertEqual(res["status"], "valid")
+        self.assertEqual(res["poster_total"], 10)
+        self.assertEqual(len(res["posters"]), 8)
+        self.assertGreaterEqual(res["used_pct"], 0.0)
+        self.assertIn("10 anime folders", res["message"])
+
+    def test_settings_page_v2_signature_elements_and_os_player_label(self):
+        with patch("anibase.web.routes_pages.sys.platform", "linux"):
+            res_linux = self.client.get("/settings")
+        self.assertEqual(res_linux.status_code, 200)
+        html_linux = res_linux.get_data(as_text=True)
+        self.assertIn("VLC / MPV / Celluloid", html_linux)
+        self.assertNotIn("MPC-HC / PotPlayer", html_linux)
+        self.assertNotIn("settings-section-ghost", html_linux)
+        self.assertNotIn("settings-health-strip", html_linux)
+        self.assertIn("theme-swatch-bar-edge", html_linux)
+        self.assertIn("libraryDiskSummary", html_linux)
+        self.assertIn("screenshotFilenameExample", html_linux)
+
+        with patch("anibase.web.routes_pages.sys.platform", "win32"), \
+             patch("anibase.ffmpeg.shutil.which", return_value=None):
+            res_win = self.client.get("/settings")
+        self.assertEqual(res_win.status_code, 200)
+        self.assertIn("VLC / MPV / MPC-HC / PotPlayer", res_win.get_data(as_text=True))
 
     def test_api_settings_lan_info_and_qr(self):
         res = self.client.get("/api/settings/lan-info")
@@ -778,7 +833,7 @@ class TestSettingsLibraryPaths(unittest.TestCase):
         self.assertIn('id="settings-updates"', html)
         self.assertIn("v9.9.9", html)
         self.assertIn("anzutm/anibase-local", html)
-        self.assertIn("Update tersedia", html)
+        self.assertIn("Update available", html)
 
     def test_watchdog_root_event_does_not_run_sync_all_on_observer_thread(self):
         from anibase.watcher import LibraryHandler
