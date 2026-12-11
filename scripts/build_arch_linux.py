@@ -830,7 +830,9 @@ def create_platform_source_release(release_dir, target_os="all"):
     if include_windows:
         dev_scripts.append("setup_dev.ps1")
     for dev_script in dev_scripts:
-        script_path = PROJECT_ROOT / dev_script
+        script_path = PROJECT_ROOT / "scripts" / dev_script
+        if not script_path.is_file():
+            script_path = PROJECT_ROOT / dev_script
         if script_path.is_file():
             dest_script = release_dir / dev_script
             shutil.copy2(script_path, dest_script)

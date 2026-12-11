@@ -1,11 +1,10 @@
-Set-Location (Split-Path -Parent $PSScriptRoot)
 [CmdletBinding()]
 param(
     [switch]$SkipFfmpegInstall
 )
 
 $ErrorActionPreference = "Stop"
-$ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ProjectRoot = Split-Path -Parent $PSScriptRoot
 $VenvPython = Join-Path $ProjectRoot ".venv\Scripts\python.exe"
 
 Set-Location $ProjectRoot

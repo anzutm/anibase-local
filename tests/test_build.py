@@ -61,6 +61,18 @@ class BuildPackagingTests(unittest.TestCase):
         with patch.object(build, 'PROJECT_ROOT', self.root):
             build.validate_packaged_assets(self.root, executable=False)
 
+    def test_source_release_includes_dev_setup_scripts_from_scripts_dir(self):
+        scripts_dir = self.root / 'scripts'
+        scripts_dir.mkdir()
+        (scripts_dir / 'setup_dev.sh').write_text('#!/usr/bin/env bash\n', encoding='utf-8')
+        (scripts_dir / 'setup_dev.ps1').write_text('# setup\n', encoding='utf-8')
+        release = self.root / 'releases' / 'test'
+        with patch.object(build, 'PROJECT_ROOT', self.root), \
+             patch.object(build, 'RELEASES_DIR', self.root / 'releases'):
+            build.create_platform_source_release(release, target_os='all')
+        self.assertTrue((release / 'setup_dev.sh').is_file())
+        self.assertTrue((release / 'setup_dev.ps1').is_file())
+
     def test_preflight_failure_does_not_clean_outputs(self):
         with patch.object(build, 'preflight', side_effect=FileNotFoundError('ffprobe')), \
              patch.object(build, 'remove_path') as remove, \

@@ -79,7 +79,7 @@ Set `ANIBASE_USE_PROJECT_RUNTIME=1` before launching to use project-local develo
 ## Run from source
 
 <details>
-<summary><strong>Developer setup · Python 3.12</strong></summary>
+<summary><strong>Developer setup · Python 3.10+ (release build: 3.12.x)</strong></summary>
 
 ### On Linux (CachyOS / Arch / GNOME)
 
@@ -97,7 +97,7 @@ Clone and run the automated setup script:
 ```bash
 git clone https://github.com/anzutm/anibase-local.git
 cd anibase-local
-chmod +x setup_dev.sh run_tray.sh run_server.sh
+chmod +x scripts/setup_dev.sh run_tray.sh run_server.sh
 ./scripts/setup_dev.sh
 ```
 
@@ -121,7 +121,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1
 python tray_ui.py
 ```
 
-The setup script installs dependencies and checks FFmpeg/FFprobe. Recreate an existing virtual environment if it uses another Python version. Use `python main.py` to run only the web server.
+The setup script installs dependencies and checks FFmpeg/FFprobe. On Linux, development works with Python 3.10+ and the system PyGObject (the tray app needs it); release packaging requires exactly Python 3.12.x. On Windows, setup requires Python 3.12.x. Use `python main.py` to run only the web server.
 
 </details>
 
@@ -130,7 +130,7 @@ The setup script installs dependencies and checks FFmpeg/FFprobe. Recreate an ex
 <details>
 <summary><strong>Build, validate & recover a package</strong></summary>
 
-Use the development environment above with PyInstaller **6.11+ (below 7)** and FFmpeg/FFprobe on `PATH`. Build on the target operating system.
+Use the development environment above with Python **3.12.x**, PyInstaller **6.11+ (below 7)**, and FFmpeg/FFprobe on `PATH`. Build on the target operating system.
 
 ```powershell
 python scripts/build_arch_linux.py --check
