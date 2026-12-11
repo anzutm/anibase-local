@@ -138,10 +138,10 @@ class ImageLcpClsTestCase(unittest.TestCase):
         self.assertIn('document.addEventListener(\'visibilitychange\'', movies_js)
 
     def test_airing_countdown_paused_on_visibility_hidden(self):
-        with open('templates/index.html', 'r', encoding='utf-8') as f:
-            index_html = f.read()
-        self.assertIn('document.addEventListener(\'visibilitychange\'', index_html)
-        self.assertIn('stopHomeAiringTimer()', index_html)
+        with open('static/js/home.js', 'r', encoding='utf-8') as f:
+            index_js = f.read()
+        self.assertIn('document.addEventListener(\'visibilitychange\'', index_js)
+        self.assertIn('stopHomeAiringTimer()', index_js)
 
         with open('templates/anime.html', 'r', encoding='utf-8') as f:
             anime_html = f.read()

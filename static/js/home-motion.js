@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (animations.get(element) === animation) animations.delete(element);
         };
     }
-    const targets = document.querySelectorAll('.resume-section-head, .collection-top, .collection-toolbar');
+    const targets = document.querySelectorAll('.home-resume-band, .collection-section');
     const seen = new WeakSet();
     const initialVh = window.innerHeight || 900;
     targets.forEach((element) => {
