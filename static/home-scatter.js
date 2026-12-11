@@ -1029,7 +1029,7 @@ document.addEventListener('DOMContentLoaded', () => {
         frame.appendChild(img);
 
         if (mode !== 'list') {
-            if (item.watchStatus) {
+            if (item.watchStatus && item.watchKind !== 'not_started') {
                 const badge = document.createElement('span');
                 badge.className = 'scatter-poster-badge';
                 badge.dataset.statusKind = item.watchKind || 'not_started';
