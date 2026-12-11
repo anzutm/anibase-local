@@ -1051,7 +1051,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const meta = document.createElement('span');
             meta.className = 'scatter-poster-meta';
-            meta.textContent = item.meta;
+            const metaParts = String(item.meta || '').split(' \u00B7 ');
+            metaParts.forEach((part, idx) => {
+                if (idx > 0) meta.appendChild(document.createTextNode(' \u00B7 '));
+                if (part.startsWith('\u2605')) {
+                    const rSpan = document.createElement('span');
+                    rSpan.className = 'card-rating';
+                    rSpan.textContent = part;
+                    meta.appendChild(rSpan);
+                } else {
+                    meta.appendChild(document.createTextNode(part));
+                }
+            });
 
             const title = document.createElement('h3');
             title.className = 'scatter-poster-title';
@@ -1081,16 +1092,25 @@ document.addEventListener('DOMContentLoaded', () => {
         capTitle.textContent = item.title;
         const capMeta = document.createElement('span');
         capMeta.className = 'scatter-caption-meta';
-        if (item.watchStatus) {
-            const metaText = document.createTextNode(`${item.meta} \u00B7 `);
+        const capParts = String(item.meta || '').split(' \u00B7 ');
+        capParts.forEach((part, idx) => {
+            if (idx > 0) capMeta.appendChild(document.createTextNode(' \u00B7 '));
+            if (part.startsWith('\u2605')) {
+                const rSpan = document.createElement('span');
+                rSpan.className = 'card-rating';
+                rSpan.textContent = part;
+                capMeta.appendChild(rSpan);
+            } else {
+                capMeta.appendChild(document.createTextNode(part));
+            }
+        });
+        if (item.watchStatus && item.watchKind !== 'not_started') {
+            capMeta.appendChild(document.createTextNode(' \u00B7 '));
             const statusSpan = document.createElement('span');
             statusSpan.className = 'scatter-caption-status';
             statusSpan.dataset.statusKind = item.watchKind || 'not_started';
             statusSpan.textContent = item.watchStatus;
-            capMeta.appendChild(metaText);
             capMeta.appendChild(statusSpan);
-        } else {
-            capMeta.textContent = item.meta;
         }
         caption.appendChild(capTitle);
         caption.appendChild(capMeta);

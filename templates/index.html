@@ -5,7 +5,7 @@
 
 {% block body_class %}home-page{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css', v='112') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css', v='118') }}">
 {% if featured_slides %}
 <link rel="preload" as="image" href="{{ url_for('banner', anime_name=featured_slides[0].anime.name) }}" fetchpriority="high">
 {% endif %}
@@ -219,7 +219,7 @@
                 <div class="poster-overlay">
                     <div class="poster-card-meta">
                         {% if anime.score %}
-                        <span>&starf; {{ "%.1f"|format((anime.score or 0) / 10) }}</span>
+                        <span class="card-rating">&starf; {{ "%.1f"|format((anime.score or 0) / 10) }}</span>
                         {% endif %}
 
                         {% if anime.year %}
@@ -301,7 +301,7 @@
                 <div class="poster-overlay">
                     <div class="poster-card-meta">
                         {% if movie.score %}
-                        <span>&starf; {{ "%.1f"|format(movie.score / 10) }}</span>
+                        <span class="card-rating">&starf; {{ "%.1f"|format(movie.score / 10) }}</span>
                         {% endif %}
                         {% if movie.year %}
                         <span>{{ movie.year }}</span>
@@ -450,6 +450,6 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/home-motion.js', v='9') }}"></script>
-<script src="{{ url_for('static', filename='js/home-scatter.js', v='28') }}"></script>
+<script src="{{ url_for('static', filename='js/home-scatter.js', v='29') }}"></script>
 <script src="{{ url_for('static', filename='js/home.js', v='1') }}"></script>
 {% endblock %}
