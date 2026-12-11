@@ -83,7 +83,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='support-pages.css', v='7') }}">
     {% endif %}
     {% block extra_head %}{% endblock %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='24') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='26') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='spotlight.css', v='8') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='global-mini-player.css', v='7') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='7') }}">
@@ -160,7 +160,7 @@
         window.ANIBASE_ACTION_TOKEN = "{{ action_token }}";
         window.ANIBASE_LENDRIVE_BASE_URL = JSON.parse('{{ (lendrive_base_url or "https://lendrive.web.id") | tojson }}');
     </script>
-    <script src="{{ url_for('static', filename='topbar-notifications.js', v='4') }}"></script>
+    <script src="{{ url_for('static', filename='topbar-notifications.js', v='6') }}"></script>
     {% include "_spotlight.html" %}
     <script src="{{ url_for('static', filename='spotlight.js', v='7') }}"></script>
     {% include "_global_mini_player.html" %}

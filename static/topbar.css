@@ -592,6 +592,15 @@
     background: color-mix(in srgb, var(--topbar-accent-soft) 52%, rgba(255, 255, 255, .03));
 }
 
+#anibaseTopbar .ongoing-notif-item.read {
+    opacity: .56;
+    transition: opacity .16s ease, background-color .15s ease;
+}
+
+#anibaseTopbar .ongoing-notif-item.read:hover {
+    opacity: .88;
+}
+
 #anibaseTopbar .ongoing-notif-thumb {
     width: 38px;
     height: 52px;
@@ -784,6 +793,11 @@
     text-overflow: ellipsis;
 }
 
+#anibaseTopbar .notification-item-in-library {
+    color: var(--v2-accent-bright);
+    font-weight: 500;
+}
+
 /* Right-Aligned Plain Countdown Column */
 #anibaseTopbar .notification-item-countdown {
     display: inline-flex;
@@ -861,6 +875,12 @@
 
 #anibaseTopbar .notif-footer-action:hover {
     color: var(--topbar-accent-bright);
+}
+
+#anibaseTopbar .notif-footer-action:disabled {
+    opacity: .36;
+    cursor: default;
+    pointer-events: none;
 }
 
 @keyframes topbarPanelIn {

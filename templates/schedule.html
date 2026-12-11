@@ -5,7 +5,7 @@
 {% block meta_description %}Track upcoming anime broadcasts, live studio clock, release timetable, and episode countdowns on AniBase.{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='schedule-redesign.css', v='18') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='schedule-redesign.css', v='19') }}">
 {% endblock %}
 
 {% macro format_media_type(raw_fmt) -%}
@@ -335,8 +335,20 @@
         </div>
     </section>
 </div>
+
+<!-- Floating Kinetic Anime Preview Card (Desktop Hover) -->
+<div id="scheduleAnimePreview" class="sch-preview-card" aria-hidden="true">
+    <div class="sch-preview-media">
+        <img id="schPreviewImg" src="" alt="" decoding="async">
+        <span class="sch-preview-badge" id="schPreviewBadge"></span>
+    </div>
+    <div class="sch-preview-body">
+        <div class="sch-preview-title" id="schPreviewTitle"></div>
+        <div class="sch-preview-meta" id="schPreviewMeta"></div>
+    </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='schedule.js', v='2') }}" defer></script>
+<script src="{{ url_for('static', filename='schedule.js', v='3') }}" defer></script>
 {% endblock %}

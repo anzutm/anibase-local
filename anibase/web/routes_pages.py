@@ -332,6 +332,88 @@ def schedule():
     )
 
 
+_STUDIO_FORMAT_MAP = {
+    "TV": "TV",
+    "TV_SHORT": "TV Short",
+    "MOVIE": "Movie",
+    "SPECIAL": "Special",
+    "OVA": "OVA",
+    "ONA": "ONA",
+    "MUSIC": "Music",
+}
+
+_STUDIO_STATUS_MAP = {
+    "FINISHED": "Finished",
+    "RELEASING": "Releasing",
+    "NOT_YET_RELEASED": "Upcoming",
+    "CANCELLED": "Cancelled",
+    "HIATUS": "Hiatus",
+}
+
+_STUDIO_PROXY_HOSTS = {
+    "cdn.myanimelist.net",
+    "s4.anilist.co",
+    "img.anili.st",
+    "v2.samehadaku.how",
+    "samehadaku.email",
+}
+
+
+def _normalize_studio_format(raw_value):
+    key = str(raw_value or "").strip().upper()
+    if not key:
+        return "", ""
+    return key, _STUDIO_FORMAT_MAP.get(key, key.replace("_", " ").title())
+
+
+def _normalize_studio_status(raw_value):
+    key = str(raw_value or "").strip().upper()
+    if not key:
+        return "", ""
+    return key, _STUDIO_STATUS_MAP.get(key, key.replace("_", " ").title())
+
+
+def _normalize_studio_score(raw_value):
+    if raw_value is None or raw_value == "":
+        return None
+    try:
+        val = float(raw_value)
+    except (TypeError, ValueError):
+        return None
+    if val <= 0:
+        return None
+    if val > 10.0:
+        val = val / 10.0
+    return round(min(10.0, val), 1)
+
+
+def _build_studio_canvas_poster(raw_url):
+    fallback = url_for("static", filename="arcana.jpg")
+    url = str(raw_url or "").strip()
+    if not url:
+        return fallback
+    if url.startswith("/"):
+        return url
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").casefold()
+    if parsed.scheme in {"http", "https"} and host in _STUDIO_PROXY_HOSTS:
+        return url_for("image_proxy", url=url)
+    return fallback
+
+
+def _clean_studio_synopsis(raw_desc, max_len=240):
+    text = str(raw_desc or "").strip()
+    if not text:
+        return ""
+    text = re.sub(r"<br\s*/?>", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"<[^>]+>", "", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    if len(text) <= max_len:
+        return text
+    cut = text[:max_len].rsplit(" ", 1)[0].rstrip(".,;:- ")
+    return f"{cut}..."
+
+
 def studio_page(studio_name):
     return_to = request.args.get("return_to", "").strip()
     parsed_return_to = urlparse(return_to)
@@ -393,35 +475,108 @@ def studio_page(studio_name):
             allow_fetch_missing=True
         )
 
+    return_path = request.full_path if request.full_path else request.path
+    if return_path.endswith("?"):
+        return_path = return_path[:-1]
+
+    # Enrich each project with normalized display metadata & same-origin canvas poster URL
+    format_counter = Counter()
+    studio_catalog = []
+    for idx, p in enumerate(studio_projects):
+        fmt_key, fmt_label = _normalize_studio_format(p.get("format"))
+        status_key, status_label = _normalize_studio_status(p.get("status"))
+        score_10 = _normalize_studio_score(p.get("score"))
+        season_raw = str(p.get("season") or "").strip()
+        season_label = season_raw.title() if season_raw else ""
+        canvas_poster = _build_studio_canvas_poster(p.get("poster"))
+
+        if p.get("in_library") and p.get("local_detail_url"):
+            detail_url = p["local_detail_url"]
+        elif p.get("id"):
+            detail_url = url_for("external_anime_detail", anilist_id=p["id"], return_to=return_path)
+        else:
+            detail_url = ""
+
+        synopsis = _clean_studio_synopsis(p.get("description"))
+
+        p["format_key"] = fmt_key
+        p["format_label"] = fmt_label or "TV"
+        p["status_key"] = status_key
+        p["status_label"] = status_label
+        p["score_10"] = score_10
+        p["score_display"] = f"{score_10:.1f}" if score_10 is not None else ""
+        p["season_label"] = season_label
+        p["canvas_poster"] = canvas_poster
+        p["detail_url"] = detail_url
+        p["synopsis"] = synopsis
+        p["catalog_index"] = idx
+
+        if fmt_key:
+            format_counter[fmt_key] += 1
+
+        search_parts = [
+            p.get("name"),
+            p.get("title_romaji"),
+            p.get("title_english"),
+            p.get("title_native"),
+        ]
+        search_text = " ".join(str(part).strip() for part in search_parts if part).lower()
+
+        studio_catalog.append({
+            "index": idx,
+            "id": p.get("id"),
+            "name": p.get("name") or "Untitled",
+            "search_text": search_text,
+            "poster": p.get("poster") or url_for("static", filename="arcana.jpg"),
+            "canvas_poster": canvas_poster,
+            "format_key": fmt_key,
+            "format_label": p["format_label"],
+            "status_key": status_key,
+            "status_label": status_label,
+            "season_label": season_label,
+            "year": int(p.get("year") or 0),
+            "episodes": int(p.get("episodes") or 0),
+            "score": score_10 if score_10 is not None else 0,
+            "score_display": p["score_display"],
+            "popularity": int(p.get("popularity") or 0),
+            "in_library": bool(p.get("in_library")),
+            "detail_url": detail_url,
+            "synopsis": synopsis,
+        })
+
     library_projects = [
         project for project in studio_projects
         if project.get("in_library")
     ]
+    outside_projects_count = len(studio_projects) - len(library_projects)
 
     # Compute additional profile statistics
     years = [p.get("year") for p in studio_projects if p.get("year") and p.get("year") != 0]
     earliest_year = min(years) if years else None
     newest_year = max(years) if years else None
 
-    formats = [p.get("format") for p in studio_projects if p.get("format")]
-    format_counts = Counter(formats)
-    clean_doms = []
-    for fmt, count in format_counts.most_common(2):
-        fmt_upper = fmt.upper()
-        if fmt_upper in ("TV", "OVA", "ONA"):
-            clean_doms.append(fmt_upper)
-        else:
-            clean_doms.append(fmt_upper.title())
-    dominant_formats_str = ", ".join(clean_doms) if clean_doms else "N/A"
+    clean_doms = [
+        _STUDIO_FORMAT_MAP.get(fmt, fmt.replace("_", " ").title())
+        for fmt, _count in format_counter.most_common(2)
+    ]
+    dominant_formats_str = ", ".join(clean_doms) if clean_doms else ""
 
-    # Group projects by year
+    studio_formats = [
+        {
+            "key": fmt,
+            "label": _STUDIO_FORMAT_MAP.get(fmt, fmt.replace("_", " ").title()),
+            "count": count,
+        }
+        for fmt, count in format_counter.most_common()
+    ]
+
+    # Group projects by year (kept for template context parity)
     by_year = {}
     for p in studio_projects:
         year = p.get("year")
         y_key = year if (year and year != 0) else 0
         by_year.setdefault(y_key, []).append(p)
 
-    # Sort years descending, keeping TBA (0) at the end
     sorted_years = sorted([yk for yk in by_year.keys() if yk > 0], reverse=True)
     if 0 in by_year:
         sorted_years.append(0)
@@ -433,10 +588,13 @@ def studio_page(studio_name):
         studio_name=studio_name,
         studio_info=studio_info,
         studio_projects=studio_projects,
+        studio_catalog=studio_catalog,
+        studio_formats=studio_formats,
         projects_by_year=projects_by_year,
         library_projects=library_projects,
         total_projects=len(studio_projects),
         total_in_library=len(library_projects),
+        total_outside_library=outside_projects_count,
         studio_error=studio_error,
         fallback_used=fallback_used,
         studio_provider=(studio_payload or {}).get("provider", ANILIST_METADATA_PROVIDER),
