@@ -5,12 +5,13 @@ import os
 import re
 import sys
 import random
+import secrets
 import shutil
 from datetime import datetime, timedelta
 from urllib.parse import urlparse, unquote
 from collections import Counter
 
-from flask import render_template, redirect, url_for, request, abort, send_file
+from flask import render_template, redirect, url_for, request, abort, send_file, make_response
 
 import anibase.constants as constants
 from anibase.constants import (
@@ -1042,10 +1043,17 @@ def index():
     ])
 
     featured_slides = []
+    new_hero_seed = False
     if anime_list:
-        # Deterministic daily rotation keeps the hero stable between refreshes.
-        daily_rng = random.Random(datetime.now().strftime("%Y-%m-%d"))
-        slider_candidates = daily_rng.sample(
+        # Random per browser session: one seed follows the visitor through
+        # refreshes and internal navigation, then re-rolls when the session
+        # cookie disappears (browser session ends).
+        hero_seed = request.cookies.get("home_hero_seed", "")
+        if not re.fullmatch(r"[0-9a-f]{16}", hero_seed):
+            hero_seed = secrets.token_hex(8)
+            new_hero_seed = True
+        session_rng = random.Random(hero_seed)
+        slider_candidates = session_rng.sample(
             anime_list,
             min(len(anime_list), 5)
         )
@@ -1120,7 +1128,7 @@ def index():
     continue_watching.sort(key=lambda x: x["updated_at"], reverse=True)
     continue_watching = continue_watching[:6]
 
-    return render_template(
+    response = make_response(render_template(
         "index.html",
         anime_list=anime_list,
         home_movies=home_movies,
@@ -1132,7 +1140,16 @@ def index():
         all_count=all_count,
         releasing_count=releasing_count,
         finished_count=finished_count
-    )
+    ))
+    if new_hero_seed:
+        # Session cookie (no max_age): forgotten when the browser session ends.
+        response.set_cookie(
+            "home_hero_seed",
+            hero_seed,
+            httponly=True,
+            samesite="Lax",
+        )
+    return response
 
 
 def anime_detail(anime_name):

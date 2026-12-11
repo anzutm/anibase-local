@@ -125,7 +125,7 @@ class HomeRenderTests(unittest.TestCase):
 
 
 class HomeIndexContextTests(unittest.TestCase):
-    def _index_context(self, path="/", anime=None, movies=None, history=None):
+    def _index_context(self, path="/", anime=None, movies=None, history=None, cookie=None):
         captured = {}
 
         def capture(template, **context):
@@ -135,24 +135,57 @@ class HomeIndexContextTests(unittest.TestCase):
         anime = anime or []
         movies = movies or []
         history = history or {}
+        headers = {"Cookie": cookie} if cookie else {}
         with patch.object(routes_pages, "get_anime", return_value=(anime, None)), \
              patch.object(routes_pages, "get_movies", return_value=movies), \
              patch.object(routes_pages, "load_history_data", return_value=history), \
              patch.object(routes_pages, "get_cached_anilist_info", return_value=None), \
              patch.object(routes_pages, "render_template", side_effect=capture):
-            with main.app.test_request_context(path):
+            with main.app.test_request_context(path, headers=headers):
                 routes_pages.index()
         return captured
 
-    def test_featured_slides_are_deterministic_within_a_day(self):
+    def test_featured_slides_are_stable_within_a_session(self):
         anime = [anime_entry(f"Anime {index}") for index in range(8)]
-        first = self._index_context(anime=anime)
-        second = self._index_context(anime=anime)
+        cookie = "home_hero_seed=0011223344556677"
+        first = self._index_context(anime=anime, cookie=cookie)
+        second = self._index_context(anime=anime, cookie=cookie)
         first_names = [slide["anime"]["name"] for slide in first["featured_slides"]]
         second_names = [slide["anime"]["name"] for slide in second["featured_slides"]]
 
         self.assertLessEqual(len(first_names), 5)
         self.assertEqual(first_names, second_names)
+
+    def test_featured_slides_are_sampled_from_library(self):
+        anime = [anime_entry(f"Anime {index}") for index in range(8)]
+        cookie = "home_hero_seed=0011223344556677"
+        context = self._index_context(anime=anime, cookie=cookie)
+        names = [slide["anime"]["name"] for slide in context["featured_slides"]]
+        library = {item["name"] for item in anime}
+
+        if len(anime) >= 5:
+            self.assertEqual(len(names), 5)
+        self.assertEqual(len(names), len(set(names)))
+        self.assertTrue(set(names).issubset(library))
+
+    def test_featured_slides_reroll_for_a_new_session(self):
+        anime = [anime_entry(f"Anime {index}") for index in range(8)]
+        orders = set()
+        for seed in (
+            "0000000000000001",
+            "0000000000000002",
+            "0000000000000003",
+            "0000000000000004",
+            "0000000000000005",
+        ):
+            context = self._index_context(
+                anime=anime, cookie=f"home_hero_seed={seed}"
+            )
+            orders.add(tuple(
+                slide["anime"]["name"] for slide in context["featured_slides"]
+            ))
+
+        self.assertGreater(len(orders), 1)
 
     def test_invalid_status_filter_falls_back_to_all(self):
         context = self._index_context("/?status=GARBAGE")
