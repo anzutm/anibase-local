@@ -474,8 +474,8 @@ class DesktopWebIntegrationTests(unittest.TestCase):
     def test_build_assets_include_desktop_titlebar(self):
         self.assertIn("templates/_desktop_titlebar.html", build.REQUIRED_ASSETS)
         self.assertIn("templates/anime_not_found.html", build.REQUIRED_ASSETS)
-        self.assertIn("static/desktop-titlebar.css", build.REQUIRED_ASSETS)
-        self.assertIn("static/desktop-titlebar.js", build.REQUIRED_ASSETS)
+        self.assertIn("static/css/desktop-titlebar.css", build.REQUIRED_ASSETS)
+        self.assertIn("static/js/desktop-titlebar.js", build.REQUIRED_ASSETS)
 
     def test_configure_webview2_enhanced_settings(self):
         mock_win = MagicMock()
@@ -518,7 +518,7 @@ class DesktopWebIntegrationTests(unittest.TestCase):
             mock_user32.BringWindowToTop.assert_called_once_with(54321)
 
     def test_desktop_titlebar_css_spacing_and_spacer(self):
-        css_path = os.path.join(build.PROJECT_ROOT, "static", "desktop-titlebar.css")
+        css_path = os.path.join(build.PROJECT_ROOT, "static", "css/desktop-titlebar.css")
         with open(css_path, "r", encoding="utf-8") as f:
             css_text = f.read()
         self.assertIn(".desktop-titlebar-spacer", css_text)

@@ -2,7 +2,7 @@
     'use strict';
 
     const MAX_LAYERS = 64;
-    const FALLBACK_POSTER = '/static/arcana.jpg';
+    const FALLBACK_POSTER = '/static/img/arcana.jpg';
     const LOAD_CONCURRENCY = 5;
     const MIPMAP_THROTTLE_MS = 160;
 

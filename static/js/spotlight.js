@@ -1,4 +1,4 @@
-// static/spotlight.js - Global Spotlight Command Palette (Ctrl+K)
+// static/js/spotlight.js - Global Spotlight Command Palette (Ctrl+K)
 (() => {
     let overlay = null;
     let input = null;

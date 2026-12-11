@@ -176,8 +176,8 @@ class SeekPreviewTests(unittest.TestCase):
         def index():
             return '''<!doctype html><html><head>
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <link rel="stylesheet" href="/static/plyr.css">
-            <link rel="stylesheet" href="/static/player-redesign.css">
+            <link rel="stylesheet" href="/static/css/plyr.css">
+            <link rel="stylesheet" href="/static/css/player-redesign.css">
             <style>body{margin:0} .video-player-container{width:100%;max-width:640px}</style>
             </head><body class="player-body"><div class="video-player-container">
             <video id="player" controls muted playsinline><source src="/video/one.mp4" type="video/mp4"></video>
@@ -185,12 +185,12 @@ class SeekPreviewTests(unittest.TestCase):
             <a class="player-episode-card" data-episode-path="one.mp4" data-episode-num="1" href="/">One</a>
             <a class="player-episode-card" data-episode-path="two.mp4" data-episode-num="2" href="/">Two</a>
             </div><button id="scrollLeft"></button><button id="scrollRight"></button>
-            <script src="/static/plyr.js"></script><script>
+            <script src="/static/js/plyr.js"></script><script>
             window.AniBaseSubtitles = class { load() {} };
             window.ANIME_NAME='Example';window.EPISODE_PATH='one.mp4';window.RESUME_TIME=0;
             window.STREAM_URL_TEMPLATE='/video/__EPISODE__';
             window.PREVIEW_URL_TEMPLATE='/preview/__EPISODE__';
-            </script><script src="/static/player.js"></script></body></html>'''
+            </script><script src="/static/js/player.js"></script></body></html>'''
 
         @fixture.get("/video/<name>")
         def video(name):

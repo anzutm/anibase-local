@@ -88,7 +88,7 @@ class EpisodeThumbnailScriptUnitTests(unittest.TestCase):
         self.project_root = os.path.dirname(os.path.dirname(__file__))
 
     def test_script_exposes_init_and_mutation_observer(self):
-        js_path = os.path.join(self.project_root, "static", "episode-thumbnails.js")
+        js_path = os.path.join(self.project_root, "static", "js/episode-thumbnails.js")
         self.assertTrue(os.path.exists(js_path))
         with open(js_path, "r", encoding="utf-8") as f:
             content = f.read()

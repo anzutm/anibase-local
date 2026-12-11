@@ -26,7 +26,7 @@ const player = new Plyr(videoElement, {
     title: window.DISPLAY_TITLE || window.ANIME_NAME,
     autoplay: true,
     seekTime: 5,
-    iconUrl: window.PLYR_ICON_URL || '/static/plyr.svg',
+    iconUrl: window.PLYR_ICON_URL || '/static/img/plyr.svg',
     keyboard: { focused: false, global: false },
     listeners: { seek: handleTimelineSeek },
     captions: { active: true, update: true, language: 'und' },

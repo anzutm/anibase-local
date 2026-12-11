@@ -182,7 +182,7 @@
                 image.loading = 'lazy';
                 image.onerror = () => {
                     image.onerror = null;
-                    image.src = '/static/arcana.jpg';
+                    image.src = '/static/img/arcana.jpg';
                 };
 
                 const body = document.createElement('span');
@@ -272,12 +272,12 @@
 
                 const img = document.createElement('img');
                 img.className = 'ongoing-notif-thumb';
-                img.src = notif.thumbnail || '/static/arcana.jpg';
+                img.src = notif.thumbnail || '/static/img/arcana.jpg';
                 img.alt = '';
                 img.loading = 'lazy';
                 img.onerror = () => {
                     img.onerror = null;
-                    img.src = '/static/arcana.jpg';
+                    img.src = '/static/img/arcana.jpg';
                 };
 
                 const body = document.createElement('div');

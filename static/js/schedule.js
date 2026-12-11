@@ -716,7 +716,7 @@
             const statusText = statusNode ? statusNode.textContent.trim() : '';
 
             if (imgEl && imgEl.getAttribute('src') !== poster) {
-                imgEl.src = poster || '/static/arcana.jpg';
+                imgEl.src = poster || '/static/img/arcana.jpg';
             }
             if (titleEl) titleEl.textContent = title;
             if (badgeEl) {

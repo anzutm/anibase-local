@@ -97,8 +97,8 @@ class MoviePlayerTests(unittest.TestCase):
     def test_global_persistent_mini_player_in_base_pages(self):
         from build_arch_linux import REQUIRED_ASSETS
         self.assertIn("templates/_global_mini_player.html", REQUIRED_ASSETS)
-        self.assertIn("static/global-mini-player.css", REQUIRED_ASSETS)
-        self.assertIn("static/global-mini-player.js", REQUIRED_ASSETS)
+        self.assertIn("static/css/global-mini-player.css", REQUIRED_ASSETS)
+        self.assertIn("static/js/global-mini-player.js", REQUIRED_ASSETS)
 
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)

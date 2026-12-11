@@ -608,7 +608,7 @@ def build_studio_project_item(project, local_match=None):
         "title_romaji": title.get("romaji"),
         "title_english": title.get("english"),
         "title_native": title.get("native"),
-        "poster": (project.get("coverImage") or {}).get("extraLarge") or url_for("static", filename="arcana.jpg"),
+        "poster": (project.get("coverImage") or {}).get("extraLarge") or url_for("static", filename="img/arcana.jpg"),
         "format": project.get("format"),
         "status": project.get("status"),
         "season": project.get("season"),
@@ -1129,7 +1129,7 @@ def fetch_external_anime_metadata(anilist_id=None, mal_id=None):
         display_name = english_title or romaji_title or native_title or f"Anime #{anilist_id}"
 
         cover = media.get("coverImage") or {}
-        poster_url = cover.get("extraLarge") or cover.get("large") or url_for("static", filename="arcana.jpg")
+        poster_url = cover.get("extraLarge") or cover.get("large") or url_for("static", filename="img/arcana.jpg")
         banner_url = media.get("bannerImage")
 
         studios = (media.get("studios") or {}).get("nodes") or []
@@ -1509,7 +1509,7 @@ def build_schedule_items(airing_list, local_tz, now_ts):
 
         processed.append({
             "title": title,
-            "poster": cover_image.get("extraLarge") or url_for("static", filename="arcana.jpg"),
+            "poster": cover_image.get("extraLarge") or url_for("static", filename="img/arcana.jpg"),
             "episode": item.get("episode"),
             "time": airing_time,
             "date_key": airing_dt.strftime("%Y-%m-%d"),
