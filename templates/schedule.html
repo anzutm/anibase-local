@@ -5,7 +5,7 @@
 {% block meta_description %}Track upcoming anime broadcasts, live studio clock, release timetable, and episode countdowns on AniBase.{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='schedule-redesign.css', v='15') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='schedule-redesign.css', v='18') }}">
 {% endblock %}
 
 {% macro format_media_type(raw_fmt) -%}
@@ -33,7 +33,6 @@
     <aside class="sch-desk" aria-label="Broadcast Desk">
         <!-- Masthead -->
         <header class="sch-masthead">
-            <span class="sch-eyebrow">Broadcast Schedule</span>
             <h1 class="sch-title">Broadcast Guide</h1>
             <p class="sch-subinfo">
                 <span>{{ schedule_range }}</span>
@@ -272,16 +271,21 @@
 
                                 <div class="sch-row-main">
                                     <h3 class="sch-row-title">{{ item.title }}</h3>
-                                    <div class="sch-row-meta">
-                                        <span>{% if item.episode %}Ep {{ item.episode }}{% else %}Ep TBA{% endif %}</span>
-                                        {% if clean_fmt %}
-                                        <span class="sch-dot" aria-hidden="true">&middot;</span>
-                                        <span>{{ clean_fmt }}</span>
-                                        {% endif %}
-                                        {% if item.is_in_library %}
-                                        <span class="sch-in-lib-wrap"><span class="sch-dot" aria-hidden="true">&middot;</span><span class="sch-in-lib">In Library</span></span>
-                                        {% endif %}
-                                    </div>
+                                </div>
+
+                                <div class="sch-row-meta">
+                                    <span class="sch-meta-ep">{% if item.episode %}Ep {{ item.episode }}{% else %}Ep TBA{% endif %}</span>
+                                    {% if clean_fmt %}
+                                    <span class="sch-dot sch-meta-dot" aria-hidden="true">&middot;</span>
+                                    <span class="sch-meta-fmt">{{ clean_fmt }}</span>
+                                    {% else %}
+                                    <span class="sch-meta-fmt is-empty" aria-hidden="true"></span>
+                                    {% endif %}
+                                    {% if item.is_in_library %}
+                                    <span class="sch-in-lib-wrap"><span class="sch-dot sch-meta-dot" aria-hidden="true">&middot;</span><span class="sch-in-lib">In Library</span></span>
+                                    {% else %}
+                                    <span class="sch-in-lib-wrap is-empty" aria-hidden="true"></span>
+                                    {% endif %}
                                 </div>
 
                                 <span class="sch-row-status schedule-status-{{ item.status|lower|replace(' ', '-') }}" data-status-label>
@@ -334,5 +338,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='schedule.js', v='1') }}" defer></script>
+<script src="{{ url_for('static', filename='schedule.js', v='2') }}" defer></script>
 {% endblock %}

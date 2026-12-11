@@ -10,7 +10,7 @@ Single source of truth for engineering, design, and workflow rules in this repos
   - `anibase/` — core services (`constants.py`, `db.py`, `scanner.py`, `metadata.py`, `watch.py`, `watcher.py`, `watchlist_tracker.py`, `download_manager.py`, `settings.py`, `utils.py`, `crypto.py`).
   - `anibase/integrations/` — AniList, MyAnimeList, Samehadaku, Lendrive, AniSkip, Discord RPC.
   - `anibase/web/` — `routes_pages.py` (HTML routes), `routes_api.py` (API registry), `helpers.py` (view/context helpers), and `api/` (`library_routes.py`, `media_routes.py`, `downloads_routes.py`, `settings_routes.py`, `tracking_routes.py`, `backup_routes.py`, `path_routes.py`, `desktop_tracker_routes.py`).
-  - `templates/` (Jinja2 views & `_*.html` partials), `static/` (CSS, ES6+ JS, offline `fonts/neue-montreal/`), `tests/` (unittest suite).
+  - `templates/` (Jinja2 views & `_*.html` partials), `static/` (CSS, ES6+ JS, offline `fonts/neue-montreal/` & `fonts/Noto_Serif_JP/`), `tests/` (unittest suite).
 - **Commands:**
   - **Dev server:** `./run_server.sh` (or `.venv/bin/python main.py`) | **Tray:** `./run_tray.sh`
   - **Targeted tests (prefer over full suite):** `.venv/bin/python -m unittest tests.<module> -v`
@@ -34,26 +34,26 @@ Themes switch via `:root` (**Dark Blue**, default), `:root[data-theme="dark-gree
 
 ## 3. AniBase v2 Design System & Anti-AI-Slop Baseline
 
-- **Typography, Canvas & Layout Scale:** Offline `Neue Montreal` (`--font-sans`). Always apply `font-variant-numeric: tabular-nums` to clocks, scores, counters, durations, episode numbers, and countdowns. Obsidian canvas `#040607` (`--v2-canvas`) with subtle SVG film grain. Full-page v2 layouts MUST span `width: 100%` with horizontal gutter `padding-inline: clamp(24px, 4.5vw, 64px)` (NO `max-width: var(--v2-container-max)` cap on outer page shells) so outer edges stay laser-flush with `#anibaseTopbar` (`left/right: clamp(24px, 4.5vw, 64px)`) across all viewport widths. Reserve `--v2-container-max` (`1440px`) only for intentionally centered inner reading blocks if needed.
+- **Typography, Canvas & Layout Scale:** Offline `Neue Montreal` (`--font-sans`) with offline `Noto Serif JP` (`--font-jp` + automatic CJK fallback inside `--font-sans`). Always apply `font-variant-numeric: tabular-nums` to clocks, scores, counters, durations, episode numbers, and countdowns. Obsidian canvas `#040607` (`--v2-canvas`) with subtle SVG film grain. Full-page v2 layouts MUST span `width: 100%` with horizontal gutter `padding-inline: clamp(24px, 4.5vw, 64px)` (NO `max-width: var(--v2-container-max)` cap on outer page shells) so outer edges stay laser-flush with `#anibaseTopbar` (`left/right: clamp(24px, 4.5vw, 64px)`) across all viewport widths. Reserve `--v2-container-max` (`1440px`) only for intentionally centered inner reading blocks if needed.
 - **Dark Glass & Backdrop Root Discipline:**
   - All modals and popovers MUST use `--v2-modal-*` tokens (`rgba(10,13,17,0.76)` + `blur(28px) saturate(150%)`) so busy hero/video backgrounds never bleed through and compromise legibility.
   - NEVER nest `backdrop-filter` or leave `opacity`/animation `fill-mode: both|forwards` on an ancestor wrapping a glass card—place backdrop dim/blur on a sibling element or `::before` pseudo-element (`z-index: 0`) to prevent CSS Backdrop Root failures in Zen Browser (Gecko) and Chromium.
 - **Borderless Editorial Hygiene:**
   - Zero box-in-box nesting, zero capsule/pill spam, and zero stacked horizontal dividers—separate groups with whitespace, typography contrast, and subtle dark-glass row hover.
-  - Use accent micro-dots (`•`) **only** on top-level modal/page eyebrows and genuine `LIVE NOW` indicators—never repeat dots on every sub-heading or metadata row.
+  - Use accent micro-dots (`•`) **only** on genuine active/live status indicators (`Releasing`, `External Player`, `LIVE NOW`, active watching states)—never on static section headings or static eyebrows. Do not replace removed dots with decorative lines or icons; keep heading text flush-left with content below.
   - Never use OS emojis as UI icons; always use crisp inline SVGs (`stroke="currentColor"`, `aria-hidden="true"`).
 - **Uniform Control Hierarchy:**
   - **Primary CTA:** solid off-white (`var(--v2-ink)` / `#f4f4f5`) with dark ink (`var(--v2-ink-dark)`).
   - **Secondary CTA:** subtle dark glass or borderless ghost.
   - **Close (`×`):** borderless ghost icon button (no thick circular border).
-  - **Back button:** unified `14×14` left chevron SVG (`<polyline points="15 18 9 12 15 6"></polyline>`, `stroke-width="2.2"`) across Detail, Player, Download Hub, and error pages.
+  - **Back button:** unified `14×14` left chevron SVG (`<polyline points="15 18 9 12 15 6"></polyline>`, `stroke-width="2.2"`) across Detail, Player, Seiyuu, Download Hub, and error pages. On detail/sub-view pages (Detail, Seiyuu, Studio, External Anime), the `< Back` pill replaces the top-left `AniBase` logo pill in `#anibaseTopbar` (via `{% block topbar_brand %}`)—never stack two pills in the top-left corner.
 - **Defensive CSS (Mandatory):**
   - **Posters/Thumbnails:** `overflow: hidden; contain: layout paint;` on frame, `font-size: 0; color: transparent;` on `<img>`, plus `onerror` fallback / `.is-broken` obsidian placeholder so raw `alt` text never overflows into adjacent columns.
   - **Long text:** `min-width: 0` on flex/grid children + `text-overflow: ellipsis` or `-webkit-line-clamp`.
   - **Sticky toolbars:** solid opaque `var(--v2-canvas)` top mask closing the gap beneath the floating topbar so scrolled rows never peek above the toolbar.
   - **Right-aligned numbers/countdowns:** fixed grid track width + `white-space: nowrap` + `text-align: right` + `tabular-nums`.
-- **Motion, Scatter Reveal & Parallax Discipline:**
-  - **Scope:** Reserve **Parallax** (`translate3d` in `rAF`) for cinematic hero banners (Home, Detail, Movies); reserve **Scatter Scroll-Reveal** (`IntersectionObserver` + GPU WAAPI `element.animate()`) for long browsable collections/timelines (Home, Movies, Detail episodes, Schedule). Do not force parallax/scatter onto utility or form pages (Settings, About, MAL Profile).
+- **Motion, Scatter Reveal & Parallax Discipline (Default Checklist for New v2 Pages):**
+  - **Scope:** Whenever redesigning or building a new v2 page, explicitly evaluate and include **Parallax** (`translate3d` in `rAF`) on cinematic hero banners (Home, Detail, Movies, External Anime) and **Scatter Scroll-Reveal** (`IntersectionObserver` + GPU WAAPI `element.animate()`) on browsable collections/timelines/rosters (Home, Movies, Detail episodes, Schedule, Seiyuu, Studio). Do not force parallax/scatter onto utility or form pages (Settings, About, MAL Profile).
   - **One-Shot & Anti-Flicker:** Guard scatter reveals with a one-shot flag (`dataset.scatterDone = '1'`) so cards never double-trigger; never leave WAAPI/CSS `fill: 'both'|'forwards'` pinned after completion (prevents `backdrop-filter` breaks and page-transition flicker in Zen Browser/Gecko).
   - **Lightweight List Mode & Accessibility:** In dense list views, cap stagger batches and use subtle vertical `translateY` only (no heavy dispersion). Always honor `prefers-reduced-motion: reduce`, and keep Hero slideshows advancing even while the cursor hovers over the Hero.
 

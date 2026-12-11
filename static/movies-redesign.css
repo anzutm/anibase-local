@@ -668,7 +668,7 @@ body.movies-page.movies-v2 > main {
 }
 
 .movies-v2 .movies-archive-label {
-    color: rgba(152, 162, 179, 0.52);
+    color: var(--v2-muted);
     font-size: 10.5px;
     font-weight: 600;
     letter-spacing: 0.11em;
@@ -691,15 +691,6 @@ body.movies-page.movies-v2 > main {
     height: 12px;
     background: rgba(255, 255, 255, 0.10);
     flex-shrink: 0;
-}
-
-.movies-v2 .movies-archive-tagline {
-    margin-left: auto;
-    color: rgba(152, 162, 179, 0.42);
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
 }
 
 /* ==========================================================================
@@ -1361,7 +1352,7 @@ body.movies-v2.movies-motion-ready .movies-px-reveal.is-revealed {
     display: flex;
     align-items: center;
     flex-wrap: nowrap;
-    color: rgba(152, 162, 179, 0.70);
+    color: rgba(152, 162, 179, 0.76);
     font-size: 11.5px;
     font-weight: 500;
     white-space: nowrap;
@@ -1375,7 +1366,7 @@ body.movies-v2.movies-motion-ready .movies-px-reveal.is-revealed {
 }
 
 .movies-v2 .movie-meta-genres-grid {
-    color: rgba(152, 162, 179, 0.62);
+    color: rgba(152, 162, 179, 0.76);
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -1498,7 +1489,7 @@ body.movies-v2.movies-motion-ready .movies-px-reveal.is-revealed {
 }
 
 .movies-v2 .movie-index-num {
-    color: rgba(152, 162, 179, 0.46);
+    color: rgba(152, 162, 179, 0.76);
     font-size: 12px;
     font-weight: 500;
     letter-spacing: 0.04em;
@@ -1556,7 +1547,7 @@ body.movies-v2.movies-motion-ready .movies-px-reveal.is-revealed {
 }
 
 .movies-v2 .movie-index-genres {
-    color: rgba(152, 162, 179, 0.76);
+    color: var(--v2-muted);
     font-size: 12.5px;
     font-weight: 400;
     white-space: nowrap;
@@ -1862,10 +1853,6 @@ body.movies-v2.movies-motion-ready .movies-px-reveal.is-revealed {
     }
 
     .movies-v2 .movies-toolbar-sep {
-        display: none;
-    }
-
-    .movies-v2 .movies-archive-tagline {
         display: none;
     }
 

@@ -71,6 +71,64 @@
     src: url('fonts/neue-montreal/NeueMontreal-BoldItalic.otf') format('opentype');
 }
 
+/* Local Japanese Typography — Noto Serif JP (100% Offline) */
+
+@font-face {
+    font-family: 'Noto Serif JP';
+    font-style: normal;
+    font-weight: 200;
+    font-display: swap;
+    src: url('fonts/Noto_Serif_JP/NotoSerifJP-ExtraLight.otf') format('opentype');
+}
+
+@font-face {
+    font-family: 'Noto Serif JP';
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+    src: url('fonts/Noto_Serif_JP/NotoSerifJP-Light.otf') format('opentype');
+}
+
+@font-face {
+    font-family: 'Noto Serif JP';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('fonts/Noto_Serif_JP/NotoSerifJP-Regular.otf') format('opentype');
+}
+
+@font-face {
+    font-family: 'Noto Serif JP';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('fonts/Noto_Serif_JP/NotoSerifJP-Medium.otf') format('opentype');
+}
+
+@font-face {
+    font-family: 'Noto Serif JP';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('fonts/Noto_Serif_JP/NotoSerifJP-SemiBold.otf') format('opentype');
+}
+
+@font-face {
+    font-family: 'Noto Serif JP';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('fonts/Noto_Serif_JP/NotoSerifJP-Bold.otf') format('opentype');
+}
+
+@font-face {
+    font-family: 'Noto Serif JP';
+    font-style: normal;
+    font-weight: 900;
+    font-display: swap;
+    src: url('fonts/Noto_Serif_JP/NotoSerifJP-Black.otf') format('opentype');
+}
+
 /* ==========================================================================
    Page Transitions — Opsi A: Cinema Curtain Wipe (Dual-Engine)
    1) Native Cross-Document View Transitions (Chromium 126+ / Safari 18.2+)
@@ -299,7 +357,8 @@ html.v2-curtain-enter.v2-curtain-back .v2-cinema-curtain {
    ========================================================================== */
 
 :root {
-    --font-sans: 'Neue Montreal', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-sans: 'Neue Montreal', 'Noto Serif JP', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-jp: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
 
     /* v2 Soft Editorial Dark Glassmorphism Tokens */
     --v2-canvas: #040607;
@@ -874,23 +933,12 @@ body.metadata-modal-open {
 .metadata-match-eyebrow {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
     flex-shrink: 0;
     color: var(--v2-accent-bright);
     font-size: 10.5px;
     font-weight: 700;
     letter-spacing: 0.11em;
     text-transform: uppercase;
-}
-
-.metadata-match-eyebrow::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--v2-accent);
-    box-shadow: 0 0 8px var(--v2-accent-border);
-    flex-shrink: 0;
 }
 
 .metadata-match-slash {

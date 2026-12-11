@@ -1291,7 +1291,7 @@ body.home-page {
 }
 
 .home-page .scatter-poster-badge[data-status-kind="watching"] {
-    color: #ffffff;
+    color: var(--v2-accent-bright);
     border-color: color-mix(in srgb, var(--home-accent) 42%, transparent);
 }
 
@@ -1310,7 +1310,7 @@ body.home-page {
 
 .home-page .scatter-poster-badge[data-status-kind="completed"],
 .home-page .scatter-poster-badge[data-status-kind="up_to_date"] {
-    color: #f0f9ff;
+    color: var(--v2-ink);
     border-color: rgba(56, 189, 248, .38);
 }
 
@@ -1500,6 +1500,15 @@ body.home-page {
     text-overflow: ellipsis;
 }
 
+.home-page .scatter-caption-status[data-status-kind="watching"] {
+    color: var(--v2-accent-bright);
+}
+
+.home-page .scatter-caption-status[data-status-kind="up_to_date"],
+.home-page .scatter-caption-status[data-status-kind="completed"] {
+    color: color-mix(in srgb, var(--v2-ink) 88%, transparent);
+}
+
 /* ============================================================================
    Grid View (#animeCollectionGrid) — Soft Editorial Dark Glassmorphism
    ============================================================================ */
@@ -1600,7 +1609,7 @@ body.home-page {
 }
 
 .home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="watching"] .anime-watch-corner-badge {
-    color: #ffffff;
+    color: var(--v2-accent-bright);
     border-color: color-mix(in srgb, var(--home-accent) 42%, transparent);
 }
 
@@ -1621,7 +1630,7 @@ body.home-page {
 .home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="up_to_date"] .anime-watch-corner-badge,
 .home-page .index-collection-section > #animeCollectionGrid .anime-watch-corner-badge.is-complete {
     padding: 4px 8px;
-    color: #f0f9ff;
+    color: var(--v2-ink);
     border-color: rgba(56, 189, 248, .38);
 }
 

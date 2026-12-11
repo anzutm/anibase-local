@@ -5,13 +5,21 @@
 {% block meta_description %}Explore voice actor profiles, anime appearances, and character roles across your anime collection on AniBase.{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='seiyuu.css', v='10') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='seiyuu.css', v='17') }}">
+{% endblock %}
+
+{% block topbar_brand %}
+<a href="{{ seiyuu_return_url }}" class="home-micro-brand" aria-label="{{ seiyuu_return_label }}">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    <span class="home-brand-word"><b>{{ seiyuu_return_label }}</b></span>
+</a>
 {% endblock %}
 
 {% macro role_card(role, local=false, initially_hidden=false, role_idx=0) %}
 {% set char_name = role.character_name or 'Unknown Character' %}
 {% set media_title = role.media_title or 'Unknown Anime' %}
 {% set char_initial = char_name[:1]|upper if char_name else 'C' %}
+{% set char_img_url = (url_for('image_proxy', url=role.character_image) if 'cdn.myanimelist.net' in role.character_image else role.character_image) if role.character_image else '' %}
 <article class="sy-role{% if local %} sy-role--local{% endif %}"
          data-role-group="{{ 'local' if local else 'other' }}"
          data-role-search="{{ (char_name ~ ' ' ~ media_title ~ ' ' ~ (role.media_title_romaji or ''))|lower }}"
@@ -19,6 +27,12 @@
          data-role-title="{{ media_title|lower }}"
          data-role-char="{{ char_name|lower }}"
          data-role-index="{{ role_idx }}"
+         data-char-display="{{ char_name | e }}"
+         data-anime-display="{{ media_title | e }}"
+         data-char-img="{{ char_img_url | e }}"
+         data-char-initial="{{ char_initial }}"
+         data-role-notes="{{ (role.role_notes or '') | e }}"
+         data-media-format="{{ (role.media_format_label or '') | e }}"
          {% if initially_hidden %}data-extra-role hidden{% endif %}>
     <div class="sy-role-character">
         {% if role.character_image %}
@@ -37,27 +51,17 @@
     <div class="sy-role-copy">
         <h3 class="sy-role-char" title="{{ char_name }}">{{ char_name }}</h3>
         <p class="sy-role-anime" title="{{ media_title }}">{{ media_title }}</p>
-        <div class="sy-role-meta">
-            {% set ns = namespace(has_prev=false) %}
-            {% if role.role_notes %}
-            <span class="sy-meta-role">{{ role.role_notes }}</span>
-            {% set ns.has_prev = true %}
-            {% endif %}
-            {% if role.media_format_label %}
-            {% if ns.has_prev %}<span class="sy-dot" aria-hidden="true">&middot;</span>{% endif %}
-            <span class="sy-meta-format">{{ role.media_format_label }}</span>
-            {% set ns.has_prev = true %}
-            {% endif %}
-            {% if role.media_year %}
-            {% if ns.has_prev %}<span class="sy-dot" aria-hidden="true">&middot;</span>{% endif %}
-            <time class="sy-meta-year">{{ role.media_year }}</time>
-            {% set ns.has_prev = true %}
-            {% endif %}
-            {% if local %}
-            {% if ns.has_prev %}<span class="sy-dot" aria-hidden="true">&middot;</span>{% endif %}
-            <span class="sy-meta-lib">In Library</span>
-            {% endif %}
-        </div>
+    </div>
+
+    <div class="sy-role-meta">
+        {% set is_main_role = (role.role_notes or '')|lower == 'main' %}
+        {% set ns = namespace(has_prev=false) %}
+        <span class="sy-meta-role{% if is_main_role %} is-main{% endif %}{% if not role.role_notes %} is-empty{% endif %}"{% if role.role_notes %} title="{{ role.role_notes }}"{% endif %}>{{ role.role_notes or '' }}{% if role.media_format_label %} · {{ role.media_format_label }}{% endif %}</span>
+        {% if role.role_notes or role.media_format_label %}{% set ns.has_prev = true %}{% endif %}
+        {% if role.media_year %}{% if ns.has_prev %}<span class="sy-dot sy-meta-dot" aria-hidden="true">&middot;</span>{% endif %}{% set ns.has_prev = true %}{% endif %}
+        <time class="sy-meta-year{% if not role.media_year %} is-empty{% endif %}">{{ role.media_year or '' }}</time>
+        {% if local %}{% if ns.has_prev %}<span class="sy-dot sy-meta-dot" aria-hidden="true">&middot;</span>{% endif %}{% endif %}
+        <span class="sy-meta-lib{% if not local %} is-empty{% endif %}">{% if local %}In Library{% endif %}</span>
     </div>
 
     <div class="sy-role-actions">
@@ -114,13 +118,6 @@
          LEFT STICKY COLUMN: THE ACTOR DOSSIER
          ================================================================ -->
     <aside class="sy-desk" aria-label="Voice actor dossier">
-        <div class="sy-desk-nav">
-            <a href="{{ seiyuu_return_url }}" class="sy-back">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
-                <span>{{ seiyuu_return_label }}</span>
-            </a>
-        </div>
-
         <header class="sy-masthead">
             <div class="sy-eyebrow-row">
                 <span class="sy-eyebrow">Voice Actor</span>
@@ -292,9 +289,22 @@
         {% endif %}
     </section>
 </div>
+<!-- Floating Kinetic Character Preview Card (List Mode Hover) -->
+<div class="sy-char-preview" id="seiyuuCharPreview" aria-hidden="true">
+    <div class="sy-char-preview-media">
+        <img id="seiyuuPreviewImg" class="sy-char-preview-img" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="">
+        <div id="seiyuuPreviewFallback" class="sy-role-fallback sy-char-preview-fallback" hidden>C</div>
+        <span id="seiyuuPreviewRole" class="sy-char-preview-role"></span>
+    </div>
+    <div class="sy-char-preview-body">
+        <strong id="seiyuuPreviewChar" class="sy-char-preview-char"></strong>
+        <p id="seiyuuPreviewAnime" class="sy-char-preview-anime"></p>
+        <span id="seiyuuPreviewMeta" class="sy-char-preview-meta"></span>
+    </div>
+</div>
 {% endif %}
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='seiyuu.js', v='2') }}" defer></script>
+<script src="{{ url_for('static', filename='seiyuu.js', v='5') }}" defer></script>
 {% endblock %}

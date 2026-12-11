@@ -2251,21 +2251,11 @@ body.player-body .modal-title-stack {
 body.player-body .modal-kicker {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
     color: var(--player-accent-bright, var(--v2-accent-bright, #60a5fa));
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-}
-
-body.player-body .modal-kicker::before {
-    content: "";
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--player-accent, var(--v2-accent, #3b82f6));
-    flex-shrink: 0;
 }
 
 body.player-body .player-shortcuts-modal-header h3 {

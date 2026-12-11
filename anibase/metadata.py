@@ -773,7 +773,9 @@ def build_person_bio_content(text):
     )
     paragraphs = []
     for block in re.split(r"\n\s*\n|\n", cleaned):
-        block = block.strip()
+        block = re.sub(r"\s*\|\s*(?:\|\s*)*", " | ", block)
+        block = re.sub(r"^\s*\|\s*|\s*\|\s*$", "", block)
+        block = re.sub(r"[ \t]{2,}", " ", block).strip()
         if not block:
             continue
         segments = []

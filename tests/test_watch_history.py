@@ -2256,6 +2256,48 @@ class SeiyuuPageTests(unittest.TestCase):
         self.assertIn("Twitter", body)
         self.assertIn('target="_blank" rel="noopener noreferrer"', body)
 
+    def test_seiyuu_bio_cleans_dangling_pipe_separators(self):
+        description = (
+            "[Profile](https://agency.example/a) | [Twitter](https://twitter.com/a) | [Instagram](https://instagram.com/a)\n"
+            "[Profile](https://agency.example/b)|[Artist Profile](https://artist.example/b)  |  [Twitter](https://x.com/b)  |  [Website](https://site.example/b) |\n"
+            "[Twitter](https://twitter.com/only) | [Instagram](https://instagram.com/only)"
+        )
+        bio = main.build_person_bio_content(description)
+        rendered_lines = ["".join(seg.get("text", "") for seg in para) for para in bio["paragraphs"]]
+
+        self.assertEqual(rendered_lines, [
+            "Profile",
+            "Profile | Artist Profile | Website",
+        ])
+        self.assertNotIn("| |", " ".join(rendered_lines))
+        self.assertNotIn("  ", " ".join(rendered_lines))
+
+    def test_seiyuu_bio_renders_markdown_links_as_safe_anchors(self):
+        description = (
+            "[Profile](http://www.hirata-office.jp/talent_profile/woman/mikako_komatsu.html) | "
+            "[Artist Profile](https://www.toysfactory.co.jp/artist/mikakokomatsu/) | "
+            "[Website](https://www.hirata-office.jp/komatsu_mikako/)"
+        )
+        response = self.request_profile(self.make_profile(description=description))
+        body = response.get_data(as_text=True)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("[Profile](", body)
+        self.assertNotIn("[Artist Profile](", body)
+        self.assertNotIn("[Website](", body)
+        self.assertIn(
+            '<a href="http://www.hirata-office.jp/talent_profile/woman/mikako_komatsu.html" target="_blank" rel="noopener noreferrer">Profile</a>',
+            body,
+        )
+        self.assertIn(
+            '<a href="https://www.toysfactory.co.jp/artist/mikakokomatsu/" target="_blank" rel="noopener noreferrer">Artist Profile</a>',
+            body,
+        )
+        self.assertIn(
+            '<a href="https://www.hirata-office.jp/komatsu_mikako/" target="_blank" rel="noopener noreferrer">Website</a>',
+            body,
+        )
+
     def test_only_local_roles_link_to_local_anime_route(self):
         roles = [
             {"media_title": "Local Show", "media_title_romaji": "Local Show", "character_name": "Local Character", "character_image": "https://img.example/local-character.jpg", "media_poster": "https://img.example/local-poster.jpg"},

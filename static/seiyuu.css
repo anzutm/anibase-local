@@ -105,7 +105,7 @@ body.seiyuu-v2-body :is(a, button, input):focus-visible {
     top: 0;
     max-height: 100svh;
     overflow-y: auto;
-    padding: 96px 0 28px;
+    padding: 104px 0 28px;
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -115,33 +115,6 @@ body.seiyuu-v2-body :is(a, button, input):focus-visible {
 
 .sy-desk::-webkit-scrollbar {
     display: none;
-}
-
-.sy-desk-nav {
-    display: flex;
-    align-items: center;
-}
-
-.sy-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 12px 0 9px;
-    border-radius: 999px;
-    border: 1px solid var(--v2-glass-border);
-    background: var(--v2-glass-bg);
-    color: color-mix(in srgb, var(--v2-ink) 84%, transparent);
-    font-size: 12px;
-    font-weight: 500;
-    text-decoration: none;
-    transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
-}
-
-.sy-back:hover {
-    border-color: var(--v2-accent-border);
-    background: var(--v2-accent-soft);
-    color: var(--v2-ink);
 }
 
 /* Masthead & Compact Horizontal Identity Lockup */
@@ -161,22 +134,11 @@ body.seiyuu-v2-body :is(a, button, input):focus-visible {
 .sy-eyebrow {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--v2-accent-bright);
-}
-
-.sy-eyebrow::before {
-    content: "";
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--v2-accent);
-    box-shadow: 0 0 8px var(--v2-accent-border);
-    flex-shrink: 0;
 }
 
 .sy-provider {
@@ -250,9 +212,12 @@ body.seiyuu-v2-body :is(a, button, input):focus-visible {
 
 .sy-native {
     margin: 0;
-    font-size: 13px;
-    color: var(--v2-muted);
-    line-height: 1.35;
+    font-family: var(--font-jp);
+    font-size: 14.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: color-mix(in srgb, var(--v2-ink) 80%, var(--v2-muted));
+    line-height: 1.4;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -719,11 +684,11 @@ body.seiyuu-v2-body :is(a, button, input):focus-visible {
 
 .sy-role-grid[data-view-mode="list"] .sy-role {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-columns: 44px minmax(0, 480px) auto auto;
     align-items: center;
     gap: 14px;
-    padding: 10px 12px;
-    margin: 0 -12px;
+    padding: 10px 14px;
+    margin: 0 -14px;
     border-radius: 12px;
     background: transparent;
     transition: background-color 0.16s ease;
@@ -732,6 +697,10 @@ body.seiyuu-v2-body :is(a, button, input):focus-visible {
 .sy-role-grid[data-view-mode="list"] .sy-role:hover,
 .sy-role-grid[data-view-mode="list"] .sy-role:focus-within {
     background: var(--v2-glass-bg);
+}
+
+.sy-role.sy-scatter-pending {
+    opacity: 0;
 }
 
 .sy-role-grid[data-view-mode="list"] .sy-role-character {
@@ -770,7 +739,7 @@ body.seiyuu-v2-body :is(a, button, input):focus-visible {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
 }
 
 .sy-role-char {
@@ -796,22 +765,66 @@ body.seiyuu-v2-body :is(a, button, input):focus-visible {
 }
 
 .sy-role-meta {
-    margin-top: 2px;
     display: flex;
     align-items: center;
     flex-wrap: nowrap;
     min-width: 0;
-    font-size: 11.5px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
-    color: var(--v2-muted);
+    color: color-mix(in srgb, var(--v2-ink) 32%, var(--v2-muted));
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
+.sy-meta-role.is-main {
+    color: var(--v2-ink);
+    font-weight: 500;
+}
+
 .sy-meta-lib {
     color: var(--v2-accent-bright);
     font-weight: 500;
+}
+
+/* Desktop List Mode: Tabular Fixed-Width Metadata Columns */
+.sy-role-grid[data-view-mode="list"] .sy-role-meta {
+    display: grid;
+    grid-template-columns: 104px 44px 70px;
+    align-items: center;
+    gap: 14px;
+    overflow: visible;
+}
+
+.sy-role-grid[data-view-mode="list"] .sy-meta-dot {
+    display: none;
+}
+
+.sy-role-grid[data-view-mode="list"] .sy-meta-role {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sy-role-grid[data-view-mode="list"] .sy-meta-year {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.sy-role-grid[data-view-mode="list"] .sy-meta-lib {
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* Grid Mode: Compact Inline Metadata Line Below Title */
+.sy-role-grid[data-view-mode="grid"] .sy-role-meta {
+    margin-top: -4px;
+    font-size: 11.5px;
+}
+
+.sy-role-grid[data-view-mode="grid"] .sy-role-meta .is-empty {
+    display: none;
 }
 
 .sy-role-actions {
@@ -1060,6 +1073,138 @@ body.seiyuu-v2-body :is(a, button, input):focus-visible {
 }
 
 /* ==========================================================================
+   5B. Floating Kinetic Character Preview Card (List Mode Hover)
+   ========================================================================== */
+
+.sy-char-preview {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 75;
+    width: 220px;
+    border-radius: 14px;
+    border: 1px solid var(--v2-modal-border);
+    background: var(--v2-modal-bg);
+    backdrop-filter: var(--v2-modal-blur);
+    -webkit-backdrop-filter: var(--v2-modal-blur);
+    box-shadow: var(--v2-modal-shadow);
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(-9999px, -9999px, 0) scale(0.94);
+    will-change: transform, opacity;
+    transition: opacity 190ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 190ms;
+}
+
+.sy-char-preview.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 210ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0s;
+}
+
+.sy-char-preview-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    background: var(--v2-surface);
+    overflow: hidden;
+    contain: layout paint;
+}
+
+.sy-char-preview-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 18%;
+    font-size: 0;
+    line-height: 0;
+    color: transparent;
+}
+
+.sy-char-preview-fallback {
+    font-size: 40px;
+}
+
+.sy-char-preview-role {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--v2-glass-bg-strong);
+    border: 1px solid var(--v2-glass-border);
+    color: var(--v2-ink);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.sy-char-preview-role.is-main {
+    color: var(--v2-accent-bright);
+    border-color: var(--v2-accent-border);
+}
+
+.sy-char-preview-role:empty {
+    display: none;
+}
+
+.sy-char-preview-body {
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.sy-char-preview-char {
+    color: var(--v2-ink);
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.sy-char-preview-anime {
+    margin: 0;
+    color: var(--v2-muted);
+    font-size: 11.5px;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.sy-char-preview-meta {
+    margin-top: 2px;
+    color: color-mix(in srgb, var(--v2-ink) 38%, var(--v2-muted));
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.sy-char-preview-meta .is-lib {
+    color: var(--v2-accent-bright);
+    font-weight: 500;
+}
+
+.sy-char-preview-meta:empty {
+    display: none;
+}
+
+@media (max-width: 1024px), (hover: none) {
+    .sy-char-preview {
+        display: none !important;
+    }
+}
+
+/* ==========================================================================
    6. Responsive Breakpoints & Reduced Motion
    ========================================================================== */
 
@@ -1084,6 +1229,52 @@ body.seiyuu-v2-body :is(a, button, input):focus-visible {
 
     .sy-empty--standalone {
         margin-top: 24px;
+    }
+}
+
+@media (max-width: 860px) {
+    .sy-role-grid[data-view-mode="list"] .sy-role {
+        grid-template-columns: 44px minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
+        column-gap: 12px;
+        row-gap: 2px;
+    }
+
+    .sy-role-grid[data-view-mode="list"] .sy-role-character {
+        grid-row: 1 / 3;
+    }
+
+    .sy-role-grid[data-view-mode="list"] .sy-role-copy {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .sy-role-grid[data-view-mode="list"] .sy-role-meta {
+        grid-column: 2;
+        grid-row: 2;
+        display: flex;
+        align-items: center;
+        gap: 0;
+        font-size: 11.5px;
+        overflow: hidden;
+    }
+
+    .sy-role-grid[data-view-mode="list"] .sy-meta-dot {
+        display: inline;
+    }
+
+    .sy-role-grid[data-view-mode="list"] .sy-role-meta .is-empty {
+        display: none;
+    }
+
+    .sy-role-grid[data-view-mode="list"] .sy-meta-year,
+    .sy-role-grid[data-view-mode="list"] .sy-meta-lib {
+        text-align: left;
+    }
+
+    .sy-role-grid[data-view-mode="list"] .sy-role-actions {
+        grid-column: 3;
+        grid-row: 1 / 3;
     }
 }
 
@@ -1114,15 +1305,31 @@ body.seiyuu-v2-body :is(a, button, input):focus-visible {
     }
 
     .sy-role-grid[data-view-mode="list"] .sy-role {
-        grid-template-columns: 40px minmax(0, 1fr) auto;
-        gap: 10px;
+        grid-template-columns: 40px minmax(0, 1fr);
+        grid-template-rows: auto auto auto;
+        column-gap: 10px;
+        row-gap: 3px;
         padding: 9px 8px;
         margin: 0 -8px;
     }
 
     .sy-role-grid[data-view-mode="list"] .sy-role-character {
+        grid-row: 1 / 4;
+        align-self: start;
         width: 40px;
         height: 54px;
+    }
+
+    .sy-role-grid[data-view-mode="list"] .sy-role-actions {
+        grid-column: 2;
+        grid-row: 3;
+        justify-content: flex-start;
+        margin-top: 2px;
+    }
+
+    .sy-role-grid[data-view-mode="list"] .sy-role-action {
+        height: 26px;
+        padding: 0 2px;
     }
 
     .sy-role-grid[data-view-mode="grid"] {
