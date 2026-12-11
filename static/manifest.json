@@ -9,12 +9,12 @@
   "theme_color": "#08090b",
   "icons": [
     {
-      "src": "/static/arcana.jpg",
+      "src": "/static/img/arcana.jpg",
       "sizes": "192x192",
       "type": "image/jpeg"
     },
     {
-      "src": "/static/arcana.jpg",
+      "src": "/static/img/arcana.jpg",
       "sizes": "512x512",
       "type": "image/jpeg"
     }

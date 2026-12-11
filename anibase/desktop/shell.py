@@ -400,7 +400,7 @@ def _get_linux_icon_path() -> str:
     try:
         from anibase.utils import get_resource_dir
         res_dir = get_resource_dir()
-        for candidate in ("favicon.ico", "arcana.jpg", "logo_transparent_cropped.png"):
+        for candidate in ("favicon.ico", "img/arcana.jpg"):
             icon = os.path.join(res_dir, "static", candidate)
             if os.path.isfile(icon):
                 return icon
