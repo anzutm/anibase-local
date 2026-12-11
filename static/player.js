@@ -2824,7 +2824,7 @@ function populateDrawerEpisodes() {
             <div class="player-drawer-thumb-wrap">
                 <img class="player-drawer-thumb" src="${thumbSrc || 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='}" alt="${safeDisplayName}" loading="lazy">
                 ${safeDuration ? `<span class="player-drawer-duration">${safeDuration}</span>` : ''}
-                ${progress > 0 && !isActive ? `<div class="player-drawer-progress"><span style="width: ${progress}%"></span></div>` : ''}
+                ${progress > 0 && !isActive ? `<div class="player-drawer-progress" title="Saved progress: ${Math.round(progress)}% watched"><span style="width: ${progress}%"></span></div>` : ''}
                 <div class="player-drawer-play-icon" aria-hidden="true">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.5 4.86c0-1.08 1.18-1.74 2.1-1.18l11.2 6.84c.88.54.88 1.82 0 2.36L9.6 19.72c-.92.56-2.1-.1-2.1-1.18V4.86z"></path></svg>
                 </div>
@@ -2834,7 +2834,7 @@ function populateDrawerEpisodes() {
                 <div class="player-drawer-ep-title" title="${safeDisplayName}">${safeDisplayName}</div>
                 <div class="player-drawer-status-row">
                     ${isActive ? '<span class="player-drawer-now-playing">Now Playing</span>' : ''}
-                    ${subMetaText ? `<span class="player-drawer-submeta">${escapeHtml(subMetaText)}</span>` : ''}
+                    ${subMetaText ? `<span class="player-drawer-submeta" title="${isWatched ? 'Watched' : `Saved progress: ${Math.round(progress)}% watched`}">${escapeHtml(subMetaText)}</span>` : ''}
                 </div>
             </div>
         `;

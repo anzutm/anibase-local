@@ -242,6 +242,12 @@ body.player-body.player-v2 .player-header-pill {
     transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+body.player-body.player-v2 .player-header-pill svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
 body.player-body.player-v2 .player-header-pill:hover {
     background: rgba(255, 255, 255, 0.08);
     color: #ffffff;
@@ -1910,11 +1916,13 @@ body.player-body .player-drawer-ep-label {
 }
 
 body.player-body .player-drawer-ep-title {
-    color: rgba(244, 244, 245, 0.94);
+    color: color-mix(in srgb, var(--v2-ink) 94%, transparent);
     font-size: 13.5px;
     font-weight: 500;
     letter-spacing: -0.01em;
     line-height: 1.3;
+    min-width: 0;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2273,7 +2281,7 @@ body.player-body .modal-close-btn {
     border-radius: 8px;
     border: none;
     background: transparent;
-    color: rgba(244, 244, 245, 0.56);
+    color: color-mix(in srgb, var(--v2-ink) 74%, transparent);
     font-size: 20px;
     line-height: 1;
     display: inline-flex;
@@ -2313,7 +2321,7 @@ body.player-body .player-shortcuts-modal-body::-webkit-scrollbar-thumb {
 
 body.player-body .modal-shortcuts-category h4 {
     margin: 0 0 6px;
-    color: rgba(244, 244, 245, 0.46);
+    color: color-mix(in srgb, var(--v2-ink) 72%, transparent);
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.09em;
@@ -2354,7 +2362,7 @@ body.player-body .modal-shortcut-row:hover .modal-shortcut-label {
 }
 
 body.player-body .modal-shortcut-label {
-    color: rgba(244, 244, 245, 0.84);
+    color: color-mix(in srgb, var(--v2-ink) 88%, transparent);
     font-size: 12.5px;
     font-weight: 400;
     letter-spacing: -0.005em;
@@ -2399,7 +2407,7 @@ body.player-body .player-shortcuts-modal-footer {
     padding: 11px 22px;
     background: rgba(4, 6, 7, 0.28);
     border-top: 1px solid rgba(255, 255, 255, 0.07);
-    color: rgba(244, 244, 245, 0.5);
+    color: color-mix(in srgb, var(--v2-ink) 74%, transparent);
     font-size: 11.5px;
 }
 
