@@ -799,7 +799,7 @@
             const item = catalogByIndex.get(Number(row.dataset.catalogIndex));
             if (!item) return;
 
-            const poster = item.poster || '/static/arcana.jpg';
+            const poster = item.poster || '/static/img/arcana.jpg';
             if (imgEl && imgEl.getAttribute('src') !== poster) {
                 imgEl.src = poster;
             }

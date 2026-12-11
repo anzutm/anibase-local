@@ -2,7 +2,7 @@
 {% block title %}Preparing Library - AniBase{% endblock %}
 {% block body_class %}setup-body setup-loading-body{% endblock %}
 {% block topbar %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='setup-loading.css', v='3') }}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/setup-loading.css', v='3') }}">{% endblock %}
 
 {% block content %}
 <section class="preparation" id="setupPreparation" data-sync-url="{{ url_for('setup_sync') }}" data-home-url="{{ url_for('index') }}" aria-labelledby="preparationTitle">
@@ -101,4 +101,4 @@
 </section>
 {% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='setup-loading.js', v='1') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/setup-loading.js', v='1') }}" defer></script>{% endblock %}

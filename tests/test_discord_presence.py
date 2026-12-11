@@ -223,7 +223,7 @@ class DiscordPresenceBrowserTests(unittest.TestCase):
                     return {ok:true};
                 };
             }''')
-            page.add_script_tag(path=str(Path(__file__).resolve().parents[1] / 'static/discord-presence.js'))
+            page.add_script_tag(path=str(Path(__file__).resolve().parents[1] / 'static/js/discord-presence.js'))
             page.evaluate('''() => {
                 const video = document.querySelector('video');
                 new AniBaseDiscordPresence(video, () => ({title:'Film', label:'Movie'}));

@@ -55,12 +55,12 @@ class SpotlightSearchApiTests(unittest.TestCase):
         project_root = os.path.dirname(os.path.dirname(__file__))
 
         self.assertTrue(os.path.exists(os.path.join(project_root, "templates", "_spotlight.html")))
-        self.assertTrue(os.path.exists(os.path.join(project_root, "static", "spotlight.css")))
-        self.assertTrue(os.path.exists(os.path.join(project_root, "static", "spotlight.js")))
+        self.assertTrue(os.path.exists(os.path.join(project_root, "static", "css/spotlight.css")))
+        self.assertTrue(os.path.exists(os.path.join(project_root, "static", "js/spotlight.js")))
 
         self.assertIn("templates/_spotlight.html", REQUIRED_ASSETS)
-        self.assertIn("static/spotlight.css", REQUIRED_ASSETS)
-        self.assertIn("static/spotlight.js", REQUIRED_ASSETS)
+        self.assertIn("static/css/spotlight.css", REQUIRED_ASSETS)
+        self.assertIn("static/js/spotlight.js", REQUIRED_ASSETS)
 
         # Check base.html renders spotlight
         resp = self.client.get("/")

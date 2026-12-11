@@ -5,7 +5,7 @@
 
 {% block body_class %}home-page{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='home.css', v='112') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css', v='112') }}">
 {% if featured_slides %}
 <link rel="preload" as="image" href="{{ url_for('banner', anime_name=featured_slides[0].anime.name) }}" fetchpriority="high">
 {% endif %}
@@ -449,7 +449,7 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='home-motion.js', v='9') }}"></script>
-<script src="{{ url_for('static', filename='home-scatter.js', v='28') }}"></script>
-<script src="{{ url_for('static', filename='home.js', v='1') }}"></script>
+<script src="{{ url_for('static', filename='js/home-motion.js', v='9') }}"></script>
+<script src="{{ url_for('static', filename='js/home-scatter.js', v='28') }}"></script>
+<script src="{{ url_for('static', filename='js/home.js', v='1') }}"></script>
 {% endblock %}

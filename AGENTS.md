@@ -8,7 +8,7 @@ Single source of truth for engineering, design, and workflow rules in this repos
 
 AniBase is a **local-first personal anime library** (local files, LAN streaming, external players, desktop shell) with online sync to AniList/MyAnimeList. Stay on the current stack; do **not** migrate to cloud hosting, hosted databases, Node/React/Tailwind frameworks, or bundlers.
 
-- **Stack:** Python 3 + Flask (`create_app()` in `anibase/__init__.py`), Jinja2 (`templates/`), SQLite + FTS5 (`anibase/db.py`), Vanilla ES6+ JS & CSS (`static/`), Plyr (`static/plyr.js`), media pipeline (`anibase/ffmpeg.py`, `anibase/thumbnails.py`, `anibase/subtitles.py`).
+- **Stack:** Python 3 + Flask (`create_app()` in `anibase/__init__.py`), Jinja2 (`templates/`), SQLite + FTS5 (`anibase/db.py`), Vanilla ES6+ JS & CSS (`static/`), Plyr (`static/js/plyr.js`), media pipeline (`anibase/ffmpeg.py`, `anibase/thumbnails.py`, `anibase/subtitles.py`).
 - **Layout:**
   - `main.py` (web server) · `tray_ui.py` (tray app) · `anibase/desktop/` (desktop shell helpers).
   - `anibase/` core services: `constants.py`, `db.py`, `scanner.py`, `metadata.py`, `media.py`, `player.py`, `watch.py`, `watcher.py`, `watchlist_tracker.py`, `download_manager.py`, `settings.py`, `utils.py`, `crypto.py`.
@@ -20,7 +20,7 @@ AniBase is a **local-first personal anime library** (local files, LAN streaming,
   - Targeted tests (prefer over full suite): `.venv/bin/python -m unittest tests.<module> -v` — e.g. `test_movie_player`, `test_seo_meta`, `test_settings_paths`, `test_shortcuts`, `test_spotlight`, `test_external_anime`, `test_desktop`, `test_watch_history`, `test_mal_profile`, `test_samehadaku`, `test_lendrive`.
   - Static sanity: `node --check static/<file>.js`; CSS `{`/`}` balance; bump `?v=N` cache-busters for every edited CSS/JS.
 
-## 2. Theme Tokens (`static/core.css`)
+## 2. Theme Tokens (`static/css/core.css`)
 
 Four themes: `:root` **Dark Blue** (default), `[data-theme="dark-green"]`, `[data-theme="dark-orange"]`, `[data-theme="dark-rose"]` (**Crimson Rose**).
 
@@ -62,10 +62,10 @@ Four themes: `:root` **Dark Blue** (default), `[data-theme="dark-green"]`, `[dat
 
 - **English-only UI copy:** labels, placeholders, tooltips, toasts, prompts, empty/error states, and backend-generated strings. Never translate content data (anime titles, folder names, `Samehadaku`/`Lendrive`, `Sub Indo`/`DualSubs`). Use "Movie/Movies" (never "Film/Films") in UI copy, pluralized by count.
 - **Plain copy, no slogans:** no decorative eyebrows/kickers ("YOUR PRIVATE CINEMA", "Settle in."), no marketing taglines, no fake mockups or filler stats.
-- **Normalize before rendering:** formats (`TV_SHORT` → `TV Short`, `MOVIE` → `Movie`, etc.), statuses (`FINISHED` → `Finished`), scores `0–100` → `★ 7.7`, separators `·` with `margin: 0 5px`, Indonesian relative times via `normalize_relative_time()` (`anibase/utils.py`) / `formatRelativeTimeEn()` (`static/topbar-notifications.js`).
+- **Normalize before rendering:** formats (`TV_SHORT` → `TV Short`, `MOVIE` → `Movie`, etc.), statuses (`FINISHED` → `Finished`), scores `0–100` → `★ 7.7`, separators `·` with `margin: 0 5px`, Indonesian relative times via `normalize_relative_time()` (`anibase/utils.py`) / `formatRelativeTimeEn()` (`static/js/topbar-notifications.js`).
 - **Keycaps:** `←`/`→`/`↑`/`↓`, uppercase letters, modifiers as separate `<kbd>` (`Shift` + `S`).
-- **Player shortcuts** (`DEFAULT_PLAYER_SHORTCUTS` in `anibase/constants.py`): `aniskip` = `Shift+S`, `screenshot` = `S`. Listeners in `static/player.js` validate modifier keys strictly; legacy `("s","s")` configs auto-migrate in `anibase/utils.py`.
-- **Single source of truth for shared state:** e.g. `syncUnreadState()` in `static/topbar-notifications.js` drives `#notificationBadge`, `#epNotifCountBadge`, and `#ongoingNotificationSummary`.
+- **Player shortcuts** (`DEFAULT_PLAYER_SHORTCUTS` in `anibase/constants.py`): `aniskip` = `Shift+S`, `screenshot` = `S`. Listeners in `static/js/player.js` validate modifier keys strictly; legacy `("s","s")` configs auto-migrate in `anibase/utils.py`.
+- **Single source of truth for shared state:** e.g. `syncUnreadState()` in `static/js/topbar-notifications.js` drives `#notificationBadge`, `#epNotifCountBadge`, and `#ongoingNotificationSummary`.
 - **No inline `<script>` or `style="..."` / `onclick` in templates:** extract to `static/*.js` and pass server data via `data-*` attributes.
 
 ## 5. Surface Map
@@ -92,10 +92,10 @@ Four themes: `:root` **Dark Blue** (default), `[data-theme="dark-green"]`, `[dat
 
 ### Remaining v1 Surfaces — open for v2 redesign
 
-- **About:** `templates/project-overview.html`, `static/about.css` | `/about`.
-- **MAL Profile:** `templates/mal_profile.html`, `static/mal-profile.css` | `/profile`, `/mal/profile`, `api/tracking_routes.py`.
-- **External Anime:** `templates/external_anime.html`, `static/external-anime.css`.
-- **Setup:** `templates/setup.html` (`static/setup.css`), `templates/setup_loading.html` (`static/setup-loading.css`, `static/setup-loading.js`).
+- **About:** `templates/project-overview.html`, `static/css/about.css` | `/about`.
+- **MAL Profile:** `templates/mal_profile.html`, `static/css/mal-profile.css` | `/profile`, `/mal/profile`, `api/tracking_routes.py`.
+- **External Anime:** `templates/external_anime.html`, `static/css/external-anime.css`.
+- **Setup:** `templates/setup.html` (`static/css/setup.css`), `templates/setup_loading.html` (`static/css/setup-loading.css`, `static/js/setup-loading.js`).
 
 ## 6. `design-taste-frontend` Skill Integration
 

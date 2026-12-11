@@ -51,17 +51,17 @@ class AssBrowserTests(unittest.TestCase):
             @fixture.get('/')
             def index():
                 return '''<!doctype html><html><head>
-                <link rel="stylesheet" href="/static/plyr.css">
-                <link rel="stylesheet" href="/static/subtitles.css">
+                <link rel="stylesheet" href="/static/css/plyr.css">
+                <link rel="stylesheet" href="/static/css/subtitles.css">
                 <style>body {margin:0} #frame {width:640px} video {width:100%}</style>
                 </head><body><div id="frame"><video id="video" controls playsinline>
                 <source src="/video" type="video/mp4">
                 <track kind="subtitles" srclang="und" label="Auto subtitles" default
                     src="data:text/vtt,WEBVTT%0A%0A" data-subtitle-src="/subtitle">
                 </video></div>
-                <script src="/static/plyr.js"></script><script src="/static/subtitles.js"></script>
+                <script src="/static/js/plyr.js"></script><script src="/static/js/subtitles.js"></script>
                 <script>window.player = new Plyr(document.getElementById('video'), {
-                    iconUrl:'/static/plyr.svg',captions:{active:true,update:true,language:'und'}});
+                    iconUrl:'/static/img/plyr.svg',captions:{active:true,update:true,language:'und'}});
                 window.subs = new AniBaseSubtitles(document.getElementById('video'), player);
                 </script></body></html>'''
 

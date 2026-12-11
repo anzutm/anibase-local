@@ -12,7 +12,7 @@
     font-style: normal;
     font-weight: 300;
     font-display: block;
-    src: url('fonts/neue-montreal/NeueMontreal-Light.otf') format('opentype');
+    src: url('../fonts/neue-montreal/NeueMontreal-Light.otf') format('opentype');
 }
 
 @font-face {
@@ -20,7 +20,7 @@
     font-style: italic;
     font-weight: 300;
     font-display: block;
-    src: url('fonts/neue-montreal/NeueMontreal-LightItalic.otf') format('opentype');
+    src: url('../fonts/neue-montreal/NeueMontreal-LightItalic.otf') format('opentype');
 }
 
 @font-face {
@@ -28,7 +28,7 @@
     font-style: normal;
     font-weight: 400;
     font-display: block;
-    src: url('fonts/neue-montreal/NeueMontreal-Regular.otf') format('opentype');
+    src: url('../fonts/neue-montreal/NeueMontreal-Regular.otf') format('opentype');
 }
 
 @font-face {
@@ -36,7 +36,7 @@
     font-style: italic;
     font-weight: 400;
     font-display: block;
-    src: url('fonts/neue-montreal/NeueMontreal-Italic.otf') format('opentype');
+    src: url('../fonts/neue-montreal/NeueMontreal-Italic.otf') format('opentype');
 }
 
 @font-face {
@@ -44,7 +44,7 @@
     font-style: normal;
     font-weight: 500;
     font-display: block;
-    src: url('fonts/neue-montreal/NeueMontreal-Medium.otf') format('opentype');
+    src: url('../fonts/neue-montreal/NeueMontreal-Medium.otf') format('opentype');
 }
 
 @font-face {
@@ -52,7 +52,7 @@
     font-style: italic;
     font-weight: 500;
     font-display: block;
-    src: url('fonts/neue-montreal/NeueMontreal-MediumItalic.otf') format('opentype');
+    src: url('../fonts/neue-montreal/NeueMontreal-MediumItalic.otf') format('opentype');
 }
 
 @font-face {
@@ -60,7 +60,7 @@
     font-style: normal;
     font-weight: 600 900;
     font-display: block;
-    src: url('fonts/neue-montreal/NeueMontreal-Bold.otf') format('opentype');
+    src: url('../fonts/neue-montreal/NeueMontreal-Bold.otf') format('opentype');
 }
 
 @font-face {
@@ -68,7 +68,7 @@
     font-style: italic;
     font-weight: 600 900;
     font-display: block;
-    src: url('fonts/neue-montreal/NeueMontreal-BoldItalic.otf') format('opentype');
+    src: url('../fonts/neue-montreal/NeueMontreal-BoldItalic.otf') format('opentype');
 }
 
 /* Local Japanese Typography — Noto Serif JP (100% Offline) */
@@ -78,7 +78,7 @@
     font-style: normal;
     font-weight: 200;
     font-display: swap;
-    src: url('fonts/Noto_Serif_JP/NotoSerifJP-ExtraLight.otf') format('opentype');
+    src: url('../fonts/Noto_Serif_JP/NotoSerifJP-ExtraLight.otf') format('opentype');
 }
 
 @font-face {
@@ -86,7 +86,7 @@
     font-style: normal;
     font-weight: 300;
     font-display: swap;
-    src: url('fonts/Noto_Serif_JP/NotoSerifJP-Light.otf') format('opentype');
+    src: url('../fonts/Noto_Serif_JP/NotoSerifJP-Light.otf') format('opentype');
 }
 
 @font-face {
@@ -94,7 +94,7 @@
     font-style: normal;
     font-weight: 400;
     font-display: swap;
-    src: url('fonts/Noto_Serif_JP/NotoSerifJP-Regular.otf') format('opentype');
+    src: url('../fonts/Noto_Serif_JP/NotoSerifJP-Regular.otf') format('opentype');
 }
 
 @font-face {
@@ -102,7 +102,7 @@
     font-style: normal;
     font-weight: 500;
     font-display: swap;
-    src: url('fonts/Noto_Serif_JP/NotoSerifJP-Medium.otf') format('opentype');
+    src: url('../fonts/Noto_Serif_JP/NotoSerifJP-Medium.otf') format('opentype');
 }
 
 @font-face {
@@ -110,7 +110,7 @@
     font-style: normal;
     font-weight: 600;
     font-display: swap;
-    src: url('fonts/Noto_Serif_JP/NotoSerifJP-SemiBold.otf') format('opentype');
+    src: url('../fonts/Noto_Serif_JP/NotoSerifJP-SemiBold.otf') format('opentype');
 }
 
 @font-face {
@@ -118,7 +118,7 @@
     font-style: normal;
     font-weight: 700;
     font-display: swap;
-    src: url('fonts/Noto_Serif_JP/NotoSerifJP-Bold.otf') format('opentype');
+    src: url('../fonts/Noto_Serif_JP/NotoSerifJP-Bold.otf') format('opentype');
 }
 
 @font-face {
@@ -126,7 +126,7 @@
     font-style: normal;
     font-weight: 900;
     font-display: swap;
-    src: url('fonts/Noto_Serif_JP/NotoSerifJP-Black.otf') format('opentype');
+    src: url('../fonts/Noto_Serif_JP/NotoSerifJP-Black.otf') format('opentype');
 }
 
 /* ==========================================================================

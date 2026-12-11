@@ -43,7 +43,7 @@ class CachingAndCompressionTestCase(unittest.TestCase):
             self.assertIn('AniBase', text)
 
     def test_static_css_compressed_and_cached_immutable_when_versioned(self):
-        with self.client.get('/static/core.css?v=1', headers={'Accept-Encoding': 'gzip'}) as resp:
+        with self.client.get('/static/css/core.css?v=1', headers={'Accept-Encoding': 'gzip'}) as resp:
             self.assertEqual(resp.status_code, 200)
             self.assertEqual(resp.headers.get('Content-Encoding'), 'gzip')
             cache_control = resp.headers.get('Cache-Control', '')
@@ -54,7 +54,7 @@ class CachingAndCompressionTestCase(unittest.TestCase):
             self.assertLess(len(resp.data), 70000)
 
     def test_static_asset_unversioned_has_standard_cache(self):
-        with self.client.get('/static/core.css') as resp:
+        with self.client.get('/static/css/core.css') as resp:
             self.assertEqual(resp.status_code, 200)
             cache_control = resp.headers.get('Cache-Control', '')
             self.assertIn('public', cache_control)

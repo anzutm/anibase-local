@@ -5,7 +5,7 @@
 {% block meta_description %}Browse animation productions, catalog history, and series produced by {{ studio_name }} on AniBase.{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='studio-redesign.css', v='20') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/studio-redesign.css', v='20') }}">
 {% endblock %}
 
 {% block topbar_brand %}
@@ -267,7 +267,7 @@
                             alt="{{ anime.name }}"
                             loading="lazy"
                             decoding="async"
-                            onerror="this.classList.add('is-broken');this.src='/static/arcana.jpg';this.onerror=null;"
+                            onerror="this.classList.add('is-broken');this.src='/static/img/arcana.jpg';this.onerror=null;"
                         >
                     </div>
                     <div class="st-card-info">
@@ -308,7 +308,7 @@
                         alt="{{ anime.name }}"
                         loading="lazy"
                         decoding="async"
-                        onerror="this.classList.add('is-broken');this.src='/static/arcana.jpg';this.onerror=null;"
+                        onerror="this.classList.add('is-broken');this.src='/static/img/arcana.jpg';this.onerror=null;"
                     >
                 </div>
 
@@ -377,6 +377,6 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='studio-canvas.js', v='5') }}" defer></script>
-<script src="{{ url_for('static', filename='studio.js', v='11') }}" defer></script>
+<script src="{{ url_for('static', filename='js/studio-canvas.js', v='5') }}" defer></script>
+<script src="{{ url_for('static', filename='js/studio.js', v='11') }}" defer></script>
 {% endblock %}

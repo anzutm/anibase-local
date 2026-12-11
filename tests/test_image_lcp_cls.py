@@ -72,7 +72,7 @@ class ImageLcpClsTestCase(unittest.TestCase):
         self.assertIn('<img class="ext-backdrop-img" src="{{ anime.banner }}" alt="" fetchpriority="high" decoding="async">', content)
 
     def test_style_css_optimizations(self):
-        with open('static/core.css', 'r', encoding='utf-8') as f:
+        with open('static/css/core.css', 'r', encoding='utf-8') as f:
             content = f.read()
 
         # No blocking external font @import
@@ -96,42 +96,42 @@ class ImageLcpClsTestCase(unittest.TestCase):
             self.assertIn('NeueMontreal-Regular.otf', content, f"Missing NeueMontreal font preload in {template}")
 
     def test_no_duplicate_font_face_in_external_css(self):
-        with open('static/external-anime.css', 'r', encoding='utf-8') as f:
+        with open('static/css/external-anime.css', 'r', encoding='utf-8') as f:
             content = f.read()
         self.assertNotIn('@font-face', content)
 
     def test_mobile_glass_and_card_rendering_throttled(self):
-        with open('static/core.css', 'r', encoding='utf-8') as f:
+        with open('static/css/core.css', 'r', encoding='utf-8') as f:
             style_css = f.read()
         self.assertIn('@media (max-width: 768px), (hover: none)', style_css)
         self.assertIn('--glass: blur(6px) saturate(120%);', style_css)
         self.assertIn('--glass: none;', style_css)
         self.assertIn('content-visibility: auto;', style_css)
 
-        with open('static/home.css', 'r', encoding='utf-8') as f:
+        with open('static/css/home.css', 'r', encoding='utf-8') as f:
             home_css = f.read()
         self.assertIn('content-visibility: auto;', home_css)
         self.assertIn('contain-intrinsic-size: auto 330px;', home_css)
         self.assertIn('@media (hover: none), (pointer: coarse), (max-width: 768px)', home_css)
 
-        with open('static/anime-redesign.css', 'r', encoding='utf-8') as f:
+        with open('static/css/anime-redesign.css', 'r', encoding='utf-8') as f:
             anime_css = f.read()
         self.assertIn('content-visibility: auto;', anime_css)
         self.assertIn('contain-intrinsic-size: auto 240px;', anime_css)
 
-        with open('static/movies-redesign.css', 'r', encoding='utf-8') as f:
+        with open('static/css/movies-redesign.css', 'r', encoding='utf-8') as f:
             movies_css = f.read()
         self.assertIn('content-visibility: auto;', movies_css)
         self.assertIn('contain-intrinsic-size: auto 330px;', movies_css)
 
     def test_mobile_motion_throttled_in_js(self):
-        with open('static/home-motion.js', 'r', encoding='utf-8') as f:
+        with open('static/js/home-motion.js', 'r', encoding='utf-8') as f:
             home_js = f.read()
         self.assertIn('const isMobile = matchMedia', home_js)
         self.assertIn('if (!element || reduced.matches || isMobile || document.hidden || !element.animate) return;', home_js)
         self.assertIn('window.addEventListener(\'scroll\'', home_js)
 
-        with open('static/movies.js', 'r', encoding='utf-8') as f:
+        with open('static/js/movies.js', 'r', encoding='utf-8') as f:
             movies_js = f.read()
         self.assertIn('IntersectionObserver', movies_js)
         self.assertIn('window.addEventListener(\'scroll\'', movies_js)

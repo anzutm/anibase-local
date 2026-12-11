@@ -126,3 +126,6 @@ releases/
 *.temp
 *.bak
 .cache/
+
+# Local agent skills
+skills-lock.json

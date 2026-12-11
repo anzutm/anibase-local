@@ -1,4 +1,4 @@
-// static/global-mini-player.js
+// static/js/global-mini-player.js
 /**
  * Global Persistent Floating Mini Player across Pages for AniBase.
  * Reads playback state from sessionStorage and maintains persistent video playback across page navigation.

@@ -29,8 +29,8 @@
     <meta name="twitter:image" content="{{ url_for('banner', anime_name=watch_display_name if is_movie else anime_name) }}">
 
     <!-- Plyr & SubtitlesOctopus Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='plyr.css') }}" />
-    <link rel="stylesheet" href="{{ url_for('static', filename='subtitles.css', v='1') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/plyr.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/subtitles.css', v='1') }}" />
     <style>
         html,body{background-color:#040607;color:#f4f4f5;font-family:'Neue Montreal',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
         @view-transition{navigation:auto;}
@@ -55,9 +55,9 @@
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Regular.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="expect" href="#v2RenderReady" blocking="render">
-    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='21') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='player-redesign.css', v='51') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='7') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='21') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/player-redesign.css', v='51') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/desktop-titlebar.css', v='7') }}">
 </head>
 
 <body class="player-body player-v2 {% if is_linux %}titlebar-macos{% else %}titlebar-windows{% endif %}">
@@ -575,7 +575,7 @@
 </div>
 
 <!-- Player Libraries -->
-<script src="{{ url_for('static', filename='plyr.js') }}"></script>
+<script src="{{ url_for('static', filename='js/plyr.js') }}"></script>
 
 <!-- Metadata container for synchronizing data to JavaScript without triggering linter warnings -->
 <div id="player-data-container" style="display: none;"
@@ -624,7 +624,7 @@
         window.PLAYER_AUTO_NEXT = config.autoNext === '1';
         window.PLAYER_DEFAULT_AUDIO = config.defaultAudio || 'jpn';
         window.PLAYER_DEFAULT_SUB = config.defaultSub || 'ind';
-        window.PLYR_ICON_URL = "{{ url_for('static', filename='plyr.svg') }}";
+        window.PLYR_ICON_URL = "{{ url_for('static', filename='img/plyr.svg') }}";
         window.ANIBASE_ACTION_TOKEN = "{{ action_token }}";
         window.PLAYER_URL_TEMPLATE = config.playerUrlTemplate;
         window.STREAM_URL_TEMPLATE = config.streamUrlTemplate;
@@ -644,13 +644,13 @@
         if (fill) fill.style.width = `${value}%`;
     });
 </script>
-<script src="{{ url_for('static', filename='subtitles.js', v='1') }}"></script>
-<script src="{{ url_for('static', filename='discord-presence.js', v='1') }}"></script>
-<script src="{{ url_for('static', filename='player.js', v='player-ui-50') }}"></script>
-<script src="{{ url_for('static', filename='episode-thumbnails.js', v='2') }}"></script>
+<script src="{{ url_for('static', filename='js/subtitles.js', v='1') }}"></script>
+<script src="{{ url_for('static', filename='js/discord-presence.js', v='1') }}"></script>
+<script src="{{ url_for('static', filename='js/player.js', v='player-ui-50') }}"></script>
+<script src="{{ url_for('static', filename='js/episode-thumbnails.js', v='2') }}"></script>
 
-<script src="{{ url_for('static', filename='desktop-titlebar.js', v='4') }}"></script>
-<script src="{{ url_for('static', filename='page-transitions.js', v='5') }}"></script>
+<script src="{{ url_for('static', filename='js/desktop-titlebar.js', v='4') }}"></script>
+<script src="{{ url_for('static', filename='js/page-transitions.js', v='5') }}"></script>
 <span id="v2RenderReady" hidden></span>
 </body>
 

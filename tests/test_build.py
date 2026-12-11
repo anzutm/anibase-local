@@ -52,7 +52,7 @@ class BuildPackagingTests(unittest.TestCase):
         self.make_assets(release / '_internal')
         with patch.object(build, 'PROJECT_ROOT', source):
             build.validate_packaged_assets(release)
-            (release / '_internal/static/home-motion.js').write_bytes(b'old script')
+            (release / '_internal/static/js/home-motion.js').write_bytes(b'old script')
             with self.assertRaisesRegex(ValueError, 'home-motion.js'):
                 build.validate_packaged_assets(release)
 

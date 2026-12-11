@@ -79,16 +79,16 @@
     <link rel="preload" as="image" href="{{ (anime_info.banner or anime_info.poster) if anime_info else url_for('banner', anime_name=anime_name) }}" fetchpriority="high">
     {% endif %}
     <link rel="expect" href="#v2RenderReady" blocking="render">
-    <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='21') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='16') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='24') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='136') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='21') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/samehadaku-downloader.css', v='16') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/topbar.css', v='24') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/anime-redesign.css', v='136') }}">
     {% if is_movie %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='movie-detail.css', v='40') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/movie-detail.css', v='40') }}">
     {% endif %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='spotlight.css', v='8') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='global-mini-player.css', v='7') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='desktop-titlebar.css', v='7') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/spotlight.css', v='8') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global-mini-player.css', v='7') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/desktop-titlebar.css', v='7') }}">
 </head>
 
 <body class="anime-detail-body anime-v2{% if is_movie %} movie-detail-body{% endif %} {% if is_linux %}titlebar-macos{% else %}titlebar-windows{% endif %}">
@@ -321,7 +321,7 @@
                 decoding="async"
                 width="216"
                 height="324"
-                onerror="this.classList.add('is-broken');this.src='/static/arcana.jpg';this.onerror=null;"
+                onerror="this.classList.add('is-broken');this.src='/static/img/arcana.jpg';this.onerror=null;"
             >
         </div>
     </div>
@@ -1741,7 +1741,7 @@ window.addEventListener('pageshow', (event) => {
 });
 </script>
 {% if is_movie and episodes %}
-<script src="{{ url_for('static', filename='movie-detail.js', v='3') }}" defer></script>
+<script src="{{ url_for('static', filename='js/movie-detail.js', v='3') }}" defer></script>
 {% endif %}
 <script>
 document.addEventListener('click', async function(event) {
@@ -2080,16 +2080,16 @@ window.initializeMetadataMatch();
     }
 })();
 </script>
-<script src="{{ url_for('static', filename='topbar-notifications.js', v='4') }}"></script>
-<script src="{{ url_for('static', filename='episode-thumbnails.js', v='2') }}"></script>
-<script src="{{ url_for('static', filename='anime-hero-motion.js', v='27') }}"></script>
+<script src="{{ url_for('static', filename='js/topbar-notifications.js', v='4') }}"></script>
+<script src="{{ url_for('static', filename='js/episode-thumbnails.js', v='2') }}"></script>
+<script src="{{ url_for('static', filename='js/anime-hero-motion.js', v='27') }}"></script>
 {% include "_spotlight.html" %}
-<script src="{{ url_for('static', filename='spotlight.js', v='7') }}"></script>
+<script src="{{ url_for('static', filename='js/spotlight.js', v='7') }}"></script>
 {% include "_global_mini_player.html" %}
-<script src="{{ url_for('static', filename='global-mini-player.js', v='5') }}"></script>
-<script src="{{ url_for('static', filename='desktop-titlebar.js', v='4') }}"></script>
-<script src="{{ url_for('static', filename='page-transitions.js', v='5') }}"></script>
-<script src="{{ url_for('static', filename='samehadaku-downloader.js', v='11') }}" defer></script>
+<script src="{{ url_for('static', filename='js/global-mini-player.js', v='5') }}"></script>
+<script src="{{ url_for('static', filename='js/desktop-titlebar.js', v='4') }}"></script>
+<script src="{{ url_for('static', filename='js/page-transitions.js', v='5') }}"></script>
+<script src="{{ url_for('static', filename='js/samehadaku-downloader.js', v='11') }}" defer></script>
 <script type="speculationrules">
 {
   "prefetch": [

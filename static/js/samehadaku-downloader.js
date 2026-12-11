@@ -1,5 +1,5 @@
 /**
- * static/samehadaku-downloader.js
+ * static/js/samehadaku-downloader.js
  * Frontend logic for Samehadaku episode downloader in AniBase.
  * Mendukung Rilisan Episode Terbaru secara instan saat modal dibuka,
  * pencarian global anime, dan pemilihan resolusi unduhan langsung.
@@ -1124,7 +1124,7 @@
         const rawTitle = details.title || currentAnimeName || 'Detail Anime';
         const cleanTitle = rawTitle.replace(/[\s\-–—]+$/, '');
         currentAnimeName = cleanTitle;
-        const posterFallback = sanitizeHttpUrl(details.poster, '/static/arcana.jpg');
+        const posterFallback = sanitizeHttpUrl(details.poster, '/static/img/arcana.jpg');
 
         // Perbarui nomor episode lokal dari data pustaka
         const localLib = details.local_library || {};
@@ -2265,7 +2265,7 @@
             document.body.appendChild(toast);
         }
 
-        const thumb = sanitizeHttpUrl(notif.thumbnail, '/static/arcana.jpg');
+        const thumb = sanitizeHttpUrl(notif.thumbnail, '/static/img/arcana.jpg');
         const safeThumb = escapeHtml(thumb);
         const safeTitle = escapeHtml(notif.anime_name || 'Ongoing Anime');
         const safeEp = escapeHtml(`Episode ${notif.episode_number} now available`);
@@ -2278,7 +2278,7 @@
                 <button type="button" class="samehadaku-toast-close" id="btnCloseOngoingToast" aria-label="Close">&times;</button>
             </div>
             <div class="samehadaku-toast-body">
-                <img src="${safeThumb}" class="samehadaku-toast-thumb" alt="" onerror="this.onerror=null;this.src='/static/arcana.jpg'">
+                <img src="${safeThumb}" class="samehadaku-toast-thumb" alt="" onerror="this.onerror=null;this.src='/static/img/arcana.jpg'">
                 <div class="samehadaku-toast-info">
                     <div class="samehadaku-toast-title" title="${safeTitle}">${safeTitle}</div>
                     <div class="samehadaku-toast-ep">${safeEp}</div>

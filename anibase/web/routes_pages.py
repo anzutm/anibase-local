@@ -397,7 +397,7 @@ def _normalize_studio_score(raw_value):
 
 
 def _build_studio_canvas_poster(raw_url):
-    fallback = url_for("static", filename="arcana.jpg")
+    fallback = url_for("static", filename="img/arcana.jpg")
     url = str(raw_url or "").strip()
     if not url:
         return fallback
@@ -536,7 +536,7 @@ def studio_page(studio_name):
             "id": p.get("id"),
             "name": p.get("name") or "Untitled",
             "search_text": search_text,
-            "poster": p.get("poster") or url_for("static", filename="arcana.jpg"),
+            "poster": p.get("poster") or url_for("static", filename="img/arcana.jpg"),
             "canvas_poster": canvas_poster,
             "format_key": fmt_key,
             "format_label": p["format_label"],
@@ -1674,7 +1674,7 @@ def favicon():
     if os.path.isfile(ico_path):
         return send_file(ico_path, mimetype="image/x-icon")
     return send_file(
-        os.path.join(RESOURCE_DIR, "static", "arcana.jpg"),
+        os.path.join(RESOURCE_DIR, "static", "img/arcana.jpg"),
         mimetype="image/jpeg"
     )
 
