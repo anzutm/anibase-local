@@ -4,6 +4,7 @@
 import json
 import os
 import shutil
+from urllib.parse import quote
 
 from flask import jsonify, request
 
@@ -57,6 +58,8 @@ def inspect_folder_path(path_str: str, is_movie: bool = False) -> dict:
 
     subfolders = 0
     videos = 0
+    subfolder_names = []
+    video_titles = []
     try:
         with os.scandir(clean_p) as it:
             for entry in it:
@@ -64,29 +67,46 @@ def inspect_folder_path(path_str: str, is_movie: bool = False) -> dict:
                     continue
                 if entry.is_dir():
                     subfolders += 1
+                    subfolder_names.append(entry.name)
                 elif entry.is_file():
                     ext = os.path.splitext(entry.name)[1].lower()
                     if ext in api.VIDEO_EXTENSIONS:
                         videos += 1
+                        video_titles.append(os.path.splitext(entry.name)[0])
     except Exception as e:
         return {
             "path": raw,
             "status": "unreadable",
             "exists": True,
             "is_dir": True,
-            "message": f"Tidak dapat membaca isi folder: {e}",
+            "message": f"Unable to read folder contents: {e}",
         }
 
     free_label = ""
     free_gb = 0.0
     total_gb = 0.0
+    used_pct = 0.0
     try:
         usage = shutil.disk_usage(clean_p)
         free_gb = round(usage.free / (1024 ** 3), 1)
         total_gb = round(usage.total / (1024 ** 3), 1)
+        used_pct = round(((usage.total - usage.free) / usage.total) * 100, 1) if usage.total > 0 else 0.0
         free_label = f"{free_gb} GB free / {total_gb} GB"
     except Exception:
         pass
+
+    if is_movie:
+        poster_items = [
+            {"title": title, "url": f"/poster/{quote(title, safe='')}"}
+            for title in sorted(video_titles, key=str.lower)[:8]
+        ]
+        poster_total = len(video_titles)
+    else:
+        poster_items = [
+            {"title": name, "url": f"/poster/{quote(name, safe='')}"}
+            for name in sorted(subfolder_names, key=str.lower)[:8]
+        ]
+        poster_total = len(subfolder_names)
 
     if is_movie:
         if videos > 0:
@@ -97,11 +117,11 @@ def inspect_folder_path(path_str: str, is_movie: bool = False) -> dict:
             count_label = "Empty folder (0 movies)"
     else:
         if subfolders > 0:
-            count_label = f"{subfolders} folder anime"
+            count_label = f"{subfolders} anime {'folder' if subfolders == 1 else 'folders'}"
         elif videos > 0:
-            count_label = f"{videos} berkas video langsung"
+            count_label = f"{videos} direct video {'file' if videos == 1 else 'files'}"
         else:
-            count_label = "Folder kosong (0 anime)"
+            count_label = "Empty folder (0 anime)"
 
     full_message = f"{count_label}" + (f" • {free_label}" if free_label else "")
 
@@ -114,8 +134,11 @@ def inspect_folder_path(path_str: str, is_movie: bool = False) -> dict:
         "videos": videos,
         "free_gb": free_gb,
         "total_gb": total_gb,
+        "used_pct": used_pct,
         "free_label": free_label,
         "count_label": count_label,
+        "posters": poster_items,
+        "poster_total": poster_total,
         "message": full_message,
     }
 
