@@ -340,9 +340,10 @@ body.home-page {
     transition-delay: .1s;
 }
 
-.home-page .home-spotlight-rating {
+.home-page .home-spotlight-rating,
+.home-page .card-rating {
     font-weight: 600;
-    color: var(--v2-ink);
+    color: var(--v2-accent-bright);
 }
 
 .home-page .home-meta-sep {
@@ -1246,21 +1247,22 @@ body.home-page {
 /* High-Contrast Glass Status Badge with Status Dot */
 .home-page .scatter-poster-badge {
     position: absolute;
-    top: 8px;
-    left: 8px;
+    top: 10px;
+    left: 10px;
     z-index: 3;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    max-width: calc(100% - 16px);
-    padding: 4px 8px;
+    gap: 6px;
+    max-width: calc(100% - 20px);
+    min-height: 26px;
+    padding: 5px 11px;
     border-radius: 999px;
     background: var(--home-glass-bg-strong);
-    border: var(--home-glass-border);
+    border: none;
     color: var(--home-ink);
     font-family: var(--home-font-mono);
-    font-size: 8px;
-    font-weight: 500;
+    font-size: 10px;
+    font-weight: 600;
     letter-spacing: .07em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -1269,8 +1271,8 @@ body.home-page {
 }
 
 .home-page .scatter-status-dot {
-    width: 6px;
-    height: 6px;
+    width: 6.5px;
+    height: 6.5px;
     border-radius: 50%;
     flex-shrink: 0;
     background: var(--v2-muted);
@@ -1278,7 +1280,7 @@ body.home-page {
 
 .home-page .scatter-poster-badge[data-status-kind="watching"] {
     color: var(--v2-accent-bright);
-    border-color: color-mix(in srgb, var(--home-accent) 42%, transparent);
+    border: none;
 }
 
 .home-page .scatter-poster-badge[data-status-kind="watching"] .scatter-status-dot {
@@ -1563,17 +1565,17 @@ body.home-page {
 /* Status Corner Badge — Unified with Scatter (Dark Glass + Glowing Status Dot) */
 .home-page .index-collection-section > #animeCollectionGrid .anime-watch-corner-badge {
     position: absolute;
-    top: 8px;
-    left: 8px;
+    top: 10px;
+    left: 10px;
     right: auto;
     z-index: 6;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    max-width: calc(100% - 16px);
-    min-height: 21px;
-    padding: 4px 8px;
-    border: var(--home-glass-border);
+    gap: 6px;
+    max-width: calc(100% - 20px);
+    min-height: 26px;
+    padding: 5px 11px;
+    border: none;
     border-radius: 999px;
     background: var(--home-glass-bg-strong);
     color: var(--home-ink);
@@ -1584,8 +1586,8 @@ body.home-page {
 
 .home-page .index-collection-section > #animeCollectionGrid .anime-watch-corner-badge::before {
     content: '';
-    width: 5.5px;
-    height: 5.5px;
+    width: 6.5px;
+    height: 6.5px;
     border-radius: 50%;
     flex-shrink: 0;
     background: var(--v2-muted);
@@ -1593,7 +1595,7 @@ body.home-page {
 
 .home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="watching"] .anime-watch-corner-badge {
     color: var(--v2-accent-bright);
-    border-color: color-mix(in srgb, var(--home-accent) 42%, transparent);
+    border: none;
 }
 
 .home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="watching"] .anime-watch-corner-badge::before {
@@ -1612,9 +1614,9 @@ body.home-page {
 .home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="completed"] .anime-watch-corner-badge,
 .home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="up_to_date"] .anime-watch-corner-badge,
 .home-page .index-collection-section > #animeCollectionGrid .anime-watch-corner-badge.is-complete {
-    padding: 4px 8px;
+    padding: 5px 11px;
     color: var(--v2-ink);
-    border-color: rgba(56, 189, 248, .38);
+    border: none;
 }
 
 .home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="completed"] .anime-watch-corner-badge::before,
@@ -1629,8 +1631,8 @@ body.home-page {
     text-overflow: ellipsis;
     white-space: nowrap;
     line-height: 1;
-    font-size: 8px;
-    font-weight: 500;
+    font-size: 10px;
+    font-weight: 600;
     letter-spacing: .07em;
     text-transform: uppercase;
 }
@@ -1641,15 +1643,15 @@ body.home-page {
 
 .home-page #animeCollectionGrid .anime-airing-countdown {
     position: absolute;
-    inset: auto 8px 8px;
+    inset: auto 10px 10px;
     z-index: 5;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    min-height: 22px;
-    padding: 4px 8px;
-    border-radius: 9px;
+    gap: 8px;
+    min-height: 28px;
+    padding: 6px 10px;
+    border-radius: 10px;
     border: var(--home-glass-border);
     background: var(--home-glass-bg-strong);
     color: rgba(244, 244, 245, .86);
@@ -1665,7 +1667,7 @@ body.home-page {
 .home-page #animeCollectionGrid .anime-airing-countdown strong {
     color: var(--home-accent-bright);
     font-family: var(--home-font-mono);
-    font-size: 8px;
+    font-size: 10px;
     font-weight: 700;
     letter-spacing: .07em;
     text-transform: uppercase;
@@ -1676,7 +1678,8 @@ body.home-page {
     text-overflow: ellipsis;
     white-space: nowrap;
     font-family: var(--home-font-mono);
-    font-size: 8px;
+    font-variant-numeric: tabular-nums;
+    font-size: 10.5px;
 }
 
 .home-page #animeCollectionGrid .card:hover .anime-airing-countdown,
