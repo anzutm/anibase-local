@@ -84,6 +84,7 @@ Themes switch via `:root` (**Dark Blue**, default), `:root[data-theme="dark-gree
 | **Player & Mini Player** | `templates/player.html`, `templates/_global_mini_player.html` | `static/player-redesign.css`, `static/player.js`, `static/global-mini-player.css`, `static/global-mini-player.js` | `routes_pages.py` (`/player/<anime_name>/<episode>`), `api/media_routes.py` |
 | **Schedule** | `templates/schedule.html` | `static/schedule-redesign.css`, `static/schedule.js` | `routes_pages.py` (`/schedule`), `routes_api.py` (`/api/schedule-alerts`) |
 | **Seiyuu** | `templates/seiyuu.html` | `static/seiyuu.css`, `static/seiyuu.js` | `routes_pages.py` (`/seiyuu/<int:staff_id>`) |
+| **Studio** | `templates/studio.html` | `static/studio-redesign.css`, `static/studio.js`, `static/studio-canvas.js` | `routes_pages.py` (`/studio/<path:studio_name>`) |
 | **Spotlight (`Ctrl+K`)** | `templates/_spotlight.html` | `static/spotlight.css`, `static/spotlight.js` | `routes_api.py` (`/api/search/spotlight`), `api/library_routes.py` |
 | **Download Hub** | Injected via `base.html`/`anime.html` | `static/samehadaku-downloader.css`, `static/samehadaku-downloader.js` | `api/downloads_routes.py` (`/api/samehadaku/*`, `/api/lendrive/*`, `/api/ongoing-tracker/*`) |
 | **Notifications Popover** | `templates/_topbar_notifications.html` | `static/topbar.css`, `static/topbar-notifications.js` | `api/downloads_routes.py` (`/api/ongoing-tracker/notifications*`), `/api/schedule-alerts` |
@@ -96,7 +97,7 @@ Themes switch via `:root` (**Dark Blue**, default), `:root[data-theme="dark-gree
 - **Settings:** `templates/settings.html`, `static/settings.css`, `static/settings.js` | `routes_pages.py` (`/settings`), `api/settings_routes.py`, `api/backup_routes.py`, `api/path_routes.py`.
 - **About / Project Overview:** `templates/project-overview.html`, `static/about.css` | `routes_pages.py` (`/about`).
 - **MAL Profile:** `templates/mal_profile.html`, `static/mal-profile.css` | `routes_pages.py` (`/profile`, `/mal/profile`), `api/tracking_routes.py`.
-- **Secondary v1 Pages:** `templates/external_anime.html` (`static/external-anime.css`), `templates/studio.html` (`static/studio-redesign.css`), `templates/setup.html` (`static/setup.css`), `templates/setup_loading.html` (`static/setup-loading.css`, `static/setup-loading.js`).
+- **Secondary v1 Pages:** `templates/external_anime.html` (`static/external-anime.css`), `templates/setup.html` (`static/setup.css`), `templates/setup_loading.html` (`static/setup-loading.css`, `static/setup-loading.js`).
 
 ## 6. Agent Workflow
 

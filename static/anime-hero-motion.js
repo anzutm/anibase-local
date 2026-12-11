@@ -402,6 +402,53 @@
             ? Array.from(discoverySection.querySelectorAll('[data-parallax-grid="discovery"]'))
             : [];
 
+        // Keep More Like This grids to a single clean row on desktop & prevent footer jump on tab switch
+        const syncDiscoverySingleRow = () => {
+            const isMobile = window.innerWidth <= 640;
+            let activeCols = 0;
+            discoveryGrids.forEach((grid) => {
+                const panel = grid.closest('.discovery-panel');
+                if (!panel || !panel.hidden) {
+                    activeCols = getGridColumns(grid);
+                }
+            });
+            discoveryGrids.forEach((grid) => {
+                const cards = Array.from(grid.querySelectorAll('.related-card'));
+                const panel = grid.closest('.discovery-panel');
+                const cols = (panel && panel.hidden) ? activeCols : getGridColumns(grid);
+                cards.forEach((card, idx) => {
+                    card.hidden = !isMobile && cols > 1 && idx >= cols;
+                });
+            });
+            if (discoverySection) {
+                const visiblePanel = discoverySection.querySelector('.discovery-panel:not([hidden])');
+                if (!isMobile && visiblePanel && visiblePanel.querySelector('.related-grid')) {
+                    const h = Math.ceil(visiblePanel.getBoundingClientRect().height);
+                    if (h > 0) {
+                        discoverySection.querySelectorAll('.discovery-panel').forEach((p) => {
+                            p.style.minHeight = `${h}px`;
+                        });
+                    }
+                } else if (isMobile) {
+                    discoverySection.querySelectorAll('.discovery-panel').forEach((p) => {
+                        p.style.minHeight = '';
+                    });
+                }
+            }
+        };
+        if (discoveryGrids.length) {
+            syncDiscoverySingleRow();
+            const onDiscoveryResize = () => syncDiscoverySingleRow();
+            window.addEventListener('resize', onDiscoveryResize, { passive: true });
+            cleanups.push(() => window.removeEventListener('resize', onDiscoveryResize));
+            const discoverySwitcher = document.getElementById('discoverySwitcher');
+            if (discoverySwitcher) {
+                const onTabSwitch = () => requestAnimationFrame(syncDiscoverySingleRow);
+                discoverySwitcher.addEventListener('click', onTabSwitch);
+                cleanups.push(() => discoverySwitcher.removeEventListener('click', onTabSwitch));
+            }
+        }
+
         // 3. Progressive Scroll Reveals:
         //    - Cast: calm vertical fade-in (no horizontal scatter)
         //    - More Like This: full Home List-mode center-scatter per entering scroll batch

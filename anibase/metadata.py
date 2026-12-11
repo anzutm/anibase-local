@@ -1561,6 +1561,7 @@ def get_schedule_alert_payload(processed, now_ts, now_iso, timezone_offset_minut
             "airing_iso": item["airing_iso"],
             "format": item["format"],
             "detail_url": item["detail_url"],
+            "in_library": bool(item.get("in_library") or item.get("detail_url")),
             "status_mode": status_mode,
             "status_label": status_label
         })

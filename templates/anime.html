@@ -82,7 +82,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='core.css', v='20') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='samehadaku-downloader.css', v='16') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='topbar.css', v='24') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='132') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='anime-redesign.css', v='135') }}">
     {% if is_movie %}
     <link rel="stylesheet" href="{{ url_for('static', filename='movie-detail.css', v='29') }}">
     {% endif %}
@@ -756,8 +756,8 @@
                     <button
                         type="button"
                         class="episode-rename-trigger{% if ep.display_name_custom %} is-custom{% endif %}"
-                        aria-label="Edit display name for {{ ep.display_name }}"
-                        title="Rename display only"
+                        aria-label="Rename display name"
+                        title="Rename display name"
                     >
                         &#9998;
                     </button>
@@ -2012,7 +2012,7 @@ window.initializeMetadataMatch();
 </script>
 <script src="{{ url_for('static', filename='topbar-notifications.js', v='4') }}"></script>
 <script src="{{ url_for('static', filename='episode-thumbnails.js', v='2') }}"></script>
-<script src="{{ url_for('static', filename='anime-hero-motion.js', v='23') }}"></script>
+<script src="{{ url_for('static', filename='anime-hero-motion.js', v='26') }}"></script>
 {% include "_spotlight.html" %}
 <script src="{{ url_for('static', filename='spotlight.js', v='7') }}"></script>
 {% include "_global_mini_player.html" %}

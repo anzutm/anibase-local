@@ -106,6 +106,10 @@
             if (ongoingSummary && ongoingLoaded) {
                 ongoingSummary.textContent = `${unread} unread · ${ongoingNotifs.length} latest`;
             }
+
+            if (btnMarkAllRead) {
+                btnMarkAllRead.disabled = unread <= 0;
+            }
         }
 
         function getAlertState(item, nowMs) {
@@ -155,11 +159,22 @@
                     node.href = item.detail_url;
                 }
 
-                const meta = [
+                const rawFormat = String(item.format || '').trim();
+                const formatMap = {
+                    TV: 'TV',
+                    TV_SHORT: 'TV Short',
+                    MOVIE: 'Movie',
+                    SPECIAL: 'Special',
+                    OVA: 'OVA',
+                    ONA: 'ONA',
+                    MUSIC: 'Music',
+                };
+                const displayFormat = formatMap[rawFormat.toUpperCase()] || rawFormat;
+                const metaParts = [
                     item.episode ? `Ep ${item.episode}` : 'Ep TBA',
-                    item.format,
+                    displayFormat,
                     item.time
-                ].filter(Boolean).join(' · ');
+                ].filter(Boolean);
 
                 const image = document.createElement('img');
                 image.src = item.poster;
@@ -178,7 +193,19 @@
                 title.title = item.title;
 
                 const metaLine = document.createElement('small');
-                metaLine.textContent = meta;
+                metaParts.forEach((part, idx) => {
+                    if (idx > 0) metaLine.appendChild(createNotifSep());
+                    const seg = document.createElement('span');
+                    seg.textContent = part;
+                    metaLine.appendChild(seg);
+                });
+                if (item.in_library || item.detail_url) {
+                    if (metaParts.length > 0) metaLine.appendChild(createNotifSep());
+                    const libSpan = document.createElement('span');
+                    libSpan.className = 'notification-item-in-library';
+                    libSpan.textContent = 'In Library';
+                    metaLine.appendChild(libSpan);
+                }
 
                 body.append(title, metaLine);
 

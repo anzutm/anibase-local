@@ -651,10 +651,129 @@
         setupScheduleScatter(true);
     });
 
+    // Floating Kinetic Anime Preview Card (Desktop Hover)
+    function initScheduleHoverPreview() {
+        const preview = document.getElementById('scheduleAnimePreview');
+        if (!preview) return;
+        if (window.matchMedia('(hover: none), (pointer: coarse)').matches) return;
+
+        const imgEl = document.getElementById('schPreviewImg');
+        const badgeEl = document.getElementById('schPreviewBadge');
+        const titleEl = document.getElementById('schPreviewTitle');
+        const metaEl = document.getElementById('schPreviewMeta');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+        let activeRow = null;
+        let rafId = null;
+        let targetX = 0;
+        let targetY = 0;
+        let curX = 0;
+        let curY = 0;
+        let lastX = 0;
+        let initialized = false;
+
+        const CARD_W = 224;
+        const CARD_H = 360;
+        const OFFSET_X = 24;
+        const OFFSET_Y = -56;
+
+        function clampPos(x, y) {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            let px = x + OFFSET_X;
+            let py = y + OFFSET_Y;
+            if (px + CARD_W + 16 > vw) {
+                px = x - CARD_W - OFFSET_X;
+            }
+            px = Math.max(12, Math.min(vw - CARD_W - 12, px));
+            py = Math.max(12, Math.min(vh - CARD_H - 12, py));
+            return { px, py };
+        }
+
+        function tick() {
+            if (!activeRow) {
+                rafId = null;
+                return;
+            }
+            const lerp = reducedMotion.matches ? 1 : 0.16;
+            curX += (targetX - curX) * lerp;
+            curY += (targetY - curY) * lerp;
+            const vx = curX - lastX;
+            lastX = curX;
+            const rot = reducedMotion.matches ? 0 : Math.max(-5, Math.min(5, vx * 0.22));
+            preview.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+            rafId = requestAnimationFrame(tick);
+        }
+
+        function showPreview(row, e) {
+            const poster = row.dataset.poster || '';
+            const title = row.dataset.title || '';
+            const ep = row.dataset.episode ? `Ep ${row.dataset.episode}` : 'Ep TBA';
+            const fmt = row.dataset.format || '';
+            const time = row.dataset.time || '';
+            const inLib = row.dataset.inLibrary === '1';
+            const statusNode = row.querySelector('[data-status-label]');
+            const statusText = statusNode ? statusNode.textContent.trim() : '';
+
+            if (imgEl && imgEl.getAttribute('src') !== poster) {
+                imgEl.src = poster || '/static/arcana.jpg';
+            }
+            if (titleEl) titleEl.textContent = title;
+            if (badgeEl) {
+                badgeEl.textContent = inLib ? 'In Library' : ep;
+                badgeEl.classList.toggle('is-library', inLib);
+            }
+            if (metaEl) {
+                const parts = inLib ? [ep, time, fmt, statusText] : [time, fmt, statusText];
+                metaEl.textContent = parts.filter(Boolean).join(' · ');
+            }
+
+            const { px, py } = clampPos(e.clientX, e.clientY);
+            targetX = px;
+            targetY = py;
+            if (!initialized || !activeRow) {
+                curX = px;
+                curY = py;
+                lastX = px;
+                initialized = true;
+                preview.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
+            }
+
+            activeRow = row;
+            preview.classList.add('is-visible');
+            if (!rafId) rafId = requestAnimationFrame(tick);
+        }
+
+        function hidePreview() {
+            activeRow = null;
+            preview.classList.remove('is-visible');
+        }
+
+        rows.forEach((row) => {
+            row.addEventListener('pointerenter', (e) => {
+                if (e.pointerType === 'touch') return;
+                showPreview(row, e);
+            });
+            row.addEventListener('pointermove', (e) => {
+                if (e.pointerType === 'touch' || !activeRow) return;
+                const { px, py } = clampPos(e.clientX, e.clientY);
+                targetX = px;
+                targetY = py;
+            });
+            row.addEventListener('pointerleave', () => {
+                if (activeRow === row) hidePreview();
+            });
+        });
+
+        window.addEventListener('scroll', hidePreview, { passive: true });
+        window.addEventListener('blur', hidePreview);
+    }
+
     // Init & Real-Time Studio Clock (1s) + Live Countdown refresh (30s)
     updateStudioClock();
     applyFiltersAndLiveState();
     setupScheduleScatter(true);
+    initScheduleHoverPreview();
 
     window.setInterval(() => {
         if (!document.hidden) updateStudioClock();

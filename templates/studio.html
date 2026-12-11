@@ -1,342 +1,382 @@
 {% extends "base.html" %}
-{% block body_class %}studio-page-body support-page{% endblock %}
+{% block body_class %}studio-v2-body{% endblock %}
 
-{% block title %}{{ studio_name }} - Studio Archive - AniBase{% endblock %}
+{% block title %}{{ studio_name }} - Studio - AniBase{% endblock %}
 {% block meta_description %}Browse animation productions, catalog history, and series produced by {{ studio_name }} on AniBase.{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='studio-redesign.css', v='7') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='studio-redesign.css', v='20') }}">
+{% endblock %}
+
+{% block topbar_brand %}
+<a href="{{ studio_return_url }}" class="home-micro-brand" aria-label="{{ studio_return_label }}">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    <span class="home-brand-word"><b>{{ studio_return_label }}</b></span>
+</a>
 {% endblock %}
 
 {% block content %}
-<div class="studio-page">
-    <!-- Top Navigation Bar -->
-    <nav class="studio-top-nav" aria-label="Page navigation">
-        <a href="{{ studio_return_url }}" class="ui-back-btn">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="15 18 9 12 15 6"></polyline>
-            </svg>
-            <span>{{ studio_return_label }}</span>
-        </a>
-
-        <div class="studio-provider-pill">
-            <span class="provider-indicator-dot" aria-hidden="true"></span>
-            <span>Provider: {{ 'Tenrai fallback' if studio_provider == 'tenrai' else 'AniList' }}</span>
-        </div>
-    </nav>
-
-    <!-- Unified Glass Hero Showcase -->
-    <header class="studio-hero">
-        <div class="studio-backdrop" aria-hidden="true">
-            <div class="studio-backdrop-montage">
-                {% for project in studio_projects[:8] if project.poster %}
-                <img src="{{ project.poster }}" alt="" onerror="this.style.display='none';">
-                {% endfor %}
-            </div>
-            <div class="studio-backdrop-overlay"></div>
-        </div>
-
-        <div class="studio-hero-inner">
-            <div class="studio-hero-info">
-                <div class="studio-badge-row">
-                    <span class="studio-tag">Studio Archive</span>
-                    {% if studio_info and studio_info.isAnimationStudio %}
-                    <span class="studio-tag is-accent">Animation Studio</span>
-                    {% endif %}
-                </div>
-
-                <h1 class="studio-title">{{ studio_name }}</h1>
-                <p class="studio-subtitle">
-                    Browse anime productions credited to this studio. Titles available in your local collection are highlighted below.
-                </p>
-
-                <div class="studio-meta-pills">
-                    <span class="studio-meta-pill">
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                        <span>Years: <strong>{{ earliest_year or '?' }} &ndash; {{ newest_year or '?' }}</strong></span>
-                    </span>
-                    <span class="studio-meta-pill">
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect><polyline points="17 2 12 7 7 2"></polyline></svg>
-                        <span>Formats: <strong>{{ dominant_formats or 'TV' }}</strong></span>
-                    </span>
-                    {% if studio_info and studio_info.id %}
-                    <a href="{% if studio_provider == 'tenrai' %}https://myanimelist.net/producers/{{ studio_info.id }}{% else %}https://anilist.co/studio/{{ studio_info.id }}{% endif %}" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary studio-ext-link">
-                        <span>{{ 'MyAnimeList' if studio_provider == 'tenrai' else 'AniList' }} &nearr;</span>
-                    </a>
-                    {% endif %}
-                </div>
+<div
+    class="st-page"
+    id="studioPage"
+    data-studio-name="{{ studio_name | e }}"
+    data-total-projects="{{ total_projects|default(0) }}"
+>
+    <!-- Compact Editorial Masthead -->
+    <header class="st-masthead">
+        <div class="st-masthead-main">
+            <div class="st-title-row">
+                <h1 class="st-title">{{ studio_name }}</h1>
+                {% if studio_info and studio_info.id %}
+                <a
+                    href="{% if studio_provider == 'tenrai' %}https://myanimelist.net/producers/{{ studio_info.id }}{% else %}https://anilist.co/studio/{{ studio_info.id }}{% endif %}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="st-ext-link"
+                >
+                    <span>{{ 'MyAnimeList' if studio_provider == 'tenrai' else 'AniList' }}</span>
+                    <span aria-hidden="true">&nearr;</span>
+                </a>
+                {% endif %}
             </div>
 
-            <div class="studio-hero-stats">
-                <div class="studio-kpi-card">
-                    <span class="studio-kpi-label">In Library</span>
-                    <span class="studio-kpi-value">{{ total_in_library|default(0) }}</span>
-                    <span class="studio-kpi-sub">Ready to watch</span>
-                </div>
-                <div class="studio-kpi-card">
-                    <span class="studio-kpi-label">Total Projects</span>
-                    <span class="studio-kpi-value">{{ total_projects|default(0) }}</span>
-                    <span class="studio-kpi-sub">Studio catalogue</span>
-                </div>
+            <div class="st-meta-line">
+                {% if studio_info and studio_info.isAnimationStudio %}
+                <span>Animation Studio</span>
+                <span class="st-sep" aria-hidden="true">&middot;</span>
+                {% endif %}
+                {% if earliest_year or newest_year %}
+                <span class="st-num">{{ earliest_year or '?' }}&ndash;{{ newest_year or '?' }}</span>
+                <span class="st-sep" aria-hidden="true">&middot;</span>
+                {% endif %}
+                {% if dominant_formats %}
+                <span>{{ dominant_formats }}</span>
+                <span class="st-sep" aria-hidden="true">&middot;</span>
+                {% endif %}
+                <span class="st-num">{{ total_projects|default(0) }} {{ 'title' if total_projects == 1 else 'titles' }}</span>
+                <span class="st-sep" aria-hidden="true">&middot;</span>
+                <span class="st-meta-accent st-num">{{ total_in_library|default(0) }} In Library</span>
+                {% if studio_provider == 'tenrai' %}
+                <span class="st-sep" aria-hidden="true">&middot;</span>
+                <span>Tenrai fallback</span>
+                {% endif %}
             </div>
         </div>
     </header>
 
     {% if fallback_used %}
-    <div class="studio-fallback-notice">
-        <span class="notice-icon">&#9888;</span>
-        <p>Showing studio projects from {{ 'Tenrai' if studio_provider == 'tenrai' else 'your local collection' }} because AniList is temporarily unavailable.</p>
+    <div class="st-fallback-notice" role="status">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        <span>Showing studio projects from {{ 'Tenrai' if studio_provider == 'tenrai' else 'your local library' }} because AniList is temporarily unavailable.</span>
     </div>
     {% endif %}
 
     {% if studio_projects %}
-    <!-- Unified Controls: Filter Chips + Instant Search + Sort -->
-    <div class="studio-controls">
-        <div class="studio-controls-head">
-            <h2 class="studio-section-heading" id="studioCollectionTitle">Studio Productions</h2>
-            <span class="studio-result-count" id="studioResultCount" aria-live="polite">{{ total_projects }} projects</span>
+    <!-- Unified Sticky Control Bar (opaque top mask in Grid/List) -->
+    <div class="st-controls" id="studioControls">
+        <div class="st-scope-switcher" id="studioScopeSwitcher" role="tablist" aria-label="Filter by library status">
+            <button type="button" role="tab" class="st-scope-btn active" data-studio-scope="all" aria-selected="true">
+                <span>All</span>
+                <span class="st-scope-count">{{ total_projects|default(0) }}</span>
+            </button>
+            <button type="button" role="tab" class="st-scope-btn" data-studio-scope="library" aria-selected="false">
+                <span>In Library</span>
+                <span class="st-scope-count">{{ total_in_library|default(0) }}</span>
+            </button>
+            <button type="button" role="tab" class="st-scope-btn" data-studio-scope="outside" aria-selected="false">
+                <span>Outside Library</span>
+                <span class="st-scope-count">{{ total_outside_library|default(0) }}</span>
+            </button>
         </div>
 
-        <div class="ui-toolbar studio-toolbar">
-            <div class="ui-filter-chips studio-filter-group" role="group" aria-label="Filter studio projects">
-                <button type="button" data-filter="all" class="ui-filter-chip filter-btn active">All</button>
-                <button type="button" data-filter="library" class="ui-filter-chip filter-btn">In Library</button>
-                <button type="button" data-filter="TV" class="ui-filter-chip filter-btn">TV</button>
-                <button type="button" data-filter="MOVIE" class="ui-filter-chip filter-btn">Movie</button>
-                <button type="button" data-filter="OVA" class="ui-filter-chip filter-btn">OVA</button>
-                <button type="button" data-filter="ONA" class="ui-filter-chip filter-btn">ONA</button>
-            </div>
+        <div class="st-controls-right">
+            <span class="st-result-count" id="studioResultCount" aria-live="polite" hidden>{{ total_projects|default(0) }} {{ 'title' if total_projects == 1 else 'titles' }}</span>
 
-            <div class="studio-toolbar-right">
-                <div class="ui-search-wrap studio-search-wrap">
-                    <svg class="studio-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    <input type="search" id="studioSearchInput" class="ui-search-input" placeholder="Filter studio titles..." autocomplete="off">
+            <div class="st-control-pill" id="studioControlPill">
+                <div class="st-search-wrap" id="studioSearchWrap">
+                    <button
+                        type="button"
+                        class="st-search-trigger"
+                        id="studioSearchTrigger"
+                        aria-label="Filter studio titles"
+                        aria-expanded="false"
+                        title="Filter titles"
+                    >
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+                    </button>
+                    <input
+                        type="search"
+                        id="studioSearchInput"
+                        class="st-search-input"
+                        placeholder="Filter titles..."
+                        autocomplete="off"
+                        aria-label="Filter studio titles"
+                    >
+                    <button type="button" class="st-search-clear" id="studioSearchClear" aria-label="Clear search" hidden>
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
                 </div>
 
-                <label class="studio-sort">
-                    <span class="studio-sr-only">Sort studio projects</span>
-                    <select id="studioSort" class="ui-sort-select" aria-label="Sort studio projects">
-                        <option value="popularity">Sort: Popularity</option>
-                        <option value="score-desc">Sort: Highest Score</option>
-                        <option value="newest">Sort: Newest</option>
-                        <option value="oldest">Sort: Oldest</option>
-                    </select>
-                </label>
+                {% if studio_formats|length > 1 %}
+                <span class="st-pill-sep" aria-hidden="true"></span>
+                <div class="st-dropdown" id="studioFormatDropdown">
+                    <button
+                        type="button"
+                        class="st-dropdown-trigger"
+                        id="studioFormatTrigger"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-label="Filter by format"
+                    >
+                        <span class="st-dropdown-label" id="studioFormatLabel">All Formats</span>
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                    <div class="st-dropdown-menu" id="studioFormatMenu" role="listbox" hidden>
+                        <button type="button" role="option" class="st-dropdown-option is-active" data-studio-format="all" aria-selected="true">
+                            <span>All Formats</span>
+                            <span class="st-option-count">{{ total_projects|default(0) }}</span>
+                        </button>
+                        {% for fmt in studio_formats %}
+                        <button type="button" role="option" class="st-dropdown-option" data-studio-format="{{ fmt.key }}" aria-selected="false">
+                            <span>{{ fmt.label }}</span>
+                            <span class="st-option-count">{{ fmt.count }}</span>
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <span class="st-pill-sep" aria-hidden="true"></span>
+                <div class="st-dropdown" id="studioSortDropdown">
+                    <button
+                        type="button"
+                        class="st-dropdown-trigger"
+                        id="studioSortTrigger"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-label="Sort studio titles"
+                    >
+                        <span class="st-dropdown-label" id="studioSortLabel">Popularity</span>
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                    <div class="st-dropdown-menu" id="studioSortMenu" role="listbox" hidden>
+                        <button type="button" role="option" class="st-dropdown-option is-active" data-studio-sort="popularity" aria-selected="true">Popularity</button>
+                        <button type="button" role="option" class="st-dropdown-option" data-studio-sort="score-desc" aria-selected="false">Highest Score</button>
+                        <button type="button" role="option" class="st-dropdown-option" data-studio-sort="newest" aria-selected="false">Newest</button>
+                        <button type="button" role="option" class="st-dropdown-option" data-studio-sort="oldest" aria-selected="false">Oldest</button>
+                    </div>
+                </div>
+
+                <span class="st-pill-sep" aria-hidden="true"></span>
+                <div class="st-view-switcher" id="studioViewSwitcher" role="tablist" aria-label="Catalog view mode">
+                    <button
+                        type="button"
+                        role="tab"
+                        class="st-view-btn"
+                        data-studio-view="canvas"
+                        aria-selected="false"
+                        aria-label="Canvas"
+                        title="Canvas"
+                    >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.133-8-12.739-8-4.585 0-4.585 8 0 8 5.606 0 7.644-8 12.74-8z"></path></svg>
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        class="st-view-btn"
+                        data-studio-view="grid"
+                        aria-selected="false"
+                        aria-label="Grid"
+                        title="Grid"
+                    >
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        class="st-view-btn"
+                        data-studio-view="list"
+                        aria-selected="false"
+                        aria-label="List"
+                        title="List"
+                    >
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Year-Grouped Production Timeline -->
-    <div class="studio-timeline" id="studioTimeline">
-        {% for year, year_projects in projects_by_year %}
-        <div class="studio-year-section" data-year="{{ year }}">
-            <div class="studio-year-header">
-                <h3>{{ year if year else 'TBA' }}</h3>
-                <span class="project-count-badge">{{ year_projects|length }} Projects</span>
-            </div>
+    <!-- View 1: WebGL2 Infinite Exhibition Canvas Stage -->
+    <section class="st-canvas-stage" id="studioCanvasStage" aria-label="Interactive studio exhibition canvas" hidden>
+        <canvas class="st-webgl-canvas" id="studioWebglCanvas" aria-label="{{ studio_name }} poster exhibition"></canvas>
 
-            <div class="studio-grid">
-                {% for anime in year_projects %}
-                <article class="studio-card project-card {{ 'is-local' if anime.in_library else 'is-external' }}"
-                         data-in-library="{{ 'true' if anime.in_library else 'false' }}"
-                         data-format="{{ anime.format or '' }}"
-                         data-status="{{ anime.status or '' }}"
-                         data-popularity="{{ anime.popularity or 0 }}"
-                         data-score="{{ anime.score or 0 }}"
-                         data-year="{{ anime.year or 0 }}"
-                         data-title="{{ anime.name | lower }}">
-                    <div class="studio-poster-wrap">
+        <!-- Minimal HUD Hover Readout (bottom-left) -->
+        <div class="st-canvas-hud" id="studioCanvasHud" aria-live="polite" hidden>
+            <div class="st-hud-title" id="studioHudTitle"></div>
+            <div class="st-hud-meta" id="studioHudMeta"></div>
+        </div>
+
+        <!-- Subtle Gesture Hint (bottom-right) -->
+        <div class="st-canvas-hint" id="studioCanvasHint" aria-hidden="true">
+            <span id="studioCanvasCapNote" hidden></span>
+            <span class="st-sep" id="studioCanvasCapSep" aria-hidden="true" hidden>&middot;</span>
+            <span>Drag or scroll to explore</span>
+            <span class="st-sep">&middot;</span>
+            <span>Click poster to inspect</span>
+        </div>
+
+        <!-- Focus Overlay (Borderless Bottom Editorial Bar over Sharp Zoomed WebGL2 Poster) -->
+        <div class="st-focus-overlay" id="studioFocusOverlay" role="dialog" aria-modal="true" aria-labelledby="studioFocusTitle" tabindex="-1" hidden>
+            <div class="st-focus-scrim" data-focus-close aria-hidden="true"></div>
+            <div class="st-focus-bar">
+                <div class="st-focus-body">
+                    <div class="st-focus-status" id="studioFocusStatus"></div>
+                    <h2 class="st-focus-title" id="studioFocusTitle"></h2>
+                    <div class="st-focus-meta" id="studioFocusMeta"></div>
+                    <p class="st-focus-synopsis" id="studioFocusSynopsis"></p>
+                </div>
+
+                <div class="st-focus-actions">
+                    <a href="#" class="st-focus-cta" id="studioFocusPrimaryLink">Open Anime &rarr;</a>
+                    <button type="button" class="st-focus-secondary" id="studioFocusClose" data-focus-close title="Close (Esc)">Close</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- View 2: Borderless Poster Grid -->
+    <section class="st-grid-view" id="studioGridView" aria-label="Studio poster grid" hidden>
+        <div class="st-grid" id="studioGrid">
+            {% for anime in studio_projects %}
+            <article
+                class="st-card{% if anime.in_library %} is-local{% else %} is-external{% endif %}"
+                data-catalog-index="{{ anime.catalog_index }}"
+                data-in-library="{{ '1' if anime.in_library else '0' }}"
+                data-format="{{ anime.format_key }}"
+                data-popularity="{{ anime.popularity or 0 }}"
+                data-score="{{ anime.score_10 or 0 }}"
+                data-year="{{ anime.year or 0 }}"
+                data-title="{{ anime.name | lower | e }}"
+            >
+                <{% if anime.detail_url %}a href="{{ anime.detail_url }}"{% else %}div{% endif %} class="st-card-link">
+                    <div class="st-poster-frame">
                         <img
-                            class="studio-poster-img"
+                            class="st-poster-img"
                             src="{{ anime.poster }}"
                             alt="{{ anime.name }}"
                             loading="lazy"
-                            onerror="this.src='/static/arcana.jpg'; this.onerror=null;"
+                            decoding="async"
+                            onerror="this.classList.add('is-broken');this.src='/static/arcana.jpg';this.onerror=null;"
                         >
-                        {% if anime.score %}
-                        <span class="studio-score-badge">
-                            <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                            {{ "%.1f"|format((anime.score or 0) / 10) }}
-                        </span>
-                        {% endif %}
-                        {% if anime.in_library %}
-                        <span class="studio-lib-badge is-local">In Library</span>
-                        {% else %}
-                        <span class="studio-lib-badge is-external">Outside Library</span>
-                        {% endif %}
                     </div>
-
-                    <div class="studio-card-body">
-                        <h4 class="studio-card-title" title="{{ anime.name }}">{{ anime.name }}</h4>
-                        <div class="studio-card-meta">
-                            <span>{{ anime.format or 'TV' }}</span>
-                            {% if anime.episodes %}<span>&bull; {{ anime.episodes }} Ep</span>{% endif %}
-                            {% if anime.season %}<span>&bull; {{ anime.season|title }}</span>{% endif %}
-                        </div>
-
-                        <div class="studio-card-actions">
+                    <div class="st-card-info">
+                        <h3 class="st-card-title" title="{{ anime.name }}">{{ anime.name }}</h3>
+                        <div class="st-card-meta">
+                            <span>{{ anime.format_label }}</span>
+                            {% if anime.year %}<span class="st-sep" aria-hidden="true">&middot;</span><span class="st-num">{{ anime.year }}</span>{% endif %}
+                            {% if anime.score_display %}<span class="st-sep" aria-hidden="true">&middot;</span><span class="st-num st-card-score">&#9733; {{ anime.score_display }}</span>{% endif %}
                             {% if anime.in_library %}
-                            <a href="{{ anime.local_detail_url }}" class="ui-btn ui-btn-primary studio-card-btn">
-                                &#9654; Watch
-                            </a>
-                            {% elif anime.id %}
-                            <a href="{{ url_for('external_anime_detail', anilist_id=anime.id, return_to=request.full_path if request.full_path else request.path) }}" class="ui-btn ui-btn-secondary studio-card-btn studio-card-link">
-                                Anime Info &nearr;
-                            </a>
-                            {% else %}
-                            <span class="ui-btn ui-btn-secondary studio-card-btn is-disabled">Catalog Only</span>
+                            <span class="st-sep" aria-hidden="true">&middot;</span><span class="st-lib-tag">In Library</span>
                             {% endif %}
                         </div>
                     </div>
-                </article>
-                {% endfor %}
-            </div>
+                </{% if anime.detail_url %}a{% else %}div{% endif %}>
+            </article>
+            {% endfor %}
         </div>
-        {% endfor %}
-    </div>
+    </section>
+
+    <!-- View 3: Tabular Editorial List -->
+    <section class="st-list-view" id="studioListView" aria-label="Studio tabular catalog" hidden>
+        <div class="st-list" id="studioList">
+            {% for anime in studio_projects %}
+            <article
+                class="st-row{% if anime.in_library %} is-local{% else %} is-external{% endif %}"
+                data-catalog-index="{{ anime.catalog_index }}"
+                data-in-library="{{ '1' if anime.in_library else '0' }}"
+                data-format="{{ anime.format_key }}"
+                data-popularity="{{ anime.popularity or 0 }}"
+                data-score="{{ anime.score_10 or 0 }}"
+                data-year="{{ anime.year or 0 }}"
+                data-title="{{ anime.name | lower | e }}"
+                data-detail-url="{{ anime.detail_url | e }}"
+            >
+                <div class="st-row-thumb">
+                    <img
+                        src="{{ anime.poster }}"
+                        alt="{{ anime.name }}"
+                        loading="lazy"
+                        decoding="async"
+                        onerror="this.classList.add('is-broken');this.src='/static/arcana.jpg';this.onerror=null;"
+                    >
+                </div>
+
+                <div class="st-row-main">
+                    <h3 class="st-row-title" title="{{ anime.name }}">{{ anime.name }}</h3>
+                    {% if anime.season_label or anime.status_label %}
+                    <div class="st-row-sub">
+                        {% if anime.season_label %}<span>{{ anime.season_label }}</span>{% endif %}
+                        {% if anime.season_label and anime.status_label %}<span class="st-sep" aria-hidden="true">&middot;</span>{% endif %}
+                        {% if anime.status_label %}<span>{{ anime.status_label }}</span>{% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <span class="st-row-format">{{ anime.format_label }}</span>
+                <span class="st-row-ep st-num">{% if anime.episodes %}{{ anime.episodes }} ep{% else %}&mdash;{% endif %}</span>
+                <span class="st-row-year st-num">{{ anime.year or 'TBA' }}</span>
+                <span class="st-row-score st-num{% if anime.score_display %} is-rated{% endif %}">{% if anime.score_display %}&#9733; {{ anime.score_display }}{% else %}&mdash;{% endif %}</span>
+
+                <span class="st-row-lib{% if anime.in_library %} is-local{% endif %}">
+                    {% if anime.in_library %}In Library{% endif %}
+                </span>
+
+                <div class="st-row-action-col">
+                    {% if anime.in_library and anime.detail_url %}
+                    <a href="{{ anime.detail_url }}" class="st-row-action st-row-action--local">Open &rarr;</a>
+                    {% elif anime.detail_url %}
+                    <a href="{{ anime.detail_url }}" class="st-row-action st-row-action--external">Anime Info &nearr;</a>
+                    {% else %}
+                    <span class="st-row-action is-disabled">Catalog Only</span>
+                    {% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
 
     <!-- Empty Filter State -->
-    <div class="ui-empty-state studio-empty-state" id="studioNoResults" hidden>
-        <h3>No matching projects found</h3>
-        <p>Try clearing the title search or switching the format filter.</p>
+    <div class="st-empty-state" id="studioNoResults" hidden>
+        <p>No studio titles match your current filter.</p>
+        <button type="button" class="st-ghost-btn" id="studioResetFilters">Reset Filters</button>
+    </div>
+
+    <script type="application/json" id="studioCatalogData">{{ studio_catalog | tojson }}</script>
+
+    <!-- Floating Kinetic Anime Preview Card (Desktop List Mode Hover) -->
+    <div id="studioListPreview" class="st-preview-card" aria-hidden="true">
+        <div class="st-preview-media">
+            <img id="stPreviewImg" src="" alt="" decoding="async">
+            <span class="st-preview-badge" id="stPreviewBadge"></span>
+        </div>
+        <div class="st-preview-body">
+            <div class="st-preview-title" id="stPreviewTitle"></div>
+            <div class="st-preview-synopsis" id="stPreviewSynopsis"></div>
+            <div class="st-preview-meta" id="stPreviewMeta"></div>
+        </div>
     </div>
     {% else %}
     <!-- Empty Studio State -->
-    <div class="ui-empty-state studio-empty-state">
-        <h3>No projects found</h3>
-        <p>We couldn't retrieve any projects for this studio right now.</p>
-        <a href="{{ url_for('index') }}" class="ui-btn ui-btn-primary">Return to Library</a>
+    <div class="st-empty-state">
+        <p>No projects were found for this studio right now.</p>
+        <a href="{{ url_for('index') }}" class="st-primary-btn">Return to Library</a>
     </div>
     {% endif %}
 </div>
 {% endblock %}
 
 {% block scripts %}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const filterBtns = document.querySelectorAll('.studio-filter-group .filter-btn');
-    const sortSelect = document.getElementById('studioSort');
-    const searchInput = document.getElementById('studioSearchInput');
-    const timeline = document.getElementById('studioTimeline');
-    if (!timeline) return;
-
-    const sections = Array.from(timeline.querySelectorAll('.studio-year-section'));
-    const emptyState = document.getElementById('studioNoResults');
-    const resultCount = document.getElementById('studioResultCount');
-
-    let currentFilter = 'all';
-    let currentSort = 'popularity';
-
-    function getNumber(val) {
-        const num = Number(val);
-        return Number.isFinite(num) ? num : 0;
-    }
-
-    function sortCardsInGrids() {
-        sections.forEach(section => {
-            const grid = section.querySelector('.studio-grid');
-            if (!grid) return;
-            const cards = Array.from(grid.querySelectorAll('.project-card'));
-
-            const sorted = [...cards].sort((a, b) => {
-                const titleA = a.dataset.title || '';
-                const titleB = b.dataset.title || '';
-
-                if (currentSort === 'score-desc') {
-                    const scoreDiff = getNumber(b.dataset.score) - getNumber(a.dataset.score);
-                    return scoreDiff !== 0 ? scoreDiff : titleA.localeCompare(titleB);
-                }
-                const popDiff = getNumber(b.dataset.popularity) - getNumber(a.dataset.popularity);
-                return popDiff !== 0 ? popDiff : titleA.localeCompare(titleB);
-            });
-
-            sorted.forEach(card => grid.appendChild(card));
-        });
-
-        const sortedSections = [...sections].sort((a, b) => {
-            const yearA = getNumber(a.dataset.year);
-            const yearB = getNumber(b.dataset.year);
-            if (yearA === 0 && yearB !== 0) return 1;
-            if (yearB === 0 && yearA !== 0) return -1;
-            if (yearA === 0 && yearB === 0) return 0;
-            return currentSort === 'oldest' ? yearA - yearB : yearB - yearA;
-        });
-
-        sortedSections.forEach(section => timeline.appendChild(section));
-    }
-
-    function applyFilterAndSort() {
-        const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
-        let totalVisibleCount = 0;
-
-        sections.forEach(section => {
-            const grid = section.querySelector('.studio-grid');
-            if (!grid) return;
-            const cards = Array.from(grid.querySelectorAll('.project-card'));
-            let visibleCount = 0;
-
-            cards.forEach(card => {
-                const inLibrary = card.dataset.inLibrary === 'true';
-                const format = card.dataset.format || '';
-                const title = card.dataset.title || '';
-
-                let matchesFilter = false;
-                if (currentFilter === 'all') {
-                    matchesFilter = true;
-                } else if (currentFilter === 'library') {
-                    matchesFilter = inLibrary;
-                } else {
-                    matchesFilter = format.toUpperCase() === currentFilter.toUpperCase();
-                }
-
-                const matchesQuery = !query || title.includes(query);
-                const visible = matchesFilter && matchesQuery;
-                card.hidden = !visible;
-                if (visible) {
-                    visibleCount++;
-                    totalVisibleCount++;
-                }
-            });
-
-            const badge = section.querySelector('.project-count-badge');
-            if (badge) {
-                badge.textContent = `${visibleCount} Project${visibleCount !== 1 ? 's' : ''}`;
-            }
-            section.hidden = visibleCount === 0;
-        });
-
-        if (emptyState) {
-            emptyState.hidden = totalVisibleCount > 0;
-        }
-        if (resultCount) {
-            resultCount.textContent = `${totalVisibleCount} project${totalVisibleCount !== 1 ? 's' : ''}`;
-        }
-
-        sortCardsInGrids();
-    }
-
-    filterBtns.forEach(btn => {
-        btn.addEventListener('click', function(e) {
-            e.preventDefault();
-            filterBtns.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            currentFilter = this.dataset.filter;
-            applyFilterAndSort();
-        });
-    });
-
-    if (sortSelect) {
-        sortSelect.addEventListener('change', function() {
-            currentSort = this.value;
-            applyFilterAndSort();
-        });
-    }
-
-    if (searchInput) {
-        searchInput.addEventListener('input', applyFilterAndSort);
-    }
-
-    applyFilterAndSort();
-});
-</script>
+<script src="{{ url_for('static', filename='studio-canvas.js', v='5') }}" defer></script>
+<script src="{{ url_for('static', filename='studio.js', v='10') }}" defer></script>
 {% endblock %}
