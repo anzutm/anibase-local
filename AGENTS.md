@@ -8,7 +8,7 @@ Single source of truth for engineering, design, and workflow rules in this repos
 
 AniBase is a **local-first personal anime library** (local files, LAN streaming, external players, desktop shell) with online sync to AniList/MyAnimeList. Stay on the current stack; do **not** migrate to cloud hosting, hosted databases, Node/React/Tailwind frameworks, or bundlers.
 
-- **Stack:** Python 3 + Flask (`create_app()` in `anibase/__init__.py`), Jinja2 (`templates/`), SQLite + FTS5 (`anibase/db.py`), Vanilla ES6+ JS & CSS (`static/`), Plyr (`static/js/plyr.js`), media pipeline (`anibase/ffmpeg.py`, `anibase/thumbnails.py`, `anibase/subtitles.py`).
+- **Stack:** Python 3.10+ for development (3.12.x required for release builds) + Flask (`create_app()` in `anibase/web/__init__.py`, re-exported by `anibase/__init__.py`), Jinja2 (`templates/`), SQLite + FTS5 (`anibase/db.py`), Vanilla ES6+ JS & CSS (`static/`), Plyr (`static/js/plyr.js`), media pipeline (`anibase/ffmpeg.py`, `anibase/thumbnails.py`, `anibase/subtitles.py`).
 - **Layout:**
   - `main.py` (web server) · `tray_ui.py` (tray app) · `anibase/desktop/` (desktop shell helpers).
   - `anibase/` core services: `constants.py`, `db.py`, `scanner.py`, `metadata.py`, `media.py`, `player.py`, `watch.py`, `watcher.py`, `watchlist_tracker.py`, `download_manager.py`, `settings.py`, `utils.py`, `crypto.py`.
@@ -93,7 +93,7 @@ Four themes: `:root` **Dark Blue** (default), `[data-theme="dark-green"]`, `[dat
 ### Remaining v1 Surfaces — open for v2 redesign
 
 - **About:** `templates/project-overview.html`, `static/css/about.css` | `/about`.
-- **MAL Profile:** `templates/mal_profile.html`, `static/css/mal-profile.css` | `/profile`, `/mal/profile`, `api/tracking_routes.py`.
+- **MAL Profile:** `templates/mal_profile.html`, `static/css/mal-profile.css` | `/profile`, `/mal/profile`, `anibase/web/api/tracking_routes.py`.
 - **External Anime:** `templates/external_anime.html`, `static/css/external-anime.css`.
 - **Setup:** `templates/setup.html` (`static/css/setup.css`), `templates/setup_loading.html` (`static/css/setup-loading.css`, `static/js/setup-loading.js`).
 

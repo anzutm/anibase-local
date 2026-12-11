@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-cd "$(dirname "$0")/.." || exit 1
 # ==============================================================================
 # AniBase Developer Setup Script for Linux (CachyOS / Arch / Ubuntu / Fedora)
 # ==============================================================================
 set -e
 
-PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$PROJECT_ROOT"
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$PROJECT_ROOT" || exit 1
 
 echo "=================================================="
 echo "          AniBase Linux Developer Setup           "
@@ -99,7 +98,11 @@ if [ -z "$PYTHON_BIN" ]; then
 fi
 
 PY_FULL_VER=$("$PYTHON_BIN" -c "import sys; print('.'.join(map(str, sys.version_info[:3])))")
+PY_SERIES=$("$PYTHON_BIN" -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')")
 echo "  Found Python $PY_FULL_VER ($PYTHON_BIN)"
+if [ "$PY_SERIES" != "3.12" ]; then
+    echo "  Notice: release packaging requires Python 3.12.x; Python $PY_SERIES is used for local development only."
+fi
 
 # ------------------------------------------------------------------------------
 # [3/5] Setting up Virtual Environment (.venv)
@@ -130,7 +133,7 @@ echo "[4/5] Installing Python dependencies into .venv..."
 "$VENV_PY" -m pip install -r requirements.txt
 
 # Ensure helper scripts are executable
-chmod +x setup_dev.sh run_tray.sh run_server.sh 2>/dev/null || true
+chmod +x scripts/setup_dev.sh run_tray.sh run_server.sh 2>/dev/null || true
 
 # ------------------------------------------------------------------------------
 # [5/5] Validating Setup & Assets
@@ -139,10 +142,10 @@ echo ""
 echo "[5/5] Validating AniBase prerequisites & assets..."
 "$VENV_PY" -m pip check
 if "$VENV_PY" -c "import sys; sys.exit(0 if sys.version_info[:2] == (3, 12) else 1)" 2>/dev/null; then
-    "$VENV_PY" build_arch_linux.py --check
+    "$VENV_PY" scripts/build_arch_linux.py --check
 else
     echo "  Notice: Python $PY_FULL_VER detected (standalone release packaging requires Python 3.12.x)."
-    "$VENV_PY" -c "from build_arch_linux import validate_assets, PROJECT_ROOT; validate_assets(PROJECT_ROOT)"
+    "$VENV_PY" -c "from scripts.build_arch_linux import validate_assets, PROJECT_ROOT; validate_assets(PROJECT_ROOT)"
     echo "  Checks passed. Static and template assets validated."
 fi
 
