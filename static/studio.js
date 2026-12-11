@@ -266,7 +266,7 @@
     let scatterBatchQueue = [];
     let scatterBatchRaf = 0;
 
-    function animateStudioScatter(el, staggerIdx, isList) {
+    function animateStudioScatter(el, staggerIdx) {
         if (!el || el.dataset.scatterDone === '1') return;
         el.dataset.scatterDone = '1';
         el.classList.remove('st-scatter-pending');
@@ -274,17 +274,16 @@
 
         const seed = Number(el.dataset.scatterIdx || 0);
         const dir = seed % 2 === 0 ? 1 : -1;
-        const dx = isList ? 0 : dir * (12 + ((seed * 7) % 14));
-        const dy = isList ? 14 + ((seed * 3) % 6) : 18 + ((seed * 5) % 10);
-        const rot = isList ? 0 : dir * (0.45 + ((seed * 3) % 7) * 0.08);
-        const scale = isList ? 1 : 0.985;
-        const delay = Math.min(220, staggerIdx * (isList ? 26 : 34));
+        const dx = dir * (12 + ((seed * 7) % 14));
+        const dy = 18 + ((seed * 5) % 10);
+        const rot = dir * (0.45 + ((seed * 3) % 7) * 0.08);
+        const delay = Math.min(220, staggerIdx * 34);
 
         const anim = el.animate(
             [
                 {
                     opacity: 0,
-                    transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scale})`,
+                    transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(0.985)`,
                 },
                 {
                     opacity: 1,
@@ -292,7 +291,7 @@
                 },
             ],
             {
-                duration: isList ? 420 : 520,
+                duration: 520,
                 delay,
                 easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
                 fill: 'backwards',
