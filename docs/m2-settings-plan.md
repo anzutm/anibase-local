@@ -1,5 +1,5 @@
 ---
-status: completed
+status: in progress
 ---
 
 # Settings v2 polish plan
@@ -80,6 +80,22 @@ Polish only the Settings template, its CSS and JavaScript for the requested batc
 - Keep row separators on the content edge, independent of the expanded hover and recording highlights.
 - Apply the symbol style to both initial values and keycaps refreshed after recording; do not change recording, conflict, reset, or storage behavior.
 
+## Batch I — Integrations & Network
+
+### I1 — Discord
+
+- Use “Integrations & Network” consistently for the section and sidebar; make the Discord group label a compact eyebrow.
+- The test endpoint already returns `connected`, `discord_not_running`, `invalid_id`, `missing_id`, `missing_dependency`, or `error`; retain that endpoint and contract.
+- Map outcomes to clear status badges, keeping the detail message visible. Show `Not tested` before a test and `Testing...` while it runs.
+- User-provided default Discord Client ID: `1551254908127281202`. Show it as the empty-field placeholder, use it when the saved field is blank, and let “Use default” clear a custom value.
+- Disable and dim the Client ID controls when Discord RPC is off.
+
+### I2 — LAN
+
+- Use a two-column helper card with status and a labeled address/copy control on the left, QR and short instruction on the right.
+- Hide the address/QR card while LAN access is off; show an explicit off state and the same-network privacy note while enabled.
+- `main.py` chooses the bind host at startup from the saved LAN setting, so access changes require saving and restarting AniBase.
+
 ### H3 description copy
 
 - Play / Pause — “Toggle playback.”
@@ -119,6 +135,11 @@ Polish only the Settings template, its CSS and JavaScript for the requested batc
 - At 320px, 390px, 1200px, 1280px, and 1440px, no document overflow was present; labels and dividers aligned with subgroup headings. Keycaps remained 34px high while symbol glyphs rendered at 15px.
 - Blue, Green, Orange, and Crimson Rose used their active accent tokens; hover and recording highlights were checked in each theme, and Escape still cancels recording.
 - The initial template and live keycap renderer apply the same symbol-only class; only display markup changed in JavaScript.
+- Discord test outcome states listed above were verified from `api_settings_test_discord`; no route or response contract changes are planned.
+- LAN binding is selected once at server startup from `lan_access_enabled`; I2 will state that saving and restarting are required.
+- I1 passed 54 Settings/Discord tests (the opt-in browser-only unit test remains skipped), JS syntax, CSS brace balance, and `git diff --check`.
+- I1 browser checks covered 320px, 390px, 1280px, and 1440px with all four themes; no overflow. The default ID is sent when the field is empty, custom values expose “Use default”, test outcomes map to status badges, and RPC-off controls dim/disable while the stored ID remains in the submitted form.
+- `Testing...` was observed while the test request was pending; the resulting `Connected` state updated the live status region.
 
 ## Explicitly skipped
 

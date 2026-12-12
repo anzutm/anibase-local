@@ -1508,22 +1508,93 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Test Discord RPC
         const btnTestDiscord = document.getElementById('btnTestDiscordRpc');
+        const discordRpcToggle = document.getElementById('discord_rpc_enabled');
         const discordClientIdInput = document.getElementById('discord_client_id');
-        const discordResult = document.getElementById('discordRpcTestResult');
+        const discordClientIdPreserved = document.getElementById('discordClientIdPreserved');
+        const discordClientRow = document.getElementById('discordClientRow');
+        const btnUseDefaultDiscordId = document.getElementById('btnUseDefaultDiscordId');
+        const discordStatusBadge = document.getElementById('discordRpcStatusBadge');
+        const discordStatusDetail = document.getElementById('discordRpcStatusDetail');
+        const defaultDiscordClientId = discordClientIdInput?.placeholder.trim() || '';
+        let discordTestInFlight = false;
+
+        function setDiscordTestState(label, tone, icon, detail) {
+            if (!discordStatusBadge || !discordStatusDetail) return;
+            discordStatusBadge.className = `discord-status-badge discord-status-badge--${tone}`;
+            discordStatusBadge.innerHTML = `${icon}<span>${escapeHtml(label)}</span>`;
+            discordStatusDetail.textContent = detail;
+        }
+
+        function syncDiscordControls() {
+            const enabled = Boolean(discordRpcToggle?.checked);
+            const hasCustomId = Boolean(
+                discordClientIdInput?.value.trim()
+                && discordClientIdInput.value.trim() !== defaultDiscordClientId
+            );
+            if (discordClientIdInput) discordClientIdInput.disabled = !enabled;
+            if (discordClientIdPreserved) {
+                discordClientIdPreserved.value = discordClientIdInput?.value.trim() || '';
+                discordClientIdPreserved.disabled = enabled;
+            }
+            if (btnUseDefaultDiscordId) {
+                btnUseDefaultDiscordId.hidden = !hasCustomId;
+                btnUseDefaultDiscordId.disabled = !enabled;
+            }
+            if (btnTestDiscord) btnTestDiscord.disabled = !enabled || discordTestInFlight;
+            if (discordClientRow) discordClientRow.classList.toggle('is-disabled', !enabled);
+        }
+
+        if (discordRpcToggle) {
+            discordRpcToggle.addEventListener('change', () => {
+                syncDiscordControls();
+                setDiscordTestState(
+                    'Not tested',
+                    'neutral',
+                    SVG_ICONS.infoCircle,
+                    discordRpcToggle.checked
+                        ? 'Test the connection to check this Client ID.'
+                        : 'Enable Discord RPC to test the connection.'
+                );
+            });
+        }
+
+        if (discordClientIdInput) {
+            discordClientIdInput.addEventListener('input', () => {
+                syncDiscordControls();
+                if (discordRpcToggle?.checked) {
+                    setDiscordTestState(
+                        'Not tested',
+                        'neutral',
+                        SVG_ICONS.infoCircle,
+                        'Test the connection to check this Client ID.'
+                    );
+                }
+            });
+        }
+
+        if (btnUseDefaultDiscordId && discordClientIdInput) {
+            btnUseDefaultDiscordId.addEventListener('click', () => {
+                discordClientIdInput.value = '';
+                discordClientIdInput.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+        }
 
         if (btnTestDiscord) {
+            syncDiscordControls();
             btnTestDiscord.addEventListener('click', async () => {
-                btnTestDiscord.disabled = true;
-                const originalHtml = btnTestDiscord.innerHTML;
-                btnTestDiscord.innerHTML = '<span class="path-spinner"></span> Testing...';
-                if (discordResult) {
-                    discordResult.hidden = false;
-                    discordResult.className = 'settings-test-feedback loading';
-                    discordResult.textContent = 'Testing connection to local Discord Desktop app...';
-                }
+                discordTestInFlight = true;
+                syncDiscordControls();
+                setDiscordTestState(
+                    'Testing...',
+                    'loading',
+                    '<span class="path-spinner" aria-hidden="true"></span>',
+                    'Checking Discord Desktop on this computer.'
+                );
 
                 try {
-                    const clientId = discordClientIdInput ? discordClientIdInput.value.trim() : '';
+                    const clientId = discordClientIdInput
+                        ? discordClientIdInput.value.trim() || defaultDiscordClientId
+                        : defaultDiscordClientId;
                     const actionToken = getSettingsActionToken();
                     const resp = await fetch('/api/settings/test-discord', {
                         method: 'POST',
@@ -1535,26 +1606,34 @@ document.addEventListener('DOMContentLoaded', () => {
                         body: JSON.stringify({ client_id: clientId, action_token: actionToken }),
                     });
                     const data = await resp.json();
-                    if (discordResult) {
-                        if (data.ok && data.connected) {
-                            discordResult.className = 'settings-test-feedback success';
-                            discordResult.innerHTML = `<span class="feedback-inline-icon">${SVG_ICONS.check}</span><strong>Connected:</strong> ${escapeHtml(data.message)}`;
-                        } else if (data.ok && !data.connected) {
-                            discordResult.className = 'settings-test-feedback warning';
-                            discordResult.innerHTML = `<span class="feedback-inline-icon">${SVG_ICONS.warn}</span><strong>Discord Not Running:</strong> ${escapeHtml(data.message)}`;
-                        } else {
-                            discordResult.className = 'settings-test-feedback error';
-                            discordResult.innerHTML = `<span class="feedback-inline-icon">${SVG_ICONS.crossCircle}</span><strong>Failed:</strong> ${escapeHtml(data.message)}`;
-                        }
-                    }
+                    if (!discordRpcToggle?.checked) return;
+                    const states = {
+                        connected: { label: 'Connected', tone: 'success', icon: SVG_ICONS.check },
+                        discord_not_running: { label: 'Discord not running', tone: 'warning', icon: SVG_ICONS.warn },
+                        invalid_id: { label: 'Invalid ID', tone: 'error', icon: SVG_ICONS.crossCircle },
+                        missing_id: { label: 'Not tested', tone: 'neutral', icon: SVG_ICONS.infoCircle },
+                        missing_dependency: { label: 'Unavailable', tone: 'warning', icon: SVG_ICONS.warn },
+                        error: { label: 'Connection failed', tone: 'error', icon: SVG_ICONS.crossCircle },
+                    };
+                    const state = states[data.status] || states.error;
+                    setDiscordTestState(
+                        state.label,
+                        state.tone,
+                        state.icon,
+                        data.message || 'The connection test did not return a result.'
+                    );
                 } catch (_err) {
-                    if (discordResult) {
-                        discordResult.className = 'settings-test-feedback error';
-                        discordResult.textContent = 'Failed to reach Discord RPC test endpoint.';
+                    if (discordRpcToggle?.checked) {
+                        setDiscordTestState(
+                            'Connection failed',
+                            'error',
+                            SVG_ICONS.crossCircle,
+                            'Unable to reach the Discord test endpoint.'
+                        );
                     }
                 } finally {
-                    btnTestDiscord.disabled = false;
-                    btnTestDiscord.innerHTML = originalHtml;
+                    discordTestInFlight = false;
+                    syncDiscordControls();
                 }
             });
         }

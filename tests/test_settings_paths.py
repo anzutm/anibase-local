@@ -190,6 +190,11 @@ class TestSettingsLibraryPaths(unittest.TestCase):
             res_linux = self.client.get("/settings")
         self.assertEqual(res_linux.status_code, 200)
         html_linux = res_linux.get_data(as_text=True)
+        self.assertIn("Integrations &amp; Network", html_linux)
+        self.assertNotIn("Integrations &amp; LAN", html_linux)
+        self.assertIn('placeholder="1551254908127281202"', html_linux)
+        self.assertIn('id="btnUseDefaultDiscordId"', html_linux)
+        self.assertIn('id="discordRpcTestResult"', html_linux)
         self.assertIn("VLC / MPV / Celluloid", html_linux)
         self.assertNotIn("MPC-HC / PotPlayer", html_linux)
         self.assertNotIn("settings-section-ghost", html_linux)
@@ -203,6 +208,27 @@ class TestSettingsLibraryPaths(unittest.TestCase):
             res_win = self.client.get("/settings")
         self.assertEqual(res_win.status_code, 200)
         self.assertIn("VLC / MPV / MPC-HC / PotPlayer", res_win.get_data(as_text=True))
+
+    def test_apply_settings_uses_default_discord_id_when_custom_id_is_empty(self):
+        from anibase import constants
+        from anibase.settings import apply_settings
+
+        reset_rpc = MagicMock()
+        with patch.object(constants, "ANIME_PATHS", []), \
+             patch.object(constants, "MOVIE_PATH", ""), \
+             patch.object(constants, "VLC_PATH", ""), \
+             patch.object(constants, "DISCORD_CLIENT_ID", "123456789012345678"), \
+             patch.object(constants, "DISCORD_RPC_ENABLED", False), \
+             patch.object(constants, "DISCORD_TIMER_MODE", "remaining"), \
+             patch("anibase.scanner.clear_media_path_cache"), \
+             patch("anibase.desktop.shell.sync_startup_from_settings"):
+            apply_settings(
+                {"discord_client_id": "", "discord_rpc_enabled": True},
+                reset_discord_rpc_fn=reset_rpc,
+            )
+
+        self.assertEqual(constants.DISCORD_CLIENT_ID, constants.DEFAULT_DISCORD_CLIENT_ID)
+        reset_rpc.assert_called_once()
 
     def test_api_settings_lan_info_and_qr(self):
         res = self.client.get("/api/settings/lan-info")

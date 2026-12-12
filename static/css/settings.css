@@ -1815,6 +1815,108 @@ select.settings-input {
     color: var(--v2-ink);
 }
 
+.settings-integrations-eyebrow {
+    margin-bottom: 12px;
+    color: var(--v2-muted);
+}
+
+.settings-integrations-eyebrow h3 {
+    margin: 0;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--v2-muted);
+}
+
+.discord-client-row.is-disabled {
+    opacity: 0.5;
+    transition: opacity 0.16s ease;
+}
+
+.discord-client-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+.discord-client-actions .settings-input {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.settings-use-default-btn {
+    white-space: nowrap;
+}
+
+.discord-test-state {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.discord-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border: 1px solid var(--v2-glass-border);
+    border-radius: 999px;
+    background: var(--v2-surface);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.discord-status-badge svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+}
+
+.discord-status-badge--neutral,
+.discord-status-badge--loading {
+    color: var(--v2-muted);
+}
+
+.discord-status-badge--success {
+    border-color: color-mix(in srgb, var(--st-ok) 36%, transparent);
+    color: var(--st-ok);
+}
+
+.discord-status-badge--warning {
+    border-color: color-mix(in srgb, var(--st-warn) 36%, transparent);
+    color: var(--st-warn);
+}
+
+.discord-status-badge--error {
+    border-color: color-mix(in srgb, var(--st-err) 36%, transparent);
+    color: var(--st-err);
+}
+
+.discord-status-detail,
+.discord-prerequisite-note {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--v2-muted);
+}
+
+.discord-prerequisite-note {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+}
+
+.discord-prerequisite-note svg {
+    flex-shrink: 0;
+}
+
 .settings-test-feedback {
     padding: 9px 12px;
     border-radius: 8px;
@@ -3188,6 +3290,15 @@ select.settings-input {
 @media (max-width: 599px) {
     .settings-v2-shell {
         padding-bottom: 112px;
+    }
+
+    .discord-client-actions .settings-input {
+        flex-basis: 100%;
+    }
+
+    .discord-client-actions > button {
+        flex: 1 1 auto;
+        justify-content: center;
     }
 
     .shortcut-recording-esc-full {
