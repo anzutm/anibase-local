@@ -3,7 +3,7 @@
 {% block title %}Settings - AniBase{% endblock %}
 {% block meta_description %}Manage library paths, playback, integrations, and automation on AniBase.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='39') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='40') }}">
 {% endblock %}
 {% block body_class %}settings-body settings-v2-body{% endblock %}
 
@@ -616,11 +616,14 @@
                                                     {%- set ks = (current_val or '')|string|trim -%}
                                                     {%- set kmap = {'arrowleft':'←','arrowright':'→','arrowup':'↑','arrowdown':'↓','escape':'Esc','enter':'↵','space':'Space','ctrl':'Ctrl','control':'Ctrl','shift':'Shift','alt':'Alt','meta':'Cmd'} -%}
                                                     {%- set kparts = ['+'] if ks == '+' else (ks[:-2].split('+') + ['+'] if ks.endswith('++') else ks.split('+')) -%}
+                                                    {%- set key_state = namespace(has_key=false) -%}
                                                     {%- for kp in kparts -%}
                                                         {%- set p = kp|trim -%}
                                                         {%- if p -%}
                                                             {%- set lo = p|lower -%}
+                                                            {%- if key_state.has_key -%}<span class="shortcut-key-separator" aria-hidden="true">+</span>{%- endif -%}
                                                             <kbd>{{ kmap[lo] if lo in kmap else (p|upper if p|length == 1 else p) }}</kbd>
+                                                            {%- set key_state.has_key = true -%}
                                                         {%- endif -%}
                                                     {%- endfor -%}
                                                 </span>
@@ -1767,5 +1770,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/settings.js', v='18') }}" defer></script>
+<script src="{{ url_for('static', filename='js/settings.js', v='20') }}" defer></script>
 {% endblock %}

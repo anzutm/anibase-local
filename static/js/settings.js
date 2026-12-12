@@ -1975,12 +1975,24 @@ document.addEventListener('DOMContentLoaded', () => {
         const shortcutsContainer = document.getElementById('shortcutsContainer');
         let activeCategory = 'all';
 
+        document.querySelectorAll('.shortcuts-group').forEach((group) => {
+            const title = group.querySelector('.shortcuts-group-title');
+            if (!title) return;
+            const count = group.querySelectorAll('.shortcut-item').length;
+            title.textContent = `${title.textContent.trim()} · ${count}`;
+        });
+
         function checkShortcutDuplicates() {
             const keyMap = {};
             const actionLabels = {};
 
             shortcutItems.forEach((item) => {
                 const input = item.querySelector('input[type="hidden"]');
+                const resetBtn = item.querySelector('.shortcut-reset-btn');
+                const isModified = Boolean(input && input.value.trim() !== item.dataset.defaultKey);
+                item.classList.toggle('is-modified', isModified);
+                if (resetBtn) resetBtn.disabled = !isModified;
+
                 const key = input ? input.value.trim().toLowerCase() : '';
                 const actionId = item.dataset.actionId;
                 const label = item.dataset.label || item.querySelector('.shortcut-name')?.textContent || actionId;
@@ -2136,12 +2148,12 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        function stopRecording() {
+        function stopRecording(restorePrevious = true) {
             if (!activeRecorderBtn) return;
             const prevHtml = activeRecorderBtn.dataset.prevHtml;
             if (prevHtml !== undefined) {
                 const display = activeRecorderBtn.querySelector('.shortcut-key-display');
-                if (display && activeRecorderBtn.classList.contains('is-recording')) {
+                if (restorePrevious && display && activeRecorderBtn.classList.contains('is-recording')) {
                     display.innerHTML = prevHtml;
                 }
                 delete activeRecorderBtn.dataset.prevHtml;
@@ -2206,7 +2218,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const label = kmap[lo] || (p.length === 1 ? p.toUpperCase() : p);
                     return `<kbd>${escapeHtml(label)}</kbd>`;
                 })
-                .join('');
+                .join('<span class="shortcut-key-separator" aria-hidden="true">+</span>');
         }
 
         function handleRecordKeyDown(e) {
@@ -2230,7 +2242,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderSettingsKeycaps(display, combo);
             }
 
-            stopRecording();
+            stopRecording(false);
             checkShortcutDuplicates();
             applyShortcutFilter();
         }

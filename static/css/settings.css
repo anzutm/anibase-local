@@ -1442,7 +1442,7 @@ select.settings-input {
 
 .shortcuts-cat-pill {
     min-height: 44px;
-    padding: 0 14px;
+    padding-inline: 14px;
     border-radius: 8px;
     border: 1px solid var(--v2-glass-border);
     background: transparent;
@@ -1505,9 +1505,11 @@ select.settings-input {
 
 .shortcuts-group-title {
     margin: 0;
-    font-size: 14px;
+    font-size: 10px;
     font-weight: 600;
-    color: var(--v2-ink);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--v2-muted);
 }
 
 .shortcuts-group-desc {
@@ -1517,18 +1519,17 @@ select.settings-input {
 }
 
 .shortcuts-list {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .shortcut-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 10px 8px;
-    margin-inline: -8px;
-    border-radius: 6px;
+    gap: 12px;
+    min-width: 0;
+    padding: 9px 0;
     border-top: 1px solid var(--st-hairline);
     cursor: pointer;
     transition: background-color 0.14s ease;
@@ -1536,6 +1537,14 @@ select.settings-input {
 
 .shortcut-item:hover {
     background: color-mix(in srgb, var(--v2-ink) 2.5%, transparent);
+}
+
+.shortcut-item.is-modified {
+    background: color-mix(in srgb, var(--v2-accent) 4%, transparent);
+}
+
+.shortcut-item.is-modified:hover {
+    background: color-mix(in srgb, var(--v2-accent) 7%, transparent);
 }
 
 .shortcut-item:focus-visible {
@@ -1592,7 +1601,6 @@ select.settings-input {
 }
 
 .shortcut-key-btn {
-    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1625,7 +1633,23 @@ select.settings-input {
 .shortcut-key-display {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
+    min-width: 0;
+}
+
+.shortcut-key-btn .shortcut-key-display kbd {
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.shortcut-key-separator {
+    color: var(--v2-muted);
+    font-size: 10px;
+    line-height: 1;
 }
 
 .shortcut-recording-indicator {
@@ -1696,6 +1720,16 @@ select.settings-input {
 .shortcut-reset-btn:hover {
     color: var(--v2-ink);
     background: color-mix(in srgb, var(--v2-ink) 6%, transparent);
+}
+
+.shortcut-reset-btn:disabled {
+    opacity: 0.28;
+    cursor: default;
+}
+
+.shortcut-reset-btn:disabled:hover {
+    color: var(--v2-muted);
+    background: transparent;
 }
 
 .shortcuts-empty-state {
@@ -3019,6 +3053,17 @@ select.settings-input {
 @media (max-width: 1120px) {
     .theme-preset-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1200px) {
+    .shortcuts-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: clamp(16px, 2vw, 28px);
+    }
+
+    .shortcut-item:nth-child(-n+2) {
+        border-top: none;
     }
 }
 
