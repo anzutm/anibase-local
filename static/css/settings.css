@@ -1529,11 +1529,21 @@ select.settings-input {
     justify-content: space-between;
     gap: 12px;
     min-width: 0;
+    position: relative;
+    margin-inline: -8px;
     padding: 9px 8px;
     border-radius: 6px;
-    border-top: 1px solid var(--st-hairline);
     cursor: pointer;
     transition: background-color 0.14s ease;
+}
+
+.shortcut-item::before {
+    content: "";
+    position: absolute;
+    inset: 0 8px auto;
+    height: 1px;
+    background: color-mix(in srgb, var(--v2-glass-border) 60%, transparent);
+    pointer-events: none;
 }
 
 .shortcut-item:hover {
@@ -1545,6 +1555,11 @@ select.settings-input {
 }
 
 .shortcut-item.is-modified:hover {
+    background: color-mix(in srgb, var(--v2-accent) 7%, transparent);
+}
+
+.shortcut-item:has(.shortcut-key-btn.is-recording),
+.shortcut-item:has(.shortcut-key-btn.is-recording):hover {
     background: color-mix(in srgb, var(--v2-accent) 7%, transparent);
 }
 
@@ -1560,8 +1575,8 @@ select.settings-input {
     white-space: nowrap;
 }
 
-.shortcut-item:first-child {
-    border-top: none;
+.shortcut-item:first-child::before {
+    display: none;
 }
 
 .shortcut-info {
@@ -1648,6 +1663,12 @@ select.settings-input {
     border: 0;
     border-radius: 0;
     background: transparent;
+}
+
+.shortcut-key-btn .shortcut-key-display kbd.shortcut-key-symbol {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
 }
 
 .shortcut-key-separator {
@@ -3075,8 +3096,8 @@ select.settings-input {
         max-width: 280px;
     }
 
-    .shortcut-item:nth-child(-n+2) {
-        border-top: none;
+    .shortcut-item:nth-child(-n+2)::before {
+        display: none;
     }
 }
 

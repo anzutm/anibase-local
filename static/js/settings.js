@@ -2216,7 +2216,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 .map((p) => {
                     const lo = p.toLowerCase();
                     const label = kmap[lo] || (p.length === 1 ? p.toUpperCase() : p);
-                    return `<kbd>${escapeHtml(label)}</kbd>`;
+                    const isSymbol = ['-', '+', '?', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(lo);
+                    return `<kbd${isSymbol ? ' class="shortcut-key-symbol"' : ''}>${escapeHtml(label)}</kbd>`;
                 })
                 .join('<span class="shortcut-key-separator" aria-hidden="true">+</span>');
         }
