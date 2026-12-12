@@ -106,7 +106,7 @@
                         {% endif %}
                     </div>
                     <div class="sch-spotlight-cta" id="schSpotlightCta">
-                        <span id="schSpotlightCtaLabel">{{ 'Open in Library' if schedule_focus.detail_url else 'Search in Download Hub' }}</span>
+                        <span id="schSpotlightCtaLabel">{{ 'Open in Library' if schedule_focus.is_in_library else ('Anime Info' if schedule_focus.detail_url else 'Search in Download Hub') }}</span>
                         <span aria-hidden="true">&rarr;</span>
                     </div>
                 </div>
@@ -232,6 +232,7 @@
                             <a
                                 class="sch-row is-clickable"
                                 href="{{ item.detail_url }}"
+                                title="{{ 'Open ' ~ item.title ~ ' in Library' if item.is_in_library else 'View ' ~ item.title ~ ' info' }}"
                                 data-airing-at="{{ item.airing_at }}"
                                 data-airing-iso="{{ item.airing_iso }}"
                                 data-in-library="{{ '1' if item.is_in_library else '0' }}"
@@ -350,5 +351,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/schedule.js', v='3') }}" defer></script>
+<script src="{{ url_for('static', filename='js/schedule.js', v='4') }}" defer></script>
 {% endblock %}

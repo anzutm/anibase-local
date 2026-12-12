@@ -79,7 +79,7 @@
     <link rel="expect" href="#v2RenderReady" blocking="render">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='21') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/samehadaku-downloader.css', v='16') }}">
-    {% if request.endpoint in ['studio_page', 'seiyuu_page', 'schedule', 'about', 'setup_loading', 'external_anime_detail'] %}
+    {% if request.endpoint in ['studio_page', 'seiyuu_page', 'schedule', 'about', 'setup_loading'] %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/support-pages.css', v='7') }}">
     {% endif %}
     {% block extra_head %}{% endblock %}

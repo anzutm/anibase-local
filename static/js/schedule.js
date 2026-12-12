@@ -153,7 +153,10 @@
         }
         if (spotlightCta) spotlightCta.hidden = false;
         if (spotlightCtaLabel) {
-            spotlightCtaLabel.textContent = detailUrl ? 'Open in Library' : 'Search in Download Hub';
+            const isInLibrary = r.dataset.inLibrary === '1';
+            spotlightCtaLabel.textContent = isInLibrary
+                ? 'Open in Library'
+                : (detailUrl ? 'Anime Info' : 'Search in Download Hub');
         }
     }
 

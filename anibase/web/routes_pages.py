@@ -61,6 +61,10 @@ from anibase.metadata import (
     get_studio_project_identity,
     get_project_title_options,
     normalize_anime_match_name,
+    normalize_season_match_title,
+    extract_season_part_signature,
+    normalize_provider_id,
+    get_cached_metadata_only,
     build_studio_project_item,
     build_local_studio_fallback_projects,
     build_person_bio_content,
@@ -89,6 +93,7 @@ from anibase.integrations.mal import (
     load_mal_animelist_cache,
     enrich_mal_list_with_local_library,
     format_mal_status_label,
+    _list_local_season_folders,
     get_pending_scrobbles,
     get_mal_token_info,
     get_recent_mal_scrobbles,
@@ -415,16 +420,8 @@ def _build_studio_canvas_poster(raw_url):
 
 
 def _clean_studio_synopsis(raw_desc, max_len=240):
-    text = str(raw_desc or "").strip()
-    if not text:
-        return ""
-    text = re.sub(r"<br\s*/?>", " ", text, flags=re.IGNORECASE)
-    text = re.sub(r"<[^>]+>", "", text)
-    text = re.sub(r"\s+", " ", text).strip()
-    if len(text) <= max_len:
-        return text
-    cut = text[:max_len].rsplit(" ", 1)[0].rstrip(".,;:- ")
-    return f"{cut}..."
+    from anibase.utils import sanitize_anilist_description_text
+    return sanitize_anilist_description_text(raw_desc, max_len=max_len)
 
 
 def studio_page(studio_name):
@@ -762,21 +759,94 @@ def seiyuu_page(staff_id):
     )
 
 
+def _build_season_aware_local_matcher(local_anime, local_match_index):
+    """Build a matcher resolving (anim, season_name) by MAL ID, AniList ID, or season-safe title."""
+    mal_id_map = {}
+    anilist_id_map = {}
+    season_title_map = {}
+
+    def _register(anim, season_name, meta_key):
+        entry = (anim, season_name)
+        cached = get_cached_metadata_only(meta_key) or {}
+        m_map = get_metadata_mapping(meta_key) or {}
+
+        m_id = normalize_provider_id(cached.get("mal_id")) or normalize_provider_id(m_map.get("mal_id"))
+        if m_id:
+            mal_id_map.setdefault(str(m_id), entry)
+
+        al_id = (
+            normalize_provider_id(cached.get("anilist_id"))
+            or normalize_provider_id(cached.get("id"))
+            or normalize_provider_id(m_map.get("anilist_id"))
+        )
+        if al_id:
+            anilist_id_map.setdefault(str(al_id), entry)
+
+        names = {meta_key}
+        if season_name and anim.get("name"):
+            names.add(f"{anim['name']} {season_name}")
+        if cached.get("title"):
+            names.add(cached["title"])
+        for t in names:
+            norm_s = normalize_season_match_title(t)
+            if norm_s:
+                season_title_map.setdefault(norm_s, []).append((entry, extract_season_part_signature(t)))
+
+    for anim in (local_anime or []):
+        name = anim.get("name")
+        if not name:
+            continue
+        for season_name in _list_local_season_folders(name):
+            _register(anim, season_name, get_season_metadata_name(name, season_name))
+        _register(anim, None, name)
+
+    def _match(anilist_id=None, mal_id=None, title_candidates=None):
+        if mal_id:
+            hit = mal_id_map.get(str(mal_id))
+            if hit:
+                return hit
+        if anilist_id:
+            hit = anilist_id_map.get(str(anilist_id))
+            if hit:
+                return hit
+        for cand in (title_candidates or []):
+            if not cand:
+                continue
+            norm_s = normalize_season_match_title(cand)
+            cand_sig = extract_season_part_signature(cand)
+            if norm_s and norm_s in season_title_map:
+                for entry, entry_sig in season_title_map[norm_s]:
+                    if cand_sig == entry_sig:
+                        return entry
+        for cand in (title_candidates or []):
+            if not cand:
+                continue
+            norm = normalize_anime_match_name(cand)
+            if norm and norm in local_match_index:
+                anim = local_match_index[norm]
+                cand_sig = extract_season_part_signature(cand)
+                anim_sig = extract_season_part_signature(anim.get("name"))
+                if cand_sig == anim_sig or cand_sig == (None, None):
+                    return (anim, None)
+        return (None, None)
+
+    return _match
+
+
 def external_anime_detail(anilist_id=None, mal_id=None):
     """Informational detail page for anime outside user's local library."""
     return_to = request.args.get("return_to", "").strip()
     parsed_return_to = urlparse(return_to)
-    if (
-        parsed_return_to.scheme
-        or parsed_return_to.netloc
-        or not (
-            parsed_return_to.path.startswith("/studio/")
-            or parsed_return_to.path.startswith("/seiyuu/")
-            or parsed_return_to.path.startswith("/anime/")
-            or parsed_return_to.path == "/"
-        )
-    ):
+    allowed_paths = (
+        parsed_return_to.path.startswith("/studio/")
+        or parsed_return_to.path.startswith("/seiyuu/")
+        or parsed_return_to.path.startswith("/anime/")
+        or parsed_return_to.path.startswith("/movie/")
+        or parsed_return_to.path in ("/", "/profile", "/mal/profile", "/schedule", "/movies")
+    )
+    if parsed_return_to.scheme or parsed_return_to.netloc or not allowed_paths:
         return_to = url_for("index")
+        parsed_return_to = urlparse(return_to)
 
     return_label = "Back to Library"
     if parsed_return_to.path.startswith("/studio/"):
@@ -786,6 +856,14 @@ def external_anime_detail(anilist_id=None, mal_id=None):
         return_label = "Back to Seiyuu"
     elif parsed_return_to.path.startswith("/anime/"):
         return_label = "Back to Anime"
+    elif parsed_return_to.path.startswith("/movie/"):
+        return_label = "Back to Movie"
+    elif parsed_return_to.path in ("/profile", "/mal/profile"):
+        return_label = "Back to Profile"
+    elif parsed_return_to.path == "/schedule":
+        return_label = "Back to Schedule"
+    elif parsed_return_to.path == "/movies":
+        return_label = "Back to Movies"
 
     anime_info = get_cached_external_anime_info(anilist_id=anilist_id, mal_id=mal_id)
     if not anime_info:
@@ -797,41 +875,60 @@ def external_anime_detail(anilist_id=None, mal_id=None):
             current_theme=load_settings().get("theme_preset", "dark-blue")
         ), 404
 
-    # Bridge with local library: check if user already has this anime locally
+    anime_view = dict(anime_info)
+    _, fmt_label = _normalize_studio_format(anime_view.get("format"))
+    status_key, status_label = _normalize_studio_status(anime_view.get("status"))
+    if fmt_label:
+        anime_view["format"] = fmt_label
+    if status_label:
+        anime_view["status"] = status_label
+    anime_view["status_key"] = status_key
+
+    # Bridge with local library (per-season ID + season-safe title matching)
     local_anime = get_anime()
     local_match_index = build_local_anime_match_index(local_anime)
+    match_local = _build_season_aware_local_matcher(local_anime, local_match_index)
 
-    local_match = None
     title_candidates = [
-        anime_info.get("title_english"),
-        anime_info.get("title_romaji"),
-        anime_info.get("name"),
-    ] + (anime_info.get("synonyms") or [])
+        anime_view.get("title_english"),
+        anime_view.get("title_romaji"),
+        anime_view.get("name"),
+    ] + (anime_view.get("synonyms") or [])
 
-    for candidate in title_candidates:
-        if not candidate:
-            continue
-        normalized = normalize_anime_match_name(candidate)
-        if normalized and normalized in local_match_index:
-            local_match = local_match_index[normalized]
-            break
+    local_match, local_match_season = match_local(
+        anilist_id=anime_view.get("id"),
+        mal_id=anime_view.get("id_mal"),
+        title_candidates=title_candidates,
+    )
+    local_match_url = None
+    if local_match:
+        if local_match_season:
+            local_match_url = url_for("anime_detail", anime_name=local_match["name"], season=local_match_season)
+        else:
+            local_match_url = url_for("anime_detail", anime_name=local_match["name"])
 
-    # Enrich relations with local library info or external link
+    # Enrich relations with normalized format/status & local library match
     enriched_relations = []
-    for rel in anime_info.get("relations", []):
+    for rel in anime_view.get("relations", []):
         r_item = dict(rel)
-        rel_match = None
-        for r_cand in [r_item.get("title"), r_item.get("title_romaji")]:
-            if not r_cand:
-                continue
-            norm_rel = normalize_anime_match_name(r_cand)
-            if norm_rel and norm_rel in local_match_index:
-                rel_match = local_match_index[norm_rel]
-                break
+        _, rel_fmt = _normalize_studio_format(r_item.get("format"))
+        _, rel_status = _normalize_studio_status(r_item.get("status"))
+        if rel_fmt:
+            r_item["format"] = rel_fmt
+        if rel_status:
+            r_item["status"] = rel_status
 
+        rel_match, rel_season = match_local(
+            anilist_id=r_item.get("id"),
+            mal_id=r_item.get("id_mal"),
+            title_candidates=[r_item.get("title"), r_item.get("title_romaji")],
+        )
         r_item["in_library"] = rel_match is not None
         if rel_match:
-            r_item["detail_url"] = url_for("anime_detail", anime_name=rel_match["name"])
+            if rel_season:
+                r_item["detail_url"] = url_for("anime_detail", anime_name=rel_match["name"], season=rel_season)
+            else:
+                r_item["detail_url"] = url_for("anime_detail", anime_name=rel_match["name"])
             r_item["local_name"] = rel_match["name"]
         elif r_item.get("id"):
             r_item["detail_url"] = url_for("external_anime_detail", anilist_id=r_item["id"], return_to=request.full_path if hasattr(request, "full_path") else request.path)
@@ -841,22 +938,28 @@ def external_anime_detail(anilist_id=None, mal_id=None):
             r_item["local_name"] = None
         enriched_relations.append(r_item)
 
-    # Enrich recommendations with local library info or external link
+    # Enrich recommendations with normalized format/status & local library match
     enriched_recommendations = []
-    for rec in anime_info.get("recommendations", []):
+    for rec in anime_view.get("recommendations", []):
         rec_item = dict(rec)
-        rec_match = None
-        for rec_cand in [rec_item.get("title"), rec_item.get("title_romaji")]:
-            if not rec_cand:
-                continue
-            norm_rec = normalize_anime_match_name(rec_cand)
-            if norm_rec and norm_rec in local_match_index:
-                rec_match = local_match_index[norm_rec]
-                break
+        _, rec_fmt = _normalize_studio_format(rec_item.get("format"))
+        _, rec_status = _normalize_studio_status(rec_item.get("status"))
+        if rec_fmt:
+            rec_item["format"] = rec_fmt
+        if rec_status:
+            rec_item["status"] = rec_status
 
+        rec_match, rec_season = match_local(
+            anilist_id=rec_item.get("id"),
+            mal_id=rec_item.get("id_mal"),
+            title_candidates=[rec_item.get("title"), rec_item.get("title_romaji")],
+        )
         rec_item["in_library"] = rec_match is not None
         if rec_match:
-            rec_item["detail_url"] = url_for("anime_detail", anime_name=rec_match["name"])
+            if rec_season:
+                rec_item["detail_url"] = url_for("anime_detail", anime_name=rec_match["name"], season=rec_season)
+            else:
+                rec_item["detail_url"] = url_for("anime_detail", anime_name=rec_match["name"])
             rec_item["local_name"] = rec_match["name"]
         elif rec_item.get("id"):
             rec_item["detail_url"] = url_for("external_anime_detail", anilist_id=rec_item["id"], return_to=request.full_path if hasattr(request, "full_path") else request.path)
@@ -868,8 +971,9 @@ def external_anime_detail(anilist_id=None, mal_id=None):
 
     return render_template(
         "external_anime.html",
-        anime=anime_info,
+        anime=anime_view,
         local_match=local_match,
+        local_match_url=local_match_url,
         relations=enriched_relations,
         recommendations=enriched_recommendations,
         return_to=return_to,
