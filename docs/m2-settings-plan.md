@@ -1,5 +1,5 @@
 ---
-status: completed
+status: in progress
 ---
 
 # Settings v2 polish plan
@@ -50,12 +50,25 @@ Polish only the Settings template, its CSS and JavaScript for the requested batc
 - Align all path rows to shared icon, input, status, and action columns; keep long external-player feedback readable.
 - Use the active accent token for the thicker storage fill and align Remove controls with Browse.
 
+## Batch H1 — Shortcut rebinding affordance
+
+- Make each shortcut row clickable and keyboard-focusable; Enter or Space on the row starts recording.
+- Add a restrained edit cue on hover/focus while leaving the keycap button's native activation intact.
+- Confirmed existing behavior: Escape cancels recording, restores the previous key display, and does not change the stored input; keep this behavior and show the cancellation hint.
+- Do not alter combo parsing, duplicate validation, or form persistence.
+
+## Batch H2 — Shortcut layout
+
+- Use two shortcut columns at 1200px and wider, with one column below; keep each row's label, description, keycap, and reset control together.
+- Reduce nested keycap pills, disable default-valued per-row resets, and mark modified rows subtly.
+- Align separators/highlights to the section edge and render subgroup labels as uppercase eyebrows with live item counts.
+- Preserve filtering, conflict feedback, action ids, form names, and storage behavior.
+
 ## Verification
 
-- Batches A–G passed JavaScript syntax, CSS brace balance, `git diff --check`, and 36 Settings path/shortcut tests.
-- Browser verified the full-width stat strip, dynamically numbered/grouped section labels, aligned path columns, readable external-player status, and 44px Browse/Remove controls.
-- The storage fill matched the active accent token in all four themes; path rows had no overflow at 1024px, 390px, or 320px.
-- Batch G is included in one commit and pushed to `v2-redesign`.
+- Batches A–G passed JavaScript syntax, CSS brace balance, `git diff --check`, and 36 Settings path/shortcut tests; their browser checks passed on four themes and narrow widths.
+- Batch H Escape behavior was checked in the existing recorder code before implementation.
+- Batch H verification is in progress; commit and push each batch separately to `v2-redesign`.
 
 ## Explicitly skipped
 
