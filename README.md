@@ -25,18 +25,18 @@ Browse, press play, and pick up right where you left off.
 
 ## Preview
 
-![AniBase Home — your private screening room](assets/screenshots/Home.png)
+![AniBase Home — your private screening room](static/assets/v1/Home.png)
 
 <details>
 <summary><strong>Inside the library: movies, series, player & profile</strong></summary>
 
 | Cinema & Movies | Explore the story |
 | :---: | :---: |
-| ![Anime Movies](assets/screenshots/AnimeMovies.png) | ![Anime detail](assets/screenshots/Anime.png) |
+| ![Anime Movies](static/assets/v1/AnimeMovies.png) | ![Anime detail](static/assets/v1/Anime.png) |
 
 | Enjoy the episode | MyAnimeList Profile |
 | :---: | :---: |
-| ![Player](assets/screenshots/Player.png) | ![Profile](assets/screenshots/Profile.png) |
+| ![Player](static/assets/v1/Player.png) | ![Profile](static/assets/v1/Profile.png) |
 
 </details>
 
