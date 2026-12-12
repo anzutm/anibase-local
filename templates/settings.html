@@ -462,28 +462,6 @@
 
                         <div class="settings-row">
                             <div class="settings-row-meta">
-                                <label class="settings-label" for="screenshot_filename_prefix">Screenshot Filename Prefix</label>
-                                <p class="settings-helper">Only changes the filename prefix. Date, time, and milliseconds stay unchanged.</p>
-                            </div>
-                            <div class="settings-row-control">
-                                <input
-                                    class="settings-input settings-input--short"
-                                    type="text"
-                                    id="screenshot_filename_prefix"
-                                    name="screenshot_filename_prefix"
-                                    value="{{ settings.screenshot_filename_prefix }}"
-                                    autocomplete="off"
-                                    placeholder="vlcsnap"
-                                >
-                                <div class="settings-preview-line">
-                                    <span>Example:</span>
-                                    <code id="screenshotFilenameExample" class="settings-tabular">{{ settings.screenshot_filename_prefix or 'vlcsnap' }}-2026-12-11-16h51m00s123.png</code>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="settings-row">
-                            <div class="settings-row-meta">
                                 <label class="settings-label" for="screenshot_folder">Screenshot Folder</label>
                                 <p class="settings-helper">Leave empty to save screenshots in your Pictures folder.</p>
                             </div>
@@ -516,6 +494,28 @@
                                             Browse
                                         </button>
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="settings-row">
+                            <div class="settings-row-meta">
+                                <label class="settings-label" for="screenshot_filename_prefix">Screenshot Filename Prefix</label>
+                                <p class="settings-helper">Only changes the filename prefix. Date, time, and milliseconds stay unchanged.</p>
+                            </div>
+                            <div class="settings-row-control">
+                                <input
+                                    class="settings-input settings-input--short"
+                                    type="text"
+                                    id="screenshot_filename_prefix"
+                                    name="screenshot_filename_prefix"
+                                    value="{{ settings.screenshot_filename_prefix }}"
+                                    autocomplete="off"
+                                    placeholder="vlcsnap"
+                                >
+                                <div class="settings-preview-line">
+                                    <span>Example:</span>
+                                    <code id="screenshotFilenameExample" class="settings-tabular">{{ settings.screenshot_filename_prefix or 'vlcsnap' }}-2026-12-11-16h51m00s123.png</code>
                                 </div>
                             </div>
                         </div>
