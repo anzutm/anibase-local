@@ -3,7 +3,7 @@
 {% block title %}Settings - AniBase{% endblock %}
 {% block meta_description %}Manage library paths, playback, integrations, and automation on AniBase.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='31') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='33') }}">
 {% endblock %}
 {% block body_class %}settings-body settings-v2-body{% endblock %}
 
@@ -324,12 +324,21 @@
                                             value="{{ t_id }}"
                                             {% if settings.theme_preset == t_id %}checked{% endif %}
                                         >
-                                        <span class="theme-swatch-bar-edge" aria-hidden="true"></span>
+                                        <span class="theme-swatch-dot" aria-hidden="true"></span>
                                         <span class="theme-preset-copy">
-                                            <strong>{{ t_name }}</strong>
+                                            <span class="theme-preset-title-row">
+                                                <strong>{{ t_name }}</strong>
+                                                <span class="theme-active-label">Active</span>
+                                            </span>
                                             <small>{{ t_desc }}</small>
                                         </span>
-                                        <span class="theme-active-label" aria-hidden="true">Active</span>
+                                        <span class="theme-preset-preview" aria-hidden="true">
+                                            <span class="theme-preview-top"><i></i><i></i><i></i></span>
+                                            <span class="theme-preview-body">
+                                                <span class="theme-preview-lines"><i></i><i></i></span>
+                                                <span class="theme-preview-accent"></span>
+                                            </span>
+                                        </span>
                                     </label>
                                     {% endfor %}
                                 </div>
@@ -1651,5 +1660,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/settings.js', v='13') }}" defer></script>
+<script src="{{ url_for('static', filename='js/settings.js', v='14') }}" defer></script>
 {% endblock %}
