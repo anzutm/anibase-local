@@ -3,7 +3,7 @@
 {% block title %}Settings - AniBase{% endblock %}
 {% block meta_description %}Manage library paths, playback, integrations, and automation on AniBase.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='46') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='49') }}">
 {% endblock %}
 {% block body_class %}settings-body settings-v2-body{% endblock %}
 
@@ -754,6 +754,7 @@
                                             <span>Test Connection</span>
                                         </button>
                                     </div>
+                                    <small class="discord-client-default-note">Leave blank to use the default.</small>
                                     <div id="discordRpcTestResult" class="discord-test-state" role="status" aria-live="polite">
                                         <span id="discordRpcStatusBadge" class="discord-status-badge discord-status-badge--neutral">
                                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
@@ -770,8 +771,7 @@
                         </div>
 
                         <div class="settings-subsection">
-                            <div class="settings-subsection-head">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
+                            <div class="settings-subsection-head settings-integrations-eyebrow">
                                 <h3>Local Network Access (LAN)</h3>
                             </div>
 
@@ -820,11 +820,14 @@
                                             </div>
                                         </div>
 
-                                        <p class="lan-network-note">
+                                        <p class="lan-helper-note lan-network-note">
                                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                                             <span>Anyone on this network can open AniBase.</span>
                                         </p>
-                                        <p class="lan-restart-note" id="lanRestartNotice">Save settings and restart AniBase to apply LAN access changes.</p>
+                                        <p class="lan-helper-note lan-restart-note" id="lanRestartNotice" hidden>
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                            <span>Save settings and restart AniBase to apply LAN access changes.</span>
+                                        </p>
                                     </div>
 
                                     <div class="lan-qr-panel">
@@ -843,7 +846,7 @@
                             </div>
                             <div class="lan-off-notice" id="lanDisabledNotice" role="status" {% if settings.lan_access_enabled %}hidden{% endif %}>
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                                <span>LAN access is off. Save settings, then restart AniBase to apply changes.</span>
+                                <span>LAN access is off.</span>
                             </div>
                         </div>
                     </section>
@@ -1838,5 +1841,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/settings.js', v='23') }}" defer></script>
+<script src="{{ url_for('static', filename='js/settings.js', v='24') }}" defer></script>
 {% endblock %}
