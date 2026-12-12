@@ -203,5 +203,227 @@ class ExternalAnimeTests(unittest.TestCase):
             mock_fetch.assert_called_once_with(anilist_id=16498, mal_id=None)
             self.assertEqual(result["characters"][0]["character_image"], "https://example.com/eren.jpg")
 
+    @patch("main.get_cached_external_anime_info")
+    @patch("main.get_anime")
+    def test_external_anime_detail_return_to_profile_and_schedule(self, mock_get_anime, mock_get_cached):
+        mock_get_cached.return_value = self.sample_anime
+        mock_get_anime.return_value = []
+
+        resp_profile = self.client.get("/anime/external/16498?return_to=/profile")
+        self.assertEqual(resp_profile.status_code, 200)
+        html_profile = resp_profile.data.decode("utf-8")
+        self.assertIn('href="/profile"', html_profile)
+        self.assertIn("Back to Profile", html_profile)
+
+        resp_schedule = self.client.get("/anime/external/16498?return_to=/schedule")
+        self.assertEqual(resp_schedule.status_code, 200)
+        html_schedule = resp_schedule.data.decode("utf-8")
+        self.assertIn('href="/schedule"', html_schedule)
+        self.assertIn("Back to Schedule", html_schedule)
+
+    @patch("main.get_cached_external_anime_info")
+    @patch("main.get_anime")
+    def test_external_anime_normalizes_format_and_status(self, mock_get_anime, mock_get_cached):
+        raw_anime = dict(self.sample_anime)
+        raw_anime["format"] = "TV_SHORT"
+        raw_anime["status"] = "FINISHED"
+        mock_get_cached.return_value = raw_anime
+        mock_get_anime.return_value = []
+
+        resp = self.client.get("/anime/external/16498")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.data.decode("utf-8")
+        self.assertIn("TV Short", html)
+        self.assertIn("Finished", html)
+        self.assertNotIn("TV_SHORT", html)
+
+    @patch("main.get_cached_external_anime_info")
+    @patch("main.get_anime")
+    @patch("anibase.web.routes_pages.get_season_metadata_name", side_effect=lambda name, s: f"{name} {s}")
+    @patch("anibase.web.routes_pages._list_local_season_folders", return_value=["Season 2", "Season 3"])
+    def test_external_anime_multi_season_local_match(
+        self,
+        _mock_seasons,
+        _mock_meta_name,
+        mock_get_anime,
+        mock_get_cached,
+    ):
+        s3_anime = dict(self.sample_anime)
+        s3_anime["id"] = 51000
+        s3_anime["id_mal"] = 51000
+        s3_anime["name"] = "Arifureta Season 3"
+        s3_anime["title_english"] = "Arifureta: From Commonplace to World's Strongest Season 3"
+        s3_anime["title_romaji"] = "Arifureta Shokugyou de Sekai Saikyou Season 3"
+        s3_anime["synonyms"] = []
+
+        mock_get_anime.return_value = [
+            {"name": "Arifureta", "status": "ongoing", "score": 80, "episodes": 16}
+        ]
+        mock_get_cached.return_value = s3_anime
+
+        resp = self.client.get("/anime/external/51000")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.data.decode("utf-8")
+        self.assertIn("In Local Library", html)
+        self.assertIn("Open &amp; Watch in Library", html)
+        self.assertIn("/anime/Arifureta?season=Season+3", html)
+
+    @patch("main.get_cached_external_anime_info")
+    @patch("main.get_anime")
+    def test_external_anime_popularity_users_and_lazy_trailer(self, mock_get_anime, mock_get_cached):
+        mock_get_cached.return_value = self.sample_anime
+        mock_get_anime.return_value = []
+
+        resp = self.client.get("/anime/external/16498")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.data.decode("utf-8")
+        # Popularity displays user count, not rank hash
+        self.assertIn("500,000 users", html)
+        self.assertNotIn("#500,000", html)
+        # Hero meta excludes duplicate "25 Episodes" / "24 min", kept in facts strip
+        self.assertNotIn("25 Episodes", html)
+        self.assertIn("25 &middot; 24m", html)
+        # Trailer uses lazy-load thumbnail trigger instead of eager iframe
+        self.assertIn('id="extTrailerTrigger"', html)
+        self.assertIn('data-embed-url="https://www.youtube-nocookie.com/embed/sample_trailer_id?autoplay=1&rel=0"', html)
+        self.assertNotIn("<iframe", html)
+
+    @patch("main.get_cached_external_anime_info")
+    @patch("main.get_anime")
+    def test_external_anime_cast_and_recommendations_collapse_controls(self, mock_get_anime, mock_get_cached):
+        rich = dict(self.sample_anime)
+        rich["characters"] = [
+            {
+                "character_id": i,
+                "character_name": f"Char {i}",
+                "character_native": "",
+                "character_image": f"https://example.com/char{i}.jpg",
+                "role": "Supporting",
+                "va_id": 100 + i,
+                "va_name": f"VA {i}",
+                "va_native": "",
+                "va_image": f"https://example.com/va{i}.jpg",
+            }
+            for i in range(15)
+        ]
+        rich["recommendations"] = [
+            {
+                "id": 300 + i,
+                "format": "TV",
+                "status": "Finished",
+                "score": 80,
+                "title": f"Rec {i}",
+                "title_romaji": f"Rec {i}",
+                "poster": "",
+            }
+            for i in range(12)
+        ]
+        mock_get_cached.return_value = rich
+        mock_get_anime.return_value = []
+
+        resp = self.client.get("/anime/external/16498")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.data.decode("utf-8")
+        self.assertIn('id="extCastToggleBtn"', html)
+        self.assertIn("Show all 15", html)
+        self.assertIn('class="character-grid"', html)
+        self.assertIn('class="character-card is-extra" hidden', html)
+        self.assertIn('width="64" height="88"', html)
+        self.assertIn('id="extRecsToggleBtn"', html)
+        self.assertIn("Show more", html)
+
+    @patch("main.get_cached_external_anime_info")
+    @patch("main.get_anime")
+    def test_external_anime_sanitizes_description_and_read_more(self, mock_get_anime, mock_get_cached):
+        from anibase.utils import (
+            sanitize_anilist_description_text,
+            sanitize_anilist_description_paragraphs,
+        )
+
+        raw = (
+            'First <i>italic</i> &amp; <b>bold</b> &quot;quote&quot;.<br><br>'
+            '<script>alert(1)</script>Second paragraph ~!secret spoiler ' + ('x' * 400) + '!~ end.'
+        )
+        clean_text = sanitize_anilist_description_text(raw)
+        self.assertNotIn("<br>", clean_text)
+        self.assertNotIn("<script>", clean_text)
+        self.assertNotIn("secret spoiler", clean_text)
+        self.assertIn('First italic & bold "quote".', clean_text)
+        self.assertIn("Second paragraph end.", clean_text)
+
+        # Truncation happens on cleaned text, never mid-tag or mid-entity
+        truncated = sanitize_anilist_description_text(raw, max_len=36)
+        self.assertNotIn("&quot", truncated)
+        self.assertNotIn("<", truncated)
+        self.assertTrue(truncated.endswith("..."))
+
+        paragraphs = sanitize_anilist_description_paragraphs(raw)
+        self.assertEqual(len(paragraphs), 2)
+        self.assertIn("<i>italic</i>", str(paragraphs[0]))
+        self.assertIn("<b>bold</b>", str(paragraphs[0]))
+        self.assertNotIn("<script>", str(paragraphs[1]))
+        self.assertNotIn("secret spoiler", str(paragraphs[1]))
+
+        # Short cleaned synopsis padded by a huge spoiler must NOT trigger Read more
+        sample = dict(self.sample_anime)
+        sample["description"] = raw
+        mock_get_cached.return_value = sample
+        mock_get_anime.return_value = []
+
+        resp = self.client.get("/anime/external/16498")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.data.decode("utf-8")
+        self.assertNotIn("&lt;br&gt;", html)
+        self.assertNotIn("<br>", html)
+        self.assertNotIn("secret spoiler", html)
+        self.assertIn("<i>italic</i>", html)
+        self.assertIn("<b>bold</b>", html)
+        self.assertNotIn('id="extSynopsisToggle"', html)
+
+        # Genuinely long cleaned synopsis (> 360 chars) MUST trigger Read more
+        long_sample = dict(self.sample_anime)
+        long_sample["description"] = ("A clean sentence about titans and walls. " * 12) + "<br><br>More details."
+        mock_get_cached.return_value = long_sample
+        resp_long = self.client.get("/anime/external/16498")
+        self.assertEqual(resp_long.status_code, 200)
+        self.assertIn('id="extSynopsisToggle"', resp_long.data.decode("utf-8"))
+
+    @patch("anibase.web.routes_pages.get_cached_airing_schedule")
+    @patch("main.get_existing_anime_names", return_value=[])
+    def test_schedule_links_non_library_anime_to_external_detail(self, _mock_names, mock_schedule):
+        from datetime import datetime
+        future_ts = int(datetime.now().timestamp()) + 3600
+        mock_schedule.return_value = ([
+            {
+                "airingAt": future_ts,
+                "episode": 11,
+                "media": {
+                    "id": 98765,
+                    "idMal": 54321,
+                    "title": {"english": "Black Clover Season 2", "romaji": "Black Clover 2"},
+                    "coverImage": {"extraLarge": "https://example.com/bc2.jpg"},
+                    "format": "TV",
+                },
+            }
+        ], None)
+
+        resp = self.client.get("/schedule")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.data.decode("utf-8")
+        self.assertIn('/anime/external/98765?return_to=/schedule', html)
+        self.assertNotIn("Search &amp; download Black Clover Season 2 in Download Hub", html)
+
+    @patch("main.get_cached_external_anime_info")
+    @patch("main.get_anime")
+    def test_external_anime_return_to_movie_detail(self, mock_get_anime, mock_get_cached):
+        mock_get_cached.return_value = self.sample_anime
+        mock_get_anime.return_value = []
+
+        resp = self.client.get("/anime/external/16498?return_to=/movie/Your%20Name.mkv")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.data.decode("utf-8")
+        self.assertIn('href="/movie/Your Name.mkv"', html)
+        self.assertIn("Back to Movie", html)
+
 if __name__ == "__main__":
     unittest.main()

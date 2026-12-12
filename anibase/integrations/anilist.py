@@ -286,6 +286,8 @@ def get_anilist_info(anime_name, anilist_id=None, mal_id=None):
           edges {
             relationType
             node {
+              id
+              idMal
               title {
                 romaji
                 english
@@ -301,6 +303,8 @@ def get_anilist_info(anime_name, anilist_id=None, mal_id=None):
         recommendations(sort: [RATING_DESC, ID_DESC], perPage: 10) {
           nodes {
             mediaRecommendation {
+              id
+              idMal
               title {
                 romaji
                 english
@@ -400,6 +404,8 @@ def get_anilist_info(anime_name, anilist_id=None, mal_id=None):
                 continue
             rel_titles = rel_node.get("title") or {}
             relations_list.append({
+                "id": rel_node.get("id"),
+                "id_mal": rel_node.get("idMal"),
                 "title": rel_titles.get("english") or rel_titles.get("romaji"),
                 "title_romaji": rel_titles.get("romaji") or rel_titles.get("english"),
                 "poster": rel_node["coverImage"]["extraLarge"],
@@ -414,6 +420,8 @@ def get_anilist_info(anime_name, anilist_id=None, mal_id=None):
                 continue
             rec_titles = rec_media.get("title") or {}
             recommendations_list.append({
+                "id": rec_media.get("id"),
+                "id_mal": rec_media.get("idMal"),
                 "title": rec_titles.get("english") or rec_titles.get("romaji"),
                 "title_romaji": rec_titles.get("romaji") or rec_titles.get("english"),
                 "poster": rec_media["coverImage"]["extraLarge"],

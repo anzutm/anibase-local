@@ -968,6 +968,11 @@ def get_cached_anilist_info(anime_name):
                     info = None
                 elif info and "characters" in info and any(char.get("va_name") and "va_staff_id" not in char for char in info.get("characters", [])):
                     info = None
+                elif info and (
+                    any(isinstance(r, dict) and not (r.get("id") or r.get("id_mal")) for r in (info.get("recommendations") or []))
+                    or any(isinstance(r, dict) and not (r.get("id") or r.get("id_mal")) for r in (info.get("relations") or []))
+                ):
+                    info = None
                 elif info and (info.get("status") or "").upper() == "RELEASING" and not info.get("next_airing"):
                     info = None
                 if (
@@ -1159,7 +1164,7 @@ def fetch_external_anime_metadata(anilist_id=None, mal_id=None):
                 "query": query_str,
                 "variables": variables
             },
-            timeout=15
+            timeout=(5, 15)
         )
 
         if response.status_code >= 400:
@@ -1404,6 +1409,8 @@ def get_airing_schedule():
           airingAt
           episode
           media {
+            id
+            idMal
             title {
               romaji
               english
@@ -1563,6 +1570,17 @@ def build_schedule_items(airing_list, local_tz, now_ts):
             existing_anime_names
         )
 
+        anilist_id = media.get("id")
+        mal_id = media.get("idMal") or media.get("mal_id")
+        if local_anime_name:
+            detail_url = url_for("anime_detail", anime_name=local_anime_name)
+        elif anilist_id:
+            detail_url = url_for("external_anime_detail", anilist_id=anilist_id, return_to="/schedule")
+        elif mal_id:
+            detail_url = url_for("external_anime_detail", mal_id=mal_id, return_to="/schedule")
+        else:
+            detail_url = None
+
         processed.append({
             "title": title,
             "poster": cover_image.get("extraLarge") or url_for("static", filename="img/arcana.jpg"),
@@ -1578,7 +1596,7 @@ def build_schedule_items(airing_list, local_tz, now_ts):
             "is_in_library": bool(local_anime_name),
             "local_anime_name": local_anime_name,
             "local_match_score": round(local_match_score, 3) if local_match_score else 0,
-            "detail_url": url_for("anime_detail", anime_name=local_anime_name) if local_anime_name else None
+            "detail_url": detail_url
         })
 
     return processed
@@ -1617,7 +1635,7 @@ def get_schedule_alert_payload(processed, now_ts, now_iso, timezone_offset_minut
             "airing_iso": item["airing_iso"],
             "format": item["format"],
             "detail_url": item["detail_url"],
-            "in_library": bool(item.get("in_library") or item.get("detail_url")),
+            "in_library": bool(item.get("is_in_library") or item.get("in_library")),
             "status_mode": status_mode,
             "status_label": status_label
         })

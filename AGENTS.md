@@ -90,11 +90,11 @@ Four themes: `:root` **Dark Blue** (default), `[data-theme="dark-green"]`, `[dat
 | Error Pages | `anime_not_found.html`, `external_anime_error.html` | `anime-not-found.css` | `routes_pages.py` |
 | Settings | `settings.html` | `settings.css`, `settings.js` | `/settings`, `api/settings_routes.py`, `api/backup_routes.py`, `api/path_routes.py`, `anibase/player.py` |
 | MAL Profile | `mal_profile.html` | `mal-profile.css`, `mal-profile.js` | `/profile`, `/mal/profile`, `api/tracking_routes.py`, `integrations/mal.py` |
+| External Anime | `external_anime.html` | `external-anime.css`, `external-anime.js` | `/anime/external/<id>`, `/anime/external/mal/<id>`, `routes_pages.py`, `metadata.py` |
 
 ### Remaining v1 Surfaces — open for v2 redesign
 
 - **About:** `templates/project-overview.html`, `static/css/about.css` | `/about`.
-- **External Anime:** `templates/external_anime.html`, `static/css/external-anime.css`.
 - **Setup:** `templates/setup.html` (`static/css/setup.css`), `templates/setup_loading.html` (`static/css/setup-loading.css`, `static/js/setup-loading.js`).
 
 ## 6. `design-taste-frontend` Skill Integration

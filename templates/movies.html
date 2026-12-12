@@ -302,7 +302,7 @@
         {% if movies %}
         <div class="movies-grid" id="moviesGrid" data-view-mode="grid">
             {% for movie in movies %}
-            {% set clean_desc = (movie.description | striptags | replace('\n', ' ') | truncate(128)) if movie.description else '' %}
+            {% set clean_desc = (movie.description | anilist_desc_text(128)) if movie.description else '' %}
             <article
                 class="movie-card"
                 data-movie-index="{{ loop.index0 }}"

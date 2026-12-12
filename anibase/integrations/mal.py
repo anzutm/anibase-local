@@ -656,7 +656,6 @@ def _list_local_season_folders(anime_name):
 def enrich_mal_list_with_local_library(items, local_index=None):
     import main
     from anibase.metadata import (
-        get_cached_anilist_info,
         get_cached_metadata_only,
         get_season_metadata_name,
         normalize_provider_id,
@@ -676,7 +675,7 @@ def enrich_mal_list_with_local_library(items, local_index=None):
 
     def _register_candidate(anim, season_name, meta_key):
         entry = (anim, season_name)
-        cached_info = get_cached_anilist_info(meta_key) or get_cached_metadata_only(meta_key) or {}
+        cached_info = get_cached_metadata_only(meta_key) or {}
         m_map = get_metadata_mapping(meta_key) or {}
 
         m_id = normalize_provider_id(cached_info.get("mal_id")) or normalize_provider_id(m_map.get("mal_id"))
@@ -971,7 +970,6 @@ def update_mal_user_anime_status(mal_id, num_watched=None, score=None, status=No
 def enqueue_pending_scrobble(anime_name, episode, ep_num=None, mal_id=None, status="watching", error_message=""):
     """Menyimpan permintaan scrobble yang gagal ke tabel antrean SQLite lokal."""
     from anibase.metadata import (
-        get_cached_anilist_info,
         get_cached_metadata_only,
         normalize_provider_id,
         get_metadata_mapping,

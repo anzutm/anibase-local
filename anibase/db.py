@@ -210,10 +210,8 @@ def sync_anime_fts(conn, name, title=None, genres=None, synonyms=None, descripti
         elif isinstance(synonyms, str):
             synonyms_str = synonyms
 
-        clean_desc = str(description or "").strip()
-        if clean_desc and ("<" in clean_desc and ">" in clean_desc):
-            import re
-            clean_desc = re.sub(r'<[^>]+>', ' ', clean_desc).strip()
+        from anibase.utils import sanitize_anilist_description_text
+        clean_desc = sanitize_anilist_description_text(description)
 
         conn.execute("""
             INSERT INTO anime_fts (name, title, genres, synonyms, description)

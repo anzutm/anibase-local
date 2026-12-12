@@ -8,9 +8,11 @@ import subprocess
 import shutil
 import json
 import re
+import html
 import socket
 import ipaddress
 import threading
+import time
 import functools
 from datetime import datetime
 from urllib.parse import urlparse
@@ -638,6 +640,150 @@ def get_local_lan_ip():
     except Exception:
         pass
     return "127.0.0.1"
+
+
+_IPV4_ROUTE_CACHE = {"ts": 0.0, "has_ipv4": None}
+_IPV4_ROUTE_LOCK = threading.Lock()
+_URLLIB3_PATCHED = False
+
+
+def _has_ipv4_route() -> bool:
+    """Return True when the OS routing table has an outbound IPv4 route."""
+    now = time.monotonic()
+    with _IPV4_ROUTE_LOCK:
+        if _IPV4_ROUTE_CACHE["has_ipv4"] is not None and (now - _IPV4_ROUTE_CACHE["ts"]) < 300.0:
+            return bool(_IPV4_ROUTE_CACHE["has_ipv4"])
+        has_v4 = False
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.settimeout(0.2)
+                s.connect(("8.8.8.8", 80))
+                has_v4 = True
+        except OSError:
+            has_v4 = False
+        _IPV4_ROUTE_CACHE["has_ipv4"] = has_v4
+        _IPV4_ROUTE_CACHE["ts"] = now
+        return has_v4
+
+
+def configure_urllib3_ipv4_preference():
+    """Prefer AF_INET in urllib3 when an IPv4 route exists, avoiding multi-15s IPv6 hangs."""
+    global _URLLIB3_PATCHED
+    if _URLLIB3_PATCHED:
+        return
+    try:
+        import urllib3.util.connection as urllib3_cn
+    except Exception:
+        return
+
+    original_allowed = getattr(urllib3_cn, "allowed_gai_family", None)
+
+    def _preferred_gai_family():
+        if _has_ipv4_route():
+            return socket.AF_INET
+        if callable(original_allowed):
+            return original_allowed()
+        return socket.AF_UNSPEC
+
+    urllib3_cn.allowed_gai_family = _preferred_gai_family
+    _URLLIB3_PATCHED = True
+
+
+_ANILIST_SPOILER_RE = re.compile(r"~!.*?!~", flags=re.DOTALL)
+_ANILIST_BREAK_RE = re.compile(r"(?:<br\s*/?>|</p\s*>|</div\s*>)", flags=re.IGNORECASE)
+_ANILIST_ANY_TAG_RE = re.compile(r"<[^>]+>")
+_ANILIST_TOKEN_RE = re.compile(r"(</?(?:i|b|em|strong)\b[^>]*>|<[^>]+>)", flags=re.IGNORECASE)
+
+
+def sanitize_anilist_description_text(raw_text, max_len=None) -> str:
+    """Clean AniList description into safe plain text without HTML tags or ~!spoiler!~ markers."""
+    text = str(raw_text or "")
+    if not text.strip():
+        return ""
+    text = _ANILIST_SPOILER_RE.sub("", text)
+    text = _ANILIST_BREAK_RE.sub("\n", text)
+    text = _ANILIST_ANY_TAG_RE.sub("", text)
+    text = html.unescape(text)
+
+    paragraphs = []
+    for line in text.splitlines():
+        cleaned = re.sub(r"[ \t\r]+", " ", line).strip()
+        if cleaned:
+            paragraphs.append(cleaned)
+
+    if not paragraphs:
+        return ""
+
+    if max_len is not None and max_len > 0:
+        flat = " ".join(paragraphs)
+        if len(flat) <= max_len:
+            return flat
+        prefix = flat[:max_len]
+        cut = prefix.rsplit(" ", 1)[0] if " " in prefix else prefix
+        cut = cut.rstrip(".,;:- ")
+        return f"{cut}..." if cut else f"{prefix.rstrip()}..."
+
+    return "\n\n".join(paragraphs)
+
+
+def sanitize_anilist_description_paragraphs(raw_text):
+    """Return a list of safe Markup paragraphs from AniList description (preserves balanced <i>/<b> only)."""
+    from markupsafe import Markup
+
+    text = str(raw_text or "")
+    if not text.strip():
+        return []
+    text = _ANILIST_SPOILER_RE.sub("", text)
+    text = _ANILIST_BREAK_RE.sub("\n", text)
+
+    result = []
+    for chunk in re.split(r"\n+", text):
+        if not chunk.strip():
+            continue
+        tokens = _ANILIST_TOKEN_RE.split(chunk)
+        stack = []
+        parts = []
+        plain_chars = []
+        for token in tokens:
+            if not token:
+                continue
+            low = token.lower()
+            if low.startswith("<i") and not low.startswith("</") and (len(low) == 3 or low[2] in " >/") or (low.startswith("<em") and not low.startswith("</") and (len(low) == 4 or low[3] in " >/")):
+                stack.append("i")
+                parts.append("<i>")
+            elif low.startswith("</i") or low.startswith("</em"):
+                if "i" in stack:
+                    while stack:
+                        top = stack.pop()
+                        parts.append(f"</{top}>")
+                        if top == "i":
+                            break
+            elif (low.startswith("<b") and not low.startswith("</") and (len(low) == 3 or low[2] in " >/")) or (low.startswith("<strong") and not low.startswith("</") and (len(low) == 8 or low[7] in " >/")):
+                stack.append("b")
+                parts.append("<b>")
+            elif low.startswith("</b") or low.startswith("</strong"):
+                if "b" in stack:
+                    while stack:
+                        top = stack.pop()
+                        parts.append(f"</{top}>")
+                        if top == "b":
+                            break
+            elif token.startswith("<") and token.endswith(">"):
+                continue
+            else:
+                decoded = html.unescape(token)
+                normalized = re.sub(r"[ \t\r]+", " ", decoded)
+                plain_chars.append(normalized)
+                parts.append(html.escape(normalized, quote=True))
+
+        while stack:
+            parts.append(f"</{stack.pop()}>")
+
+        if "".join(plain_chars).strip():
+            rendered = "".join(parts).strip()
+            result.append(Markup(rendered))
+
+    return result
 
 
 def generate_qr_svg(data: str) -> str:

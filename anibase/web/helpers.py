@@ -38,6 +38,7 @@ from anibase.utils import (
     safe_cache_name,
     clean_movie_title,
     safe_join_media_path,
+    sanitize_anilist_description_text,
 )
 from anibase.settings import (
     load_settings,
@@ -980,7 +981,7 @@ def get_movies():
                 "banner": movie_info.get("banner") if movie_info else None,
                 "score": movie_info.get("score") if movie_info else None,
                 "year": movie_info.get("year") if movie_info else None,
-                "description": movie_info.get("description") if movie_info else None,
+                "description": sanitize_anilist_description_text(movie_info.get("description")) if movie_info else None,
                 "duration": movie_info.get("duration") if movie_info else None,
                 "genres": (movie_info.get("genres") or []) if movie_info else [],
                 "title_lang": get_title_language(clean_title),

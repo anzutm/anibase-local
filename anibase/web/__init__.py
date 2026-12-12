@@ -9,6 +9,11 @@ from anibase.constants import (
     RESOURCE_DIR,
     MAX_REQUEST_BODY_BYTES,
 )
+from anibase.utils import (
+    configure_urllib3_ipv4_preference,
+    sanitize_anilist_description_text,
+    sanitize_anilist_description_paragraphs,
+)
 
 from anibase.web.helpers import (
     set_app,
@@ -147,6 +152,7 @@ from anibase.web.routes_api import (
 
 def setup_web_app(app):
     """Configure errorhandlers, hooks, context processors, and routes on the Flask app."""
+    configure_urllib3_ipv4_preference()
     set_app(app)
     app.config["MAX_CONTENT_LENGTH"] = MAX_REQUEST_BODY_BYTES
     app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 86400
@@ -163,6 +169,8 @@ def setup_web_app(app):
     app.context_processor(inject_shortcuts)
     app.context_processor(inject_mal_user)
     app.context_processor(inject_platform)
+    app.jinja_env.filters["anilist_desc_text"] = sanitize_anilist_description_text
+    app.jinja_env.filters["anilist_desc_paragraphs"] = sanitize_anilist_description_paragraphs
     register_page_routes(app)
     register_api_routes(app)
     return app

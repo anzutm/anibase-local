@@ -1,135 +1,102 @@
 {% extends "base.html" %}
 
-{% block title %}{{ anime.title or anime.name }} - AniBase Discovery{% endblock %}
-{% block meta_description %}{{ ((anime.description | striptags | replace('\n', ' ') | replace('\"', ''))[:160] | trim) if anime.description else ('Discover ' ~ (anime.title or anime.name) ~ ' details, cast, and airing schedule on AniBase.') }}{% endblock %}
+{% block title %}{{ anime.title or anime.name }} - AniBase{% endblock %}
+{% block meta_description %}{{ (anime.description | anilist_desc_text(160)) if anime.description else ('Synopsis, cast, and related titles for ' ~ (anime.title or anime.name) ~ ' on AniBase.') }}{% endblock %}
 {% block og_image %}{{ anime.banner or anime.poster or url_for('static', filename='img/arcana.jpg') }}{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/external-anime.css', v='10') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/external-anime.css', v='14') }}">
+{% if anime.banner or anime.poster %}
 <link rel="preload" as="image" href="{{ anime.banner or anime.poster }}" fetchpriority="high">
+{% endif %}
 {% endblock %}
 
-{% block body_class %}external-anime-body support-page{% endblock %}
+{% block body_class %}external-anime-body{% endblock %}
+
+{% block topbar_brand %}
+<a href="{{ return_to }}" class="home-micro-brand" aria-label="{{ return_label }}" title="{{ return_label }}">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    <span class="home-brand-word"><b>{{ return_label }}</b></span>
+</a>
+{% endblock %}
 
 {% block content %}
 <div class="ext-page">
-    <!-- Ambient Glow Background -->
-    <div class="ext-ambient-glow"{% if anime.cover_color %} style="--accent-color: {{ anime.cover_color }};"{% endif %}></div>
-
-    <!-- Top Return & Status Navigation -->
-    <nav class="ext-nav-bar" aria-label="Page navigation">
-        <a href="{{ return_to }}" class="ext-back-btn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="19" y1="12" x2="5" y2="12"></line>
-                <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-            <span>{{ return_label }}</span>
-        </a>
-        <div class="ext-status-pill">
-            <span class="ext-status-dot{% if local_match %} is-local{% endif %}"></span>
-            <span>{% if local_match %}In Local Library &middot; {{ local_match.name }}{% else %}Discovery Catalog &middot; Outside Local Library{% endif %}</span>
-        </div>
-    </nav>
-
-    <!-- Unified Hero Showcase Section (Poster + Info + Integrated Action Bar) -->
+    <!-- 1. Full-Bleed Cinematic Hero -->
     <header class="ext-hero">
-        <div class="ext-backdrop-shell">
+        <div class="ext-backdrop-shell" aria-hidden="true">
             {% if anime.banner %}
-            <img class="ext-backdrop-img" src="{{ anime.banner }}" alt="" fetchpriority="high" decoding="async">
-            {% else %}
-            <img class="ext-backdrop-img is-blurred-poster" src="{{ anime.poster }}" alt="" fetchpriority="high" decoding="async">
+            <img id="extHeroBackdropImg" class="ext-backdrop-img" src="{{ anime.banner }}" alt="" fetchpriority="high" decoding="async">
+            {% elif anime.poster %}
+            <img id="extHeroBackdropImg" class="ext-backdrop-img is-blurred-poster" src="{{ anime.poster }}" alt="" fetchpriority="high" decoding="async">
             {% endif %}
-            <div class="ext-backdrop-gradient"></div>
+            <div class="ext-backdrop-scrim"></div>
         </div>
 
         <div class="ext-hero-inner">
-            <div class="ext-poster-column">
-                <div class="ext-poster-frame">
-                    <img class="ext-poster-img" src="{{ anime.poster }}" alt="{{ anime.name }}" fetchpriority="high" decoding="async" width="240" height="360" onerror="this.src='/static/img/arcana.jpg'; this.onerror=null;">
-                    <div class="ext-poster-badge">{{ anime.format or 'ANIME' }}</div>
-                </div>
-            </div>
-
-            <div class="ext-hero-info">
-                <div class="ext-eyebrow">
-                    <span>ANIBASE DISCOVERY</span>
-                    <span class="ext-sep">&bull;</span>
-                    <span>ANILIST #{{ anime.id }}</span>
-                    {% if anime.id_mal %}
-                    <span class="ext-sep">&bull;</span>
-                    <span>MAL #{{ anime.id_mal }}</span>
+            <div class="ext-hero-copy">
+                <div class="ext-eyebrow-row">
+                    {% if anime.status %}
+                    <span class="ext-status-text">
+                        {% if anime.status_key == 'RELEASING' %}<span class="ext-live-dot" aria-hidden="true"></span>{% endif %}
+                        <span>{{ anime.status }}</span>
+                    </span>
+                    {% endif %}
+                    {% if anime.format %}
+                    <span class="ext-meta-sep" aria-hidden="true">&middot;</span>
+                    <span>{{ anime.format }}</span>
+                    {% endif %}
+                    {% if anime.year %}
+                    <span class="ext-meta-sep" aria-hidden="true">&middot;</span>
+                    <span>{{ anime.year }}</span>
+                    {% endif %}
+                    {% if local_match %}
+                    <span class="ext-meta-sep" aria-hidden="true">&middot;</span>
+                    <span class="ext-local-flag">In Local Library</span>
                     {% endif %}
                 </div>
 
                 <h1 class="ext-title">{{ anime.name }}</h1>
 
-                {% if anime.title_romaji and anime.title_romaji != anime.name %}
-                <p class="ext-subtitle-romaji">{{ anime.title_romaji }}</p>
-                {% endif %}
-                {% if anime.title_native %}
-                <p class="ext-subtitle-native">{{ anime.title_native }}</p>
+                {% if (anime.title_romaji and anime.title_romaji != anime.name) or anime.title_native %}
+                <p class="ext-alt-titles">
+                    {% if anime.title_romaji and anime.title_romaji != anime.name %}
+                    <span>{{ anime.title_romaji }}</span>
+                    {% endif %}
+                    {% if anime.title_romaji and anime.title_romaji != anime.name and anime.title_native %}
+                    <span class="ext-meta-sep" aria-hidden="true">&middot;</span>
+                    {% endif %}
+                    {% if anime.title_native %}
+                    <span lang="ja">{{ anime.title_native }}</span>
+                    {% endif %}
+                </p>
                 {% endif %}
 
-                <!-- Meta Badges Bar -->
-                <div class="ext-meta-chips">
+                <p class="ext-hero-meta">
                     {% if anime.score %}
-                    <div class="ext-chip ext-chip-score" title="AniList Community Score">
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                        </svg>
-                        <span>{{ "%.1f"|format(anime.score / 10) }}</span>
-                        <small>/ 10</small>
-                    </div>
-                    {% endif %}
-                    {% if anime.year %}
-                    <span class="ext-chip">{% if anime.season %}{{ anime.season|title }} {% endif %}{{ anime.year }}</span>
-                    {% endif %}
-                    {% if anime.episodes %}
-                    <span class="ext-chip">{{ anime.episodes }} Episodes</span>
-                    {% endif %}
-                    {% if anime.duration %}
-                    <span class="ext-chip">{{ anime.duration }} min/ep</span>
-                    {% endif %}
-                    {% if anime.status %}
-                    <span class="ext-chip ext-chip-status is-{{ anime.status|lower }}">{{ anime.status }}</span>
+                    <span class="ext-score-val">&starf; {{ "%.1f"|format(anime.score / 10) }}</span>
                     {% endif %}
                     {% if anime.studio %}
-                    <a href="{{ url_for('studio_page', studio_name=anime.studio, return_to=request.full_path if request.full_path else request.path) }}" class="ext-chip ext-chip-studio" title="View works by {{ anime.studio }}">
-                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                        </svg>
-                        <span>Studio {{ anime.studio }} &nearr;</span>
-                    </a>
+                    {% if anime.score %}<span class="ext-meta-sep" aria-hidden="true">&middot;</span>{% endif %}
+                    <a href="{{ url_for('studio_page', studio_name=anime.studio, return_to=request.full_path if request.full_path else request.path) }}" class="ext-studio-link" title="View works by {{ anime.studio }}">{{ anime.studio }} &nearr;</a>
                     {% endif %}
-                </div>
+                </p>
 
-                <!-- Genres List -->
                 {% if anime.genres %}
-                <div class="ext-genres-row">
-                    {% for genre in anime.genres %}
-                    <span class="ext-genre-pill">{{ genre }}</span>
-                    {% endfor %}
-                </div>
+                <p class="ext-genres-line">{{ anime.genres | join(' · ') }}</p>
                 {% endif %}
 
-                <!-- Next Airing Countdown Banner -->
                 {% if anime.next_airing %}
-                <div class="ext-airing-alert">
-                    <span class="ext-airing-pulse"></span>
-                    <div>
-                        <strong>Episode {{ anime.next_airing.episode }} airing soon:</strong>
-                        <span>{{ anime.next_airing.countdown_text }}</span>
-                    </div>
-                </div>
+                <p class="ext-airing-line">
+                    <span class="ext-live-dot" aria-hidden="true"></span>
+                    <span>Episode {{ anime.next_airing.episode }} airs in {{ anime.next_airing.countdown_text }}</span>
+                </p>
                 {% endif %}
 
-                <!-- Integrated Hero Action Bar -->
                 <div class="ext-hero-actions">
                     {% if local_match %}
-                    <a href="{{ url_for('anime_detail', anime_name=local_match.name) }}" class="ext-btn ext-btn-glow">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                        </svg>
+                    <a href="{{ local_match_url or url_for('anime_detail', anime_name=local_match.name) }}" class="ext-btn ext-btn-primary">
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
                         <span>Open &amp; Watch in Library</span>
                     </a>
                     {% else %}
@@ -141,353 +108,281 @@
                         data-query="{{ anime.name }}"
                         title="Search and download episodes"
                     >
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                            <polyline points="7 10 12 15 17 10"></polyline>
-                            <line x1="12" y1="15" x2="12" y2="3"></line>
-                        </svg>
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                         <span>Download Episodes</span>
                     </button>
                     {% endif %}
 
                     <button type="button" class="ext-btn ext-btn-secondary" id="extCopyTitleBtn" data-title="{{ anime.name }}">
-                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                        </svg>
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                         <span>Copy Title</span>
                     </button>
 
                     {% if anime.anilist_url %}
-                    <a href="{{ anime.anilist_url }}" target="_blank" rel="noopener noreferrer" class="ext-btn ext-btn-secondary">AniList &nearr;</a>
+                    <a href="{{ anime.anilist_url }}" target="_blank" rel="noopener noreferrer" class="ext-btn ext-btn-ghost">AniList &nearr;</a>
                     {% endif %}
                     {% if anime.mal_url %}
-                    <a href="{{ anime.mal_url }}" target="_blank" rel="noopener noreferrer" class="ext-btn ext-btn-secondary">MyAnimeList &nearr;</a>
+                    <a href="{{ anime.mal_url }}" target="_blank" rel="noopener noreferrer" class="ext-btn ext-btn-ghost">MyAnimeList &nearr;</a>
                     {% endif %}
                     {% if not local_match %}
-                    <a href="https://nyaa.si/?f=0&c=1_2&q={{ anime.name|urlencode }}" target="_blank" rel="noopener noreferrer" class="ext-btn ext-btn-secondary">Nyaa &nearr;</a>
-                    <a href="https://www.google.com/search?q={{ anime.name|urlencode }}+anime" target="_blank" rel="noopener noreferrer" class="ext-btn ext-btn-secondary">Google &nearr;</a>
+                    <a href="https://nyaa.si/?f=0&c=1_2&q={{ anime.name|urlencode }}" target="_blank" rel="noopener noreferrer" class="ext-btn ext-btn-ghost">Nyaa &nearr;</a>
                     {% endif %}
+                </div>
+            </div>
+
+            <div class="ext-hero-poster">
+                <div class="ext-poster-frame">
+                    {% if anime.poster %}
+                    <img class="ext-poster-img" src="{{ anime.poster }}" alt="{{ anime.name }}" fetchpriority="high" decoding="async" width="210" height="315">
+                    {% endif %}
+                    <span class="ext-poster-fallback" aria-hidden="true">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                    </span>
                 </div>
             </div>
         </div>
     </header>
 
-    <!-- 2-Column Workspace: Compact Sticky Info Sidebar (Left) + Tabbed Main Content (Right) -->
-    <div class="ext-workspace-layout">
-        <aside class="ext-sidebar-col">
-            <div class="ext-card-section ext-details-card">
-                <div class="ext-section-header">
-                    <h3>Information</h3>
-                </div>
+    <!-- 2. Full-Width Facts Strip -->
+    <dl class="ext-facts-strip" aria-label="Anime specifications">
+        <div class="ext-fact-item">
+            <dt>Episodes</dt>
+            <dd>{% if anime.episodes %}{{ anime.episodes }}{% if anime.duration %} &middot; {{ anime.duration }}m{% endif %}{% else %}&mdash;{% endif %}</dd>
+        </div>
+        <div class="ext-fact-item">
+            <dt>Season</dt>
+            <dd>{% if anime.season or anime.year %}{% if anime.season %}{{ anime.season|title }} {% endif %}{{ anime.year or '' }}{% else %}TBA{% endif %}</dd>
+        </div>
+        {% if anime.start_date or anime.end_date %}
+        <div class="ext-fact-item">
+            <dt>Dates</dt>
+            <dd>{{ anime.start_date or '?' }}{% if anime.end_date and anime.end_date != anime.start_date %} &ndash; {{ anime.end_date }}{% endif %}</dd>
+        </div>
+        {% endif %}
+        {% if anime.popularity %}
+        <div class="ext-fact-item">
+            <dt>Popularity</dt>
+            <dd>{{ "{:,}".format(anime.popularity) }} users</dd>
+        </div>
+        {% endif %}
+    </dl>
 
-                <dl class="ext-details-list">
-                    <div>
-                        <dt>Format</dt>
-                        <dd>{{ anime.format or 'TV' }}</dd>
-                    </div>
-                    <div>
-                        <dt>Status</dt>
-                        <dd>{{ anime.status or 'Unknown' }}</dd>
-                    </div>
-                    <div>
-                        <dt>Episodes</dt>
-                        <dd>{{ anime.episodes or 'Unknown' }} Ep</dd>
-                    </div>
-                    <div>
-                        <dt>Duration</dt>
-                        <dd>{{ anime.duration or 'Unknown' }} mins</dd>
-                    </div>
-                    <div>
-                        <dt>Season</dt>
-                        <dd>{% if anime.season %}{{ anime.season|title }} {% endif %}{{ anime.year or 'TBA' }}</dd>
-                    </div>
-                    {% if anime.start_date %}
-                    <div>
-                        <dt>Start Date</dt>
-                        <dd>{{ anime.start_date }}</dd>
-                    </div>
-                    {% endif %}
-                    {% if anime.end_date %}
-                    <div>
-                        <dt>End Date</dt>
-                        <dd>{{ anime.end_date }}</dd>
-                    </div>
-                    {% endif %}
-                    <div>
-                        <dt>Studio</dt>
-                        <dd>
-                            {% if anime.studio %}
-                            <a href="{{ url_for('studio_page', studio_name=anime.studio, return_to=request.full_path if request.full_path else request.path) }}">
-                                {{ anime.studio }} &nearr;
-                            </a>
-                            {% else %}
-                            Unknown
-                            {% endif %}
-                        </dd>
-                    </div>
-                    {% if anime.popularity %}
-                    <div>
-                        <dt>Popularity</dt>
-                        <dd>#{{ "{:,}".format(anime.popularity) }}</dd>
-                    </div>
-                    {% endif %}
-                    {% if anime.favourites %}
-                    <div>
-                        <dt>Favorites</dt>
-                        <dd>{{ "{:,}".format(anime.favourites) }}</dd>
-                    </div>
-                    {% endif %}
-                </dl>
+    <!-- 3. Synopsis, Themes & Lazy-Load Trailer -->
+    {% set has_trailer = anime.trailer and anime.trailer.embed_url %}
+    <section class="ext-section ext-editorial-split{% if has_trailer %} has-trailer{% endif %}" aria-labelledby="synopsisHeading">
+        <div class="ext-synopsis-col">
+            <div class="ext-section-head">
+                <h2 id="synopsisHeading">Synopsis</h2>
             </div>
-
-            {% if anime.tags %}
-            <div class="ext-card-section ext-tags-card">
-                <div class="ext-section-header">
-                    <h3>Tags &amp; Themes</h3>
+            <div class="ext-synopsis-wrap">
+                {% set synopsis_paragraphs = anime.description | anilist_desc_paragraphs %}
+                {% set synopsis_plain = anime.description | anilist_desc_text %}
+                <div class="ext-synopsis-body" id="extSynopsisBody">
+                    {% if synopsis_paragraphs %}
+                        {% for paragraph in synopsis_paragraphs %}
+                        <p>{{ paragraph }}</p>
+                        {% endfor %}
+                    {% else %}
+                        <p class="ext-empty-copy">No synopsis available.</p>
+                    {% endif %}
                 </div>
-                <div class="ext-tags-cloud">
+                {% if synopsis_plain|length > 360 %}
+                <button type="button" class="ext-text-toggle" id="extSynopsisToggle" aria-expanded="false">Read more</button>
+                {% endif %}
+
+                {% if anime.tags %}
+                <div class="ext-tags-row" aria-label="Themes">
                     {% for tag in anime.tags %}
-                    <span class="ext-tag-item">#{{ tag }}</span>
+                    <span class="ext-tag-item">{{ tag }}</span>
                     {% endfor %}
                 </div>
-            </div>
-            {% endif %}
-        </aside>
-
-        <main class="ext-main-col">
-            <!-- Section Switcher Tabs -->
-            <div class="ext-content-tabs" role="tablist" aria-label="Anime detail sections">
-                <button type="button" class="ext-tab-btn active" role="tab" aria-selected="true" data-ext-tab="overview">
-                    <span>Overview</span>
-                </button>
-                {% if anime.characters %}
-                <button type="button" class="ext-tab-btn" role="tab" aria-selected="false" data-ext-tab="cast">
-                    <span>Characters &amp; Cast</span>
-                    <span class="ext-tab-badge">{{ anime.characters|length }}</span>
-                </button>
-                {% endif %}
-                {% if relations or recommendations %}
-                <button type="button" class="ext-tab-btn" role="tab" aria-selected="false" data-ext-tab="related">
-                    <span>Relations &amp; Similar</span>
-                    <span class="ext-tab-badge">{{ (relations|length if relations else 0) + (recommendations|length if recommendations else 0) }}</span>
-                </button>
                 {% endif %}
             </div>
+        </div>
 
-            <!-- Tab 1: Overview (Synopsis + Trailer) -->
-            <div class="ext-tab-panel" data-ext-panel="overview">
-                <section class="ext-card-section" aria-labelledby="synopsisHeading">
-                    <div class="ext-section-header">
-                        <h2 id="synopsisHeading">Story Synopsis</h2>
+        {% if has_trailer %}
+        <div class="ext-trailer-col" aria-labelledby="trailerHeading">
+            <div class="ext-section-head">
+                <h2 id="trailerHeading">Trailer</h2>
+            </div>
+            <div class="ext-trailer-frame" id="extTrailerFrame">
+                <button
+                    type="button"
+                    class="ext-trailer-trigger"
+                    id="extTrailerTrigger"
+                    data-embed-url="{{ anime.trailer.embed_url }}{{ '&' if '?' in anime.trailer.embed_url else '?' }}autoplay=1&rel=0"
+                    data-trailer-title="Trailer {{ anime.name }}"
+                    aria-label="Play trailer for {{ anime.name }}"
+                >
+                    {% if anime.trailer.thumbnail %}
+                    <img src="{{ anime.trailer.thumbnail }}" alt="Trailer thumbnail for {{ anime.name }}" loading="lazy" decoding="async">
+                    {% endif %}
+                    <span class="ext-trailer-play" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"></polygon></svg>
+                    </span>
+                </button>
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- 5. Cast (3-Column Character ↔ Seiyuu Rows) -->
+    {% if anime.characters %}
+    <section class="ext-section" aria-labelledby="charactersHeading">
+        <div class="ext-section-head">
+            <h2 id="charactersHeading">Cast</h2>
+            <span class="ext-section-count">{{ anime.characters|length }}</span>
+        </div>
+        <div class="character-grid" id="extCastGrid">
+            {% for char in anime.characters %}
+            <div class="character-card{% if loop.index0 >= 9 %} is-extra{% endif %}"{% if loop.index0 >= 9 %} hidden{% endif %}>
+                <div class="char-side character-profile character-main">
+                    <div class="character-image-wrap">
+                        {% if char.character_image %}
+                        <img src="{{ char.character_image }}" alt="{{ char.character_name }}" loading="lazy" decoding="async" width="64" height="88">
+                        {% endif %}
+                        <span class="character-avatar-fallback" aria-hidden="true">{{ char.character_name[:1] }}</span>
                     </div>
-                    <div class="ext-synopsis-body">
-                        {% if anime.description %}
-                            {% for paragraph in anime.description.split('\n') %}
-                                {% if paragraph.strip() %}
-                                <p>{{ paragraph.strip() }}</p>
-                                {% endif %}
-                            {% endfor %}
+                    <div class="char-info">
+                        <span class="char-name" title="{{ char.character_name }}">{{ char.character_name }}</span>
+                        <span class="char-role" data-role="{{ (char.role or '')|lower }}">{{ char.role }}</span>
+                    </div>
+                </div>
+
+                {% if char.va_name %}
+                <span class="cast-bridge" aria-hidden="true"></span>
+                <div class="va-side character-profile voice-profile">
+                    <div class="character-image-wrap voice-image-wrap">
+                        {% if char.va_id %}
+                        <a href="{{ url_for('seiyuu_page', staff_id=char.va_id, return_to=request.full_path if request.full_path else request.path) }}" class="va-image-link" aria-label="Open seiyuu profile for {{ char.va_name }}">
+                            {% if char.va_image %}
+                            <img src="{{ char.va_image }}" alt="{{ char.va_name }}" loading="lazy" decoding="async" width="64" height="88">
+                            {% endif %}
+                            <span class="character-avatar-fallback" aria-hidden="true">{{ char.va_name[:1] }}</span>
+                        </a>
                         {% else %}
-                            <p class="ext-synopsis-empty">No synopsis description available for this anime.</p>
+                            {% if char.va_image %}
+                            <img src="{{ char.va_image }}" alt="{{ char.va_name }}" loading="lazy" decoding="async" width="64" height="88">
+                            {% endif %}
+                            <span class="character-avatar-fallback" aria-hidden="true">{{ char.va_name[:1] }}</span>
                         {% endif %}
                     </div>
-                </section>
-
-                {% if anime.trailer and anime.trailer.embed_url %}
-                <section class="ext-card-section" aria-labelledby="trailerHeading">
-                    <div class="ext-section-header">
-                        <h2 id="trailerHeading">Official Trailer</h2>
+                    <div class="va-info">
+                        {% if char.va_id %}
+                        <a href="{{ url_for('seiyuu_page', staff_id=char.va_id, return_to=request.full_path if request.full_path else request.path) }}" class="va-name-link" title="View voice actor profile for {{ char.va_name }}">
+                            <span class="va-name">{{ char.va_name }}</span>
+                            <span class="va-link-arrow" aria-hidden="true">&#8599;</span>
+                        </a>
+                        {% else %}
+                        <span class="va-name" title="{{ char.va_name }}">{{ char.va_name }}</span>
+                        {% endif %}
+                        <span class="va-role">Seiyuu</span>
                     </div>
-                    <div class="ext-trailer-wrapper">
-                        <iframe
-                            src="{{ anime.trailer.embed_url }}"
-                            title="Trailer {{ anime.name }}"
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                            allowfullscreen
-                            loading="lazy"
-                        ></iframe>
-                    </div>
-                </section>
+                </div>
                 {% endif %}
             </div>
+            {% endfor %}
+        </div>
+        {% if anime.characters|length > 9 %}
+        <div class="ext-section-actions">
+            <button type="button" class="ext-btn ext-btn-secondary" id="extCastToggleBtn" aria-expanded="false" data-total="{{ anime.characters|length }}">Show all {{ anime.characters|length }}</button>
+        </div>
+        {% endif %}
+    </section>
+    {% endif %}
 
-            <!-- Tab 2: Characters & Voice Actors -->
-            {% if anime.characters %}
-            <div class="ext-tab-panel" data-ext-panel="cast" hidden>
-                <section class="ext-card-section" aria-labelledby="charactersHeading">
-                    <div class="ext-section-header">
-                        <h2 id="charactersHeading">Characters &amp; Voice Actors (Seiyuu)</h2>
-                        <span class="ext-count-pill">{{ anime.characters|length }} Character{% if anime.characters|length != 1 %}s{% endif %}</span>
+    <!-- 6. Relations -->
+    {% if relations %}
+    <section class="ext-section" aria-labelledby="relationsHeading">
+        <div class="ext-section-head">
+            <h2 id="relationsHeading">Relations</h2>
+            <span class="ext-section-count">{{ relations|length }}</span>
+        </div>
+        <div class="ext-poster-grid">
+            {% for rel in relations %}
+            <article class="ext-poster-card">
+                {% if rel.detail_url %}<a href="{{ rel.detail_url }}" class="ext-card-link">{% endif %}
+                    <div class="ext-card-poster">
+                        {% if rel.poster %}
+                        <img src="{{ rel.poster }}" alt="{{ rel.title }}" loading="lazy" decoding="async" width="172" height="258">
+                        {% endif %}
+                        <span class="ext-poster-fallback" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                        </span>
                     </div>
-
-                    <div class="ext-characters-grid">
-                        {% for char in anime.characters %}
-                        <div class="ext-char-card">
-                            <div class="ext-char-avatar">
-                                {% if char.character_image %}
-                                <img src="{{ char.character_image }}" alt="{{ char.character_name }}" loading="lazy" decoding="async" width="60" height="60" onerror="this.src='/static/img/arcana.jpg'; this.onerror=null;">
-                                {% else %}
-                                <div class="ext-avatar-fallback">{{ char.character_name[:1] }}</div>
-                                {% endif %}
-                            </div>
-
-                            <div class="ext-char-meta">
-                                <span class="ext-char-role">{{ char.role }}</span>
-                                <h4 class="ext-char-name">{{ char.character_name }}</h4>
-
-                                {% if char.va_name %}
-                                <div class="ext-va-box">
-                                    {% if char.va_image %}
-                                    <img src="{{ char.va_image }}" alt="{{ char.va_name }}" class="ext-va-avatar" loading="lazy" decoding="async" width="40" height="40">
-                                    {% endif %}
-                                    <div class="ext-va-text">
-                                        {% if char.va_id %}
-                                        <a href="{{ url_for('seiyuu_page', staff_id=char.va_id, return_to=request.full_path if request.full_path else request.path) }}" class="ext-va-link" title="View voice actor profile for {{ char.va_name }}">
-                                            {{ char.va_name }} &nearr;
-                                        </a>
-                                        {% else %}
-                                        <span class="ext-va-name">{{ char.va_name }}</span>
-                                        {% endif %}
-                                        <small>Japanese VA</small>
-                                    </div>
-                                </div>
-                                {% endif %}
-                            </div>
-                        </div>
-                        {% endfor %}
+                    <div class="ext-card-info">
+                        <span class="ext-card-kicker">{{ rel.relation_type }}</span>
+                        <h3 class="ext-card-title" title="{{ rel.title }}">{{ rel.title }}</h3>
+                        <p class="ext-card-meta">
+                            {% if rel.format %}<span>{{ rel.format }}</span>{% endif %}
+                            {% if rel.format and rel.status %}<span class="ext-meta-sep" aria-hidden="true">&middot;</span>{% endif %}
+                            {% if rel.status %}<span>{{ rel.status }}</span>{% endif %}
+                        </p>
+                        {% if rel.in_library %}
+                        <span class="ext-card-library">In Library</span>
+                        {% endif %}
                     </div>
-                </section>
-            </div>
-            {% endif %}
+                {% if rel.detail_url %}</a>{% endif %}
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
 
-            <!-- Tab 3: Relations & Recommendations -->
-            {% if relations or recommendations %}
-            <div class="ext-tab-panel" data-ext-panel="related" hidden>
-                {% if relations %}
-                <section class="ext-card-section" aria-labelledby="relationsHeading">
-                    <div class="ext-section-header">
-                        <h2 id="relationsHeading">Franchise Relations</h2>
-                        <span class="ext-count-pill">{{ relations|length }} Connected</span>
+    <!-- 7. More Like This -->
+    {% if recommendations %}
+    <section class="ext-section" aria-labelledby="recsHeading">
+        <div class="ext-section-head">
+            <h2 id="recsHeading">More Like This</h2>
+            <span class="ext-section-count">{{ recommendations|length }}</span>
+        </div>
+        <div class="ext-poster-grid ext-recs-grid" id="extRecsGrid">
+            {% for rec in recommendations %}
+            <article class="ext-poster-card{% if loop.index0 >= 9 %} is-extra{% endif %}"{% if loop.index0 >= 9 %} hidden{% endif %}>
+                {% if rec.detail_url %}<a href="{{ rec.detail_url }}" class="ext-card-link">{% endif %}
+                    <div class="ext-card-poster">
+                        {% if rec.poster %}
+                        <img src="{{ rec.poster }}" alt="{{ rec.title }}" loading="lazy" decoding="async" width="172" height="258">
+                        {% endif %}
+                        <span class="ext-poster-fallback" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                        </span>
                     </div>
+                    <div class="ext-card-info">
+                        <h3 class="ext-card-title" title="{{ rec.title }}">{{ rec.title }}</h3>
+                        <p class="ext-card-meta">
+                            {% if rec.score %}<span class="ext-card-score">&starf; {{ "%.1f"|format(rec.score / 10) }}</span>{% endif %}
+                            {% if rec.score and rec.format %}<span class="ext-meta-sep" aria-hidden="true">&middot;</span>{% endif %}
+                            {% if rec.format %}<span>{{ rec.format }}</span>{% endif %}
+                        </p>
+                        {% if rec.in_library %}
+                        <span class="ext-card-library">In Library</span>
+                        {% endif %}
+                    </div>
+                {% if rec.detail_url %}</a>{% endif %}
+            </article>
+            {% endfor %}
+        </div>
+        {% if recommendations|length > 9 %}
+        <div class="ext-section-actions">
+            <button type="button" class="ext-btn ext-btn-secondary" id="extRecsToggleBtn" aria-expanded="false">Show more</button>
+        </div>
+        {% endif %}
+    </section>
+    {% endif %}
 
-                    <div class="ext-relations-grid">
-                        {% for rel in relations %}
-                        <div class="ext-relation-card{% if rel.in_library %} is-in-library{% endif %}">
-                            <div class="ext-rel-poster-shell">
-                                <img src="{{ rel.poster }}" alt="{{ rel.title }}" loading="lazy" decoding="async" width="160" height="240" onerror="this.src='/static/img/arcana.jpg'; this.onerror=null;">
-                                {% if rel.in_library %}
-                                <div class="ext-rel-badge ext-badge-library">In Library</div>
-                                {% else %}
-                                <div class="ext-rel-badge ext-badge-external">Catalog</div>
-                                {% endif %}
-                            </div>
-                            <div class="ext-rel-info">
-                                <span class="ext-rel-type">{{ rel.relation_type }}</span>
-                                <h4 class="ext-rel-title">{{ rel.title }}</h4>
-                                <div class="ext-rel-meta">
-                                    {% if rel.format %}<span>{{ rel.format }}</span>{% endif %}
-                                    {% if rel.status %}<span>&bull; {{ rel.status }}</span>{% endif %}
-                                </div>
-                                {% if rel.detail_url %}
-                                <a href="{{ rel.detail_url }}" class="ext-rel-action-btn{% if rel.in_library %} is-library{% endif %}">
-                                    {% if rel.in_library %}
-                                    <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
-                                    <span>Watch in Library</span>
-                                    {% else %}
-                                    <span>Anime Info</span>
-                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                                    {% endif %}
-                                </a>
-                                {% endif %}
-                            </div>
-                        </div>
-                        {% endfor %}
-                    </div>
-                </section>
-                {% endif %}
-
-                {% if recommendations %}
-                <section class="ext-card-section" aria-labelledby="recsHeading">
-                    <div class="ext-section-header">
-                        <h2 id="recsHeading">Similar Anime &amp; Recommendations</h2>
-                    </div>
-
-                    <div class="ext-recs-grid">
-                        {% for rec in recommendations %}
-                        <div class="ext-rec-card">
-                            {% if rec.detail_url %}
-                            <a href="{{ rec.detail_url }}" class="ext-rec-link">
-                            {% endif %}
-                                <div class="ext-rec-poster-frame">
-                                    <img src="{{ rec.poster }}" alt="{{ rec.title }}" loading="lazy" decoding="async" width="160" height="240" onerror="this.src='/static/img/arcana.jpg'; this.onerror=null;">
-                                    {% if rec.in_library %}
-                                    <div class="ext-rel-badge ext-badge-library">In Library</div>
-                                    {% endif %}
-                                    {% if rec.score %}
-                                    <div class="ext-rec-score">
-                                        <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                                        <span>{{ "%.1f"|format(rec.score / 10) }}</span>
-                                    </div>
-                                    {% endif %}
-                                </div>
-                                <h4 class="ext-rec-title">{{ rec.title }}</h4>
-                            {% if rec.detail_url %}
-                            </a>
-                            {% endif %}
-                        </div>
-                        {% endfor %}
-                    </div>
-                </section>
-                {% endif %}
-            </div>
-            {% endif %}
-        </main>
-    </div>
+    <!-- 8. Footer Colophon -->
+    <footer class="ext-colophon">
+        <span>AniBase &middot; External</span>
+        <button type="button" class="ext-back-top" id="extBackToTop">
+            <span>Back to top</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+        </button>
+    </footer>
 </div>
+{% endblock %}
 
-<!-- Interactive Tabs & Copy Title Script -->
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const copyBtn = document.getElementById("extCopyTitleBtn");
-    if (copyBtn) {
-        copyBtn.addEventListener("click", function () {
-            const title = copyBtn.getAttribute("data-title") || "";
-            if (!title) return;
-
-            navigator.clipboard.writeText(title).then(() => {
-                const originalHTML = copyBtn.innerHTML;
-                copyBtn.innerHTML = `
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#34d399" stroke-width="2.5">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    <span style="color: #34d399;">Title Copied!</span>
-                `;
-                setTimeout(() => {
-                    copyBtn.innerHTML = originalHTML;
-                }, 2000);
-            }).catch(() => {
-                alert("Title: " + title);
-            });
-        });
-    }
-
-    const tabBtns = document.querySelectorAll(".ext-tab-btn[data-ext-tab]");
-    const tabPanels = document.querySelectorAll(".ext-tab-panel[data-ext-panel]");
-    tabBtns.forEach(btn => {
-        btn.addEventListener("click", () => {
-            const target = btn.getAttribute("data-ext-tab");
-            tabBtns.forEach(b => {
-                const active = b === btn;
-                b.classList.toggle("active", active);
-                b.setAttribute("aria-selected", active ? "true" : "false");
-            });
-            tabPanels.forEach(panel => {
-                panel.hidden = panel.getAttribute("data-ext-panel") !== target;
-            });
-        });
-    });
-});
-</script>
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/external-anime.js', v='3') }}" defer></script>
 <script src="{{ url_for('static', filename='js/samehadaku-downloader.js', v='11') }}" defer></script>
 {% endblock %}

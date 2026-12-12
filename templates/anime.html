@@ -82,7 +82,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='21') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/samehadaku-downloader.css', v='16') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/topbar.css', v='24') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/anime-redesign.css', v='136') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/anime-redesign.css', v='137') }}">
     {% if is_movie %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/movie-detail.css', v='40') }}">
     {% endif %}
@@ -243,7 +243,7 @@
 
             {% if anime_info and anime_info.description %}
             <div class="hero-synopsis-wrap hero-inline-synopsis">
-                <p class="anime-description hero-synopsis">{{ anime_info.description | striptags }}</p>
+                <p class="anime-description hero-synopsis">{{ anime_info.description | anilist_desc_text }}</p>
                 <button type="button" class="hero-synopsis-toggle" hidden aria-expanded="false">Read more</button>
             </div>
             {% endif %}
@@ -443,7 +443,7 @@
 
                 {% if anime_info.description %}
                 <div class="hero-synopsis-wrap hero-inline-synopsis">
-                    <p class="anime-description hero-synopsis">{{ anime_info.description | striptags }}</p>
+                    <p class="anime-description hero-synopsis">{{ anime_info.description | anilist_desc_text }}</p>
                     <button type="button" class="hero-synopsis-toggle" hidden aria-expanded="false">Read more</button>
                 </div>
                 {% endif %}
@@ -1007,9 +1007,12 @@
             <div class="related-grid discovery-grid" data-parallax-grid="discovery">
                 {% for rec in rec_items %}
                 {% set rec_display = rec.title_romaji or rec.title %}
+                {% set rec_ext_url = url_for('external_anime_detail', anilist_id=rec.id, return_to=request.full_path if request.full_path else request.path) if rec.id else (url_for('external_anime_detail', mal_id=rec.id_mal, return_to=request.full_path if request.full_path else request.path) if rec.id_mal else '') %}
                 <article class="related-card px-reveal" data-px-index="{{ loop.index0 }}">
                     <div class="rel-poster-wrapper">
+                        {% if rec_ext_url %}<a href="{{ rec_ext_url }}" class="rel-poster-link" title="View {{ rec_display }} info">{% endif %}
                         <img src="{{ url_for('poster', anime_name=rec.title) }}" alt="{{ rec_display }}" loading="lazy" decoding="async" width="188" height="282">
+                        {% if rec_ext_url %}</a>{% endif %}
                         <button
                             type="button"
                             class="rel-quick-dl-icon"
@@ -1022,7 +1025,11 @@
                         </button>
                     </div>
                     <div class="rel-info">
+                        {% if rec_ext_url %}
+                        <h3 class="rel-title" title="{{ rec_display }}"><a href="{{ rec_ext_url }}" class="rel-title-link">{{ rec_display }}</a></h3>
+                        {% else %}
                         <h3 class="rel-title" title="{{ rec_display }}">{{ rec_display }}</h3>
+                        {% endif %}
                         <span class="rel-status {{ rec.status.lower() if rec.status else '' }}">
                             {{ rec.status.replace('_', ' ').title() if rec.status else 'Anime' }}
                         </span>
@@ -1043,9 +1050,12 @@
             <div class="related-grid discovery-grid" data-parallax-grid="discovery">
                 {% for rel in rel_items %}
                 {% set rel_display = rel.title_romaji or rel.title %}
+                {% set rel_ext_url = url_for('external_anime_detail', anilist_id=rel.id, return_to=request.full_path if request.full_path else request.path) if rel.id else (url_for('external_anime_detail', mal_id=rel.id_mal, return_to=request.full_path if request.full_path else request.path) if rel.id_mal else '') %}
                 <article class="related-card px-reveal" data-px-index="{{ loop.index0 }}">
                     <div class="rel-poster-wrapper">
+                        {% if rel_ext_url %}<a href="{{ rel_ext_url }}" class="rel-poster-link" title="View {{ rel_display }} info">{% endif %}
                         <img src="{{ url_for('poster', anime_name=rel.title) }}" alt="{{ rel_display }}" loading="lazy" decoding="async" width="188" height="282">
+                        {% if rel_ext_url %}</a>{% endif %}
                         {% if rel.type %}
                         <div class="rel-type-badge">{{ rel.type }}</div>
                         {% endif %}
@@ -1061,7 +1071,11 @@
                         </button>
                     </div>
                     <div class="rel-info">
+                        {% if rel_ext_url %}
+                        <h3 class="rel-title" title="{{ rel_display }}"><a href="{{ rel_ext_url }}" class="rel-title-link">{{ rel_display }}</a></h3>
+                        {% else %}
                         <h3 class="rel-title" title="{{ rel_display }}">{{ rel_display }}</h3>
+                        {% endif %}
                         <span class="rel-status {{ rel.status.lower() if rel.status else '' }}">
                             {{ rel.status.replace('_', ' ').title() if rel.status else 'Anime' }}
                         </span>
