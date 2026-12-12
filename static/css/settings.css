@@ -499,10 +499,6 @@ body.settings-v2-body :is(
     border-top: none;
 }
 
-.settings-stack.is-show-all > .settings-card:not(:first-child) {
-    padding-top: 36px;
-}
-
 .settings-card.is-tab-hidden {
     display: none !important;
 }
@@ -569,11 +565,6 @@ body.settings-v2-body :is(
     margin-top: 8px;
 }
 
-.settings-row--stack {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-}
-
 .settings-row--nested {
     padding: 14px 0 0;
     border-top: none;
@@ -584,13 +575,6 @@ body.settings-v2-body :is(
     display: flex;
     flex-direction: column;
     gap: 4px;
-}
-
-.settings-row-meta--split {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
 }
 
 .settings-row-actions {
@@ -646,14 +630,6 @@ body.settings-v2-body :is(
 /* ==========================================================================
    5. Controls: Inputs, Selects, Buttons, Toggle Switches
    ========================================================================== */
-
-.settings-input-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    min-width: 0;
-}
 
 .settings-path-row {
     display: grid;

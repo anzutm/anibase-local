@@ -86,7 +86,9 @@ from anibase.integrations.mal import (
     load_mal_auth,
     get_mal_user_full_profile,
     get_mal_user_animelist,
+    load_mal_animelist_cache,
     enrich_mal_list_with_local_library,
+    format_mal_status_label,
     get_pending_scrobbles,
     get_mal_token_info,
     get_recent_mal_scrobbles,
@@ -1625,6 +1627,23 @@ def player(anime_name, episode):
     )
 
 
+def _format_mal_cached_at_label(cached_at):
+    if not cached_at:
+        return ""
+    try:
+        ts = float(cached_at)
+    except (TypeError, ValueError):
+        return ""
+    diff = max(0, int(datetime.now().timestamp() - ts))
+    if diff < 60:
+        return "Just now"
+    if diff < 3600:
+        return f"{diff // 60}m ago"
+    if diff < 86400:
+        return f"{diff // 3600}h ago"
+    return datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M")
+
+
 def mal_profile_page():
     auth = load_mal_auth()
     authenticated = bool(auth.get("access_token"))
@@ -1639,7 +1658,14 @@ def mal_profile_page():
             current_theme=theme,
             user=None,
             animelist=[],
-            status_filter="watching"
+            status_filter="watching",
+            status_label=format_mal_status_label("watching"),
+            local_matched_count=0,
+            cached_at=None,
+            cached_at_label="",
+            is_stale=False,
+            list_has_more=False,
+            list_error=False,
         )
 
     force_refresh = request.args.get("refresh") == "1"
@@ -1653,16 +1679,39 @@ def mal_profile_page():
     raw_animelist = get_mal_user_animelist(status=status_filter, force=force_refresh)
     enriched_list = enrich_mal_list_with_local_library(raw_animelist)
 
+    is_stale = bool(profile_data.get("is_stale", False))
+    cached_at = profile_data.get("cached_at")
+    animelist_cache = load_mal_animelist_cache(status_filter) or {}
+    list_has_more = bool((animelist_cache.get("paging") or {}).get("next"))
+
+    stats = user_info.get("anime_statistics") or {}
+    expected_count_map = {
+        "watching": stats.get("num_items_watching", 0),
+        "plan_to_watch": stats.get("num_items_plan_to_watch", 0),
+        "completed": stats.get("num_items_completed", 0),
+        "on_hold": stats.get("num_items_on_hold", 0),
+        "dropped": stats.get("num_items_dropped", 0),
+        "all": stats.get("num_items", 0),
+    }
+    expected_count = expected_count_map.get(status_filter, 0) or 0
+    list_error = bool(is_stale and not enriched_list and expected_count > 0)
+    local_matched_count = sum(1 for item in enriched_list if item.get("in_library"))
+
     return render_template(
         "mal_profile.html",
         authenticated=True,
         client_id_configured=True,
         user=user_info,
         status_filter=status_filter,
+        status_label=format_mal_status_label(status_filter),
         animelist=enriched_list,
+        local_matched_count=local_matched_count,
         current_theme=theme,
-        cached_at=profile_data.get("cached_at"),
-        is_stale=profile_data.get("is_stale", False)
+        cached_at=cached_at,
+        cached_at_label=_format_mal_cached_at_label(cached_at),
+        is_stale=is_stale,
+        list_has_more=list_has_more,
+        list_error=list_error,
     )
 
 

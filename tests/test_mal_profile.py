@@ -303,6 +303,111 @@ class MalProfileTests(unittest.TestCase):
         self.assertTrue(data.get("ok"))
         self.assertEqual(data.get("result", {}).get("num_watched_episodes"), 6)
 
+    def test_mal_profile_unauthenticated_missing_client_id_notice(self):
+        with patch("anibase.web.routes_pages.get_effective_mal_client_id", return_value=""):
+            resp = self.client.get("/profile")
+        self.assertEqual(resp.status_code, 200)
+        content = resp.data.decode("utf-8")
+        self.assertIn("A MyAnimeList Client ID is required in Settings before connecting.", content)
+        self.assertIn("Configure in Settings", content)
+
+    @patch("main.get_mal_user_full_profile")
+    @patch("main.get_mal_user_animelist")
+    @patch("main.enrich_mal_list_with_local_library")
+    def test_mal_profile_page_stale_notice_and_normalized_format(self, mock_enrich, mock_animelist, mock_profile):
+        main.save_mal_auth({"access_token": "user_token", "username": "HeroAnzu", "picture": ""})
+        mock_profile.return_value = {
+            "cached_at": time.time() - 120,
+            "is_stale": True,
+            "user": {"name": "HeroAnzu", "anime_statistics": {"num_items_watching": 1, "num_items": 1}},
+        }
+        mock_animelist.return_value = []
+        mock_enrich.return_value = [{
+            "node": {"id": 1, "title": "Test Movie", "num_episodes": 1, "media_type": "movie", "main_picture": {}},
+            "list_status": {"score": 9, "num_episodes_watched": 1, "status": "watching"},
+            "in_library": False,
+            "local_anime": None,
+            "local_url": None,
+            "external_url": "/anime/external/mal/1",
+            "play_url": None,
+            "media_type_label": "Movie",
+            "status_label": "Watching",
+        }]
+        resp = self.client.get("/profile?status=watching")
+        self.assertEqual(resp.status_code, 200)
+        content = resp.data.decode("utf-8")
+        self.assertIn("Offline Cache", content)
+        self.assertIn("MyAnimeList could not be reached.", content)
+        self.assertIn(">Movie<", content)
+
+    @patch("main.get_mal_user_full_profile")
+    def test_mal_refresh_profile_stale_returns_502(self, mock_full_profile):
+        main.save_mal_auth({"access_token": "valid_token", "username": "Tester"})
+        mock_full_profile.return_value = {
+            "cached_at": time.time(),
+            "is_stale": True,
+            "user": {"name": "Tester", "anime_statistics": {}},
+        }
+        resp = self.client.post("/api/mal/refresh-profile", headers={"X-Action-Token": main.get_action_token()})
+        self.assertEqual(resp.status_code, 502)
+        data = resp.get_json()
+        self.assertFalse(data.get("ok"))
+        self.assertTrue(data.get("is_stale"))
+
+    @patch("main.get_anime")
+    @patch("anibase.integrations.mal._list_local_season_folders")
+    @patch("anibase.metadata.get_cached_anilist_info")
+    @patch("anibase.metadata.get_metadata_mapping", return_value=None)
+    @patch("anibase.integrations.mal._resolve_local_play_target")
+    def test_enrich_mal_list_season_2_and_3_and_part_cour(
+        self, mock_play_target, _mock_map, mock_cached_info, mock_seasons, mock_anime
+    ):
+        mock_anime.return_value = [
+            {"name": "Arifureta Shokugyou de Sekai Saikyou"},
+            {"name": "Spy x Family Cour 2"},
+        ]
+        mock_seasons.side_effect = lambda name: (
+            ["Season 2", "Season 3"] if "Arifureta" in name else []
+        )
+
+        def cached_side_effect(meta_key):
+            if meta_key == "Arifureta Shokugyou de Sekai Saikyou Season 2":
+                return {"mal_id": 40507, "id": 112323, "title": "Arifureta 2nd Season"}
+            if meta_key == "Arifureta Shokugyou de Sekai Saikyou Season 3":
+                return {"mal_id": 52995, "id": 154473, "title": "Arifureta 3rd Season"}
+            return {"mal_id": 36882, "id": 100665, "title": "Arifureta Shokugyou de Sekai Saikyou"}
+
+        mock_cached_info.side_effect = cached_side_effect
+        mock_play_target.side_effect = lambda name, season_name=None: (
+            f"{season_name}/Episode 01.mkv" if season_name else "Episode 01.mkv"
+        )
+
+        mal_items = [
+            {"node": {"id": 40507, "title": "Arifureta Shokugyou de Sekai Saikyou 2nd Season", "num_episodes": 12}, "list_status": {"status": "completed"}},
+            {"node": {"id": 52995, "title": "Arifureta Shokugyou de Sekai Saikyou Season 3", "num_episodes": 16}, "list_status": {"status": "watching"}},
+            {"node": {"id": 50602, "title": "Spy x Family Part 2", "num_episodes": 13}, "list_status": {"status": "completed"}},
+            {"node": {"id": 999999, "title": "Arifureta Shokugyou de Sekai Saikyou Season 4", "num_episodes": 12}, "list_status": {"status": "plan_to_watch"}},
+        ]
+
+        with main.app.test_request_context():
+            enriched = main.enrich_mal_list_with_local_library(mal_items)
+            # Season 2 matches Season 2 subfolder
+            self.assertTrue(enriched[0]["in_library"])
+            self.assertIn("season=Season+2", enriched[0]["local_url"])
+            self.assertIn("Season%202/Episode%2001.mkv", enriched[0]["play_url"])
+
+            # Season 3 matches Season 3 subfolder (never Season 2)
+            self.assertTrue(enriched[1]["in_library"])
+            self.assertIn("season=Season+3", enriched[1]["local_url"])
+            self.assertIn("Season%203/Episode%2001.mkv", enriched[1]["play_url"])
+
+            # Part 2 matches Cour 2 folder via season/part normalization
+            self.assertTrue(enriched[2]["in_library"])
+
+            # Unowned Season 4 does NOT cross-match Season 2 or 3 -> falls back to Anime Info
+            self.assertFalse(enriched[3]["in_library"])
+            self.assertIn("/anime/external/mal/999999", enriched[3]["external_url"])
+
 
 if __name__ == "__main__":
     unittest.main()

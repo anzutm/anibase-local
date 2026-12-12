@@ -4,170 +4,149 @@
 {% block title %}
 {% if authenticated and user and user.name %}{{ user.name }} - MyAnimeList Profile{% else %}MyAnimeList Profile{% endif %} - AniBase
 {% endblock %}
-{% block meta_description %}View your synchronized MyAnimeList profile, anime statistics, watch progress, and scrobble logs on AniBase.{% endblock %}
+{% block meta_description %}View your MyAnimeList profile, watch statistics, and anime list matched against your local AniBase library.{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/mal-profile.css', v='3') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/mal-profile.css', v='9') }}">
 {% endblock %}
 
 {% block content %}
-<div class="mal-profile-container">
-    <div class="mal-page-glow" aria-hidden="true"></div>
-
+<div
+    class="mal-profile-page"
+    id="malProfilePage"
+    data-refresh-url="{{ url_for('mal_refresh_profile') }}"
+    data-update-url="{{ url_for('mal_update_progress') }}"
+>
     {% if not authenticated %}
     <!-- Guest / Not Connected State -->
-    <div class="mal-hero mal-hero--guest">
-        <div class="mal-hero-backdrop"></div>
-        <div class="mal-hero-content mal-guest-content">
-            <div class="mal-guest-inner">
-                <div class="mal-avatar-wrapper mal-avatar-wrapper--guest">
-                    <div class="mal-avatar-fallback">
-                        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                        </svg>
-                    </div>
-                </div>
-                <span class="mal-tag">MyAnimeList Sync</span>
-                <h1 class="mal-guest-title">Connect Your MyAnimeList Account</h1>
-                <p class="mal-guest-desc">
-                    Connect your MyAnimeList account to view your personal profile, watch time statistics, anime collection, and seamless automatic integration with your local AniBase library.
-                </p>
-                <div class="mal-guest-actions">
-                    <a href="{{ url_for('mal_oauth_login') }}" class="mal-btn mal-btn-primary">
-                        <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
-                        <span>Connect MyAnimeList Now</span>
-                    </a>
-                    <a href="{{ url_for('settings_page') }}" class="mal-btn mal-btn-secondary">
-                        <span>Settings</span>
-                    </a>
-                </div>
-            </div>
+    <section class="mal-guest-section" aria-labelledby="malGuestTitle">
+        <p class="mal-eyebrow">MyAnimeList</p>
+        <h1 class="mal-guest-title" id="malGuestTitle">Connect Your MyAnimeList Account</h1>
+        <p class="mal-guest-desc">
+            Sign in with MyAnimeList to view your watch statistics, track episode progress, and match your list with local library folders.
+        </p>
+
+        {% if not client_id_configured %}
+        <div class="mal-inline-notice" data-tone="warning" role="status">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 2.6 17.2a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <span>A MyAnimeList Client ID is required in Settings before connecting.</span>
         </div>
-    </div>
+        {% endif %}
+
+        <div class="mal-guest-actions">
+            {% if client_id_configured %}
+            <a href="{{ url_for('mal_oauth_login') }}" class="mal-btn mal-btn-primary">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+                <span>Connect MyAnimeList</span>
+            </a>
+            <a href="{{ url_for('settings_page') }}#settings-myanimelist" class="mal-btn mal-btn-ghost">
+                <span>Open Settings</span>
+            </a>
+            {% else %}
+            <a href="{{ url_for('settings_page') }}#settings-myanimelist" class="mal-btn mal-btn-primary">
+                <span>Configure in Settings</span>
+            </a>
+            {% endif %}
+        </div>
+    </section>
 
     {% else %}
-    <!-- Logged In / Profile View -->
-
-    <!-- Profile Hero -->
-    <div class="mal-hero">
-        <div class="mal-hero-backdrop">
-            {% if user.picture %}
-            <img src="{{ user.picture }}" alt="" class="mal-hero-ambient-img" aria-hidden="true" decoding="async" />
-            {% endif %}
-            <div class="mal-hero-backdrop-scrim"></div>
-        </div>
-        <div class="mal-hero-content">
-            <div class="mal-user-identity">
-                <div class="mal-avatar-wrapper">
-                    {% if user.picture %}
-                    <img src="{{ user.picture }}" alt="{{ user.name }}" class="mal-avatar-img" decoding="async" width="96" height="96" />
-                    {% else %}
-                    <div class="mal-avatar-fallback">{{ user.name[:1].upper() if user.name else 'M' }}</div>
+    <!-- Authenticated Profile Masthead -->
+    <header class="mal-masthead">
+        <div class="mal-masthead-identity">
+            <div class="mal-avatar-frame">
+                {% if user.picture %}
+                <img src="{{ user.picture }}" alt="{{ user.name }}" class="mal-avatar-img" decoding="async" width="72" height="72" />
+                {% else %}
+                <span class="mal-avatar-fallback" aria-hidden="true">{{ user.name[:1].upper() if user.name else 'M' }}</span>
+                {% endif %}
+            </div>
+            <div class="mal-masthead-copy">
+                <div class="mal-eyebrow-row">
+                    <span class="mal-eyebrow">MyAnimeList</span>
+                    {% if user.is_supporter %}
+                    <span class="mal-tag-chip">Supporter</span>
+                    {% endif %}
+                    {% if is_stale %}
+                    <span class="mal-tag-chip is-stale">Offline Cache</span>
                     {% endif %}
                 </div>
-                <div class="mal-user-info">
-                    <div class="mal-badge-row">
-                        <span class="mal-tag">MyAnimeList</span>
-                        {% if user.is_supporter %}
-                        <span class="mal-tag supporter">
-                            <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                            Supporter
-                        </span>
-                        {% endif %}
-                        {% if is_stale %}
-                        <span class="mal-tag stale">Offline Cache</span>
-                        {% endif %}
-                    </div>
-                    <h1 class="mal-username-title">
-                        {{ user.name }}
-                    </h1>
-                    <div class="mal-user-meta-items">
-                        {% if user.joined_at %}
-                        <span>
-                            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                            Joined: {{ user.joined_at[:10] }}
-                        </span>
-                        {% endif %}
-                        {% if user.location %}
-                        <span>
-                            <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                            {{ user.location }}
-                        </span>
-                        {% endif %}
-                        {% if user.time_zone %}
-                        <span>
-                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                            {{ user.time_zone }}
-                        </span>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-
-            <div class="mal-hero-actions">
-                <button type="button" class="mal-btn mal-btn-secondary" id="malRefreshBtn" title="Sync latest data from MyAnimeList">
-                    <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-                    <span>Refresh Stats</span>
-                </button>
-                <a href="https://myanimelist.net/profile/{{ user.name }}" target="_blank" rel="noopener noreferrer" class="mal-btn mal-btn-primary">
-                    <span>View on MAL</span>
-                    <svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-                </a>
+                <h1 class="mal-username-title">{{ user.name }}</h1>
+                <p class="mal-user-meta">
+                    {% if user.joined_at %}
+                    <span>Joined {{ user.joined_at[:10] }}</span>
+                    {% endif %}
+                    {% if user.location %}
+                    <span class="mal-meta-sep" aria-hidden="true">&middot;</span>
+                    <span>{{ user.location }}</span>
+                    {% endif %}
+                    {% if user.time_zone %}
+                    <span class="mal-meta-sep" aria-hidden="true">&middot;</span>
+                    <span>{{ user.time_zone|replace('_', ' ') }}</span>
+                    {% endif %}
+                    {% if cached_at_label %}
+                    <span class="mal-meta-sep" aria-hidden="true">&middot;</span>
+                    <span>Updated {{ cached_at_label }}</span>
+                    {% endif %}
+                </p>
             </div>
         </div>
+
+        <div class="mal-masthead-actions">
+            <button type="button" class="mal-btn mal-btn-secondary" id="malRefreshBtn" title="Fetch latest profile and list from MyAnimeList">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                <span>Refresh</span>
+            </button>
+            <a href="https://myanimelist.net/profile/{{ user.name }}" target="_blank" rel="noopener noreferrer" class="mal-btn mal-btn-primary">
+                <span>View on MAL</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            </a>
+        </div>
+    </header>
+
+    <!-- Non-blocking Inline Feedback Banner (JS errors / stale cache) -->
+    <div class="mal-inline-notice" id="malStatusBanner" role="alert" hidden>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 2.6 17.2a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        <span id="malStatusBannerText"></span>
+        <button type="button" class="mal-notice-close" id="malStatusBannerClose" aria-label="Dismiss message">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
     </div>
 
-    <!-- Statistics Overview Cards -->
+    {% if is_stale %}
+    <div class="mal-inline-notice" data-tone="warning" role="status">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        <span>Showing cached data{% if cached_at_label %} ({{ cached_at_label }}){% endif %}. MyAnimeList could not be reached.</span>
+    </div>
+    {% endif %}
+
+    <!-- Full-Width Stat Strip -->
     {% set stats = user.anime_statistics or {} %}
     {% set total_items = stats.num_items|default(0) %}
-    <div class="mal-stats-grid">
-        <div class="mal-stat-card">
-            <div class="mal-stat-icon blue">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-            </div>
-            <div class="mal-stat-info">
-                <span class="mal-stat-label">Watch Time</span>
-                <span class="mal-stat-value">{{ "%.1f"|format(stats.num_days_watched|default(0)) }} <span style="font-size: 15px; font-weight: 600; color: var(--text-secondary);">Days</span></span>
-                <span class="mal-stat-sub">~{{ (stats.num_days_watched|default(0) * 24)|round|int }} Hours Watched</span>
-            </div>
+    <div class="mal-stat-strip" aria-label="Anime statistics">
+        <div class="mal-stat-item">
+            <span class="mal-stat-label">Watch Time</span>
+            <span class="mal-stat-value">{{ "%.1f"|format(stats.num_days_watched|default(0)) }} <span class="mal-stat-unit">days</span></span>
+            <span class="mal-stat-sub">~{{ "{:,}".format((stats.num_days_watched|default(0) * 24)|round|int) }} hours</span>
         </div>
-
-        <div class="mal-stat-card">
-            <div class="mal-stat-icon green">
-                <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-            </div>
-            <div class="mal-stat-info">
-                <span class="mal-stat-label">Episodes Watched</span>
-                <span class="mal-stat-value">{{ "{:,}".format(stats.num_episodes|default(0)) }}</span>
-                <span class="mal-stat-sub">Total watched history</span>
-            </div>
+        <div class="mal-stat-item">
+            <span class="mal-stat-label">Episodes</span>
+            <span class="mal-stat-value">{{ "{:,}".format(stats.num_episodes|default(0)) }}</span>
+            <span class="mal-stat-sub">{% if stats.num_episodes_rewatched %}{{ "{:,}".format(stats.num_episodes_rewatched) }} rewatched{% else %}Across all entries{% endif %}</span>
         </div>
-
-        <div class="mal-stat-card">
-            <div class="mal-stat-icon amber">
-                <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-            </div>
-            <div class="mal-stat-info">
-                <span class="mal-stat-label">Mean Score</span>
-                <span class="mal-stat-value">{{ "%.2f"|format(stats.mean_score|default(0)) }} <svg class="mal-stat-star" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span>
-                <span class="mal-stat-sub">Based on anime ratings</span>
-            </div>
+        <div class="mal-stat-item">
+            <span class="mal-stat-label">Mean Score</span>
+            <span class="mal-stat-value">{% if stats.mean_score %}<span class="mal-stat-star">&starf;</span> {{ "%.2f"|format(stats.mean_score) }}{% else %}&mdash;{% endif %}</span>
+            <span class="mal-stat-sub">Out of 10</span>
         </div>
-
-        <div class="mal-stat-card">
-            <div class="mal-stat-icon purple">
-                <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-            </div>
-            <div class="mal-stat-info">
-                <span class="mal-stat-label">Total Collection</span>
-                <span class="mal-stat-value">{{ "{:,}".format(total_items) }}</span>
-                <span class="mal-stat-sub">Titles listed on MAL</span>
-            </div>
+        <div class="mal-stat-item">
+            <span class="mal-stat-label">Entries</span>
+            <span class="mal-stat-value">{{ "{:,}".format(total_items) }}</span>
+            <span class="mal-stat-sub">Listed on MAL</span>
         </div>
     </div>
 
-    <!-- Collection Distribution Bar -->
+    <!-- Status Breakdown Bar -->
     {% if total_items > 0 %}
     {% set pct_completed = (stats.num_items_completed|default(0) / total_items * 100)|round(1) %}
     {% set pct_watching = (stats.num_items_watching|default(0) / total_items * 100)|round(1) %}
@@ -175,14 +154,12 @@
     {% set pct_hold = (stats.num_items_on_hold|default(0) / total_items * 100)|round(1) %}
     {% set pct_dropped = (stats.num_items_dropped|default(0) / total_items * 100)|round(1) %}
 
-    <div class="mal-dist-container">
-        <div class="mal-dist-header">
-            <div class="mal-section-title-group">
-                <span class="mal-dist-title">Anime Collection Distribution</span>
-            </div>
-            <span class="mal-dist-total">{{ total_items }} Total Anime</span>
+    <section class="mal-breakdown" aria-label="Status breakdown">
+        <div class="mal-breakdown-head">
+            <span class="mal-breakdown-title">Status Breakdown</span>
+            <span class="mal-breakdown-total">{{ "{:,}".format(total_items) }} {{ 'title' if total_items == 1 else 'titles' }}</span>
         </div>
-        <div class="mal-dist-bar">
+        <div class="mal-dist-bar" role="img" aria-label="Anime status distribution">
             {% if stats.num_items_completed %}<div class="mal-dist-segment completed" data-percent="{{ pct_completed }}" title="Completed: {{ stats.num_items_completed }} ({{ pct_completed }}%)"></div>{% endif %}
             {% if stats.num_items_watching %}<div class="mal-dist-segment watching" data-percent="{{ pct_watching }}" title="Watching: {{ stats.num_items_watching }} ({{ pct_watching }}%)"></div>{% endif %}
             {% if stats.num_items_plan_to_watch %}<div class="mal-dist-segment plan_to_watch" data-percent="{{ pct_plan }}" title="Plan to Watch: {{ stats.num_items_plan_to_watch }} ({{ pct_plan }}%)"></div>{% endif %}
@@ -190,358 +167,215 @@
             {% if stats.num_items_dropped %}<div class="mal-dist-segment dropped" data-percent="{{ pct_dropped }}" title="Dropped: {{ stats.num_items_dropped }} ({{ pct_dropped }}%)"></div>{% endif %}
         </div>
         <div class="mal-dist-legend">
-            <div class="mal-legend-item"><span class="mal-legend-dot completed"></span> Completed: <strong>{{ stats.num_items_completed|default(0) }}</strong></div>
-            <div class="mal-legend-item"><span class="mal-legend-dot watching"></span> Watching: <strong>{{ stats.num_items_watching|default(0) }}</strong></div>
-            <div class="mal-legend-item"><span class="mal-legend-dot plan_to_watch"></span> Plan to Watch: <strong>{{ stats.num_items_plan_to_watch|default(0) }}</strong></div>
-            <div class="mal-legend-item"><span class="mal-legend-dot on_hold"></span> On-Hold: <strong>{{ stats.num_items_on_hold|default(0) }}</strong></div>
-            <div class="mal-legend-item"><span class="mal-legend-dot dropped"></span> Dropped: <strong>{{ stats.num_items_dropped|default(0) }}</strong></div>
+            <span class="mal-legend-item"><span class="mal-legend-dot completed"></span>Completed <strong>{{ stats.num_items_completed|default(0) }}</strong></span>
+            <span class="mal-legend-item"><span class="mal-legend-dot watching"></span>Watching <strong>{{ stats.num_items_watching|default(0) }}</strong></span>
+            <span class="mal-legend-item"><span class="mal-legend-dot plan_to_watch"></span>Plan to Watch <strong>{{ stats.num_items_plan_to_watch|default(0) }}</strong></span>
+            <span class="mal-legend-item"><span class="mal-legend-dot on_hold"></span>On-Hold <strong>{{ stats.num_items_on_hold|default(0) }}</strong></span>
+            <span class="mal-legend-item"><span class="mal-legend-dot dropped"></span>Dropped <strong>{{ stats.num_items_dropped|default(0) }}</strong></span>
         </div>
-    </div>
+    </section>
     {% endif %}
 
-    <!-- Collection Toolbar: Tabs + Instant Search/Filter/Sort -->
-    <div class="mal-collection-controls">
-        <div class="mal-section-title-group">
-            <h2 class="mal-section-heading">Anime Collection</h2>
-        </div>
-        <div class="mal-tabs-container">
-            <a href="{{ url_for('mal_profile_page', status='watching') }}" class="mal-tab-item {% if status_filter == 'watching' %}active{% endif %}">
-                <span>Currently Watching</span>
-                <span class="mal-tab-count">{{ stats.num_items_watching|default(0) }}</span>
-            </a>
-            <a href="{{ url_for('mal_profile_page', status='plan_to_watch') }}" class="mal-tab-item {% if status_filter == 'plan_to_watch' %}active{% endif %}">
-                <span>Plan to Watch</span>
-                <span class="mal-tab-count">{{ stats.num_items_plan_to_watch|default(0) }}</span>
-            </a>
-            <a href="{{ url_for('mal_profile_page', status='completed') }}" class="mal-tab-item {% if status_filter == 'completed' %}active{% endif %}">
-                <span>Completed</span>
-                <span class="mal-tab-count">{{ stats.num_items_completed|default(0) }}</span>
-            </a>
-            <a href="{{ url_for('mal_profile_page', status='on_hold') }}" class="mal-tab-item {% if status_filter == 'on_hold' %}active{% endif %}">
-                <span>On-Hold</span>
-                <span class="mal-tab-count">{{ stats.num_items_on_hold|default(0) }}</span>
-            </a>
-            <a href="{{ url_for('mal_profile_page', status='dropped') }}" class="mal-tab-item {% if status_filter == 'dropped' %}active{% endif %}">
-                <span>Dropped</span>
-                <span class="mal-tab-count">{{ stats.num_items_dropped|default(0) }}</span>
-            </a>
-            <a href="{{ url_for('mal_profile_page', status='all') }}" class="mal-tab-item {% if status_filter == 'all' %}active{% endif %}">
-                <span>All Entries</span>
-                <span class="mal-tab-count">{{ total_items }}</span>
-            </a>
+    <!-- Sticky Collection Toolbar -->
+    <section class="mal-collection-section" aria-label="Anime list">
+        <div class="mal-sticky-toolbar">
+            <nav class="mal-tabs-nav" aria-label="MyAnimeList status categories">
+                <a href="{{ url_for('mal_profile_page', status='watching') }}" class="mal-tab-item {% if status_filter == 'watching' %}active{% endif %}">
+                    <span>Currently Watching</span>
+                    <span class="mal-tab-count">{{ stats.num_items_watching|default(0) }}</span>
+                </a>
+                <a href="{{ url_for('mal_profile_page', status='plan_to_watch') }}" class="mal-tab-item {% if status_filter == 'plan_to_watch' %}active{% endif %}">
+                    <span>Plan to Watch</span>
+                    <span class="mal-tab-count">{{ stats.num_items_plan_to_watch|default(0) }}</span>
+                </a>
+                <a href="{{ url_for('mal_profile_page', status='completed') }}" class="mal-tab-item {% if status_filter == 'completed' %}active{% endif %}">
+                    <span>Completed</span>
+                    <span class="mal-tab-count">{{ stats.num_items_completed|default(0) }}</span>
+                </a>
+                <a href="{{ url_for('mal_profile_page', status='on_hold') }}" class="mal-tab-item {% if status_filter == 'on_hold' %}active{% endif %}">
+                    <span>On-Hold</span>
+                    <span class="mal-tab-count">{{ stats.num_items_on_hold|default(0) }}</span>
+                </a>
+                <a href="{{ url_for('mal_profile_page', status='dropped') }}" class="mal-tab-item {% if status_filter == 'dropped' %}active{% endif %}">
+                    <span>Dropped</span>
+                    <span class="mal-tab-count">{{ stats.num_items_dropped|default(0) }}</span>
+                </a>
+                <a href="{{ url_for('mal_profile_page', status='all') }}" class="mal-tab-item {% if status_filter == 'all' %}active{% endif %}">
+                    <span>All</span>
+                    <span class="mal-tab-count">{{ total_items }}</span>
+                </a>
+            </nav>
+
+            {% if animelist and animelist|length > 0 %}
+            <div class="mal-toolbar-controls">
+                <span class="mal-visible-count" id="malVisibleCount">{{ animelist|length }} {{ 'title' if animelist|length == 1 else 'titles' }}</span>
+                <div class="mal-control-pill">
+                    <div class="mal-search-expand" id="malSearchExpand">
+                        <button type="button" class="mal-search-toggle" id="malSearchToggle" aria-label="Search titles" aria-expanded="false" title="Filter titles">
+                            <svg class="mal-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        </button>
+                        <input type="search" id="malSearchInput" class="mal-search-input" placeholder="Filter titles..." autocomplete="off" aria-label="Filter titles" />
+                    </div>
+                    <span class="mal-pill-sep" aria-hidden="true"></span>
+                    <div class="mal-filter-chips" role="group" aria-label="Library availability filter">
+                        <button type="button" class="mal-filter-chip active" data-lib-filter="all">All</button>
+                        <button type="button" class="mal-filter-chip" data-lib-filter="local">In Library{% if local_matched_count %} <span class="mal-chip-count">{{ local_matched_count }}</span>{% endif %}</button>
+                        <button type="button" class="mal-filter-chip" data-lib-filter="external">External</button>
+                    </div>
+                    <span class="mal-pill-sep" aria-hidden="true"></span>
+                    <select id="malSortSelect" class="mal-sort-select" aria-label="Sort collection">
+                        <option value="default">Default</option>
+                        <option value="score-desc">Highest Score</option>
+                        <option value="title-asc">Title A&ndash;Z</option>
+                        <option value="progress-desc">Most Progress</option>
+                    </select>
+                    <span class="mal-pill-sep" aria-hidden="true"></span>
+                    <div class="mal-view-switcher" role="group" aria-label="View mode">
+                        <button type="button" class="mal-view-btn is-active" data-mal-view="grid" aria-pressed="true" title="Grid view" aria-label="Grid view">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
+                        </button>
+                        <button type="button" class="mal-view-btn" data-mal-view="list" aria-pressed="false" title="List view" aria-label="List view">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
         </div>
 
         {% if animelist and animelist|length > 0 %}
-        <div class="mal-toolbar-row">
-            <div class="mal-search-wrap">
-                <svg class="mal-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="search" id="malSearchInput" class="mal-search-input" placeholder="Filter anime in this tab..." autocomplete="off" />
-            </div>
-            <div class="mal-filter-chips" role="group" aria-label="Library availability filter">
-                <button type="button" class="mal-filter-chip active" data-lib-filter="all">All</button>
-                <button type="button" class="mal-filter-chip" data-lib-filter="local">In Library</button>
-                <button type="button" class="mal-filter-chip" data-lib-filter="external">External</button>
-            </div>
-            <div class="mal-toolbar-right">
-                <span class="mal-visible-count" id="malVisibleCount">{{ animelist|length }} titles</span>
-                <select id="malSortSelect" class="mal-sort-select" aria-label="Sort collection">
-                    <option value="default">Sort: Default</option>
-                    <option value="score-desc">Sort: Highest Score</option>
-                    <option value="title-asc">Sort: Title A–Z</option>
-                    <option value="progress-desc">Sort: Most Progress</option>
-                </select>
-            </div>
-        </div>
-        {% endif %}
-    </div>
+        <div class="mal-anime-grid" id="malAnimeGrid" data-view-mode="grid">
+            {% for item in animelist %}
+            {% set node = item.node %}
+            {% set list_status = item.list_status %}
+            {% set mal_id = node.id %}
+            {% set poster = (node.main_picture.large or node.main_picture.medium) if node.main_picture else '' %}
+            {% set total_ep = node.num_episodes or 0 %}
+            {% set watched_ep = list_status.num_episodes_watched or 0 %}
+            {% set progress_pct = ((watched_ep / total_ep * 100)|round(1)) if total_ep > 0 else 0 %}
+            {% set fmt_label = item.media_type_label or '' %}
+            {% set item_status_label = item.status_label or '' %}
 
-    <!-- Anime List Grid -->
-    {% if animelist and animelist|length > 0 %}
-    <div class="mal-anime-grid" id="malAnimeGrid">
-        {% for item in animelist %}
-        {% set node = item.node %}
-        {% set list_status = item.list_status %}
-        {% set mal_id = node.id %}
-        {% set poster = (node.main_picture.large or node.main_picture.medium) if node.main_picture else '' %}
-        {% set total_ep = node.num_episodes or 0 %}
-        {% set watched_ep = list_status.num_episodes_watched or 0 %}
-        {% set progress_pct = ((watched_ep / total_ep * 100)|round(1)) if total_ep > 0 else 0 %}
-
-        <div class="mal-card"
-             data-mal-id="{{ mal_id }}"
-             data-index="{{ loop.index0 }}"
-             data-title="{{ node.title|lower }}"
-             data-score="{{ list_status.score or 0 }}"
-             data-progress="{{ progress_pct }}"
-             data-total-ep="{{ total_ep }}"
-             data-in-library="{{ '1' if item.in_library else '0' }}">
-            <div class="mal-poster-wrap">
-                {% if poster %}
-                <img src="{{ poster }}" alt="{{ node.title }}" class="mal-poster-img" loading="lazy" decoding="async" width="160" height="230" />
-                {% else %}
-                <div class="mal-poster-img" style="display: grid; place-items: center; color: var(--text-secondary); font-size: 11px;">No Poster</div>
-                {% endif %}
-
-                {% if list_status.score and list_status.score > 0 %}
-                <div class="mal-score-badge">
-                    <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                    <span>{{ list_status.score }}</span>
-                </div>
-                {% endif %}
-
-                <div class="mal-status-badge">
-                    {{ (list_status.status or status_filter)|replace('_', ' ') }}
-                </div>
-
-                {% if total_ep > 0 %}
-                <div class="mal-ep-progress-bar">
-                    <div class="mal-ep-progress-fill" data-progress="{{ progress_pct }}"></div>
-                </div>
-                {% endif %}
-            </div>
-
-            <div class="mal-card-body">
-                <div class="mal-card-titles">
-                    <a href="{{ item.external_url or ('https://myanimelist.net/anime/' ~ mal_id) }}" class="mal-anime-title" title="{{ node.title }}">
-                        {{ node.title }}
-                    </a>
-                    <div class="mal-anime-sub">
-                        <span class="mal-anime-ep">Ep <strong id="ep-count-{{ mal_id }}">{{ watched_ep }}</strong> / {{ total_ep if total_ep > 0 else '?' }}{% if node.media_type %} • {{ node.media_type|upper }}{% endif %}</span>
-                        {% if item.in_library %}
-                        <span class="mal-lib-badge in-library" title="Available in local library">
-                            <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            Library
-                        </span>
-                        {% else %}
-                        <span class="mal-lib-badge external" title="Not in local library">External</span>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <!-- Card Actions -->
-                <div class="mal-library-status">
-                    {% if item.in_library %}
-                    <div class="mal-card-actions">
-                        {% if item.play_url %}
-                        <a href="{{ item.play_url }}" class="mal-mini-btn play" title="Play directly from local library">
-                            <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
-                            <span>Play</span>
-                        </a>
-                        {% endif %}
-                        <a href="{{ item.local_url }}" class="mal-mini-btn info" title="Open local anime details">
-                            Detail
-                        </a>
-                    </div>
-                    {% else %}
-                    <div class="mal-card-actions">
-                        {% if status_filter == 'watching' %}
-                        <button type="button" class="mal-quick-inc" data-mal-id="{{ mal_id }}" data-current-ep="{{ watched_ep }}" title="Add 1 Episode">+1</button>
-                        {% endif %}
-                        <a href="{{ item.external_url }}" class="mal-mini-btn info" title="Explore full info & trailer">
-                            Info
-                        </a>
+            <article class="mal-card"
+                 data-mal-id="{{ mal_id }}"
+                 data-index="{{ loop.index0 }}"
+                 data-title="{{ node.title|lower }}"
+                 data-score="{{ list_status.score or 0 }}"
+                 data-progress="{{ progress_pct }}"
+                 data-total-ep="{{ total_ep }}"
+                 data-in-library="{{ '1' if item.in_library else '0' }}">
+                <a href="{{ item.local_url if item.in_library and item.local_url else (item.external_url or ('https://myanimelist.net/anime/' ~ mal_id)) }}" class="mal-poster-wrap">
+                    {% if poster %}
+                    <img src="{{ poster }}" alt="{{ node.title }}" class="mal-poster-img" loading="lazy" decoding="async" width="180" height="270" />
+                    {% endif %}
+                    <span class="mal-poster-fallback" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                    </span>
+                    {% if total_ep > 0 %}
+                    <div class="mal-ep-progress-bar" aria-hidden="true">
+                        <div class="mal-ep-progress-fill" data-progress="{{ progress_pct }}"></div>
                     </div>
                     {% endif %}
+                </a>
+
+                <div class="mal-card-body">
+                    <div class="mal-card-titles">
+                        <a href="{{ item.local_url if item.in_library and item.local_url else (item.external_url or ('https://myanimelist.net/anime/' ~ mal_id)) }}" class="mal-anime-title" title="{{ node.title }}">
+                            {{ node.title }}
+                        </a>
+                        <div class="mal-anime-sub">
+                            <span class="mal-anime-ep">Ep <strong id="ep-count-{{ mal_id }}">{{ watched_ep }}</strong>/{{ total_ep if total_ep > 0 else '?' }}</span>
+                            {% if fmt_label %}
+                            <span class="mal-meta-sep" aria-hidden="true">&middot;</span>
+                            <span class="mal-anime-format">{{ fmt_label }}</span>
+                            {% endif %}
+                            {% if list_status.score and list_status.score > 0 %}
+                            <span class="mal-meta-sep" aria-hidden="true">&middot;</span>
+                            <span class="mal-anime-score">&starf; {{ list_status.score }}</span>
+                            {% endif %}
+                            {% if status_filter == 'all' and item_status_label %}
+                            <span class="mal-meta-sep" aria-hidden="true">&middot;</span>
+                            <span class="mal-anime-status">{{ item_status_label }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mal-card-foot">
+                        {% if item.in_library %}
+                        <span class="mal-in-library">In Library</span>
+                        {% if item.play_url %}
+                        <div class="mal-card-actions">
+                            <a href="{{ item.play_url }}" class="mal-mini-btn is-play" title="Play in AniBase">Play</a>
+                        </div>
+                        {% endif %}
+                        {% else %}
+                        <span class="mal-in-library-spacer" aria-hidden="true"></span>
+                        <div class="mal-card-actions">
+                            {% if status_filter == 'watching' %}
+                            <button type="button" class="mal-quick-inc" data-mal-id="{{ mal_id }}" data-current-ep="{{ watched_ep }}" title="Increment watched episodes">+1</button>
+                            {% endif %}
+                            <a href="{{ item.external_url }}" class="mal-mini-btn" title="View anime details">Anime Info</a>
+                        </div>
+                        {% endif %}
+                    </div>
                 </div>
+            </article>
+            {% endfor %}
+        </div>
+
+        <div class="mal-empty-state" id="malFilterEmptyState" hidden>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <p class="mal-empty-title">No titles match your filters.</p>
+            <button type="button" class="mal-btn mal-btn-ghost" id="malResetFilters">Reset Filters</button>
+        </div>
+
+        {% if list_has_more %}
+        <p class="mal-list-foot-note">
+            Showing the {{ animelist|length }} most recently updated titles in this tab.
+            <a href="https://myanimelist.net/animelist/{{ user.name }}" target="_blank" rel="noopener noreferrer">View full list on MAL &nearr;</a>
+        </p>
+        {% endif %}
+
+        <!-- Floating Kinetic Preview Card for Desktop List Mode Hover (matches Studio) -->
+        <div id="malListPreview" class="mal-preview-card" aria-hidden="true">
+            <div class="mal-preview-media">
+                <img id="malPreviewImg" src="" alt="" decoding="async">
+                <span class="mal-preview-badge" id="malPreviewBadge"></span>
+            </div>
+            <div class="mal-preview-body">
+                <div class="mal-preview-title" id="malPreviewTitle"></div>
+                <div class="mal-preview-meta" id="malPreviewMeta"></div>
             </div>
         </div>
-        {% endfor %}
-    </div>
-    <div class="mal-empty-state" id="malFilterEmptyState" hidden>
-        <div class="mal-empty-title">No matching anime found</div>
-        <p class="mal-empty-desc">Try clearing the title search or switching the library filter.</p>
-    </div>
 
-    {% else %}
-    <!-- Empty tab state -->
-    <div class="mal-empty-state">
-        <svg class="mal-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-        </svg>
-        <div class="mal-empty-title">No anime in this category</div>
-        <p class="mal-empty-desc">
-            The category "{{ status_filter|replace('_', ' ')|title }}" has no titles in your MyAnimeList account yet.
-        </p>
-        <a href="{{ url_for('mal_profile_page', status='all') }}" class="mal-btn mal-btn-secondary">
-            View All Collection
-        </a>
-    </div>
+        {% else %}
+        <div class="mal-empty-state">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+            {% if list_error %}
+            <p class="mal-empty-title">Could not load {{ status_label or 'this list' }}.</p>
+            <p class="mal-empty-desc">MyAnimeList did not respond and no cached entries were found for this tab.</p>
+            {% else %}
+            <p class="mal-empty-title">No titles in {{ status_label or 'this category' }}.</p>
+            <p class="mal-empty-desc">Nothing is listed under {{ status_label or 'this category' }} on your MyAnimeList account.</p>
+            {% endif %}
+            {% if status_filter != 'all' %}
+            <a href="{{ url_for('mal_profile_page', status='all') }}" class="mal-btn mal-btn-ghost">Show All Entries</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+
+    <footer class="mal-colophon">
+        <span class="mal-colophon-brand">AniBase &middot; MyAnimeList</span>
+        <button type="button" class="mal-back-top" id="malBackToTop">
+            <span>Back to top</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+        </button>
+    </footer>
     {% endif %}
-
-    {% endif %}
-
 </div>
+{% endblock %}
 
-<!-- Client-side Interactive Behaviors -->
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    // Render progress bars and distribution segments
-    document.querySelectorAll('.mal-dist-segment[data-percent]').forEach(el => {
-        el.style.width = el.getAttribute('data-percent') + '%';
-    });
-    document.querySelectorAll('.mal-ep-progress-fill[data-progress]').forEach(el => {
-        el.style.width = el.getAttribute('data-progress') + '%';
-    });
-
-    const refreshBtn = document.getElementById("malRefreshBtn");
-    if (refreshBtn) {
-        refreshBtn.addEventListener("click", async function () {
-            refreshBtn.classList.add("spinning");
-            refreshBtn.disabled = true;
-            try {
-                const response = await fetch("{{ url_for('mal_refresh_profile') }}", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-Action-Token": window.ANIBASE_ACTION_TOKEN || ""
-                    },
-                    body: JSON.stringify({ action_token: window.ANIBASE_ACTION_TOKEN || "" })
-                });
-                const res = await response.json();
-                if (res.ok) {
-                    window.location.reload();
-                } else {
-                    alert("Failed to refresh profile: " + (res.error || "Network error"));
-                    refreshBtn.classList.remove("spinning");
-                    refreshBtn.disabled = false;
-                }
-            } catch (err) {
-                alert("Failed to connect to AniBase server.");
-                refreshBtn.classList.remove("spinning");
-                refreshBtn.disabled = false;
-            }
-        });
-    }
-
-    // Quick Increment (+1) episode buttons
-    document.querySelectorAll(".mal-quick-inc").forEach(btn => {
-        btn.addEventListener("click", async function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            const malId = btn.getAttribute("data-mal-id");
-            const currentEp = parseInt(btn.getAttribute("data-current-ep") || "0", 10);
-            const newEp = currentEp + 1;
-
-            btn.disabled = true;
-            btn.textContent = "…";
-
-            try {
-                const response = await fetch("{{ url_for('mal_update_progress') }}", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-Action-Token": window.ANIBASE_ACTION_TOKEN || ""
-                    },
-                    body: JSON.stringify({
-                        mal_id: malId,
-                        num_watched: newEp,
-                        action_token: window.ANIBASE_ACTION_TOKEN || ""
-                    })
-                });
-                const result = await response.json();
-                if (result.ok) {
-                    btn.setAttribute("data-current-ep", newEp);
-                    btn.textContent = "+1";
-                    btn.disabled = false;
-                    const countElem = document.getElementById("ep-count-" + malId);
-                    if (countElem) {
-                        countElem.textContent = newEp;
-                    }
-                    const card = btn.closest('.mal-card');
-                    if (card) {
-                        const totalEp = parseInt(card.getAttribute('data-total-ep') || '0', 10);
-                        if (totalEp > 0) {
-                            const pct = Math.min(100, Math.round((newEp / totalEp) * 1000) / 10);
-                            card.setAttribute('data-progress', pct);
-                            const fill = card.querySelector('.mal-ep-progress-fill');
-                            if (fill) fill.style.width = pct + '%';
-                        }
-                    }
-                } else {
-                    alert("Failed to update episode: " + (result.error || ""));
-                    btn.textContent = "+1";
-                    btn.disabled = false;
-                }
-            } catch (err) {
-                alert("Network error while updating watch status.");
-                btn.textContent = "+1";
-                btn.disabled = false;
-            }
-        });
-    });
-
-    // Client-side search, library filter, and sort
-    const animeGrid = document.getElementById("malAnimeGrid");
-    const searchInput = document.getElementById("malSearchInput");
-    const sortSelect = document.getElementById("malSortSelect");
-    const filterChips = document.querySelectorAll(".mal-filter-chip[data-lib-filter]");
-    const visibleCountEl = document.getElementById("malVisibleCount");
-    const filterEmptyEl = document.getElementById("malFilterEmptyState");
-
-    if (animeGrid) {
-        let activeLibFilter = "all";
-        const allCards = Array.from(animeGrid.querySelectorAll(".mal-card"));
-
-        function applyCollectionFilters() {
-            const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
-            const sortMode = sortSelect ? sortSelect.value : "default";
-
-            const sorted = [...allCards].sort((a, b) => {
-                if (sortMode === "score-desc") {
-                    return (parseFloat(b.dataset.score || "0") - parseFloat(a.dataset.score || "0"))
-                        || (parseInt(a.dataset.index || "0", 10) - parseInt(b.dataset.index || "0", 10));
-                }
-                if (sortMode === "title-asc") {
-                    return (a.dataset.title || "").localeCompare(b.dataset.title || "");
-                }
-                if (sortMode === "progress-desc") {
-                    return (parseFloat(b.dataset.progress || "0") - parseFloat(a.dataset.progress || "0"))
-                        || (parseInt(a.dataset.index || "0", 10) - parseInt(b.dataset.index || "0", 10));
-                }
-                return parseInt(a.dataset.index || "0", 10) - parseInt(b.dataset.index || "0", 10);
-            });
-
-            let shown = 0;
-            const frag = document.createDocumentFragment();
-            sorted.forEach(card => {
-                const matchesQuery = !query || (card.dataset.title || "").includes(query);
-                const isLocal = card.dataset.inLibrary === "1";
-                const matchesLib =
-                    activeLibFilter === "all" ||
-                    (activeLibFilter === "local" && isLocal) ||
-                    (activeLibFilter === "external" && !isLocal);
-
-                const visible = matchesQuery && matchesLib;
-                card.hidden = !visible;
-                if (visible) shown += 1;
-                frag.appendChild(card);
-            });
-            animeGrid.appendChild(frag);
-
-            if (visibleCountEl) {
-                visibleCountEl.textContent = `${shown} ${shown === 1 ? "title" : "titles"}`;
-            }
-            if (filterEmptyEl) {
-                filterEmptyEl.hidden = shown > 0;
-            }
-        }
-
-        if (searchInput) {
-            searchInput.addEventListener("input", applyCollectionFilters);
-        }
-        if (sortSelect) {
-            sortSelect.addEventListener("change", applyCollectionFilters);
-        }
-        filterChips.forEach(chip => {
-            chip.addEventListener("click", () => {
-                filterChips.forEach(c => c.classList.remove("active"));
-                chip.classList.add("active");
-                activeLibFilter = chip.dataset.libFilter || "all";
-                applyCollectionFilters();
-            });
-        });
-    }
-});
-</script>
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/mal-profile.js', v='4') }}" defer></script>
 {% endblock %}

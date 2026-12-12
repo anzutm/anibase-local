@@ -506,6 +506,62 @@ def normalize_anime_match_name(value):
     return " ".join(normalized.split())
 
 
+_ROMAN_SEASON_MAP = {
+    "ii": "2",
+    "iii": "3",
+    "iv": "4",
+    "v": "5",
+    "vi": "6",
+}
+
+
+def extract_season_part_signature(value):
+    """Return (season_num, part_num) parsed from an anime/folder title, or (None, None)."""
+    text = normalize_anime_match_name(value)
+    if not text:
+        return (None, None)
+
+    season_num = None
+    part_num = None
+
+    m_part = re.search(r"\b(?:part|cour)\s*(\d+)\b", text)
+    if m_part:
+        part_num = int(m_part.group(1))
+
+    m_season = (
+        re.search(r"\bseason\s*(\d+)\b", text)
+        or re.search(r"\b(\d+)(?:st|nd|rd|th)\s+season\b", text)
+        or re.search(r"\bs(\d+)\b", text)
+    )
+    if m_season:
+        season_num = int(m_season.group(1))
+    else:
+        # Check roman numeral season suffix (before optional part/cour or at end)
+        stripped_part = re.sub(r"\b(?:part|cour)\s*\d+\b", "", text).strip()
+        m_roman = re.search(r"\b(ii|iii|iv|v|vi)$", stripped_part)
+        if m_roman:
+            season_num = int(_ROMAN_SEASON_MAP[m_roman.group(1)])
+
+    return (season_num, part_num)
+
+
+def normalize_season_match_title(value):
+    """Normalize season/part/cour ordinals so '3rd Season', 'III', and 'Season 3' align."""
+    text = normalize_anime_match_name(value)
+    if not text:
+        return ""
+    text = re.sub(r"\b(\d+)(?:st|nd|rd|th)\s+season\b", r"season \1", text)
+    text = re.sub(r"\bs(\d+)\b", r"season \1", text)
+    text = re.sub(r"\bcour\s*(\d+)\b", r"part \1", text)
+    text = re.sub(r"\bpart\s*(\d+)\b", r"part \1", text)
+
+    def _replace_roman(m):
+        return f"season {_ROMAN_SEASON_MAP[m.group(1)]}"
+
+    text = re.sub(r"\b(ii|iii|iv|v|vi)(?=\s+part\s+\d+$|$)", _replace_roman, text)
+    return " ".join(text.split())
+
+
 def get_studio_project_cache_file(studio_name):
     safe_name = safe_cache_name(normalize_studio_name(studio_name) or studio_name or "unknown")
     os.makedirs(os.path.join(_constants.CACHE_DIR, "studios"), exist_ok=True)

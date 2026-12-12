@@ -2901,16 +2901,12 @@ document.addEventListener('DOMContentLoaded', () => {
     (function initSettingsWorkspaceNav() {
         const navLinks = Array.from(document.querySelectorAll('.settings-nav a[href^="#settings-"]'));
         const cards = Array.from(document.querySelectorAll('.settings-page .settings-card[id^="settings-"]'));
-        const showAllBtn = document.getElementById('settingsShowAllBtn');
         const filterInput = document.getElementById('settingsQuickFilter');
         const filterEmpty = document.getElementById('settingsFilterEmpty');
         const statusTriggers = Array.from(document.querySelectorAll('.settings-status-card[data-scroll-target], .settings-status-card[href^="#"], .settings-health-item[data-scroll-target]'));
         if (!navLinks.length || !cards.length) return;
 
-        // If #settingsShowAllBtn is absent (v2 Editorial Control Surface), use smooth scrollspy mode;
-        // if present (v1 transitional), preserve tabbed show-one/show-all behavior.
-        const useTabbedMode = Boolean(showAllBtn);
-        let showAllMode = !useTabbedMode;
+        // All sections are always listed; the sidebar follows scroll position.
         let activeId = cards[0].id;
 
         function resolveCardId(rawTarget) {
@@ -2924,11 +2920,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function updateNavHighlight(id) {
             navLinks.forEach((link) => {
-                const target = link.getAttribute('href').slice(1);
-                const isActive = target === id;
+                const isActive = link.getAttribute('href').slice(1) === id;
                 link.classList.toggle('is-active', isActive);
                 if (isActive) {
-                    link.setAttribute('aria-current', useTabbedMode ? 'page' : 'location');
+                    link.setAttribute('aria-current', 'location');
                 } else {
                     link.removeAttribute('aria-current');
                 }
@@ -2938,34 +2933,13 @@ document.addEventListener('DOMContentLoaded', () => {
         function applyVisibility() {
             const query = (filterInput ? filterInput.value : '').trim().toLowerCase();
             cards.forEach((card) => {
-                if (query) {
-                    const text = (card.textContent || '').toLowerCase();
-                    card.classList.toggle('is-tab-hidden', !text.includes(query));
-                } else if (showAllMode) {
-                    card.classList.remove('is-tab-hidden');
-                } else {
-                    card.classList.toggle('is-tab-hidden', card.id !== activeId);
-                }
+                const matches = !query || (card.textContent || '').toLowerCase().includes(query);
+                card.classList.toggle('is-tab-hidden', !matches);
             });
-            if (!query && !showAllMode) {
-                updateNavHighlight(activeId);
-            } else if (!query) {
-                updateNavHighlight(activeId);
-            } else {
-                updateNavHighlight('');
-            }
-            if (showAllBtn) {
-                showAllBtn.classList.toggle('is-active', showAllMode);
-                showAllBtn.textContent = showAllMode ? 'Show one section at a time' : 'Show all sections';
-                showAllBtn.setAttribute('aria-pressed', String(showAllMode));
-            }
+            updateNavHighlight(query ? '' : activeId);
             if (filterEmpty) {
                 const hasVisibleCards = cards.some((card) => !card.classList.contains('is-tab-hidden'));
                 filterEmpty.hidden = !query || hasVisibleCards;
-            }
-            const stackEl = document.querySelector('.settings-stack');
-            if (stackEl) {
-                stackEl.classList.toggle('is-show-all', showAllMode);
             }
         }
 
@@ -2987,12 +2961,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function selectTab(rawTarget, shouldScroll = false) {
             activeId = resolveCardId(rawTarget);
-            if (useTabbedMode) showAllMode = false;
             if (filterInput && filterInput.value) filterInput.value = '';
             applyVisibility();
-            try {
-                sessionStorage.setItem('anibase_settings_active_tab', activeId);
-            } catch (_) {}
             if (shouldScroll) {
                 scrollToTarget(rawTarget);
             }
@@ -3018,7 +2988,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         function syncScrollSpy() {
-            if (!showAllMode || (filterInput && filterInput.value.trim())) return;
+            if (filterInput && filterInput.value.trim()) return;
             const visibleCards = cards.filter((c) => !c.classList.contains('is-tab-hidden'));
             if (!visibleCards.length) return;
             if (window.scrollY < 48) {
@@ -3035,20 +3005,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     break;
                 }
             }
-            if (best && best.id !== activeId) {
+            if (best.id !== activeId) {
                 activeId = best.id;
                 updateNavHighlight(activeId);
             }
-        }
-
-        if (showAllBtn) {
-            showAllBtn.addEventListener('click', () => {
-                showAllMode = !showAllMode;
-                applyVisibility();
-                if (showAllMode) {
-                    requestAnimationFrame(syncScrollSpy);
-                }
-            });
         }
 
         if (filterInput) {
@@ -3057,7 +3017,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let scrollSpyRaf = 0;
         window.addEventListener('scroll', () => {
-            if (!showAllMode || scrollSpyRaf) return;
+            if (scrollSpyRaf) return;
             scrollSpyRaf = requestAnimationFrame(() => {
                 scrollSpyRaf = 0;
                 syncScrollSpy();
@@ -3065,14 +3025,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }, { passive: true });
 
         const initialHash = window.location.hash;
-        let savedTab = '';
-        try {
-            savedTab = sessionStorage.getItem('anibase_settings_active_tab') || '';
-        } catch (_) {}
         if (initialHash && initialHash.startsWith('#settings-')) {
             activeId = resolveCardId(initialHash);
-        } else if (useTabbedMode && savedTab) {
-            activeId = resolveCardId(savedTab);
         }
         applyVisibility();
     })();
