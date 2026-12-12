@@ -543,6 +543,28 @@ document.addEventListener('DOMContentLoaded', () => {
         const settingsStorageStat = document.getElementById('settingsStorageStat');
         const settingsThemeStat = document.getElementById('settingsThemeStat');
 
+        function initializeSettingsSectionEyebrows() {
+            const groupBySectionId = new Map();
+            document.querySelectorAll('.settings-nav-group').forEach((group) => {
+                const label = group.querySelector('.settings-nav-group-label')?.textContent.trim();
+                if (!label) return;
+                group.querySelectorAll('a[href^="#settings-"]').forEach((link) => {
+                    const sectionId = link.getAttribute('href')?.slice(1);
+                    if (sectionId) groupBySectionId.set(sectionId, label);
+                });
+            });
+
+            document.querySelectorAll('.settings-page .settings-card[id^="settings-"]').forEach((section, index) => {
+                const eyebrow = section.querySelector('[data-settings-section-eyebrow]');
+                const group = groupBySectionId.get(section.id);
+                if (eyebrow && group) {
+                    eyebrow.textContent = `${String(index + 1).padStart(2, '0')} · ${group}`;
+                }
+            });
+        }
+
+        initializeSettingsSectionEyebrows();
+
         function initializeThemeSwatches() {
             const root = document.documentElement;
             const originalTheme = root.dataset.theme;
@@ -654,20 +676,18 @@ document.addEventListener('DOMContentLoaded', () => {
             item.setAttribute('data-path-item', '');
             item.innerHTML = `
                 <div class="settings-path-row">
-                    <div class="settings-path-main">
-                        <svg class="settings-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"></path><path d="M3 9h18"></path></svg>
-                        <input
-                            class="settings-input settings-path-input"
-                            id="library_path_${index}"
-                            type="text"
-                            name="library_paths"
-                            value=""
-                            title=""
-                            autocomplete="off"
-                            placeholder="D:/Anime/Library"
-                        >
-                        <div class="settings-path-feedback" id="library_path_${index}_feedback" aria-live="polite"></div>
-                    </div>
+                    <svg class="settings-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"></path><path d="M3 9h18"></path></svg>
+                    <input
+                        class="settings-input settings-path-input"
+                        id="library_path_${index}"
+                        type="text"
+                        name="library_paths"
+                        value=""
+                        title=""
+                        autocomplete="off"
+                        placeholder="D:/Anime/Library"
+                    >
+                    <div class="settings-path-feedback" id="library_path_${index}_feedback" aria-live="polite"></div>
                     <div class="settings-path-actions">
                         <button
                             class="settings-browse-btn"
@@ -965,7 +985,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!vlcPathInput || !vlcPathFeedback) return;
             const val = vlcPathInput.value.trim();
             if (!val) {
-                vlcPathFeedback.innerHTML = '<span class="path-status path-status--muted">Browser playback active (no external player configured).</span>';
+                vlcPathFeedback.innerHTML = '<span class="path-status path-status--muted">Browser playback in use.</span>';
                 return;
             }
 
@@ -986,7 +1006,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="path-feedback-card is-valid">
                             <div class="path-feedback-main">
                                 <span class="path-badge is-valid">${SVG_ICONS.check} Verified</span>
-                                <span class="path-feedback-detail">External player executable found and ready.</span>
+                                <span class="path-feedback-detail">Player ready.</span>
                             </div>
                         </div>
                     `;
@@ -995,7 +1015,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="path-feedback-card is-invalid">
                             <div class="path-feedback-main">
                                 <span class="path-badge is-invalid">${SVG_ICONS.crossCircle} Folder</span>
-                                <span class="path-feedback-detail">Path points to a folder, not a media player executable.</span>
+                                <span class="path-feedback-detail">Choose an executable, not a folder.</span>
                             </div>
                         </div>
                     `;
@@ -1004,7 +1024,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="path-feedback-card is-invalid">
                             <div class="path-feedback-main">
                                 <span class="path-badge is-invalid">${SVG_ICONS.crossCircle} Not Found</span>
-                                <span class="path-feedback-detail">Player executable not found at that location.</span>
+                                <span class="path-feedback-detail">Player not found.</span>
                             </div>
                         </div>
                     `;

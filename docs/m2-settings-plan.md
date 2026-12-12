@@ -43,11 +43,19 @@ Polish only the Settings template, its CSS and JavaScript for the requested batc
 - Keep long paths accessible through full-value titles and prevent narrow-screen overflow.
 - Reuse existing validation behavior and verify a deliberately invalid path.
 
+## Batch G — Final polish
+
+- Extend the header stat strip across the full content width with the Movies-style top and bottom rules.
+- Generate numbered section eyebrows from section order and their existing sidebar group labels.
+- Align all path rows to shared icon, input, status, and action columns; keep long external-player feedback readable.
+- Use the active accent token for the thicker storage fill and align Remove controls with Browse.
+
 ## Verification
 
-- Passed JavaScript syntax, CSS brace balance, `git diff --check`, and 36 Settings path/shortcut tests.
-- Browser verified all four theme tokens, existing Check Paths results, a deliberately missing Movie Path, and zero path-row overflow at 390px and 320px.
-- Each batch has its own commit and was pushed to `v2-redesign`.
+- Batches A–G passed JavaScript syntax, CSS brace balance, `git diff --check`, and 36 Settings path/shortcut tests.
+- Browser verified the full-width stat strip, dynamically numbered/grouped section labels, aligned path columns, readable external-player status, and 44px Browse/Remove controls.
+- The storage fill matched the active accent token in all four themes; path rows had no overflow at 1024px, 390px, or 320px.
+- Batch G is included in one commit and pushed to `v2-redesign`.
 
 ## Explicitly skipped
 

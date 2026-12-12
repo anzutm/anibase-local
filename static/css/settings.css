@@ -78,6 +78,7 @@ body.settings-v2-body :is(
 
 .settings-page-header > div {
     min-width: 0;
+    width: 100%;
 }
 
 .settings-workspace {
@@ -146,10 +147,12 @@ body.settings-v2-body :is(
     display: flex;
     align-items: center;
     gap: 22px;
+    width: 100%;
+    box-sizing: border-box;
     margin-top: 20px;
     padding: 15px 0;
-    border-top: 1px solid var(--st-hairline);
-    border-bottom: 1px solid var(--st-hairline);
+    border-top: 1px solid var(--v2-glass-border);
+    border-bottom: 1px solid var(--v2-glass-border);
     flex-wrap: wrap;
 }
 
@@ -654,46 +657,42 @@ body.settings-v2-body :is(
 
 .settings-path-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: 16px minmax(0, 1fr) 200px 190px;
     align-items: center;
     gap: 8px;
     width: 100%;
     min-width: 0;
 }
 
-.settings-path-main {
-    display: grid;
-    grid-template-columns: 16px minmax(0, 1fr) minmax(0, 230px);
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-}
-
-.settings-path-main:not(:has(.settings-path-feedback)) {
-    grid-template-columns: 16px minmax(0, 1fr);
-}
-
 .settings-path-icon {
+    grid-column: 1;
     width: 16px;
     height: 16px;
     color: var(--v2-muted);
     flex-shrink: 0;
 }
 
-.settings-path-main:has(.path-feedback-card.is-invalid) .settings-path-icon {
+.settings-path-row:has(.path-feedback-card.is-invalid) .settings-path-icon {
     color: var(--st-err);
 }
 
-.settings-path-main:has(.path-feedback-card.is-invalid) .settings-path-input {
+.settings-path-row:has(.path-feedback-card.is-invalid) .settings-path-input {
     border-color: color-mix(in srgb, var(--st-err) 45%, var(--v2-glass-border));
 }
 
 .settings-path-actions {
+    grid-column: 4;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: 6px;
     min-width: 0;
+}
+
+.settings-path-actions :is(.settings-browse-btn, .settings-remove-path-btn, .settings-auto-detect-btn) {
+    height: 44px;
+    min-height: 44px;
+    line-height: 1;
 }
 
 .settings-input {
@@ -741,6 +740,7 @@ select.settings-input {
 }
 
 .settings-path-input {
+    grid-column: 2;
     width: 100%;
     min-width: 0;
     text-overflow: ellipsis;
@@ -975,7 +975,6 @@ select.settings-input {
 .settings-path-feedback {
     min-width: 0;
     grid-column: 3;
-    overflow: hidden;
 }
 
 .settings-path-feedback:empty {
@@ -985,9 +984,8 @@ select.settings-input {
 .settings-path-feedback > .path-status {
     display: inline-flex;
     max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .path-feedback-card {
@@ -1004,7 +1002,7 @@ select.settings-input {
 
 .path-feedback-main {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     gap: 7px;
     min-width: 0;
@@ -1051,9 +1049,8 @@ select.settings-input {
     min-width: 0;
     color: var(--v2-muted);
     font-variant-numeric: tabular-nums;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .path-warning-pill {
@@ -1066,7 +1063,7 @@ select.settings-input {
 
 .path-disk-bar {
     width: 100%;
-    height: 8px;
+    height: 10px;
     margin-top: 0;
     border-radius: 999px;
     background: var(--v2-surface);
@@ -1078,7 +1075,7 @@ select.settings-input {
     display: block;
     height: 100%;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--v2-ink) 38%, transparent);
+    background: var(--v2-accent);
     transition: width 0.35s ease, background-color 0.25s ease;
 }
 
@@ -3132,13 +3129,10 @@ select.settings-input {
     }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1279px) {
     .settings-path-row {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .settings-path-main {
         grid-template-columns: 16px minmax(0, 1fr);
+        align-items: center;
     }
 
     .settings-path-feedback {
@@ -3147,6 +3141,7 @@ select.settings-input {
 
     .settings-path-actions {
         grid-column: 2;
+        flex-wrap: wrap;
     }
 }
 
