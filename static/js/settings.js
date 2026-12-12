@@ -1465,13 +1465,26 @@ document.addEventListener('DOMContentLoaded', () => {
     // =========================================================================
     (function initIntegrationsManager() {
         const copyLanBtn = document.getElementById('btnCopyLanUrl');
-        const copyLanText = document.getElementById('btnCopyLanText');
         const lanUrlLink = document.getElementById('lanUrlLink');
+        const lanCopyFeedback = document.getElementById('lanCopyFeedback');
         const lanToggle = document.getElementById('lan_access_enabled');
         const lanHelperCard = document.getElementById('lanHelperCard');
         const lanStatusIndicator = document.getElementById('lanStatusIndicator');
         const lanStatusText = document.getElementById('lanStatusText');
         const lanDisabledNotice = document.getElementById('lanDisabledNotice');
+        const initialLanEnabled = Boolean(lanToggle?.checked);
+        let lanCopyFeedbackTimeout = null;
+
+        function showLanCopyFeedback(message, icon) {
+            if (!lanCopyFeedback) return;
+            lanCopyFeedback.innerHTML = `${icon}<span>${escapeHtml(message)}</span>`;
+            lanCopyFeedback.hidden = false;
+            if (lanCopyFeedbackTimeout) clearTimeout(lanCopyFeedbackTimeout);
+            lanCopyFeedbackTimeout = setTimeout(() => {
+                lanCopyFeedback.hidden = true;
+                lanCopyFeedback.textContent = '';
+            }, 2000);
+        }
 
         if (copyLanBtn && lanUrlLink) {
             copyLanBtn.addEventListener('click', async () => {
@@ -1479,31 +1492,36 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!urlToCopy) return;
                 try {
                     await navigator.clipboard.writeText(urlToCopy);
-                    if (copyLanText) copyLanText.textContent = 'Copied!';
                     copyLanBtn.classList.add('copied');
-                    setTimeout(() => {
-                        if (copyLanText) copyLanText.textContent = 'Copy URL';
-                        copyLanBtn.classList.remove('copied');
-                    }, 2000);
+                    showLanCopyFeedback('Copied', SVG_ICONS.check);
+                    setTimeout(() => copyLanBtn.classList.remove('copied'), 2000);
                 } catch (_err) {
                     prompt('Copy this LAN URL:', urlToCopy);
+                    showLanCopyFeedback('Copy the address from the prompt.', SVG_ICONS.infoCircle);
                 }
             });
         }
 
         if (lanToggle) {
-            lanToggle.addEventListener('change', () => {
+            const syncLanAccessState = () => {
                 const isEnabled = lanToggle.checked;
-                if (lanHelperCard) lanHelperCard.dataset.lanDisabled = isEnabled ? '0' : '1';
+                const pendingRestart = isEnabled !== initialLanEnabled;
+                if (lanHelperCard) {
+                    lanHelperCard.hidden = !isEnabled;
+                    lanHelperCard.dataset.lanDisabled = isEnabled ? '0' : '1';
+                }
                 if (lanDisabledNotice) lanDisabledNotice.hidden = isEnabled;
                 if (lanStatusIndicator) {
-                    lanStatusIndicator.classList.toggle('lan-status-online', isEnabled);
+                    lanStatusIndicator.classList.toggle('lan-status-online', isEnabled && !pendingRestart);
+                    lanStatusIndicator.classList.toggle('lan-status-pending', isEnabled && pendingRestart);
                     lanStatusIndicator.classList.toggle('lan-status-offline', !isEnabled);
                 }
                 if (lanStatusText) {
-                    lanStatusText.textContent = isEnabled ? 'LAN Streaming Ready (Save to activate)' : 'LAN Access Disabled';
+                    lanStatusText.textContent = pendingRestart ? 'Pending restart' : 'LAN access enabled';
                 }
-            });
+            };
+            lanToggle.addEventListener('change', syncLanAccessState);
+            syncLanAccessState();
         }
 
         // Test Discord RPC
