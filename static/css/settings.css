@@ -1961,16 +1961,27 @@ select.settings-input {
     border-radius: 12px;
     border: 1px solid var(--v2-glass-border);
     background: var(--v2-surface);
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
 }
 
-.lan-helper-header {
-    display: flex;
+.lan-helper-card[hidden],
+.lan-disabled-notice[hidden],
+.lan-copy-feedback[hidden] {
+    display: none;
+}
+
+.lan-helper-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(240px, 0.75fr);
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: clamp(16px, 2.4vw, 32px);
+    min-width: 0;
+}
+
+.lan-access-content {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
 }
 
 .lan-status-indicator {
@@ -1993,32 +2004,101 @@ select.settings-input {
     background: var(--st-ok);
 }
 
-.lan-url-display {
+.lan-status-pending .lan-dot {
+    background: var(--v2-accent);
+}
+
+.lan-address-row {
+    grid-template-columns: minmax(0, 0.65fr) minmax(0, 1.35fr);
+    align-items: center;
+    gap: 8px 18px;
+    margin: 0;
+    padding: 0;
+}
+
+.lan-address-row .settings-row-meta {
+    min-width: 0;
+}
+
+.lan-address-chip {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--v2-glass-border);
+    border-radius: 8px;
+    background: var(--v2-glass-bg);
+}
+
+.lan-address-chip .lan-url-link {
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 13px;
-}
-
-.lan-url-prefix {
-    color: var(--v2-muted);
-}
-
-.lan-url-link {
-    color: var(--v2-accent-bright);
-    text-decoration: none;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 10px;
+    overflow: hidden;
+    color: var(--v2-ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
-    word-break: break-all;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.lan-url-link:hover {
-    text-decoration: underline;
+.lan-address-chip .lan-url-link:hover {
+    color: var(--v2-accent-bright);
 }
 
-.lan-qr-wrapper {
+.lan-address-chip .settings-copy-btn {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding-inline: 12px;
+    border: 0;
+    border-left: 1px solid color-mix(in srgb, var(--v2-glass-border) 60%, transparent);
+    border-radius: 0 7px 7px 0;
+    background: transparent;
+}
+
+.lan-copy-feedback {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 5px;
+    margin-top: 4px;
+    color: var(--st-ok);
+    font-size: 12px;
+}
+
+.lan-copy-feedback svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+}
+
+.lan-network-note,
+.lan-restart-note {
+    margin: 0;
+    color: var(--v2-muted);
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+.lan-network-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+}
+
+.lan-network-note svg {
+    flex-shrink: 0;
+}
+
+.lan-qr-panel {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
 }
 
 /* Keep solid white quiet-zone for reliable mobile camera QR scanning */
@@ -2046,26 +2126,29 @@ select.settings-input {
     text-align: center;
 }
 
-.lan-qr-caption strong {
-    display: block;
-    font-size: 13.5px;
-    color: var(--v2-ink);
-    margin-bottom: 4px;
+.lan-qr-caption {
+    min-width: 0;
 }
 
 .lan-qr-caption p {
     margin: 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--v2-muted);
+}
+
+.lan-off-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 12px;
     font-size: 12.5px;
     line-height: 1.45;
     color: var(--v2-muted);
 }
 
-.lan-disabled-notice {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
-    color: var(--st-warn);
+.lan-off-notice svg {
+    flex-shrink: 0;
 }
 
 /* ==========================================================================
@@ -3284,6 +3367,16 @@ select.settings-input {
     .maintenance-storage-grid,
     .auto-import-summary {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 767px) {
+    .lan-helper-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lan-qr-panel {
+        align-items: flex-start;
     }
 }
 

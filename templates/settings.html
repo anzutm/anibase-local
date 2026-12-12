@@ -3,7 +3,7 @@
 {% block title %}Settings - AniBase{% endblock %}
 {% block meta_description %}Manage library paths, playback, integrations, and automation on AniBase.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='45') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='46') }}">
 {% endblock %}
 {% block body_class %}settings-body settings-v2-body{% endblock %}
 
@@ -791,41 +791,59 @@
                                 </span>
                             </label>
 
-                            <div class="lan-helper-card" id="lanHelperCard" {% if not settings.lan_access_enabled %}data-lan-disabled="1"{% endif %}>
-                                <div class="lan-helper-header">
-                                    <div class="lan-status-indicator {% if settings.lan_access_enabled %}lan-status-online{% else %}lan-status-offline{% endif %}" id="lanStatusIndicator">
-                                        <span class="lan-dot" aria-hidden="true"></span>
-                                        <span id="lanStatusText">{% if settings.lan_access_enabled %}LAN Streaming Ready{% else %}LAN Access Disabled{% endif %}</span>
-                                    </div>
-                                    <button type="button" class="settings-ghost-btn settings-copy-btn" id="btnCopyLanUrl" title="Copy LAN URL to clipboard">
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                                        <span id="btnCopyLanText">Copy URL</span>
-                                    </button>
-                                </div>
+                            <div
+                                class="lan-helper-card"
+                                id="lanHelperCard"
+                                data-lan-disabled="{{ '0' if settings.lan_access_enabled else '1' }}"
+                                {% if not settings.lan_access_enabled %}hidden{% endif %}
+                            >
+                                <div class="lan-helper-grid">
+                                    <div class="lan-access-content">
+                                        <div class="lan-status-indicator {% if settings.lan_access_enabled %}lan-status-online{% else %}lan-status-offline{% endif %}" id="lanStatusIndicator">
+                                            <span class="lan-dot" aria-hidden="true"></span>
+                                            <span id="lanStatusText">{% if settings.lan_access_enabled %}LAN access enabled{% else %}LAN access is off{% endif %}</span>
+                                        </div>
 
-                                <div class="lan-url-display">
-                                    <span class="lan-url-prefix">Local URL</span>
-                                    <a href="{{ lan_url }}" target="_blank" rel="noopener" class="lan-url-link" id="lanUrlLink">{{ lan_url }}</a>
-                                </div>
+                                        <div class="settings-row lan-address-row">
+                                            <div class="settings-row-meta">
+                                                <span class="settings-label">Access address</span>
+                                            </div>
+                                            <div class="settings-row-control">
+                                                <div class="lan-address-chip">
+                                                    <a href="{{ lan_url }}" target="_blank" rel="noopener" class="lan-url-link" id="lanUrlLink" title="{{ lan_url }}">{{ lan_url }}</a>
+                                                    <button type="button" class="settings-ghost-btn settings-copy-btn" id="btnCopyLanUrl" title="Copy LAN address" aria-label="Copy LAN address">
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                                        <span id="btnCopyLanText">Copy</span>
+                                                    </button>
+                                                </div>
+                                                <span class="lan-copy-feedback" id="lanCopyFeedback" role="status" aria-live="polite" hidden></span>
+                                            </div>
+                                        </div>
 
-                                <div class="lan-qr-wrapper">
-                                    <div class="lan-qr-box" id="lanQrContainer">
-                                        {% if lan_qr_svg %}
-                                            {{ lan_qr_svg | safe }}
-                                        {% else %}
-                                            <div class="lan-qr-placeholder">QR Code Unavailable</div>
-                                        {% endif %}
+                                        <p class="lan-network-note">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                            <span>Anyone on this network can open AniBase.</span>
+                                        </p>
+                                        <p class="lan-restart-note" id="lanRestartNotice">Save settings and restart AniBase to apply LAN access changes.</p>
                                     </div>
-                                    <div class="lan-qr-caption">
-                                        <strong>Scan to Watch on Phone or Tablet</strong>
-                                        <p>Open your phone camera on the same Wi-Fi network to stream wirelessly without transferring video files.</p>
-                                    </div>
-                                </div>
 
-                                <div class="lan-disabled-notice" id="lanDisabledNotice" {% if settings.lan_access_enabled %}hidden{% endif %}>
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                                    <span>Save settings after enabling the option above so LAN access can accept non-localhost connections.</span>
+                                    <div class="lan-qr-panel">
+                                        <div class="lan-qr-box" id="lanQrContainer">
+                                            {% if lan_qr_svg %}
+                                                {{ lan_qr_svg | safe }}
+                                            {% else %}
+                                                <div class="lan-qr-placeholder">QR Code Unavailable</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="lan-qr-caption">
+                                            <p>Scan with your phone camera on the same Wi-Fi network.</p>
+                                        </div>
+                                    </div>
                                 </div>
+                            </div>
+                            <div class="lan-off-notice" id="lanDisabledNotice" role="status" {% if settings.lan_access_enabled %}hidden{% endif %}>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                <span>LAN access is off. Save settings, then restart AniBase to apply changes.</span>
                             </div>
                         </div>
                     </section>
@@ -1820,5 +1838,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/settings.js', v='22') }}" defer></script>
+<script src="{{ url_for('static', filename='js/settings.js', v='23') }}" defer></script>
 {% endblock %}

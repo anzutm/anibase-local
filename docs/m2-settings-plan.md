@@ -1,5 +1,5 @@
 ---
-status: in progress
+status: completed
 ---
 
 # Settings v2 polish plan
@@ -140,10 +140,14 @@ Polish only the Settings template, its CSS and JavaScript for the requested batc
 - I1 passed 54 Settings/Discord tests (the opt-in browser-only unit test remains skipped), JS syntax, CSS brace balance, and `git diff --check`.
 - I1 browser checks covered 320px, 390px, 1280px, and 1440px with all four themes; no overflow. The default ID is sent when the field is empty, custom values expose “Use default”, test outcomes map to status badges, and RPC-off controls dim/disable while the stored ID remains in the submitted form.
 - `Testing...` was observed while the test request was pending; the resulting `Connected` state updated the live status region.
+- I2 passed 54 Settings/Discord tests (the opt-in browser-only unit test remains skipped), JavaScript syntax, CSS brace balance, and `git diff --check`.
+- I2 browser checks covered 390px, 767px, and 1280px in Dark Blue, Dark Green, Dark Orange, and Crimson Rose; no document overflow. The LAN grid stacks at narrow widths and uses two columns on desktop.
+- The off notice and hidden card, enabled card, restart instructions, same-network note, QR instruction, and `Copied` live feedback were verified. Toggle checks were browser-only and did not save settings.
+- I2 changed only the Settings template, CSS, JavaScript, and this plan; no backend, endpoint, or persisted form contract changed.
 
 ## Explicitly skipped
 
 - No validation logic was added for Screenshot Folder or Download Folder; those rows show a neutral "Not checked" badge because they have no existing validator.
 - No Remove confirmation was added because the existing path-removal behavior did not have one.
-- No changes to Movies, the global shell, page layout structure, backend, endpoints, or form contracts.
+- No changes to Movies, the global shell, or endpoint paths/contracts. I1 only applies the default Discord ID through existing settings resolution and health state.
 - No extra Settings batch or unrelated section was changed; no new browser-test framework was added because the shortcut UI states were exercised directly in the integrated browser.

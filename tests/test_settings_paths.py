@@ -195,6 +195,15 @@ class TestSettingsLibraryPaths(unittest.TestCase):
         self.assertIn('placeholder="1551254908127281202"', html_linux)
         self.assertIn('id="btnUseDefaultDiscordId"', html_linux)
         self.assertIn('id="discordRpcTestResult"', html_linux)
+        self.assertIn('id="lanHelperCard"', html_linux)
+        self.assertIn('id="lanDisabledNotice"', html_linux)
+        lan_card_opening = html_linux.split('id="lanHelperCard"', 1)[1].split('>', 1)[0]
+        self.assertIn("hidden", lan_card_opening)
+        self.assertIn("LAN access is off. Save settings, then restart AniBase to apply changes.", html_linux)
+        self.assertIn("Access address", html_linux)
+        self.assertIn("Anyone on this network can open AniBase.", html_linux)
+        self.assertIn("Scan with your phone camera on the same Wi-Fi network.", html_linux)
+        self.assertIn('id="lanCopyFeedback" role="status" aria-live="polite"', html_linux)
         self.assertIn("VLC / MPV / Celluloid", html_linux)
         self.assertNotIn("MPC-HC / PotPlayer", html_linux)
         self.assertNotIn("settings-section-ghost", html_linux)
@@ -226,8 +235,8 @@ class TestSettingsLibraryPaths(unittest.TestCase):
                 {"discord_client_id": "", "discord_rpc_enabled": True},
                 reset_discord_rpc_fn=reset_rpc,
             )
+            self.assertEqual(constants.DISCORD_CLIENT_ID, constants.DEFAULT_DISCORD_CLIENT_ID)
 
-        self.assertEqual(constants.DISCORD_CLIENT_ID, constants.DEFAULT_DISCORD_CLIENT_ID)
         reset_rpc.assert_called_once()
 
     def test_api_settings_lan_info_and_qr(self):
