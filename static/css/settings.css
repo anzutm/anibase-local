@@ -1530,11 +1530,17 @@ select.settings-input {
     margin-inline: -8px;
     border-radius: 6px;
     border-top: 1px solid var(--st-hairline);
+    cursor: pointer;
     transition: background-color 0.14s ease;
 }
 
 .shortcut-item:hover {
     background: color-mix(in srgb, var(--v2-ink) 2.5%, transparent);
+}
+
+.shortcut-item:focus-visible {
+    outline: 2px solid var(--v2-accent-bright);
+    outline-offset: 2px;
 }
 
 .shortcut-recording-hint {
@@ -1586,6 +1592,7 @@ select.settings-input {
 }
 
 .shortcut-key-btn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1625,6 +1632,7 @@ select.settings-input {
     display: none;
     color: var(--v2-accent-bright);
     font-weight: 500;
+    white-space: nowrap;
 }
 
 .shortcut-key-btn.is-recording .shortcut-key-display {
@@ -1633,6 +1641,25 @@ select.settings-input {
 
 .shortcut-key-btn.is-recording .shortcut-recording-indicator {
     display: inline;
+}
+
+.shortcut-edit-indicator {
+    display: inline-flex;
+    width: 0;
+    overflow: hidden;
+    opacity: 0;
+    color: var(--v2-accent-bright);
+    transition: width 0.16s ease, opacity 0.16s ease;
+}
+
+.shortcut-item:hover .shortcut-edit-indicator,
+.shortcut-item:focus-within .shortcut-edit-indicator {
+    width: 12px;
+    opacity: 1;
+}
+
+.shortcut-key-btn.is-recording .shortcut-edit-indicator {
+    display: none;
 }
 
 .settings-v2-shell kbd {

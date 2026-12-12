@@ -2022,7 +2022,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 } else {
                     btn.classList.remove('has-conflict');
-                    btn.setAttribute('title', 'Click to rebind (Esc to cancel)');
+                    btn.setAttribute('title', 'Click to change. Esc cancels recording.');
                     if (notice) {
                         notice.innerHTML = '';
                         notice.hidden = true;
@@ -2259,6 +2259,30 @@ document.addEventListener('DOMContentLoaded', () => {
             const resetBtn = item.querySelector('.shortcut-reset-btn');
             const input = item.querySelector('input[type="hidden"]');
             const display = item.querySelector('.shortcut-key-display');
+            let recordingWasActiveOnPointerDown = false;
+
+            item.addEventListener('pointerdown', () => {
+                recordingWasActiveOnPointerDown = Boolean(activeRecorderBtn && item.contains(activeRecorderBtn));
+            });
+            item.addEventListener('pointerup', () => {
+                window.setTimeout(() => {
+                    recordingWasActiveOnPointerDown = false;
+                }, 0);
+            });
+            item.addEventListener('pointercancel', () => {
+                recordingWasActiveOnPointerDown = false;
+            });
+            item.addEventListener('click', (e) => {
+                const wasRecording = recordingWasActiveOnPointerDown;
+                recordingWasActiveOnPointerDown = false;
+                if (wasRecording || e.target.closest('.shortcut-key-btn, .shortcut-reset-btn')) return;
+                btn?.click();
+            });
+            item.addEventListener('keydown', (e) => {
+                if (e.target !== item || !['Enter', ' '].includes(e.key)) return;
+                e.preventDefault();
+                btn?.click();
+            });
 
             if (btn) {
                 btn.addEventListener('click', (e) => {
