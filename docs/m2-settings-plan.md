@@ -65,6 +65,37 @@ Polish only the Settings template, its CSS and JavaScript for the requested batc
 - Keep the displayed key in sync after a recorded change; Escape still restores the prior value.
 - Preserve filtering, conflict feedback, action ids, form names, and storage behavior.
 
+## Batch H3 — Shortcut finish
+
+- Set keycap buttons to a consistent 32–34px height and shared minimum width; keep each combo inside one control.
+- Add horizontal breathing room to row hover/recording highlights while keeping row separators aligned with the section heading.
+- Tighten label-to-keycap spacing without changing the two-column breakpoint or row order.
+- Keep the recording hint only if it fits beside labels at 1200px, 1280px, and 1440px; otherwise shorten it or move the Esc hint.
+- Replace action descriptions with concise, consistent English copy. Keep the exact copy list below; do not change shortcut behavior or persistence.
+
+### H3 description copy
+
+- Play / Pause — “Toggle playback.”
+- Fullscreen — “Toggle fullscreen.”
+- Mute / Unmute — “Toggle audio mute.”
+- Toggle Subtitles — “Toggle soft subtitles.”
+- Seek Backward (5s) — “Seek back 5 seconds.”
+- Seek Forward (5s) — “Seek forward 5 seconds.”
+- Seek Backward (30s) — “Seek back 30 seconds.”
+- Seek Forward (30s) — “Seek forward 30 seconds.”
+- Previous Episode — “Go to the previous episode.”
+- Next Episode — “Go to the next episode.”
+- Episode Playlist — “Show or hide the episode queue.”
+- Volume Up (+5%) — “Raise volume by 5%.”
+- Volume Down (-5%) — “Lower volume by 5%.”
+- Speed Up (+0.25x) — “Increase playback speed by 0.25×.”
+- Speed Down (-0.25x) — “Decrease playback speed by 0.25×.”
+- Picture-in-Picture — “Open Picture-in-Picture.”
+- Mini Floating Player — “Show or hide the mini player.”
+- Skip Intro / Outro — “Skip a detected opening or ending.”
+- Capture Screenshot — “Save a screenshot to the configured folder.”
+- Shortcuts Overlay — “Open the keyboard shortcuts overlay.”
+
 ## Verification
 
 - Batches A–G passed JavaScript syntax, CSS brace balance, `git diff --check`, and 36 Settings path/shortcut tests; their browser checks passed on four themes and narrow widths.
@@ -73,7 +104,10 @@ Polish only the Settings template, its CSS and JavaScript for the requested batc
 - H2 passed all 6 `tests.test_shortcuts` tests, JavaScript syntax, CSS brace balance, and `git diff --check`.
 - Browser verified conflict, modified/reset, empty-filter, and recording states; key display stays synchronized after a recorded change and Escape restores the prior value.
 - The two-column list appears at 1200px and collapses below it; 390px and 320px layouts fit without document overflow. All four active theme accent tokens were verified.
-- H1 and H2 are committed and pushed separately to `v2-redesign`.
+- H3 keycaps measured 34px high with a 44px shared minimum width; row highlights have 8px side padding and dividers remain full-width.
+- At 1200px, 1280px, and 1440px, the full recording hint fits with a 12px label gap and no overlap. At 320px and 390px, the hint shortens to “Press keys... · Esc”; all rows remain within the viewport.
+- Four themes retained accent-token parity; the conflict, modified/reset, empty-filter, and Special Features final-row states were rechecked. The last row is reachable at 320px, 390px, and 1440px.
+- H1 and H2 are committed and pushed separately to `v2-redesign`; H3 verification passed and is ready to commit.
 
 ## Explicitly skipped
 
