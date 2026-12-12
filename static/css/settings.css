@@ -252,11 +252,30 @@ body.settings-v2-body :is(
     gap: 8px;
     min-height: 44px;
     padding: 9px 12px;
-    border-radius: 8px;
+    border-radius: 999px;
     font-size: 14px;
     font-weight: 500;
     color: var(--v2-muted);
     text-decoration: none;
+    transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.settings-nav-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.settings-nav-item > span {
+    min-width: 0;
+}
+
+.settings-nav-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: var(--v2-muted);
     transition: color 0.16s ease;
 }
 
@@ -275,19 +294,27 @@ body.settings-v2-body :is(
 
 .settings-nav a:hover {
     color: var(--v2-ink);
+    background: color-mix(in srgb, var(--v2-ink) 4%, transparent);
 }
 
 .settings-nav a.is-active,
 .settings-nav a[aria-current="page"],
 .settings-nav a[aria-current="location"] {
-    color: var(--v2-accent-bright);
-    background: var(--v2-accent-soft);
+    color: var(--v2-ink);
+    background: transparent;
+    font-weight: 600;
 }
 
 .settings-nav a.is-active::before,
 .settings-nav a[aria-current="page"]::before,
 .settings-nav a[aria-current="location"]::before {
     opacity: 1;
+}
+
+.settings-nav a.is-active .settings-nav-icon,
+.settings-nav a[aria-current="page"] .settings-nav-icon,
+.settings-nav a[aria-current="location"] .settings-nav-icon {
+    color: var(--v2-accent-bright);
 }
 
 .nav-update-dot {
@@ -2873,6 +2900,7 @@ select.settings-input {
 
     .settings-nav a {
         white-space: nowrap;
+        flex-shrink: 0;
     }
 
     .settings-canvas {
