@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
         warn: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
         upload: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>',
         clock: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+        listStatus: '<svg class="mal-status-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4" cy="6" r="1"></circle><line x1="9" y1="6" x2="21" y2="6"></line><circle cx="4" cy="12" r="1"></circle><line x1="9" y1="12" x2="21" y2="12"></line><circle cx="4" cy="18" r="1"></circle><line x1="9" y1="18" x2="21" y2="18"></line></svg>',
     };
 
     function getSettingsActionToken() {
@@ -56,6 +57,211 @@ document.addEventListener('DOMContentLoaded', () => {
             input.title = input.value;
         }
     });
+
+    function initSettingsSelectDropdowns() {
+        document.querySelectorAll('.settings-select-control').forEach((control) => {
+            const select = control.querySelector('select.settings-input');
+            const trigger = control.querySelector('.settings-select-trigger');
+            const valueElement = control.querySelector('.settings-select-value');
+            const menu = control.querySelector('.settings-select-menu');
+            if (!select || !trigger || !valueElement || !menu) return;
+
+            let options = [];
+            let optionButtons = [];
+
+            function syncSelection() {
+                const selectedOption = options.find((option) => option.value === select.value) || options[0];
+                const selectedLabel = selectedOption ? selectedOption.textContent.trim() : '';
+                valueElement.textContent = selectedLabel;
+                valueElement.title = selectedLabel;
+                trigger.disabled = select.disabled;
+                optionButtons.forEach((button, index) => {
+                    const isSelected = options[index] === selectedOption;
+                    button.classList.toggle('is-selected', isSelected);
+                    button.setAttribute('aria-selected', String(isSelected));
+                });
+            }
+
+            function focusOption(index) {
+                if (!optionButtons.length) return;
+                const boundedIndex = Math.max(0, Math.min(optionButtons.length - 1, index));
+                optionButtons[boundedIndex].focus();
+            }
+
+            function setOpen(open, focusSelected = false) {
+                if (open && !optionButtons.length) return;
+                menu.hidden = !open;
+                trigger.setAttribute('aria-expanded', String(open));
+                if (open && focusSelected) {
+                    const selectedIndex = options.findIndex((option) => option.value === select.value);
+                    focusOption(selectedIndex < 0 ? 0 : selectedIndex);
+                }
+            }
+
+            function chooseOption(index) {
+                const option = options[index];
+                if (!option) return;
+                select.value = option.value;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+                syncSelection();
+                setOpen(false);
+                trigger.focus();
+            }
+
+            function renderOptions() {
+                options = Array.from(select.options).filter((option) => !option.disabled);
+                menu.replaceChildren();
+                optionButtons = options.map((option, index) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'settings-select-option';
+                    button.id = `${trigger.id || select.id || 'settings_select'}_option_${index}`;
+                    button.tabIndex = -1;
+                    button.setAttribute('role', 'option');
+                    button.title = option.textContent.trim();
+
+                    const label = document.createElement('span');
+                    label.textContent = option.textContent.trim();
+                    button.appendChild(label);
+
+                    const check = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                    check.setAttribute('viewBox', '0 0 24 24');
+                    check.setAttribute('width', '14');
+                    check.setAttribute('height', '14');
+                    check.setAttribute('fill', 'none');
+                    check.setAttribute('stroke', 'currentColor');
+                    check.setAttribute('stroke-width', '2.5');
+                    check.setAttribute('stroke-linecap', 'round');
+                    check.setAttribute('stroke-linejoin', 'round');
+                    check.setAttribute('aria-hidden', 'true');
+                    const checkmark = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+                    checkmark.setAttribute('points', '20 6 9 17 4 12');
+                    check.appendChild(checkmark);
+                    button.appendChild(check);
+
+                    button.addEventListener('click', () => chooseOption(index));
+                    button.addEventListener('keydown', (event) => {
+                        if (event.key === 'ArrowDown') {
+                            event.preventDefault();
+                            focusOption(index + 1);
+                        } else if (event.key === 'ArrowUp') {
+                            event.preventDefault();
+                            focusOption(index - 1);
+                        } else if (event.key === 'Home') {
+                            event.preventDefault();
+                            focusOption(0);
+                        } else if (event.key === 'End') {
+                            event.preventDefault();
+                            focusOption(optionButtons.length - 1);
+                        } else if (event.key === 'Escape') {
+                            event.preventDefault();
+                            setOpen(false);
+                            trigger.focus();
+                        } else if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            chooseOption(index);
+                        } else if (event.key === 'Tab') {
+                            setOpen(false);
+                        }
+                    });
+
+                    menu.appendChild(button);
+                    return button;
+                });
+                syncSelection();
+            }
+
+            trigger.addEventListener('click', () => setOpen(menu.hidden, menu.hidden));
+            trigger.addEventListener('keydown', (event) => {
+                if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) {
+                    event.preventDefault();
+                    const selectedIndex = options.findIndex((option) => option.value === select.value);
+                    setOpen(true);
+                    focusOption(event.key === 'ArrowUp' ? options.length - 1 : Math.max(0, selectedIndex));
+                } else if (event.key === 'Escape' && !menu.hidden) {
+                    event.preventDefault();
+                    setOpen(false);
+                }
+            });
+
+            document.querySelectorAll('label[for]').forEach((label) => {
+                if (label.htmlFor !== select.id) return;
+                label.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    trigger.focus();
+                    setOpen(true, true);
+                });
+            });
+
+            document.addEventListener('pointerdown', (event) => {
+                if (!control.contains(event.target)) setOpen(false);
+            });
+            select.addEventListener('change', syncSelection);
+            select.form?.addEventListener('reset', () => requestAnimationFrame(syncSelection));
+            const optionsObserver = new MutationObserver(renderOptions);
+            optionsObserver.observe(select, { childList: true });
+
+            select.tabIndex = -1;
+            select.setAttribute('aria-hidden', 'true');
+            trigger.hidden = false;
+            control.classList.add('is-enhanced');
+            renderOptions();
+        });
+    }
+
+    initSettingsSelectDropdowns();
+
+    function initSettingsNumberSteppers() {
+        document.querySelectorAll('.settings-number-control').forEach((control) => {
+            const input = control.querySelector('input[type="number"]');
+            const upButton = control.querySelector('.settings-number-step--up');
+            const downButton = control.querySelector('.settings-number-step--down');
+            if (!input || !upButton || !downButton) return;
+
+            function getLimit(value) {
+                return value === '' ? null : Number(value);
+            }
+
+            function syncButtons() {
+                const current = input.valueAsNumber;
+                const min = getLimit(input.min);
+                const max = getLimit(input.max);
+                upButton.disabled = input.disabled || (max !== null && Number.isFinite(current) && current >= max);
+                downButton.disabled = input.disabled || (min !== null && Number.isFinite(current) && current <= min);
+            }
+
+            function stepInput(direction) {
+                if (input.disabled || input.readOnly) return;
+                const step = input.step === 'any' ? 1 : (Number(input.step) || 1);
+                const min = getLimit(input.min);
+                const max = getLimit(input.max);
+                let current = input.valueAsNumber;
+
+                if (!Number.isFinite(current)) {
+                    current = direction > 0
+                        ? (min === null ? 0 : min - step)
+                        : (max === null ? 0 : max + step);
+                }
+
+                let next = current + direction * step;
+                if (min !== null) next = Math.max(min, next);
+                if (max !== null) next = Math.min(max, next);
+                input.value = String(next);
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+                syncButtons();
+            }
+
+            upButton.addEventListener('click', () => stepInput(1));
+            downButton.addEventListener('click', () => stepInput(-1));
+            input.addEventListener('input', syncButtons);
+            input.addEventListener('change', syncButtons);
+            input.form?.addEventListener('reset', () => requestAnimationFrame(syncButtons));
+            syncButtons();
+        });
+    }
+
+    initSettingsNumberSteppers();
 
     // =========================================================================
     // 1. Preferences Form Dirty State, Floating Dock & Discard
@@ -243,7 +449,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                             <span class="mal-scrobble-meta">Episode ${epDisplay} &middot; ${timeStr}</span>
                                         </div>
                                         <span class="mal-status-pill mal-status-${statusClass}">
-                                            ${statusLabel}
+                                            ${SVG_ICONS.listStatus}
+                                            <span>${statusLabel}</span>
                                         </span>
                                     </div>
                                 `;
@@ -329,6 +536,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const restoreFeedback = document.getElementById('backupRestoreFeedback');
         const btnConfirmRestore = document.getElementById('btnConfirmRestore');
         const actionToken = getSettingsActionToken();
+        const supportsAjaxRestore = Boolean(window.fetch && window.FormData);
 
         const statEls = {
             settings: document.getElementById('statSettingsCount'),
@@ -358,6 +566,23 @@ document.addEventListener('DOMContentLoaded', () => {
             return (unitIndex === 0 ? size : size.toFixed(1)) + ' ' + units[unitIndex];
         }
 
+        function showRestoreFeedback(message, type) {
+            if (!restoreFeedback) return;
+            restoreFeedback.className = `backup-inline-feedback backup-inline-feedback--${type}`;
+            restoreFeedback.setAttribute('role', type === 'error' ? 'alert' : 'status');
+            const messageEl = restoreFeedback.querySelector('.backup-inline-feedback-message');
+            if (messageEl) {
+                messageEl.textContent = message;
+            } else {
+                restoreFeedback.textContent = message;
+            }
+            restoreFeedback.hidden = false;
+        }
+
+        if (defaultSubmitWrap && supportsAjaxRestore) {
+            defaultSubmitWrap.hidden = true;
+        }
+
         if (exportForm) {
             exportForm.addEventListener('submit', (e) => {
                 const checks = exportForm.querySelectorAll('input[type="checkbox"]:checked');
@@ -372,10 +597,11 @@ document.addEventListener('DOMContentLoaded', () => {
             backupInput.addEventListener('change', async () => {
                 const file = backupInput.files && backupInput.files[0];
                 if (!file) {
-                    if (backupName) backupName.textContent = 'Choose or drag backup file';
-                    if (backupSize) backupSize.textContent = 'Supported format: .json';
+                    if (backupName) backupName.textContent = 'Choose a backup file';
+                    if (backupSize) backupSize.textContent = 'JSON files. Preview before restore.';
                     if (inspectCard) inspectCard.hidden = true;
-                    if (defaultSubmitWrap) defaultSubmitWrap.hidden = false;
+                    if (defaultSubmitWrap) defaultSubmitWrap.hidden = supportsAjaxRestore;
+                    if (restoreFeedback) restoreFeedback.hidden = true;
                     return;
                 }
 
@@ -385,6 +611,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (inspectCard) {
                     inspectCard.hidden = false;
+                    inspectCard.setAttribute('aria-busy', 'true');
                     if (statEls.badge) statEls.badge.textContent = 'Inspecting file...';
                     if (statEls.date) statEls.date.textContent = 'Reading JSON structure...';
                 }
@@ -442,18 +669,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 } catch (err) {
                     if (inspectCard) inspectCard.hidden = true;
                     if (defaultSubmitWrap) defaultSubmitWrap.hidden = false;
-                    if (restoreFeedback) {
-                        restoreFeedback.className = 'backup-inline-feedback backup-inline-feedback--error';
-                        restoreFeedback.textContent = 'Inspection failed: ' + err.message;
-                        restoreFeedback.hidden = false;
-                    }
+                    showRestoreFeedback('Inspection failed: ' + err.message, 'error');
+                } finally {
+                    if (inspectCard) inspectCard.removeAttribute('aria-busy');
                 }
             });
         }
 
         if (restoreForm) {
             restoreForm.addEventListener('submit', async (e) => {
-                if (!window.fetch || !window.FormData) return;
+                if (!supportsAjaxRestore) return;
 
                 e.preventDefault();
                 const file = backupInput && backupInput.files && backupInput.files[0];
@@ -464,7 +689,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (btnConfirmRestore) {
                     btnConfirmRestore.disabled = true;
-                    btnConfirmRestore.innerHTML = '<span class="maintenance-spinner"></span> Restoring Data...';
+                    btnConfirmRestore.setAttribute('aria-busy', 'true');
+                    btnConfirmRestore.innerHTML = '<span class="maintenance-spinner"></span> Restoring selected data...';
                 }
 
                 if (restoreFeedback) restoreFeedback.hidden = true;
@@ -489,28 +715,21 @@ document.addEventListener('DOMContentLoaded', () => {
                         throw new Error(data.error || 'Failed to restore backup');
                     }
 
-                    if (restoreFeedback) {
-                        restoreFeedback.className = 'backup-inline-feedback backup-inline-feedback--success';
-                        restoreFeedback.textContent = data.message || 'Backup restored successfully.';
-                        restoreFeedback.hidden = false;
-                    }
+                    showRestoreFeedback(data.message || 'Backup restored successfully.', 'success');
 
                     if (backupInput) backupInput.value = '';
-                    if (backupName) backupName.textContent = 'Choose or drag backup file';
-                    if (backupSize) backupSize.textContent = 'Supported format: .json';
+                    if (backupName) backupName.textContent = 'Choose a backup file';
+                    if (backupSize) backupSize.textContent = 'JSON files. Preview before restore.';
                     if (inspectCard) inspectCard.hidden = true;
-                    if (defaultSubmitWrap) defaultSubmitWrap.hidden = false;
+                    if (defaultSubmitWrap) defaultSubmitWrap.hidden = supportsAjaxRestore;
                 } catch (err) {
                     console.error('AJAX backup restore error:', err);
-                    if (restoreFeedback) {
-                        restoreFeedback.className = 'backup-inline-feedback backup-inline-feedback--error';
-                        restoreFeedback.textContent = 'Restore failed: ' + err.message;
-                        restoreFeedback.hidden = false;
-                    }
+                    showRestoreFeedback('Restore failed: ' + err.message, 'error');
                 } finally {
                     if (btnConfirmRestore) {
                         btnConfirmRestore.disabled = false;
-                        btnConfirmRestore.innerHTML = `${SVG_ICONS.upload}<span>Confirm &amp; Restore Backup</span>`;
+                        btnConfirmRestore.removeAttribute('aria-busy');
+                        btnConfirmRestore.innerHTML = `${SVG_ICONS.upload}<span>Restore selected data</span>`;
                     }
                 }
             });
@@ -1300,10 +1519,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
                             const newRow = document.createElement('div');
                             newRow.className = 'auto-import-row is-entering';
+                            const importedFilename = data.filename || sourcePath.split(/[/\\]/).pop();
+                            const importedTarget = `download \u2192 ${targetAnime}`;
                             newRow.innerHTML = `
                                 <div>
-                                    <strong>${escapeHtml(data.filename || sourcePath.split(/[/\\]/).pop())}</strong>
-                                    <small>download &rarr; ${escapeHtml(targetAnime)}</small>
+                                    <strong title="${escapeHtml(importedFilename)}">${escapeHtml(importedFilename)}</strong>
+                                    <small title="${escapeHtml(importedTarget)}">download &rarr; ${escapeHtml(targetAnime)}</small>
                                 </div>
                                 <span class="auto-import-pill is-valid">Moved</span>
                             `;
@@ -1754,6 +1975,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // GitHub Releases Update Checker & Auto-Installer
         const btnCheckUpdates = document.getElementById('btnCheckUpdates');
         const updateStatusPill = document.getElementById('updateStatusPill');
+        const updateStatusLabel = document.getElementById('updateStatusLabel');
         const updateCurrentVersion = document.getElementById('updateCurrentVersion');
         const updateLatestVersion = document.getElementById('updateLatestVersion');
         const updateLastChecked = document.getElementById('updateLastChecked');
@@ -1772,8 +1994,33 @@ document.addEventListener('DOMContentLoaded', () => {
         const updateProgressDetail = document.getElementById('updateProgressDetail');
         const btnViewReleases = document.getElementById('btnViewReleases');
         const updateCheckFeedback = document.getElementById('updateCheckFeedback');
+        const updateCheckFeedbackMessage = document.getElementById('updateCheckFeedbackMessage');
         const navUpdateBadge = document.getElementById('navUpdateBadge');
         const fallbackReleasesUrl = 'https://github.com/anzutm/anibase-local/releases';
+
+        function setUpdateStatus(state, message) {
+            if (!updateStatusPill) return;
+            updateStatusPill.classList.remove('is-update', 'is-ok', 'is-idle', 'is-error');
+            updateStatusPill.classList.add(state);
+            if (updateStatusLabel) {
+                updateStatusLabel.textContent = message;
+            } else {
+                updateStatusPill.textContent = message;
+            }
+        }
+
+        function setUpdateFeedback(state, message) {
+            if (!updateCheckFeedback) return;
+            updateCheckFeedback.className = `settings-test-feedback desktop-update-feedback ${state}`;
+            updateCheckFeedback.dataset.state = state;
+            updateCheckFeedback.setAttribute('role', state === 'error' ? 'alert' : 'status');
+            updateCheckFeedback.hidden = false;
+            if (updateCheckFeedbackMessage) {
+                updateCheckFeedbackMessage.textContent = message;
+            } else {
+                updateCheckFeedback.textContent = message;
+            }
+        }
 
         function sanitizeGithubHttpsUrl(rawUrl) {
             if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
@@ -1828,19 +2075,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 navUpdateBadge.hidden = !hasUpdate;
             }
             if (updateStatusPill) {
-                updateStatusPill.classList.remove('is-update', 'is-ok', 'is-idle', 'is-error');
                 if (!data.ok && showFeedback) {
-                    updateStatusPill.classList.add('is-error');
-                    updateStatusPill.textContent = 'Check failed';
+                    setUpdateStatus('is-error', 'Check failed');
                 } else if (hasUpdate) {
-                    updateStatusPill.classList.add('is-update');
-                    updateStatusPill.textContent = 'Update available';
+                    setUpdateStatus('is-update', 'Update available');
                 } else if (data.has_checked || data.ok) {
-                    updateStatusPill.classList.add('is-ok');
-                    updateStatusPill.textContent = 'Up to date';
+                    setUpdateStatus('is-ok', 'Up to date');
                 } else {
-                    updateStatusPill.classList.add('is-idle');
-                    updateStatusPill.textContent = 'Not checked';
+                    setUpdateStatus('is-idle', 'Not checked');
                 }
             }
 
@@ -1881,16 +2123,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (showFeedback && updateCheckFeedback) {
-                updateCheckFeedback.hidden = false;
                 if (!data.ok) {
-                    updateCheckFeedback.className = 'settings-test-feedback error';
-                    updateCheckFeedback.textContent = data.error || 'Failed to reach GitHub Releases.';
+                    setUpdateFeedback('error', data.error || 'Failed to reach GitHub Releases.');
                 } else if (hasUpdate) {
-                    updateCheckFeedback.className = 'settings-test-feedback success';
-                    updateCheckFeedback.textContent = `New release v${data.latest_version} available on GitHub!`;
+                    setUpdateFeedback('success', `New release v${data.latest_version} is available on GitHub.`);
                 } else {
-                    updateCheckFeedback.className = 'settings-test-feedback success';
-                    updateCheckFeedback.textContent = `AniBase is already on the latest version (v${data.current_version}).`;
+                    setUpdateFeedback('success', `AniBase is up to date (v${data.current_version}).`);
                 }
             }
         }
@@ -1904,11 +2142,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btnCheckUpdates.addEventListener('click', async () => {
                 btnCheckUpdates.disabled = true;
                 btnCheckUpdates.textContent = 'Checking GitHub...';
-                if (updateCheckFeedback) {
-                    updateCheckFeedback.hidden = false;
-                    updateCheckFeedback.className = 'settings-test-feedback loading';
-                    updateCheckFeedback.textContent = 'Checking latest release on GitHub...';
-                }
+                setUpdateFeedback('loading', 'Checking the latest release on GitHub.');
                 try {
                     const token = getSettingsActionToken();
                     const res = await fetch('/api/desktop/check-update?force=1', {
@@ -1921,11 +2155,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     const data = await res.json();
                     applyUpdateUi(data, { showFeedback: true });
                 } catch (_err) {
-                    if (updateCheckFeedback) {
-                        updateCheckFeedback.hidden = false;
-                        updateCheckFeedback.className = 'settings-test-feedback error';
-                        updateCheckFeedback.textContent = 'Could not connect to GitHub Releases.';
-                    }
+                    setUpdateStatus('is-error', 'Check failed');
+                    setUpdateFeedback('error', 'Could not connect to GitHub Releases.');
                 } finally {
                     btnCheckUpdates.disabled = false;
                     btnCheckUpdates.innerHTML = defaultBtnHtml;
@@ -2011,9 +2242,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         clearInterval(updatePollTimer);
                         updatePollTimer = null;
                         if (updateCheckFeedback) {
-                            updateCheckFeedback.hidden = false;
-                            updateCheckFeedback.className = 'settings-test-feedback success';
-                            updateCheckFeedback.textContent = st.message || 'Update ready! Restarting AniBase...';
+                            setUpdateFeedback('success', st.message || 'Update ready. Restarting AniBase.');
                         }
                         setTimeout(waitForRestartAndReload, 2500);
                     } else if (st.state === 'error') {
@@ -2022,9 +2251,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (btnInstallUpdate) btnInstallUpdate.disabled = false;
                         if (btnCheckUpdates) btnCheckUpdates.disabled = false;
                         if (updateCheckFeedback) {
-                            updateCheckFeedback.hidden = false;
-                            updateCheckFeedback.className = 'settings-test-feedback error';
-                            updateCheckFeedback.textContent = st.error || 'Failed to update application.';
+                            setUpdateFeedback('error', st.error || 'Failed to update application.');
                         }
                     }
                 } catch (_err) {
@@ -2070,9 +2297,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         error: err.message || 'Failed to start auto-update.',
                     });
                     if (updateCheckFeedback) {
-                        updateCheckFeedback.hidden = false;
-                        updateCheckFeedback.className = 'settings-test-feedback error';
-                        updateCheckFeedback.textContent = err.message || 'Failed to start auto-update.';
+                        setUpdateFeedback('error', err.message || 'Failed to start auto-update.');
                     }
                 }
             });
@@ -2489,7 +2714,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const feedbackEl = document.getElementById('maintenanceFeedback');
         const cleanupForm = document.getElementById('settingsCleanupForm');
         const cleanupTargetInput = document.getElementById('settingsCleanupTarget');
+        const confirmDialog = document.getElementById('maintenanceConfirmDialog');
+        const confirmMessage = document.getElementById('maintenanceConfirmMessage');
+        const confirmButton = confirmDialog?.querySelector('[data-maintenance-confirm]');
+        const confirmButtonLabel = confirmDialog?.querySelector('[data-maintenance-confirm-label]');
+        const cancelButton = confirmDialog?.querySelector('[data-maintenance-cancel]');
         const actionToken = getSettingsActionToken();
+        let pendingMaintenanceAction = null;
 
         const sizeEls = {
             posters: document.getElementById('cacheSizePosters'),
@@ -2537,74 +2768,131 @@ document.addEventListener('DOMContentLoaded', () => {
         function showFeedback(message, type = 'success') {
             if (!feedbackEl) return;
             feedbackEl.className = 'maintenance-inline-feedback maintenance-inline-feedback--' + type;
-            feedbackEl.textContent = message;
+            feedbackEl.setAttribute('role', type === 'error' ? 'alert' : 'status');
+            const messageEl = feedbackEl.querySelector('[data-maintenance-feedback-message]');
+            if (messageEl) {
+                messageEl.textContent = message;
+            } else {
+                feedbackEl.textContent = message;
+            }
             feedbackEl.hidden = false;
             feedbackEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
-        maintenanceButtons.forEach((btn) => {
-            btn.addEventListener('click', async (e) => {
-                e.preventDefault();
-                const target = btn.dataset.maintenanceTarget || 'orphan';
-                const originalText = btn.innerHTML;
+        async function runMaintenanceAction(btn, target) {
+            const originalText = btn.innerHTML;
+            maintenanceButtons.forEach((button) => { button.disabled = true; });
+            btn.setAttribute('aria-busy', 'true');
+            btn.innerHTML = '<span class="maintenance-spinner"></span> Processing...';
+            if (feedbackEl) feedbackEl.hidden = true;
 
-                if (target === 'subtitles') {
-                    if (!confirm('Are you sure you want to clean all extracted subtitles? They will be re-extracted on demand when watching.')) {
-                        return;
-                    }
-                } else if (target === 'thumbnails') {
-                    if (!confirm('Are you sure you want to delete all cached thumbnails & seek preview frames?')) {
-                        return;
-                    }
-                }
+            try {
+                const response = await fetch('/settings/cleanup-cache', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json',
+                        'X-AniBase-Action-Token': actionToken,
+                        'X-Action-Token': actionToken,
+                    },
+                    body: JSON.stringify({
+                        action_token: actionToken,
+                        target,
+                    }),
+                });
 
-                maintenanceButtons.forEach((b) => { b.disabled = true; });
-                btn.innerHTML = '<span class="maintenance-spinner"></span> Processing...';
-                if (feedbackEl) feedbackEl.hidden = true;
+                if (!response.ok) throw new Error('HTTP error ' + response.status);
 
-                try {
-                    const response = await fetch('/settings/cleanup-cache', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Accept': 'application/json',
-                            'X-AniBase-Action-Token': actionToken,
-                            'X-Action-Token': actionToken,
-                        },
-                        body: JSON.stringify({
-                            action_token: actionToken,
-                            target,
-                        }),
-                    });
-
-                    if (!response.ok) throw new Error('HTTP error ' + response.status);
-
-                    const result = await response.json();
-                    if (result.ok) {
-                        showFeedback(result.message || 'Cache cleaned successfully.', 'success');
-                        if (result.sizes) {
-                            updateCacheSizeDisplays(result.sizes);
-                        } else {
-                            fetchCacheSizes();
-                        }
+                const result = await response.json();
+                if (result.ok) {
+                    showFeedback(result.message || 'Cache cleaned successfully.', 'success');
+                    if (result.sizes) {
+                        updateCacheSizeDisplays(result.sizes);
                     } else {
-                        showFeedback(result.error || 'Operation failed.', 'error');
+                        fetchCacheSizes();
                     }
-                } catch (err) {
-                    console.error('AJAX maintenance failed, falling back to form submit:', err);
-                    if (cleanupForm && cleanupTargetInput) {
-                        cleanupTargetInput.value = target;
-                        cleanupForm.submit();
-                        return;
-                    }
-                    showFeedback('Network error during maintenance: ' + err.message, 'error');
-                } finally {
-                    maintenanceButtons.forEach((b) => { b.disabled = false; });
-                    btn.innerHTML = originalText;
+                } else {
+                    showFeedback(result.error || 'Operation failed.', 'error');
                 }
+            } catch (err) {
+                console.error('AJAX maintenance failed, falling back to form submit:', err);
+                if (cleanupForm && cleanupTargetInput) {
+                    cleanupTargetInput.value = target;
+                    cleanupForm.submit();
+                    return;
+                }
+                showFeedback('Network error during maintenance: ' + err.message, 'error');
+            } finally {
+                maintenanceButtons.forEach((button) => { button.disabled = false; });
+                btn.removeAttribute('aria-busy');
+                btn.innerHTML = originalText;
+                btn.focus({ preventScroll: true });
+            }
+        }
+
+        const confirmationCopy = {
+            subtitles: {
+                message: 'Extracted subtitles and font files will be removed. AniBase re-extracts them during playback.',
+                action: 'Clean subtitles',
+            },
+            thumbnails: {
+                message: 'Cached episode thumbnails and seek previews will be removed.',
+                action: 'Clean thumbnails',
+            },
+        };
+
+        maintenanceButtons.forEach((btn) => {
+            btn.addEventListener('click', (event) => {
+                event.preventDefault();
+                const target = btn.dataset.maintenanceTarget || 'orphan';
+                const confirmation = confirmationCopy[target];
+                if (!confirmation) {
+                    runMaintenanceAction(btn, target);
+                    return;
+                }
+
+                if (!confirmDialog || typeof confirmDialog.showModal !== 'function') {
+                    if (window.confirm(confirmation.message)) {
+                        runMaintenanceAction(btn, target);
+                    }
+                    return;
+                }
+
+                pendingMaintenanceAction = { button: btn, target };
+                if (confirmMessage) confirmMessage.textContent = confirmation.message;
+                if (confirmButtonLabel) confirmButtonLabel.textContent = confirmation.action;
+                confirmDialog.showModal();
+                cancelButton?.focus();
             });
         });
+
+        if (confirmDialog) {
+            confirmDialog.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    confirmDialog.close();
+                }
+            }, true);
+
+            confirmDialog.addEventListener('close', () => {
+                const pending = pendingMaintenanceAction;
+                pendingMaintenanceAction = null;
+                if (pending?.button && !pending.button.disabled) {
+                    pending.button.focus({ preventScroll: true });
+                }
+            });
+        }
+
+        confirmButton?.addEventListener('click', () => {
+            const pending = pendingMaintenanceAction;
+            pendingMaintenanceAction = null;
+            confirmDialog?.close();
+            if (pending) runMaintenanceAction(pending.button, pending.target);
+        });
+
+        cancelButton?.addEventListener('click', () => confirmDialog?.close());
     })();
 
     // =========================================================================
