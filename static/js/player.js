@@ -104,7 +104,7 @@ const DEFAULT_SHORTCUTS = {
     seek_forward: 'ArrowRight',
     seek_backward_large: 'Ctrl+ArrowLeft',
     seek_forward_large: 'Ctrl+ArrowRight',
-    previous_episode: 'Shift+P',
+    previous_episode: 'Shift+B',
     next_episode: 'Shift+N',
     volume_up: 'ArrowUp',
     volume_down: 'ArrowDown',

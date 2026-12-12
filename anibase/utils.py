@@ -447,6 +447,8 @@ def normalize_shortcuts(raw_shortcuts):
         val = raw_shortcuts.get(key)
         if isinstance(val, str) and val.strip():
             normalized[key] = val.strip()
+    if normalized.get("previous_episode", "").strip().lower() == "shift+p":
+        normalized["previous_episode"] = constants.DEFAULT_PLAYER_SHORTCUTS["previous_episode"]
     # Migrate legacy default collision where both Skip Intro and Screenshot were bound to "s"
     if (
         normalized.get("aniskip", "").lower() == "s"
