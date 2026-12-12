@@ -73,6 +73,13 @@ Polish only the Settings template, its CSS and JavaScript for the requested batc
 - Keep the recording hint only if it fits beside labels at 1200px, 1280px, and 1440px; otherwise shorten it or move the Esc hint.
 - Replace action descriptions with concise, consistent English copy. Keep the exact copy list below; do not change shortcut behavior or persistence.
 
+## Batch H5 — Shortcut alignment polish
+
+- Enlarge only `-`, `+`, `?`, and arrow glyphs inside keycaps; keep the outer keycap dimensions and row height unchanged.
+- Align shortcut labels with subgroup headings and eyebrows by offsetting the row highlight outward while retaining its inner padding.
+- Keep row separators on the content edge, independent of the expanded hover and recording highlights.
+- Apply the symbol style to both initial values and keycaps refreshed after recording; do not change recording, conflict, reset, or storage behavior.
+
 ### H3 description copy
 
 - Play / Pause — “Toggle playback.”
@@ -107,7 +114,11 @@ Polish only the Settings template, its CSS and JavaScript for the requested batc
 - H3 keycaps measured 34px high with a 44px shared minimum width; row highlights have 8px side padding and dividers remain full-width.
 - At 1200px, 1280px, and 1440px, the full recording hint fits with a 12px label gap and no overlap. At 320px and 390px, the hint shortens to “Press keys... · Esc”; all rows remain within the viewport.
 - Four themes retained accent-token parity; the conflict, modified/reset, empty-filter, and Special Features final-row states were rechecked. The last row is reachable at 320px, 390px, and 1440px.
-- H1 and H2 are committed and pushed separately to `v2-redesign`; H3 verification passed and is ready to commit.
+- H1, H2, and H3 are committed and pushed separately to `v2-redesign`.
+- H5 passed six shortcut tests, JS syntax, CSS brace balance, and `git diff --check`.
+- At 320px, 390px, 1200px, 1280px, and 1440px, no document overflow was present; labels and dividers aligned with subgroup headings. Keycaps remained 34px high while symbol glyphs rendered at 15px.
+- Blue, Green, Orange, and Crimson Rose used their active accent tokens; hover and recording highlights were checked in each theme, and Escape still cancels recording.
+- The initial template and live keycap renderer apply the same symbol-only class; only display markup changed in JavaScript.
 
 ## Explicitly skipped
 
