@@ -666,7 +666,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         type="button"
                         aria-label="Remove library path"
                     >
-                        Remove
+                        <svg class="settings-remove-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="m19 6-1 14H6L5 6"></path><path d="M10 11v6m4-6v6"></path></svg>
+                        <span>Remove</span>
                     </button>
                 </div>
                 <div class="settings-path-feedback" id="library_path_${index}_feedback" aria-live="polite"></div>
@@ -1087,7 +1088,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     <label class="settings-label">Anime folder name</label>
                     <input class="settings-input" type="text" name="auto_import_mapping_target" autocomplete="off" placeholder="Example: Heroine Seijo Iie, All Works Maid desu (Ko)!">
                 </div>
-                <button class="settings-remove-path-btn auto-import-remove-mapping" type="button">Remove</button>
+                <button class="settings-remove-path-btn auto-import-remove-mapping" type="button">
+                    <svg class="settings-remove-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="m19 6-1 14H6L5 6"></path><path d="M10 11v6m4-6v6"></path></svg>
+                    <span>Remove</span>
+                </button>
             `;
             autoImportMappingList.appendChild(row);
             updateAutoImportMappingRemoveButtons();

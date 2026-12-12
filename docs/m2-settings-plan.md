@@ -1,5 +1,5 @@
 ---
-status: planned
+status: in progress
 ---
 
 # Settings v2 polish plan
@@ -26,10 +26,27 @@ Polish only the Settings template, its CSS and JavaScript for the requested batc
 - Add small inline SVG icons to existing category links.
 - Preserve category targets, filtering, scroll-spy, and responsive sidebar behavior.
 
+## Batch D — Action hierarchy
+
+- Keep Browse and Auto-Detect visually quiet, emphasize Check Paths within the Library group, and keep Add Path secondary.
+- Keep Remove neutral until hover or keyboard focus; preserve existing interaction behavior.
+- Apply the same hierarchy to Movie Path, External Player, Screenshot Folder, and other matching path controls.
+
+## Batch E — Section rhythm
+
+- Add concise uppercase section labels, align heading/description typography with the Movies archive rhythm, and increase section whitespace without adding dividers.
+- Thicken the storage bar and place its existing free/total/used text beside it.
+
+## Batch F — Path rows
+
+- Align path icons, editable fields, existing validation badges/counts, and Browse/Remove actions into compact rows.
+- Keep long paths accessible through full-value titles and prevent narrow-screen overflow.
+- Reuse existing validation behavior and verify a deliberately invalid path.
+
 ## Verification
 
 - Check CSS syntax and JavaScript syntax, targeted Settings tests, and `git diff --check`.
-- Verify all four theme previews, live theme selection, stat updates, sidebar filtering/scroll-spy, and narrow-screen stat wrapping in the browser.
+- Verify all four themes, existing path validation and Check Paths, invalid-path feedback, responsive path rows, and narrow-screen layout in the browser.
 - Keep each batch in its own commit and push only to `v2-redesign`.
 
 ## Explicitly skipped
