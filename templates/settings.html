@@ -3,7 +3,7 @@
 {% block title %}Settings - AniBase{% endblock %}
 {% block meta_description %}Manage library paths, playback, integrations, and automation on AniBase.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='49') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='62') }}">
 {% endblock %}
 {% block body_class %}settings-body settings-v2-body{% endblock %}
 
@@ -686,7 +686,7 @@
                             <div>
                                 <span class="settings-section-eyebrow" data-settings-section-eyebrow></span>
                                 <h2>Integrations &amp; Network</h2>
-                                <p>Control Discord Rich Presence and local network access (LAN).</p>
+                                <p>Manage Discord Rich Presence and LAN access.</p>
                             </div>
                         </div>
 
@@ -754,7 +754,13 @@
                                             <span>Test Connection</span>
                                         </button>
                                     </div>
-                                    <small class="discord-client-default-note">Leave blank to use the default.</small>
+                                    <div class="discord-client-helper-row">
+                                        <small class="discord-client-default-note">Leave blank to use the default.</small>
+                                        <p class="discord-prerequisite-note" id="discordDesktopRequirement">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                            <span>Discord Desktop must be running on this computer.</span>
+                                        </p>
+                                    </div>
                                     <div id="discordRpcTestResult" class="discord-test-state" role="status" aria-live="polite">
                                         <span id="discordRpcStatusBadge" class="discord-status-badge discord-status-badge--neutral">
                                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
@@ -762,10 +768,6 @@
                                         </span>
                                         <span id="discordRpcStatusDetail" class="discord-status-detail">Enable Discord RPC to test the connection.</span>
                                     </div>
-                                    <p class="discord-prerequisite-note" id="discordDesktopRequirement">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                                        <span>Discord Desktop must be running on this computer.</span>
-                                    </p>
                                 </div>
                             </div>
                         </div>
@@ -778,7 +780,7 @@
                             <label class="settings-row settings-toggle-row">
                                 <span class="settings-row-meta">
                                     <strong>Allow LAN Access</strong>
-                                    <small>Allow phones, tablets, laptops, or smart TVs on the same Wi-Fi network to access AniBase.</small>
+                                    <small class="lan-access-description">Allow phones, tablets, laptops, or smart TVs on the same Wi-Fi network to access AniBase.</small>
                                 </span>
                                 <span class="settings-toggle-wrap">
                                     <input
@@ -821,7 +823,7 @@
                                         </div>
 
                                         <p class="lan-helper-note lan-network-note">
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h16.9a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
                                             <span>Anyone on this network can open AniBase.</span>
                                         </p>
                                         <p class="lan-helper-note lan-restart-note" id="lanRestartNotice" hidden>
@@ -879,30 +881,76 @@
 
                         <div class="settings-row">
                             <div class="settings-row-meta">
-                                <label class="settings-label" for="mal_scrobble_threshold">Scrobble Threshold</label>
-                                <p class="settings-helper">Mark episode as watched on MAL when playback reaches this completion percentage.</p>
+                                <label class="settings-label" id="mal_scrobble_threshold_label" for="mal_scrobble_threshold">Scrobble Threshold</label>
+                                <p class="settings-helper" id="mal_scrobble_threshold_help">Mark episode as watched on MAL when playback reaches this completion percentage.</p>
                             </div>
                             <div class="settings-row-control">
-                                <select class="settings-input" id="mal_scrobble_threshold" name="mal_scrobble_threshold">
-                                    <option value="80" {% if settings.mal_scrobble_threshold == 80 %}selected{% endif %}>80% watched</option>
-                                    <option value="85" {% if settings.mal_scrobble_threshold == 85 %}selected{% endif %}>85% watched</option>
-                                    <option value="90" {% if settings.mal_scrobble_threshold == 90 or not settings.mal_scrobble_threshold %}selected{% endif %}>90% watched (Default)</option>
-                                    <option value="95" {% if settings.mal_scrobble_threshold == 95 %}selected{% endif %}>95% watched</option>
-                                </select>
+                                <div class="settings-select-control settings-select-control--compact">
+                                    <select class="settings-input" id="mal_scrobble_threshold" name="mal_scrobble_threshold">
+                                        <option value="80" {% if settings.mal_scrobble_threshold == 80 %}selected{% endif %}>80% watched</option>
+                                        <option value="85" {% if settings.mal_scrobble_threshold == 85 %}selected{% endif %}>85% watched</option>
+                                        <option value="90" {% if settings.mal_scrobble_threshold == 90 or not settings.mal_scrobble_threshold %}selected{% endif %}>90% watched (Default)</option>
+                                        <option value="95" {% if settings.mal_scrobble_threshold == 95 %}selected{% endif %}>95% watched</option>
+                                    </select>
+                                    <button
+                                        class="settings-select-trigger"
+                                        id="mal_scrobble_threshold_trigger"
+                                        type="button"
+                                        aria-haspopup="listbox"
+                                        aria-expanded="false"
+                                        aria-controls="mal_scrobble_threshold_menu"
+                                        aria-labelledby="mal_scrobble_threshold_label mal_scrobble_threshold_value"
+                                        aria-describedby="mal_scrobble_threshold_help"
+                                        hidden
+                                    >
+                                        <span class="settings-select-value" id="mal_scrobble_threshold_value"></span>
+                                        <svg class="settings-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                    </button>
+                                    <div
+                                        class="settings-select-menu"
+                                        id="mal_scrobble_threshold_menu"
+                                        role="listbox"
+                                        aria-labelledby="mal_scrobble_threshold_label"
+                                        hidden
+                                    ></div>
+                                </div>
                             </div>
                         </div>
 
                         <div class="settings-row">
                             <div class="settings-row-meta">
-                                <label class="settings-label" for="mal_rewatch_mode">Completed Anime Rewatch Behavior</label>
-                                <p class="settings-helper">Controls how AniBase syncs when rewatching an anime already marked Completed on MyAnimeList.</p>
+                                <label class="settings-label" id="mal_rewatch_mode_label" for="mal_rewatch_mode">Completed Anime Rewatch Behavior</label>
+                                <p class="settings-helper" id="mal_rewatch_mode_help">Controls how AniBase syncs when rewatching an anime already marked Completed on MyAnimeList.</p>
                             </div>
                             <div class="settings-row-control">
-                                <select class="settings-input" id="mal_rewatch_mode" name="mal_rewatch_mode">
-                                    <option value="rewatch" {% if settings.mal_rewatch_mode == 'rewatch' or not settings.mal_rewatch_mode %}selected{% endif %}>Keep Completed &amp; Track Rewatch (Recommended)</option>
-                                    <option value="ignore" {% if settings.mal_rewatch_mode == 'ignore' %}selected{% endif %}>Ignore / Do Not Scrobble Completed Anime</option>
-                                    <option value="revert" {% if settings.mal_rewatch_mode == 'revert' %}selected{% endif %}>Change Status Back to Watching</option>
-                                </select>
+                                <div class="settings-select-control">
+                                    <select class="settings-input" id="mal_rewatch_mode" name="mal_rewatch_mode">
+                                        <option value="rewatch" {% if settings.mal_rewatch_mode == 'rewatch' or not settings.mal_rewatch_mode %}selected{% endif %}>Keep Completed &amp; Track Rewatch (Recommended)</option>
+                                        <option value="ignore" {% if settings.mal_rewatch_mode == 'ignore' %}selected{% endif %}>Ignore / Do Not Scrobble Completed Anime</option>
+                                        <option value="revert" {% if settings.mal_rewatch_mode == 'revert' %}selected{% endif %}>Change Status Back to Watching</option>
+                                    </select>
+                                    <button
+                                        class="settings-select-trigger"
+                                        id="mal_rewatch_mode_trigger"
+                                        type="button"
+                                        aria-haspopup="listbox"
+                                        aria-expanded="false"
+                                        aria-controls="mal_rewatch_mode_menu"
+                                        aria-labelledby="mal_rewatch_mode_label mal_rewatch_mode_value"
+                                        aria-describedby="mal_rewatch_mode_help"
+                                        hidden
+                                    >
+                                        <span class="settings-select-value" id="mal_rewatch_mode_value"></span>
+                                        <svg class="settings-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                    </button>
+                                    <div
+                                        class="settings-select-menu"
+                                        id="mal_rewatch_mode_menu"
+                                        role="listbox"
+                                        aria-labelledby="mal_rewatch_mode_label"
+                                        hidden
+                                    ></div>
+                                </div>
                             </div>
                         </div>
 
@@ -923,7 +971,7 @@
                                         </span>
                                     </div>
                                     <div class="mal-connected-status">
-                                        <span>Connected &middot; Auto-sync active</span>
+                                        <span>Connected</span>
                                         {% if mal_pending_count and mal_pending_count > 0 %}
                                         <span class="mal-pending-badge">{{ mal_pending_count }} offline queued</span>
                                         {% endif %}
@@ -942,6 +990,7 @@
                                 </button>
                                 {% endif %}
                                 <button type="submit" formaction="{{ url_for('mal_disconnect') }}" formmethod="POST" class="settings-mal-disconnect-btn">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
                                     Disconnect
                                 </button>
                             </div>
@@ -973,7 +1022,8 @@
                                             <span class="mal-scrobble-meta">Episode {{ item.ep_num if item.ep_num is not none else '?' }} &middot; {{ item.timestamp_str }}</span>
                                         </div>
                                         <span class="mal-status-pill mal-status-{{ item.status }}">
-                                            {{ item.status|capitalize }}
+                                            <svg class="mal-status-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4" cy="6" r="1"></circle><line x1="9" y1="6" x2="21" y2="6"></line><circle cx="4" cy="12" r="1"></circle><line x1="9" y1="12" x2="21" y2="12"></line><circle cx="4" cy="18" r="1"></circle><line x1="9" y1="18" x2="21" y2="18"></line></svg>
+                                            <span>{{ item.status|capitalize }}</span>
                                         </span>
                                     </div>
                                     {% endfor %}
@@ -1005,8 +1055,10 @@
                                 <div class="settings-row-meta">
                                     <label class="settings-label" for="mal_client_id">Client ID</label>
                                     <p class="settings-helper">
-                                        Register on <a href="https://myanimelist.net/apiconfig" target="_blank" rel="noopener noreferrer" class="settings-inline-link">MyAnimeList API Config</a> (App Type: <em>Other</em>, Redirect URL: <code>{{ request.host_url.rstrip('/') }}/api/mal/callback</code>).
+                                        Register on <a href="https://myanimelist.net/apiconfig" target="_blank" rel="noopener noreferrer" class="settings-inline-link">MyAnimeList API Config</a> (App Type: <em>Other</em>).
                                     </p>
+                                    <span class="settings-helper mal-redirect-label">Redirect URL</span>
+                                    <code class="mal-redirect-url">{{ request.host_url.rstrip('/') }}/api/mal/callback</code>
                                 </div>
                                 <div class="settings-row-control">
                                     <input
@@ -1038,7 +1090,7 @@
                                 <strong>Enable Auto Import</strong>
                                 <small>
                                     {% if auto_import_overview.enabled %}
-                                    Auto scan monitors your download folder every {{ settings.auto_import_interval_seconds or 15 }}s (.mkv, .mp4, .avi, .webm).
+                                    Checks the configured download folder for supported video files.
                                     {% else %}
                                     Auto scan is off. You can still run Scan Now manually.
                                     {% endif %}
@@ -1062,8 +1114,8 @@
                                 </strong>
                             </div>
                             <div class="auto-import-summary-item">
-                                <span class="auto-import-summary-label">Download Folder</span>
-                                <strong title="{{ auto_import_overview.downloads_path or 'No folder set' }}">{{ auto_import_overview.downloads_path or "No folder set" }}</strong>
+                                <span class="auto-import-summary-label">Scan Interval</span>
+                                <strong>{{ settings.auto_import_interval_seconds or 15 }} sec</strong>
                             </div>
                             <div class="auto-import-summary-item">
                                 <span class="auto-import-summary-label">Formats</span>
@@ -1110,8 +1162,8 @@
 
                         <div class="settings-row">
                             <div class="settings-row-meta">
-                                <label class="settings-label" for="auto_import_destination_root">Import To</label>
-                                <p class="settings-helper">
+                                <label class="settings-label" id="auto_import_destination_root_label" for="auto_import_destination_root">Import To</label>
+                                <p class="settings-helper" id="auto_import_destination_root_help">
                                     {% if auto_import_destination_paths %}
                                     Choose the anime library folder used by Auto Import.
                                     {% else %}
@@ -1120,25 +1172,48 @@
                                 </p>
                             </div>
                             <div class="settings-row-control">
-                                <select
-                                    class="settings-input settings-path-input"
-                                    id="auto_import_destination_root"
-                                    name="auto_import_destination_root"
-                                >
-                                    {% if auto_import_destination_paths %}
-                                    <option value="" {% if not settings.auto_import_destination_root %}selected{% endif %}>Choose destination...</option>
-                                    {% for path in auto_import_destination_paths %}
-                                    <option
-                                        value="{{ path }}"
-                                        {% if settings.auto_import_destination_root == path %}selected{% endif %}
+                                <div class="settings-select-control settings-select-control--wide">
+                                    <select
+                                        class="settings-input settings-path-input"
+                                        id="auto_import_destination_root"
+                                        name="auto_import_destination_root"
                                     >
-                                        {{ path }}
-                                    </option>
-                                    {% endfor %}
-                                    {% else %}
-                                    <option value="" selected>Add anime library folder first</option>
-                                    {% endif %}
-                                </select>
+                                        {% if auto_import_destination_paths %}
+                                        <option value="" {% if not settings.auto_import_destination_root %}selected{% endif %}>Choose destination...</option>
+                                        {% for path in auto_import_destination_paths %}
+                                        <option
+                                            value="{{ path }}"
+                                            {% if settings.auto_import_destination_root == path %}selected{% endif %}
+                                        >
+                                            {{ path }}
+                                        </option>
+                                        {% endfor %}
+                                        {% else %}
+                                        <option value="" selected>Add anime library folder first</option>
+                                        {% endif %}
+                                    </select>
+                                    <button
+                                        class="settings-select-trigger"
+                                        id="auto_import_destination_root_trigger"
+                                        type="button"
+                                        aria-haspopup="listbox"
+                                        aria-expanded="false"
+                                        aria-controls="auto_import_destination_root_menu"
+                                        aria-labelledby="auto_import_destination_root_label auto_import_destination_root_value"
+                                        aria-describedby="auto_import_destination_root_help"
+                                        hidden
+                                    >
+                                        <span class="settings-select-value" id="auto_import_destination_root_value"></span>
+                                        <svg class="settings-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                    </button>
+                                    <div
+                                        class="settings-select-menu"
+                                        id="auto_import_destination_root_menu"
+                                        role="listbox"
+                                        aria-labelledby="auto_import_destination_root_label"
+                                        hidden
+                                    ></div>
+                                </div>
                             </div>
                         </div>
 
@@ -1181,7 +1256,6 @@
                                     <p>Timing intervals, file stability checks, and custom title aliases.</p>
                                 </div>
                                 <div class="settings-mapping-summary-actions" aria-hidden="true">
-                                    <span>Advanced</span>
                                     <svg class="settings-mapping-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
                                         <path d="m7 10 5 5 5-5"></path>
                                     </svg>
@@ -1192,28 +1266,48 @@
                                 <div class="settings-field">
                                     <label class="settings-label" for="auto_import_interval_seconds">Scan Interval (Seconds)</label>
                                     <p class="settings-helper">How frequently AniBase scans the download folder (default: 15s).</p>
-                                    <input
-                                        class="settings-input"
-                                        type="number"
-                                        id="auto_import_interval_seconds"
-                                        name="auto_import_interval_seconds"
-                                        min="5"
-                                        max="3600"
-                                        value="{{ settings.auto_import_interval_seconds or 15 }}"
-                                    >
+                                    <div class="settings-number-control">
+                                        <input
+                                            class="settings-input"
+                                            type="number"
+                                            id="auto_import_interval_seconds"
+                                            name="auto_import_interval_seconds"
+                                            min="5"
+                                            max="3600"
+                                            value="{{ settings.auto_import_interval_seconds or 15 }}"
+                                        >
+                                        <span class="settings-number-stepper" role="group" aria-label="Adjust scan interval">
+                                            <button class="settings-number-step settings-number-step--up" type="button" aria-label="Increase scan interval">
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 14 12 8 18 14"></polyline></svg>
+                                            </button>
+                                            <button class="settings-number-step settings-number-step--down" type="button" aria-label="Decrease scan interval">
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 10 12 16 18 10"></polyline></svg>
+                                            </button>
+                                        </span>
+                                    </div>
                                 </div>
                                 <div class="settings-field">
                                     <label class="settings-label" for="auto_import_stable_seconds">File Stability Wait (Seconds)</label>
                                     <p class="settings-helper">Wait duration with unchanged file size before moving (default: 60s).</p>
-                                    <input
-                                        class="settings-input"
-                                        type="number"
-                                        id="auto_import_stable_seconds"
-                                        name="auto_import_stable_seconds"
-                                        min="10"
-                                        max="86400"
-                                        value="{{ settings.auto_import_stable_seconds or 60 }}"
-                                    >
+                                    <div class="settings-number-control">
+                                        <input
+                                            class="settings-input"
+                                            type="number"
+                                            id="auto_import_stable_seconds"
+                                            name="auto_import_stable_seconds"
+                                            min="10"
+                                            max="86400"
+                                            value="{{ settings.auto_import_stable_seconds or 60 }}"
+                                        >
+                                        <span class="settings-number-stepper" role="group" aria-label="Adjust file stability wait">
+                                            <button class="settings-number-step settings-number-step--up" type="button" aria-label="Increase file stability wait">
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 14 12 8 18 14"></polyline></svg>
+                                            </button>
+                                            <button class="settings-number-step settings-number-step--down" type="button" aria-label="Decrease file stability wait">
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 10 12 16 18 10"></polyline></svg>
+                                            </button>
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
 
@@ -1270,8 +1364,8 @@
                                     {% for item in auto_import_overview.recent_imports %}
                                     <div class="auto-import-row">
                                         <div>
-                                            <strong>{{ item.filename }}</strong>
-                                            <small>{{ item.source or "download" }} &rarr; {{ item.anime or item.target }}</small>
+                                            <strong title="{{ item.filename }}">{{ item.filename }}</strong>
+                                            <small title="{{ item.source or 'download' }} &rarr; {{ item.anime or item.target }}">{{ item.source or "download" }} &rarr; {{ item.anime or item.target }}</small>
                                         </div>
                                         <span class="auto-import-pill is-valid">Moved</span>
                                     </div>
@@ -1455,8 +1549,12 @@
                                     <h3>App Updates (GitHub Releases)</h3>
                                     <p class="settings-helper">Check for the latest AniBase release on <a href="https://github.com/{{ update_info.github_repo }}/releases" target="_blank" rel="noopener noreferrer" class="settings-inline-link">{{ update_info.github_repo }}</a>.</p>
                                 </div>
-                                <span id="updateStatusPill" class="desktop-update-pill {% if update_info.update_available %}is-update{% elif update_info.has_checked %}is-ok{% else %}is-idle{% endif %}">
-                                    {% if update_info.update_available %}Update available{% elif update_info.has_checked %}Up to date{% else %}Not checked{% endif %}
+                                <span id="updateStatusPill" class="desktop-update-pill {% if update_info.update_available %}is-update{% elif update_info.has_checked %}is-ok{% else %}is-idle{% endif %}" role="status" aria-live="polite" aria-atomic="true">
+                                    <svg class="desktop-update-status-icon" data-status-icon="update" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 19h14"></path></svg>
+                                    <svg class="desktop-update-status-icon" data-status-icon="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>
+                                    <svg class="desktop-update-status-icon" data-status-icon="error" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path></svg>
+                                    <svg class="desktop-update-status-icon" data-status-icon="idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                                    <span id="updateStatusLabel">{% if update_info.update_available %}Update available{% elif update_info.has_checked %}Up to date{% else %}Not checked{% endif %}</span>
                                 </span>
                             </div>
 
@@ -1519,7 +1617,7 @@
                             </div>
 
                             <div class="desktop-update-actions">
-                                <button type="button" class="settings-ghost-btn" id="btnCheckUpdates">
+                                <button type="button" class="settings-ghost-btn desktop-update-check-btn" id="btnCheckUpdates">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" aria-hidden="true">
                                         <polyline points="23 4 23 10 17 10"></polyline>
                                         <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
@@ -1529,7 +1627,12 @@
                                 <a id="btnViewReleases" class="desktop-update-all-link" href="{{ update_info.release_url }}" target="_blank" rel="noopener noreferrer">View all releases &rarr;</a>
                             </div>
 
-                            <div id="updateCheckFeedback" class="settings-test-feedback" hidden></div>
+                            <div id="updateCheckFeedback" class="settings-test-feedback desktop-update-feedback" data-state="loading" role="status" aria-live="polite" aria-atomic="true" hidden>
+                                <span class="feedback-inline-icon" data-update-feedback-icon="loading" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"></path><path d="M20 4v5h-5"></path></svg></span>
+                                <span class="feedback-inline-icon" data-update-feedback-icon="success" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"></path></svg></span>
+                                <span class="feedback-inline-icon" data-update-feedback-icon="error" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2.6 17.2a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg></span>
+                                <span id="updateCheckFeedbackMessage"></span>
+                            </div>
                         </div>
 
                         <p class="settings-helper desktop-shortcuts-tip">
@@ -1542,8 +1645,8 @@
                         <div class="settings-card-head">
                             <div>
                                 <span class="settings-section-eyebrow" data-settings-section-eyebrow></span>
-                                <h2>Cache &amp; Storage Maintenance</h2>
-                                <p>Monitor storage consumption, clean orphan cache data, and optimize the SQLite database. Your anime videos are never deleted.</p>
+                                <h2>Maintenance</h2>
+                                <p>Review cache storage and optimize the library database. Anime video files are never deleted.</p>
                             </div>
                         </div>
 
@@ -1638,7 +1741,29 @@
                             </div>
                         </div>
 
-                        <div class="maintenance-inline-feedback" id="maintenanceFeedback" hidden></div>
+                        <div class="maintenance-inline-feedback" id="maintenanceFeedback" role="status" aria-live="polite" aria-atomic="true" hidden>
+                            <span class="feedback-inline-icon" data-maintenance-feedback-icon="success" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"></path></svg></span>
+                            <span class="feedback-inline-icon" data-maintenance-feedback-icon="error" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2.6 17.2a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg></span>
+                            <span data-maintenance-feedback-message></span>
+                        </div>
+
+                        <dialog class="maintenance-confirm-dialog" id="maintenanceConfirmDialog" aria-labelledby="maintenanceConfirmTitle" aria-describedby="maintenanceConfirmMessage">
+                            <div class="maintenance-confirm-head">
+                                <span class="maintenance-confirm-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2.6 17.2a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+                                </span>
+                                <div>
+                                    <h3 id="maintenanceConfirmTitle">Confirm cache cleanup</h3>
+                                    <p id="maintenanceConfirmMessage"></p>
+                                </div>
+                            </div>
+                            <div class="maintenance-confirm-actions">
+                                <button type="button" class="settings-ghost-btn" data-maintenance-cancel>Cancel</button>
+                                <button type="button" class="maintenance-confirm-btn" data-maintenance-confirm>
+                                    <span data-maintenance-confirm-label>Clean cache</span>
+                                </button>
+                            </div>
+                        </dialog>
 
                         <p class="settings-helper settings-maintenance-note">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
@@ -1669,7 +1794,7 @@
                     <div>
                         <span class="settings-section-eyebrow" data-settings-section-eyebrow></span>
                         <h2>Backup &amp; Restore</h2>
-                        <p>Export your preferences, library paths, mappings, watch progress, and ratings to JSON, or preview and restore anytime.</p>
+                        <p>Export selected data or inspect a backup before restoring it.</p>
                     </div>
                 </div>
 
@@ -1682,7 +1807,7 @@
                                 </span>
                                 <div>
                                     <h3>Export Backup</h3>
-                                    <p>Choose which data sections to bundle into the JSON file.</p>
+                                    <p>Choose what the backup includes.</p>
                                 </div>
                             </div>
                         </div>
@@ -1740,7 +1865,7 @@
                                 </span>
                                 <div>
                                     <h3>Restore from Backup</h3>
-                                    <p>Select an AniBase backup file (.json) to preview and import.</p>
+                                    <p>Choose a JSON backup, review its contents, then restore selected data.</p>
                                 </div>
                             </div>
                         </div>
@@ -1754,13 +1879,13 @@
                                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
                                 </span>
                                 <div class="backup-dropzone-info">
-                                    <strong id="settingsBackupFileName">Choose or drag backup file</strong>
-                                    <small id="settingsBackupFileSize">Supported format: .json</small>
+                                    <strong id="settingsBackupFileName">Choose a backup file</strong>
+                                    <small id="settingsBackupFileSize">JSON files. Preview before restore.</small>
                                 </div>
                             </label>
 
                             <div class="backup-inspect-card" id="backupInspectCard" hidden>
-                                <div class="backup-inspect-head">
+                                <div class="backup-inspect-head" role="status" aria-live="polite" aria-atomic="true">
                                     <span class="backup-inspect-badge" id="backupInspectBadge">Version 2 Backup</span>
                                     <span class="backup-inspect-date" id="backupInspectDate">Created: Unknown</span>
                                 </div>
@@ -1785,7 +1910,7 @@
                                 </div>
 
                                 <div class="backup-restore-selection">
-                                    <span class="backup-selection-caption">Select sections to restore</span>
+                                    <span class="backup-selection-caption">Sections to restore</span>
                                     <div class="backup-selection-checks">
                                         <label class="backup-check-item">
                                             <input type="checkbox" name="restore_settings" value="1" checked id="chkRestoreSettings">
@@ -1808,7 +1933,7 @@
 
                                 <button type="submit" class="settings-backup-submit-btn settings-backup-submit-btn--restore" id="btnConfirmRestore">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                                    <span>Confirm &amp; Restore Backup</span>
+                                    <span>Restore selected data</span>
                                 </button>
                             </div>
 
@@ -1818,7 +1943,15 @@
                                 </button>
                             </div>
 
-                            <div class="backup-inline-feedback" id="backupRestoreFeedback" hidden></div>
+                            <div class="backup-inline-feedback" id="backupRestoreFeedback" role="status" aria-live="polite" aria-atomic="true" hidden>
+                                <span class="feedback-inline-icon backup-feedback-icon backup-feedback-icon--success" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"></path></svg>
+                                </span>
+                                <span class="feedback-inline-icon backup-feedback-icon backup-feedback-icon--error" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 2.6 17.2a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+                                </span>
+                                <span class="backup-inline-feedback-message"></span>
+                            </div>
                         </form>
                     </div>
                 </div>
@@ -1841,5 +1974,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/settings.js', v='24') }}" defer></script>
+<script src="{{ url_for('static', filename='js/settings.js', v='31') }}" defer></script>
 {% endblock %}

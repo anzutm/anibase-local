@@ -1043,17 +1043,11 @@ def index():
     ])
 
     featured_slides = []
-    new_hero_seed = False
     if anime_list:
-        # Random per browser session: one seed follows the visitor through
-        # refreshes and internal navigation, then re-rolls when the session
-        # cookie disappears (browser session ends).
-        hero_seed = request.cookies.get("home_hero_seed", "")
-        if not re.fullmatch(r"[0-9a-f]{16}", hero_seed):
-            hero_seed = secrets.token_hex(8)
-            new_hero_seed = True
-        session_rng = random.Random(hero_seed)
-        slider_candidates = session_rng.sample(
+        # Rotate featured hero slides every 30 minutes.
+        hero_seed = int(datetime.now().timestamp() // 1800)
+        slot_rng = random.Random(hero_seed)
+        slider_candidates = slot_rng.sample(
             anime_list,
             min(len(anime_list), 5)
         )
@@ -1141,14 +1135,6 @@ def index():
         releasing_count=releasing_count,
         finished_count=finished_count
     ))
-    if new_hero_seed:
-        # Session cookie (no max_age): forgotten when the browser session ends.
-        response.set_cookie(
-            "home_hero_seed",
-            hero_seed,
-            httponly=True,
-            samesite="Lax",
-        )
     return response
 
 
