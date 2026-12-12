@@ -432,7 +432,9 @@ def build_settings_status_cards(settings, media_diagnostics=None):
     auto_import_enabled = bool(settings.get("auto_import_enabled"))
     lan_access_enabled = bool(settings.get("lan_access_enabled"))
     discord_enabled = bool(settings.get("discord_rpc_enabled"))
-    discord_client_id = str(settings.get("discord_client_id", "")).strip()
+    discord_client_id = str(
+        settings.get("discord_client_id") or constants.DEFAULT_DISCORD_CLIENT_ID
+    ).strip()
 
     if discord_enabled and discord_client_id:
         discord_state = "valid" if constants.rpc_connected else "off"

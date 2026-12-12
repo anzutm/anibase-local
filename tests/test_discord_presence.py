@@ -167,6 +167,14 @@ class DiscordPresenceTests(unittest.TestCase):
                 cards = main.build_settings_status_cards(settings, diagnostics)
                 self.assertEqual(next(c for c in cards if c['label'] == 'Discord')['text'], expected)
 
+    def test_settings_health_uses_default_discord_client_id_when_custom_is_empty(self):
+        cards = main.build_settings_status_cards(
+            {'discord_rpc_enabled': True, 'discord_client_id': ''},
+            {'vlc': {'status': 'available', 'message': 'Available'}},
+        )
+        discord_card = next(card for card in cards if card['label'] == 'Discord')
+        self.assertNotEqual(discord_card['text'], 'Needs Client ID')
+
     def test_invalid_timing_is_rejected(self):
         with self.assertRaises(ValueError):
             main.accept_discord_presence_event(dict(session='a', sequence=1,

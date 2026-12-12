@@ -321,7 +321,9 @@ def apply_settings(settings, reset_discord_rpc_fn=None):
         except Exception:
             reset_discord_rpc_fn = None
 
-    discord_client_id = str(merged.get("discord_client_id", "")).strip()
+    discord_client_id = str(
+        merged.get("discord_client_id") or constants.DEFAULT_DISCORD_CLIENT_ID
+    ).strip()
     if discord_client_id != constants.DISCORD_CLIENT_ID:
         if callable(reset_discord_rpc_fn):
             reset_discord_rpc_fn()

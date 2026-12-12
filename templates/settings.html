@@ -3,7 +3,7 @@
 {% block title %}Settings - AniBase{% endblock %}
 {% block meta_description %}Manage library paths, playback, integrations, and automation on AniBase.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='44') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='45') }}">
 {% endblock %}
 {% block body_class %}settings-body settings-v2-body{% endblock %}
 
@@ -84,7 +84,7 @@
                     <a href="#settings-integrations">
                         <span class="settings-nav-item">
                             <svg class="settings-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7v5a4 4 0 0 0 8 0V7"></path><path d="M6 7h4m4 0h4M12 16v5m-4 0h8"></path></svg>
-                            <span>Integrations &amp; LAN</span>
+                            <span>Integrations &amp; Network</span>
                         </span>
                     </a>
                     <a href="#settings-myanimelist">
@@ -690,9 +690,8 @@
                             </div>
                         </div>
 
-                        <div class="settings-subsection">
-                            <div class="settings-subsection-head">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.894.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+                        <div class="settings-subsection settings-discord-subsection">
+                            <div class="settings-subsection-head settings-integrations-eyebrow">
                                 <h3>Discord Rich Presence</h3>
                             </div>
 
@@ -712,13 +711,19 @@
                                 </span>
                             </label>
 
-                            <div class="settings-row">
+                            <div class="settings-row discord-client-row{% if not settings.discord_rpc_enabled %} is-disabled{% endif %}" id="discordClientRow">
                                 <div class="settings-row-meta">
                                     <label class="settings-label" for="discord_client_id">Discord Client ID</label>
-                                    <p class="settings-helper">Leave blank to use AniBase's default Client ID. Discord Desktop must be running on this computer.</p>
                                 </div>
                                 <div class="settings-row-control">
-                                    <div class="settings-input-row">
+                                    <div class="discord-client-actions">
+                                        <input
+                                            type="hidden"
+                                            id="discordClientIdPreserved"
+                                            name="discord_client_id"
+                                            value="{{ settings.discord_client_id }}"
+                                            {% if settings.discord_rpc_enabled %}disabled{% endif %}
+                                        >
                                         <input
                                             class="settings-input"
                                             type="text"
@@ -727,19 +732,39 @@
                                             value="{{ settings.discord_client_id }}"
                                             inputmode="numeric"
                                             autocomplete="off"
-                                            placeholder="e.g. 1162402927237333063"
+                                            placeholder="1551254908127281202"
+                                            aria-describedby="discordDesktopRequirement"
+                                            {% if not settings.discord_rpc_enabled %}disabled{% endif %}
                                         >
+                                        <button
+                                            type="button"
+                                            class="settings-ghost-btn settings-btn-inline settings-use-default-btn"
+                                            id="btnUseDefaultDiscordId"
+                                            hidden
+                                            {% if not settings.discord_rpc_enabled %}disabled{% endif %}
+                                        >Use default</button>
                                         <button
                                             type="button"
                                             class="settings-ghost-btn settings-btn-inline"
                                             id="btnTestDiscordRpc"
                                             title="Test if local Discord Desktop app is detected"
+                                            {% if not settings.discord_rpc_enabled %}disabled{% endif %}
                                         >
                                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                                             <span>Test Connection</span>
                                         </button>
                                     </div>
-                                    <div id="discordRpcTestResult" class="settings-test-feedback" hidden></div>
+                                    <div id="discordRpcTestResult" class="discord-test-state" role="status" aria-live="polite">
+                                        <span id="discordRpcStatusBadge" class="discord-status-badge discord-status-badge--neutral">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                            <span>Not tested</span>
+                                        </span>
+                                        <span id="discordRpcStatusDetail" class="discord-status-detail">Enable Discord RPC to test the connection.</span>
+                                    </div>
+                                    <p class="discord-prerequisite-note" id="discordDesktopRequirement">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                        <span>Discord Desktop must be running on this computer.</span>
+                                    </p>
                                 </div>
                             </div>
                         </div>
@@ -1795,5 +1820,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/settings.js', v='21') }}" defer></script>
+<script src="{{ url_for('static', filename='js/settings.js', v='22') }}" defer></script>
 {% endblock %}
