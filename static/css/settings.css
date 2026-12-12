@@ -644,12 +644,55 @@ body.settings-v2-body :is(
    5. Controls: Inputs, Selects, Buttons, Toggle Switches
    ========================================================================== */
 
-.settings-input-row,
-.settings-path-row {
+.settings-input-row {
     display: flex;
     align-items: center;
     gap: 8px;
     width: 100%;
+    min-width: 0;
+}
+
+.settings-path-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+.settings-path-main {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) minmax(0, 230px);
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.settings-path-main:not(:has(.settings-path-feedback)) {
+    grid-template-columns: 16px minmax(0, 1fr);
+}
+
+.settings-path-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--v2-muted);
+    flex-shrink: 0;
+}
+
+.settings-path-main:has(.path-feedback-card.is-invalid) .settings-path-icon {
+    color: var(--st-err);
+}
+
+.settings-path-main:has(.path-feedback-card.is-invalid) .settings-path-input {
+    border-color: color-mix(in srgb, var(--st-err) 45%, var(--v2-glass-border));
+}
+
+.settings-path-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
     min-width: 0;
 }
 
@@ -698,7 +741,9 @@ select.settings-input {
 }
 
 .settings-path-input {
-    flex: 1 1 0%;
+    width: 100%;
+    min-width: 0;
+    text-overflow: ellipsis;
 }
 
 .settings-ghost-btn,
@@ -929,40 +974,86 @@ select.settings-input {
 
 .settings-path-feedback {
     min-width: 0;
+    grid-column: 3;
+    overflow: hidden;
+}
+
+.settings-path-feedback:empty {
+    display: none;
+}
+
+.settings-path-feedback > .path-status {
+    display: inline-flex;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .path-feedback-card {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 2px 0 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 8px;
+    min-width: 0;
+    padding: 0;
     border: none;
     background: transparent;
-    font-size: 12.5px;
+    font-size: 12px;
 }
 
 .path-feedback-main {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
+    min-width: 0;
 }
 
 .path-badge {
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: 999px;
     font-weight: 600;
-    font-size: 12px;
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
 }
 
-.path-badge.is-valid { color: var(--st-ok); }
-.path-badge.is-invalid { color: var(--st-err); }
-.path-badge.is-warning { color: var(--st-warn); }
+.path-badge.is-valid {
+    color: var(--st-ok);
+    border-color: color-mix(in srgb, var(--st-ok) 32%, transparent);
+    background: color-mix(in srgb, var(--st-ok) 9%, transparent);
+}
+
+.path-badge.is-invalid {
+    color: var(--st-err);
+    border-color: color-mix(in srgb, var(--st-err) 38%, transparent);
+    background: color-mix(in srgb, var(--st-err) 10%, transparent);
+}
+
+.path-badge.is-warning {
+    color: var(--st-warn);
+    border-color: color-mix(in srgb, var(--st-warn) 34%, transparent);
+    background: color-mix(in srgb, var(--st-warn) 9%, transparent);
+}
+
+.path-badge.is-unchecked {
+    color: var(--v2-muted);
+    border-color: var(--v2-glass-border);
+    background: color-mix(in srgb, var(--v2-ink) 4%, transparent);
+}
 
 .path-feedback-detail {
+    min-width: 0;
     color: var(--v2-muted);
     font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .path-warning-pill {
@@ -3038,6 +3129,24 @@ select.settings-input {
 
     .settings-dock-actions {
         justify-content: flex-end;
+    }
+}
+
+@media (max-width: 767px) {
+    .settings-path-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .settings-path-main {
+        grid-template-columns: 16px minmax(0, 1fr);
+    }
+
+    .settings-path-feedback {
+        grid-column: 2;
+    }
+
+    .settings-path-actions {
+        grid-column: 2;
     }
 }
 
