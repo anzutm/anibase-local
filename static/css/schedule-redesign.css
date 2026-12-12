@@ -7,16 +7,16 @@
 
 html:has(body.schedule-v2-body),
 body.schedule-v2-body {
-    background: #040607 !important;
+    background: var(--v2-canvas) !important;
     background-image: none !important;
-    color: #f4f4f5;
+    color: var(--v2-ink);
     font-family: 'Neue Montreal', var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
     overflow-x: clip;
 }
 
 body.schedule-v2-body main {
     padding: 0;
-    background: #040607;
+    background: var(--v2-canvas);
 }
 
 /* Subtle SVG Film Grain matching Home & Movies */
@@ -39,7 +39,7 @@ body.schedule-v2-body main {
     height: 82px;
     z-index: 20;
     pointer-events: none;
-    background: linear-gradient(180deg, #040607 0%, #040607 74%, rgba(4, 6, 7, 0) 100%);
+    background: linear-gradient(180deg, var(--v2-canvas) 0%, var(--v2-canvas) 74%, color-mix(in srgb, var(--v2-canvas) 0%, transparent) 100%);
 }
 
 .sch-desk-layout [hidden] {
@@ -200,11 +200,11 @@ a.sch-spotlight[href]:hover .sch-spotlight-img {
     z-index: 1;
     background: linear-gradient(
         180deg,
-        rgba(4, 6, 7, 0.62) 0%,
-        rgba(4, 6, 7, 0.14) 30%,
-        rgba(4, 6, 7, 0.68) 52%,
-        rgba(4, 6, 7, 0.92) 74%,
-        rgba(4, 6, 7, 0.98) 100%
+        color-mix(in srgb, var(--v2-canvas) 62%, transparent) 0%,
+        color-mix(in srgb, var(--v2-canvas) 14%, transparent) 30%,
+        color-mix(in srgb, var(--v2-canvas) 68%, transparent) 52%,
+        color-mix(in srgb, var(--v2-canvas) 92%, transparent) 74%,
+        color-mix(in srgb, var(--v2-canvas) 98%, transparent) 100%
     );
     pointer-events: none;
 }
@@ -457,7 +457,7 @@ a.sch-spotlight[href]:hover .sch-spotlight-img {
     z-index: 35;
     margin: 0 -16px;
     padding: 96px 16px 0;
-    background: #040607;
+    background: var(--v2-canvas);
 }
 
 .sch-timeline-bar::after {
@@ -467,7 +467,7 @@ a.sch-spotlight[href]:hover .sch-spotlight-img {
     right: 0;
     top: 100%;
     height: 20px;
-    background: linear-gradient(180deg, #040607 0%, rgba(4, 6, 7, 0.72) 48%, rgba(4, 6, 7, 0) 100%);
+    background: linear-gradient(180deg, var(--v2-canvas) 0%, color-mix(in srgb, var(--v2-canvas) 72%, transparent) 48%, color-mix(in srgb, var(--v2-canvas) 0%, transparent) 100%);
     pointer-events: none;
 }
 
@@ -511,7 +511,7 @@ a.sch-spotlight[href]:hover .sch-spotlight-img {
     outline: none !important;
     box-shadow: none !important;
     background: transparent;
-    color: #f4f4f5;
+    color: var(--v2-ink);
     font-family: inherit;
     font-size: 13px;
 }
@@ -786,7 +786,7 @@ a.sch-spotlight[href]:hover .sch-spotlight-img {
 }
 
 .sch-row:hover {
-    background: var(--v2-glass-bg, rgba(15, 18, 20, 0.58));
+    background: var(--v2-glass-bg, var(--v2-glass-bg));
 }
 
 .sch-row-poster {
@@ -795,7 +795,7 @@ a.sch-spotlight[href]:hover .sch-spotlight-img {
     object-fit: cover;
     border-radius: 7px;
     border: 1px solid var(--v2-glass-border, rgba(255, 255, 255, 0.1));
-    background: var(--v2-surface, #0b0e11);
+    background: var(--v2-surface, var(--v2-surface));
     display: block;
 }
 
@@ -1114,7 +1114,7 @@ a.sch-spotlight[href]:hover .sch-spotlight-img {
     width: 224px;
     border-radius: 14px;
     overflow: hidden;
-    background: var(--v2-surface, #0b0e11);
+    background: var(--v2-surface, var(--v2-surface));
     border: 1px solid var(--v2-glass-border, rgba(255, 255, 255, 0.10));
     box-shadow:
         0 24px 54px -12px rgba(0, 0, 0, 0.85),
@@ -1138,7 +1138,7 @@ a.sch-spotlight[href]:hover .sch-spotlight-img {
     aspect-ratio: 3 / 4;
     overflow: hidden;
     contain: layout paint;
-    background: var(--v2-canvas, #040607);
+    background: var(--v2-canvas, var(--v2-canvas));
 }
 
 .sch-preview-media img {
@@ -1155,7 +1155,7 @@ a.sch-spotlight[href]:hover .sch-spotlight-img {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, transparent 58%, rgba(4, 6, 7, 0.72) 100%);
+    background: linear-gradient(180deg, transparent 58%, color-mix(in srgb, var(--v2-canvas) 72%, transparent) 100%);
     pointer-events: none;
 }
 
@@ -1166,7 +1166,7 @@ a.sch-spotlight[href]:hover .sch-spotlight-img {
     z-index: 2;
     padding: 3px 8px;
     border-radius: 999px;
-    background: rgba(4, 6, 7, 0.78);
+    background: color-mix(in srgb, var(--v2-canvas) 78%, transparent);
     border: 1px solid var(--v2-glass-border, rgba(255, 255, 255, 0.12));
     color: var(--v2-ink, #f4f4f5);
     font-size: 10.5px;
@@ -1191,7 +1191,7 @@ a.sch-spotlight[href]:hover .sch-spotlight-img {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    background: var(--v2-surface, #0b0e11);
+    background: var(--v2-surface, var(--v2-surface));
 }
 
 .sch-preview-title {

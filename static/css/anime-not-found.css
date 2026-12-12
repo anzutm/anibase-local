@@ -5,7 +5,7 @@
    ========================================================================== */
 
 body.anibase-error-body {
-    background: #040607;
+    background: var(--v2-canvas);
     color: #f4f4f5;
     font-family: 'Neue Montreal', var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
 }
@@ -22,7 +22,7 @@ body.anibase-error-body {
     width: min(520px, 100%);
     padding: 28px 28px 24px;
     border-radius: 18px;
-    background: rgba(10, 13, 17, 0.84);
+    background: color-mix(in srgb, var(--v2-surface) 84%, transparent);
     backdrop-filter: blur(28px) saturate(145%);
     -webkit-backdrop-filter: blur(28px) saturate(145%);
     border: 1px solid rgba(255, 255, 255, 0.09);

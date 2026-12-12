@@ -32,9 +32,9 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/plyr.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/subtitles.css', v='1') }}" />
     <style>
-        html,body{background-color:#040607;color:#f4f4f5;font-family:'Neue Montreal',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
+        html,body{background-color:#141414;color:#f4f4f5;font-family:'Neue Montreal',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
         @view-transition{navigation:auto;}
-        html.v2-curtain-prep .v2-cinema-curtain{display:block;position:fixed;inset:0;z-index:850;background:#040607;pointer-events:none;}
+        html.v2-curtain-prep .v2-cinema-curtain{display:block;position:fixed;inset:0;z-index:850;background:#141414;pointer-events:none;}
     </style>
     <script>
         (function(){try{
@@ -49,15 +49,15 @@
             if(!hasVT){document.documentElement.classList.add('v2-curtain-prep','v2-curtain-'+dir);}
         }catch(_){}})();
     </script>
-    <meta name="theme-color" content="#040607">
+    <meta name="theme-color" content="#141414">
 
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Regular.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="expect" href="#v2RenderReady" blocking="render">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='21') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/player-redesign.css', v='51') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/desktop-titlebar.css', v='7') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='23') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/player-redesign.css', v='53') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/desktop-titlebar.css', v='8') }}">
 </head>
 
 <body class="player-body player-v2 {% if is_linux %}titlebar-macos{% else %}titlebar-windows{% endif %}">

@@ -4,7 +4,7 @@
    ========================================================================== */
 
 body.studio-v2-body {
-    background: var(--v2-canvas, #040607);
+    background: var(--v2-canvas, var(--v2-canvas));
     color: var(--v2-ink, #f4f4f5);
     font-family: var(--font-sans);
     min-height: 100vh;

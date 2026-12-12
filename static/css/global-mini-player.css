@@ -21,7 +21,7 @@
     aspect-ratio: 16 / 9;
     max-width: calc(100vw - 32px);
     max-height: calc(100vh - 32px);
-    background: #040607;
+    background: var(--v2-canvas);
     border: 1px solid var(--gmp-border);
     border-radius: 16px;
     box-shadow:
@@ -92,7 +92,7 @@
     height: 100%;
     object-fit: contain;
     display: block;
-    background: #040607;
+    background: var(--v2-canvas);
     border-radius: inherit;
 }
 
@@ -127,7 +127,7 @@
     justify-content: space-between;
     gap: 10px;
     padding: 11px 11px 22px 13px;
-    background: linear-gradient(180deg, rgba(4, 6, 7, 0.84) 0%, rgba(4, 6, 7, 0.34) 60%, transparent 100%);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--v2-canvas) 84%, transparent) 0%, color-mix(in srgb, var(--v2-canvas) 34%, transparent) 60%, transparent 100%);
     cursor: grab;
     transform: translateY(-4px);
     transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
@@ -360,7 +360,7 @@
 
 .global-mini-ctrl-btn.global-mini-play-btn:hover {
     background: #ffffff;
-    color: #040607;
+    color: var(--v2-canvas);
     transform: scale(1.06);
 }
 

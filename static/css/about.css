@@ -8,7 +8,6 @@ body.about-body {
     --about-accent-soft: color-mix(in srgb, var(--about-accent) 14%, transparent);
     --about-accent-line: color-mix(in srgb, var(--about-accent) 42%, rgba(255, 255, 255, 0.12));
     --about-surface: rgba(10, 14, 24, 0.92);
-    --about-surface-raised: rgba(15, 22, 37, 0.96);
     --about-border: rgba(255, 255, 255, 0.085);
     --about-border-strong: rgba(255, 255, 255, 0.14);
     --about-muted: rgba(148, 163, 184, 0.9);

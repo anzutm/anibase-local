@@ -10,7 +10,7 @@
     left: 0;
     right: 0;
     height: 32px;
-    background: #040607;
+    background: var(--v2-canvas);
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     z-index: 99999;
     align-items: center;
@@ -291,7 +291,7 @@ body.is-maximized .desktop-control-btn.btn-max .icon-restore {
     display: none;
     position: fixed;
     inset: 0;
-    background: #040607;
+    background: var(--v2-canvas);
     z-index: 100000;
     align-items: center;
     justify-content: center;
@@ -383,7 +383,7 @@ body.is-desktop-app.is-desktop-loading .desktop-splash {
     position: fixed;
     top: 48px;
     right: 20px;
-    background: rgba(10, 13, 17, 0.84);
+    background: color-mix(in srgb, var(--v2-surface) 84%, transparent);
     backdrop-filter: blur(22px) saturate(145%);
     -webkit-backdrop-filter: blur(22px) saturate(145%);
     border: 1px solid rgba(255, 255, 255, 0.1);

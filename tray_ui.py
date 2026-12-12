@@ -641,7 +641,7 @@ def run_qt_tray(helper_mode=False):
 
             self.setStyleSheet("""
                 QFrame#PopupShell {
-                    background: #10131c;
+                    background: #141414;
                     border: 1px solid rgba(255, 255, 255, 0.10);
                     border-radius: 16px;
                 }
@@ -692,7 +692,7 @@ def run_qt_tray(helper_mode=False):
                 }
                 QPushButton:disabled {
                     color: #6f7890;
-                    background: #171b26;
+                    background: #1c1c1e;
                 }
                 QPushButton#ExitButton {
                     color: #ffd5d8;
@@ -767,7 +767,7 @@ def run_qt_tray(helper_mode=False):
             self.context_menu = QMenu()
             self.context_menu.setStyleSheet("""
                 QMenu {
-                    background-color: #10131c;
+                    background-color: #141414;
                     color: #eef3ff;
                     border: 1px solid rgba(255, 255, 255, 0.15);
                     border-radius: 8px;

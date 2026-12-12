@@ -1,4 +1,11 @@
 document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('#animeCollectionGrid .poster').forEach((img) => {
+        img.addEventListener('error', () => {
+            img.classList.add('is-broken');
+            img.src = '/static/img/arcana.jpg';
+        }, { once: true });
+    });
+
     document.querySelectorAll('a[href="#homeCollectionSection"]').forEach(link => {
         link.addEventListener('click', function(event) {
             const targetId = this.getAttribute('href').slice(1);

@@ -1653,7 +1653,7 @@ def create_desktop_window(url):
         x=_window_state["x"],
         y=_window_state["y"],
         min_size=(960, 600),
-        background_color="#080b12",
+        background_color="#141414",
         zoomable=True,
     )
     desktop_api._window = desktop_window

@@ -23,7 +23,7 @@
 .spotlight-backdrop {
     position: absolute;
     inset: 0;
-    background: var(--v2-modal-backdrop, rgba(4, 6, 7, 0.56));
+    background: var(--v2-modal-backdrop, color-mix(in srgb, var(--v2-canvas) 56%, transparent));
     backdrop-filter: var(--v2-modal-backdrop-blur, blur(6px));
     -webkit-backdrop-filter: var(--v2-modal-backdrop-blur, blur(6px));
 }
@@ -39,14 +39,14 @@
     overflow: hidden;
     border-radius: 20px;
     border: 1px solid var(--v2-modal-border, color-mix(in srgb, var(--v2-accent-border) 34%, rgba(255, 255, 255, 0.11)));
-    background: var(--v2-modal-bg, rgba(10, 13, 17, 0.76));
+    background: var(--v2-modal-bg, var(--v2-modal-bg));
     backdrop-filter: var(--v2-modal-blur, blur(28px) saturate(150%));
     -webkit-backdrop-filter: var(--v2-modal-blur, blur(28px) saturate(150%));
     box-shadow: var(--v2-modal-shadow,
         0 32px 96px rgba(0, 0, 0, 0.78),
         0 8px 24px rgba(0, 0, 0, 0.45),
         inset 0 1px 0 rgba(255, 255, 255, 0.12));
-    color: #f4f4f5;
+    color: var(--v2-ink);
     transform: translate3d(0, 10px, 0) scale(0.98);
     transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -212,7 +212,7 @@
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     border-radius: 0;
     background: transparent;
-    color: #f4f4f5;
+    color: var(--v2-ink);
     text-decoration: none;
     cursor: pointer;
     user-select: none;

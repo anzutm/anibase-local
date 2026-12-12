@@ -26,9 +26,9 @@ Four themes: `:root` **Dark Blue** (default), `[data-theme="dark-green"]`, `[dat
 
 | Category | Variables | Values |
 | --- | --- | --- |
-| Canvas & Surface | `--v2-canvas`, `--v2-surface`, `--v2-glass-bg`, `--v2-glass-bg-strong`, `--v2-container-max` | `#040607`, `#0b0e11`, `rgba(15,18,20,0.58)`, `rgba(12,15,17,0.88)`, `1440px` |
+| Canvas & Surface | `--v2-canvas`, `--v2-surface`, `--v2-glass-bg`, `--v2-glass-bg-strong`, `--v2-container-max` | `#141414`, `#1c1c1e`, `rgba(28,28,30,0.58)`, `rgba(24,24,26,0.88)`, `1440px` |
 | Borders | `--v2-glass-border`, `--v2-accent-border`, `--v2-modal-border` | `rgba(255,255,255,0.10)`, accent `@0.42`, `color-mix(...)` |
-| Modal Glass | `--v2-modal-backdrop`, `--v2-modal-backdrop-blur`, `--v2-modal-bg`, `--v2-modal-blur`, `--v2-modal-shadow` | `rgba(4,6,7,0.56)`, `blur(6px)`, `rgba(10,13,17,0.76)`, `blur(28px) saturate(150%)` |
+| Modal Glass | `--v2-modal-backdrop`, `--v2-modal-backdrop-blur`, `--v2-modal-bg`, `--v2-modal-blur`, `--v2-modal-shadow` | `rgba(10,10,10,0.56)`, `blur(6px)`, `rgba(22,22,24,0.78)`, `blur(28px) saturate(150%)` |
 | Ink | `--v2-ink`, `--v2-ink-dark`, `--v2-muted` | `#f4f4f5`, `#09090b`, `#98a2b3` |
 | Accent | `--v2-accent`, `--v2-accent-bright`, `--v2-accent-soft`, `--v2-accent-border` | Blue `#3b82f6`/`#60a5fa` · Green `#10b981`/`#34d399` · Orange `#f59e0b`/`#fbbf24` · Rose `#e11d48`/`#fb7185` |
 

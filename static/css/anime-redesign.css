@@ -9,12 +9,9 @@ html.anibase-lenis-active {
 
 html:has(body.anime-detail-body.anime-v2),
 body.anime-detail-body.anime-v2 {
-    --bg: #040607;
-    --bg2: #040607;
-    --anime-canvas: #040607;
-    --anime-surface: #0a0d0f;
-    --anime-glass-bg: rgba(15, 18, 20, .55);
-    --anime-glass-bg-strong: rgba(12, 15, 17, .84);
+    --bg2: var(--v2-canvas);
+    --anime-canvas: var(--v2-canvas);
+    --anime-surface: var(--v2-surface);
     --anime-glass-blur: blur(12px);
     --anime-line: rgba(255, 255, 255, .07);
     --anime-ink: #f4f4f5;
@@ -147,7 +144,7 @@ body.anime-detail-body.anime-v2 .parallax__black-line-overflow {
     position: absolute;
     inset: 0 0 auto 0;
     height: 2px;
-    background: #040607;
+    background: var(--v2-canvas);
     z-index: 9;
     pointer-events: none;
 }
@@ -162,8 +159,8 @@ body.anime-detail-body.anime-v2 .hero::after {
     pointer-events: none;
     background: linear-gradient(
         180deg,
-        rgba(4, 6, 7, 0) 0%,
-        rgba(4, 6, 7, .80) 68%,
+        color-mix(in srgb, var(--v2-canvas) 0%, transparent) 0%,
+        color-mix(in srgb, var(--v2-canvas) 80%, transparent) 68%,
         var(--anime-canvas) 100%
     );
 }
@@ -241,9 +238,9 @@ body.anime-detail-body.anime-v2 .hero-px-layer--fade {
     transform: translate3d(0, var(--px-l4-y, 0px), 0);
     background: linear-gradient(
         180deg,
-        rgba(4, 6, 7, 0) 0%,
-        rgba(4, 6, 7, .54) 46%,
-        rgba(4, 6, 7, .92) 82%,
+        color-mix(in srgb, var(--v2-canvas) 0%, transparent) 0%,
+        color-mix(in srgb, var(--v2-canvas) 54%, transparent) 46%,
+        color-mix(in srgb, var(--v2-canvas) 92%, transparent) 82%,
         var(--anime-canvas) 100%
     );
 }
@@ -259,13 +256,13 @@ body.anime-detail-body.anime-v2 .hero-overlay {
     align-items: flex-end;
     padding: 100px 0 clamp(24px, 3.2vh, 38px);
     background:
-        radial-gradient(ellipse 64% 66% at 14% 90%, rgba(4, 6, 7, .88) 0%, rgba(4, 6, 7, .46) 44%, rgba(4, 6, 7, 0) 76%),
+        radial-gradient(ellipse 64% 66% at 14% 90%, color-mix(in srgb, var(--v2-canvas) 88%, transparent) 0%, color-mix(in srgb, var(--v2-canvas) 46%, transparent) 44%, color-mix(in srgb, var(--v2-canvas) 0%, transparent) 76%),
         linear-gradient(
             180deg,
-            rgba(4, 6, 7, .42) 0%,
-            rgba(4, 6, 7, 0) 18%,
-            rgba(4, 6, 7, 0) 58%,
-            rgba(4, 6, 7, .54) 86%,
+            color-mix(in srgb, var(--v2-canvas) 42%, transparent) 0%,
+            color-mix(in srgb, var(--v2-canvas) 0%, transparent) 18%,
+            color-mix(in srgb, var(--v2-canvas) 0%, transparent) 58%,
+            color-mix(in srgb, var(--v2-canvas) 54%, transparent) 86%,
             var(--anime-canvas) 100%
         );
 }
@@ -473,7 +470,7 @@ body.anime-detail-body.anime-v2 .hero-secondary-cta {
     padding: 0 16px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, .14);
-    background: rgba(15, 18, 20, .48);
+    background: color-mix(in srgb, var(--v2-surface) 48%, transparent);
     backdrop-filter: var(--anime-glass-blur);
     -webkit-backdrop-filter: var(--anime-glass-blur);
     color: var(--anime-ink);
@@ -503,7 +500,7 @@ body.anime-detail-body.anime-v2 .hero-icon-btn {
     padding: 0;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, .12);
-    background: rgba(15, 18, 20, .44);
+    background: color-mix(in srgb, var(--v2-surface) 44%, transparent);
     backdrop-filter: var(--anime-glass-blur);
     -webkit-backdrop-filter: var(--anime-glass-blur);
     color: rgba(244, 244, 245, .74);
@@ -629,7 +626,7 @@ body.anime-detail-body.anime-v2 .detail-scroll-flow::before {
     right: 0;
     top: -42px;
     height: 42px;
-    background: linear-gradient(180deg, rgba(4, 6, 7, 0) 0%, var(--anime-canvas) 100%);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--v2-canvas) 0%, transparent) 0%, var(--anime-canvas) 100%);
     pointer-events: none;
 }
 
@@ -1010,7 +1007,7 @@ body.anime-detail-body.anime-v2 .thumbnail-wrapper::before {
             rgba(255, 255, 255, .025) 45%,
             transparent 74%
         ),
-        linear-gradient(180deg, transparent 62%, rgba(4, 6, 7, .42) 100%);
+        linear-gradient(180deg, transparent 62%, color-mix(in srgb, var(--v2-canvas) 42%, transparent) 100%);
     transition: opacity .28s ease;
 }
 
@@ -1135,8 +1132,8 @@ body.anime-detail-body.anime-v2 .episode-overlay {
     justify-content: center;
     background: radial-gradient(
         circle 86px at 50% 50%,
-        rgba(4, 6, 7, .40) 0%,
-        rgba(4, 6, 7, .12) 54%,
+        color-mix(in srgb, var(--v2-canvas) 40%, transparent) 0%,
+        color-mix(in srgb, var(--v2-canvas) 12%, transparent) 54%,
         transparent 100%
     );
     opacity: 0;
@@ -1196,7 +1193,7 @@ body.anime-detail-body.anime-v2 .episode-resume-progress {
     height: 3px;
     margin: 0;
     border-radius: 0;
-    background: rgba(4, 6, 7, .58);
+    background: color-mix(in srgb, var(--v2-canvas) 58%, transparent);
     overflow: hidden;
     pointer-events: none;
 }
@@ -1786,7 +1783,7 @@ body.anime-detail-body.anime-v2 .rel-poster-wrapper::before {
             rgba(255, 255, 255, .03) 44%,
             transparent 72%
         ),
-        linear-gradient(180deg, transparent 54%, rgba(4, 6, 7, .62) 100%);
+        linear-gradient(180deg, transparent 54%, color-mix(in srgb, var(--v2-canvas) 62%, transparent) 100%);
     transition: opacity .28s ease;
 }
 
