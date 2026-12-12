@@ -254,8 +254,16 @@ def mal_refresh_profile():
 
     api.clear_mal_profile_cache()
     profile = api.get_mal_user_full_profile(force=True)
+    if profile.get("is_stale"):
+        return jsonify({
+            "ok": False,
+            "is_stale": True,
+            "error": "Could not reach MyAnimeList. Showing cached profile.",
+            "user": profile.get("user"),
+        }), 502
     return jsonify({
         "ok": True,
+        "is_stale": False,
         "message": "Profile refreshed successfully",
         "user": profile.get("user"),
     })
@@ -281,6 +289,7 @@ def mal_update_progress():
         anime_name=payload.get("anime_name"),
     )
     if res.get("ok"):
+        api.clear_mal_profile_cache()
         return jsonify({"ok": True, "result": res.get("data")})
     return jsonify({"ok": False, "error": res.get("reason", "Update failed")}), 400
 

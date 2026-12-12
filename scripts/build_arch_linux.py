@@ -40,7 +40,7 @@ REQUIRED_ASSETS = (
     'static/js/home-motion.js', 'static/js/home-scatter.js', 'static/css/home.css', 'static/js/player.js',
     'static/css/anime-redesign.css', 'static/js/anime-hero-motion.js', 'static/css/player-redesign.css', 'static/css/settings.css',
     'static/css/movies-redesign.css', 'static/css/movie-detail.css', 'static/css/schedule-redesign.css',
-    'static/css/external-anime.css', 'static/css/mal-profile.css',
+    'static/css/external-anime.css', 'static/css/mal-profile.css', 'static/js/mal-profile.js',
     'static/css/samehadaku-downloader.css', 'static/js/samehadaku-downloader.js',
     'static/js/discord-presence.js', 'static/js/episode-thumbnails.js',
     'templates/_global_mini_player.html',

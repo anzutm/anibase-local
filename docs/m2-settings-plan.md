@@ -4,6 +4,11 @@ status: completed
 
 # Settings v2 polish plan
 
+Date: 12 December 2026
+Status: `implemented` — verified (show-all + scrollspy, dead CSS pruned)
+Surface: Settings (`/settings`) — `templates/settings.html`, `static/css/settings.css`, `static/js/settings.js`
+Backend: `anibase/web/routes_pages.py` (`settings_page()`), `anibase/web/api/settings_routes.py`, `anibase/web/api/backup_routes.py`, `anibase/web/api/path_routes.py`, `anibase/player.py`
+
 ## Scope
 
 Polish only the Settings template, its CSS and JavaScript for the requested batches. Keep the existing page structure and behavior; do not edit Movies, backend routes, API contracts, or form IDs/names.

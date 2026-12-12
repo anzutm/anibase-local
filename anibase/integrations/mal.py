@@ -507,8 +507,8 @@ def get_mal_user_animelist(status="watching", limit=100, offset=0, force=False):
     return cached.get("items", []) if cached else []
 
 
-def _resolve_local_play_target(anime_name):
-    """Return the first or active relative episode path for a local anime folder."""
+def _resolve_local_play_target(anime_name, season_name=None):
+    """Return the first or active relative episode path for a local anime folder (or specific season)."""
     if not anime_name:
         return None
     try:
@@ -522,30 +522,37 @@ def _resolve_local_play_target(anime_name):
     if not anime_path or not os.path.isdir(anime_path):
         return None
 
-    try:
-        dir_items = os.listdir(anime_path)
-    except OSError:
-        return None
-
-    seasons = []
-    for item in dir_items:
-        item_path = os.path.join(anime_path, item)
-        if not os.path.isdir(item_path):
-            continue
-        try:
-            if any(fname.lower().endswith(_constants.VIDEO_EXTENSIONS) for fname in os.listdir(item_path)):
-                seasons.append(item)
-        except OSError:
-            continue
-
     selected_season = None
     source_path = anime_path
-    if seasons:
-        seasons.sort(key=get_episode_sort_key)
-        selected_season = seasons[0]
-        source_path = safe_join_media_path(anime_path, selected_season)
-        if not source_path or not os.path.isdir(source_path):
+
+    if season_name:
+        candidate_path = safe_join_media_path(anime_path, season_name)
+        if candidate_path and os.path.isdir(candidate_path):
+            selected_season = season_name
+            source_path = candidate_path
+    else:
+        try:
+            dir_items = os.listdir(anime_path)
+        except OSError:
             return None
+
+        seasons = []
+        for item in dir_items:
+            item_path = os.path.join(anime_path, item)
+            if not os.path.isdir(item_path):
+                continue
+            try:
+                if any(fname.lower().endswith(_constants.VIDEO_EXTENSIONS) for fname in os.listdir(item_path)):
+                    seasons.append(item)
+            except OSError:
+                continue
+
+        if seasons:
+            seasons.sort(key=get_episode_sort_key)
+            selected_season = seasons[0]
+            source_path = safe_join_media_path(anime_path, selected_season)
+            if not source_path or not os.path.isdir(source_path):
+                return None
 
     try:
         video_files = [
@@ -572,13 +579,91 @@ def _resolve_local_play_target(anime_name):
     return relative_files[0]
 
 
+MAL_MEDIA_TYPE_LABELS = {
+    "tv": "TV",
+    "tv_short": "TV Short",
+    "tv_special": "TV Special",
+    "movie": "Movie",
+    "ova": "OVA",
+    "ona": "ONA",
+    "special": "Special",
+    "music": "Music",
+    "cm": "CM",
+    "pv": "PV",
+    "unknown": "",
+}
+
+MAL_STATUS_LABELS = {
+    "watching": "Watching",
+    "plan_to_watch": "Plan to Watch",
+    "completed": "Completed",
+    "on_hold": "On-Hold",
+    "dropped": "Dropped",
+    "all": "All Entries",
+}
+
+
+def format_mal_media_type(raw_media_type):
+    key = str(raw_media_type or "").strip().lower()
+    if not key:
+        return ""
+    if key in MAL_MEDIA_TYPE_LABELS:
+        return MAL_MEDIA_TYPE_LABELS[key]
+    return key.replace("_", " ").title()
+
+
+def format_mal_status_label(raw_status):
+    key = str(raw_status or "").strip().lower()
+    if not key:
+        return ""
+    if key in MAL_STATUS_LABELS:
+        return MAL_STATUS_LABELS[key]
+    return key.replace("_", " ").title()
+
+
+def _list_local_season_folders(anime_name):
+    """Return video-containing season subfolder names inside an anime folder."""
+    if not anime_name:
+        return []
+    try:
+        from anibase.scanner import find_anime_path
+        from anibase.media import get_episode_sort_key
+    except Exception:
+        return []
+
+    anime_path = find_anime_path(anime_name)
+    if not anime_path or not os.path.isdir(anime_path):
+        return []
+    try:
+        dir_items = os.listdir(anime_path)
+    except OSError:
+        return []
+
+    seasons = []
+    for item in dir_items:
+        item_path = os.path.join(anime_path, item)
+        if not os.path.isdir(item_path):
+            continue
+        try:
+            if any(fname.lower().endswith(_constants.VIDEO_EXTENSIONS) for fname in os.listdir(item_path)):
+                seasons.append(item)
+        except OSError:
+            continue
+    seasons.sort(key=get_episode_sort_key)
+    return seasons
+
+
 def enrich_mal_list_with_local_library(items, local_index=None):
     import main
     from anibase.metadata import (
         get_cached_anilist_info,
+        get_cached_metadata_only,
+        get_season_metadata_name,
         normalize_provider_id,
         get_metadata_mapping,
         normalize_anime_match_name,
+        normalize_season_match_title,
+        extract_season_part_signature,
         build_local_anime_match_index,
     )
     local_anime = main.get_anime()
@@ -586,26 +671,59 @@ def enrich_mal_list_with_local_library(items, local_index=None):
         local_index = build_local_anime_match_index(local_anime)
 
     mal_id_to_local = {}
+    anilist_id_to_local = {}
+    season_title_index = {}
+
+    def _register_candidate(anim, season_name, meta_key):
+        entry = (anim, season_name)
+        cached_info = get_cached_anilist_info(meta_key) or get_cached_metadata_only(meta_key) or {}
+        m_map = get_metadata_mapping(meta_key) or {}
+
+        m_id = normalize_provider_id(cached_info.get("mal_id")) or normalize_provider_id(m_map.get("mal_id"))
+        if m_id:
+            mal_id_to_local.setdefault(str(m_id), entry)
+
+        al_id = (
+            normalize_provider_id(cached_info.get("anilist_id"))
+            or normalize_provider_id(cached_info.get("id"))
+            or normalize_provider_id(m_map.get("anilist_id"))
+        )
+        if al_id:
+            anilist_id_to_local.setdefault(str(al_id), entry)
+
+        title_candidates = {meta_key}
+        if season_name and anim.get("name"):
+            title_candidates.add(f"{anim['name']} {season_name}")
+        if cached_info.get("title"):
+            title_candidates.add(cached_info["title"])
+        for t in title_candidates:
+            norm_s = normalize_season_match_title(t)
+            if norm_s:
+                sig = extract_season_part_signature(t)
+                season_title_index.setdefault(norm_s, []).append((entry, sig))
+
     for anim in local_anime:
         name = anim.get("name")
         if not name:
             continue
-        cached_info = get_cached_anilist_info(name) or {}
-        m_id = normalize_provider_id(cached_info.get("mal_id"))
-        if not m_id:
-            m_map = get_metadata_mapping(name) or {}
-            m_id = normalize_provider_id(m_map.get("mal_id"))
-        if m_id:
-            mal_id_to_local[str(m_id)] = anim
+        # Index season subfolders first so Season 2 / Season 3 resolve specifically.
+        for season_name in _list_local_season_folders(name):
+            season_meta_key = get_season_metadata_name(name, season_name)
+            _register_candidate(anim, season_name, season_meta_key)
+        _register_candidate(anim, None, name)
 
     enriched = []
     for item in (items or []):
         node = item.get("node", {})
         list_status = item.get("list_status", {})
         mal_id = str(node.get("id")) if node.get("id") else ""
+        anilist_id = str(node.get("anilist_id")) if node.get("anilist_id") else ""
 
-        local_match = mal_id_to_local.get(mal_id) if mal_id else None
-        if not local_match:
+        matched_entry = mal_id_to_local.get(mal_id) if mal_id else None
+        if not matched_entry and anilist_id:
+            matched_entry = anilist_id_to_local.get(anilist_id)
+
+        if not matched_entry:
             alt_titles = node.get("alternative_titles") or {}
             candidates = [
                 node.get("title"),
@@ -615,24 +733,56 @@ def enrich_mal_list_with_local_library(items, local_index=None):
             for syn in alt_titles.get("synonyms") or []:
                 candidates.append(syn)
 
+            # 1) Season-normalized title match with strict (season_num, part_num) guard
             for cand in candidates:
                 if not cand:
                     continue
-                norm = normalize_anime_match_name(cand)
-                if norm and norm in local_index:
-                    local_match = local_index[norm]
+                norm_s = normalize_season_match_title(cand)
+                cand_sig = extract_season_part_signature(cand)
+                if norm_s and norm_s in season_title_index:
+                    for entry, entry_sig in season_title_index[norm_s]:
+                        if cand_sig == entry_sig:
+                            matched_entry = entry
+                            break
+                if matched_entry:
                     break
+
+            # 2) Fallback to root local_index (still enforcing season/part signature parity)
+            if not matched_entry:
+                for cand in candidates:
+                    if not cand:
+                        continue
+                    norm = normalize_anime_match_name(cand)
+                    if norm and norm in local_index:
+                        candidate_anim = local_index[norm]
+                        cand_sig = extract_season_part_signature(cand)
+                        anim_sig = extract_season_part_signature(candidate_anim.get("name"))
+                        if cand_sig == anim_sig or cand_sig == (None, None):
+                            matched_entry = (candidate_anim, None)
+                            break
+
+        local_match = matched_entry[0] if matched_entry else None
+        matched_season = matched_entry[1] if matched_entry else None
 
         local_url = None
         play_url = None
         if local_match:
             matched_name = local_match["name"]
             try:
-                local_url = url_for("anime_detail", anime_name=matched_name)
+                if matched_season:
+                    local_url = url_for("anime_detail", anime_name=matched_name, season=matched_season)
+                else:
+                    local_url = url_for("anime_detail", anime_name=matched_name)
             except Exception:
                 local_url = f"/anime/{quote(matched_name, safe='')}"
+                if matched_season:
+                    local_url = f"{local_url}?season={quote(matched_season, safe='')}"
 
-            play_episode = _resolve_local_play_target(matched_name)
+            play_episode = (
+                _resolve_local_play_target(matched_name, season_name=matched_season)
+                if matched_season
+                else _resolve_local_play_target(matched_name)
+            )
             if play_episode:
                 try:
                     play_url = url_for("player", anime_name=matched_name, episode=play_episode)
@@ -655,6 +805,8 @@ def enrich_mal_list_with_local_library(items, local_index=None):
             "local_url": local_url,
             "external_url": external_url,
             "play_url": play_url,
+            "media_type_label": format_mal_media_type(node.get("media_type")),
+            "status_label": format_mal_status_label(list_status.get("status")),
         })
     return enriched
 

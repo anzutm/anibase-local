@@ -10,15 +10,15 @@ AniBase is a **local-first personal anime library** (local files, LAN streaming,
 
 - **Stack:** Python 3.10+ for development (3.12.x required for release builds) + Flask (`create_app()` in `anibase/web/__init__.py`, re-exported by `anibase/__init__.py`), Jinja2 (`templates/`), SQLite + FTS5 (`anibase/db.py`), Vanilla ES6+ JS & CSS (`static/`), Plyr (`static/js/plyr.js`), media pipeline (`anibase/ffmpeg.py`, `anibase/thumbnails.py`, `anibase/subtitles.py`).
 - **Layout:**
-  - `main.py` (web server) · `tray_ui.py` (tray app) · `anibase/desktop/` (desktop shell helpers).
+  - `main.py` (web server) · `tray_ui.py` (tray app) · `anibase/desktop/` (desktop shell helpers) · `scripts/` (build, release check, dev setup).
   - `anibase/` core services: `constants.py`, `db.py`, `scanner.py`, `metadata.py`, `media.py`, `player.py`, `watch.py`, `watcher.py`, `watchlist_tracker.py`, `download_manager.py`, `settings.py`, `utils.py`, `crypto.py`.
   - `anibase/integrations/`: AniList, MyAnimeList, Samehadaku, Lendrive, AniSkip, Discord RPC.
   - `anibase/web/`: `routes_pages.py` (HTML), `routes_api.py` (API registry), `helpers.py`, `api/*_routes.py`.
-  - `templates/` (views + `_*.html` partials) · `static/` (CSS/JS, offline fonts `fonts/neue-montreal/`, `fonts/Noto_Serif_JP/`) · `tests/` (unittest).
+  - `templates/` (views + `_*.html` partials) · `static/` (`css/`, `js/`, `img/`, `vendor/`, offline `fonts/neue-montreal/`, `fonts/Noto_Serif_JP/`) · `tests/` (unittest).
 - **Commands:**
   - Dev server: `./run_server.sh` (or `.venv/bin/python main.py`) · Tray: `./run_tray.sh`
-  - Targeted tests (prefer over full suite): `.venv/bin/python -m unittest tests.<module> -v` — e.g. `test_movie_player`, `test_seo_meta`, `test_settings_paths`, `test_shortcuts`, `test_spotlight`, `test_external_anime`, `test_desktop`, `test_watch_history`, `test_mal_profile`, `test_samehadaku`, `test_lendrive`.
-  - Static sanity: `node --check static/<file>.js`; CSS `{`/`}` balance; bump `?v=N` cache-busters for every edited CSS/JS.
+  - Targeted tests (prefer over full suite): `.venv/bin/python -m unittest tests.<module> -v` — e.g. `test_movie_player`, `test_seo_meta`, `test_settings_paths`, `test_shortcuts`, `test_spotlight`, `test_external_anime`, `test_desktop`, `test_build`, `test_watch_history`, `test_mal_profile`, `test_samehadaku`, `test_lendrive`.
+  - Static sanity: `node --check static/js/<file>.js`; CSS `{`/`}` balance; bump `?v=N` cache-busters for every edited CSS/JS.
 
 ## 2. Theme Tokens (`static/css/core.css`)
 
@@ -66,7 +66,7 @@ Four themes: `:root` **Dark Blue** (default), `[data-theme="dark-green"]`, `[dat
 - **Keycaps:** `←`/`→`/`↑`/`↓`, uppercase letters, modifiers as separate `<kbd>` (`Shift` + `S`).
 - **Player shortcuts** (`DEFAULT_PLAYER_SHORTCUTS` in `anibase/constants.py`): `aniskip` = `Shift+S`, `screenshot` = `S`. Listeners in `static/js/player.js` validate modifier keys strictly; legacy `("s","s")` configs auto-migrate in `anibase/utils.py`.
 - **Single source of truth for shared state:** e.g. `syncUnreadState()` in `static/js/topbar-notifications.js` drives `#notificationBadge`, `#epNotifCountBadge`, and `#ongoingNotificationSummary`.
-- **No inline `<script>` or `style="..."` / `onclick` in templates:** extract to `static/*.js` and pass server data via `data-*` attributes.
+- **No inline `<script>` or `style="..."` / `onclick` in templates:** extract to `static/js/*.js` and pass server data via `data-*` attributes.
 
 ## 5. Surface Map
 
@@ -89,11 +89,11 @@ Four themes: `:root` **Dark Blue** (default), `[data-theme="dark-green"]`, `[dat
 | Keyboard Shortcuts | `player.html` (`#playerShortcutsModal`) | `player-redesign.css` | `constants.py`, `utils.py`, `player.js` |
 | Error Pages | `anime_not_found.html`, `external_anime_error.html` | `anime-not-found.css` | `routes_pages.py` |
 | Settings | `settings.html` | `settings.css`, `settings.js` | `/settings`, `api/settings_routes.py`, `api/backup_routes.py`, `api/path_routes.py`, `anibase/player.py` |
+| MAL Profile | `mal_profile.html` | `mal-profile.css`, `mal-profile.js` | `/profile`, `/mal/profile`, `api/tracking_routes.py`, `integrations/mal.py` |
 
 ### Remaining v1 Surfaces — open for v2 redesign
 
 - **About:** `templates/project-overview.html`, `static/css/about.css` | `/about`.
-- **MAL Profile:** `templates/mal_profile.html`, `static/css/mal-profile.css` | `/profile`, `/mal/profile`, `anibase/web/api/tracking_routes.py`.
 - **External Anime:** `templates/external_anime.html`, `static/css/external-anime.css`.
 - **Setup:** `templates/setup.html` (`static/css/setup.css`), `templates/setup_loading.html` (`static/css/setup-loading.css`, `static/js/setup-loading.js`).
 

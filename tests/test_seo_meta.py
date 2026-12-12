@@ -82,6 +82,7 @@ class SeoMetadataTestCase(unittest.TestCase):
             'templates/project-overview.html',
             'templates/settings.html',
             'templates/seiyuu.html',
+            'templates/mal_profile.html',
         ]
         for path in pages_with_h1:
             with open(path, 'r', encoding='utf-8') as f:
