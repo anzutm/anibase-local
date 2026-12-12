@@ -254,7 +254,7 @@
                 <div class="va-side character-profile voice-profile">
                     <div class="character-image-wrap voice-image-wrap">
                         {% if char.va_id %}
-                        <a href="{{ url_for('seiyuu_page', staff_id=char.va_id, return_to=request.full_path if request.full_path else request.path) }}" class="va-image-link" aria-label="Open seiyuu profile for {{ char.va_name }}">
+                        <a href="{{ url_for('seiyuu_page', staff_id=char.va_id, provider=(char.va_provider or 'anilist'), name=char.va_name, return_to=request.full_path if request.full_path else request.path) }}" class="va-image-link" aria-label="Open seiyuu profile for {{ char.va_name }}">
                             {% if char.va_image %}
                             <img src="{{ char.va_image }}" alt="{{ char.va_name }}" loading="lazy" decoding="async" width="64" height="88">
                             {% endif %}
@@ -269,7 +269,7 @@
                     </div>
                     <div class="va-info">
                         {% if char.va_id %}
-                        <a href="{{ url_for('seiyuu_page', staff_id=char.va_id, return_to=request.full_path if request.full_path else request.path) }}" class="va-name-link" title="View voice actor profile for {{ char.va_name }}">
+                        <a href="{{ url_for('seiyuu_page', staff_id=char.va_id, provider=(char.va_provider or 'anilist'), name=char.va_name, return_to=request.full_path if request.full_path else request.path) }}" class="va-name-link" title="View voice actor profile for {{ char.va_name }}">
                             <span class="va-name">{{ char.va_name }}</span>
                             <span class="va-link-arrow" aria-hidden="true">&#8599;</span>
                         </a>

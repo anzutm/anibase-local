@@ -425,5 +425,99 @@ class ExternalAnimeTests(unittest.TestCase):
         self.assertIn('href="/movie/Your Name.mkv"', html)
         self.assertIn("Back to Movie", html)
 
+    @patch("anibase.integrations.tenrai.fetch_tenrai_json")
+    @patch("anibase.integrations.anilist.can_attempt_anilist", return_value=False)
+    def test_fetch_external_anime_falls_back_to_tenrai_when_anilist_unavailable(self, _mock_can, mock_tenrai_json):
+        from anibase.metadata import fetch_external_anime_metadata
+
+        def fake_tenrai(path, params=None):
+            if path == "/anime/16498/full":
+                return {
+                    "data": {
+                        "mal_id": 16498,
+                        "title": "Shingeki no Kyojin",
+                        "title_english": "Attack on Titan",
+                        "synopsis": "Tenrai synopsis.",
+                        "type": "TV",
+                        "status": "Finished Airing",
+                        "episodes": 25,
+                        "duration": "24 min per ep",
+                        "score": 8.54,
+                        "members": 3900000,
+                        "genres": [{"name": "Action"}],
+                        "themes": [{"name": "Gore"}],
+                        "studios": [{"name": "Wit Studio"}],
+                        "images": {"jpg": {"large_image_url": "https://example.com/tenrai.jpg"}},
+                        "aired": {"from": "2013-04-07T00:00:00+00:00", "to": "2013-09-29T00:00:00+00:00"},
+                        "relations": [
+                            {"relation": "Sequel", "entry": [{"mal_id": 25777, "type": "anime", "title": "AoT S2"}]}
+                        ],
+                    }
+                }
+            if path == "/anime/16498/characters":
+                return {
+                    "data": [
+                        {
+                            "character": {"mal_id": 40882, "name": "Eren Yeager", "images": {"jpg": {"image_url": "https://example.com/eren.jpg"}}},
+                            "role": "Main",
+                            "voice_actors": [
+                                {"language": "Japanese", "person": {"mal_id": 672, "name": "Kaji, Yuuki", "images": {"jpg": {"image_url": "https://example.com/kaji.jpg"}}}}
+                            ],
+                        }
+                    ]
+                }
+            if path == "/anime/16498/recommendations":
+                return {
+                    "data": [
+                        {"entry": {"mal_id": 28623, "title": "Kabaneri", "images": {"jpg": {"large_image_url": "https://example.com/kab.jpg"}}}}
+                    ]
+                }
+            return None
+
+        mock_tenrai_json.side_effect = fake_tenrai
+        result = fetch_external_anime_metadata(mal_id=16498)
+        self.assertIsNotNone(result)
+        self.assertEqual(result["provider"], "Tenrai")
+        self.assertEqual(result["name"], "Attack on Titan")
+        self.assertEqual(result["popularity"], 3900000)
+        self.assertEqual(result["characters"][0]["va_provider"], "tenrai")
+        self.assertEqual(result["relations"][0]["id_mal"], 25777)
+        self.assertEqual(result["recommendations"][0]["id_mal"], 28623)
+
+    @patch("anibase.integrations.tenrai.get_tenrai_airing_schedule", return_value=([{"airingAt": 123}], None))
+    @patch("anibase.integrations.anilist.can_attempt_anilist", return_value=False)
+    def test_get_airing_schedule_uses_tenrai_immediately_during_cooldown(self, _mock_can, mock_tenrai_sched):
+        from anibase.metadata import get_airing_schedule
+
+        schedules, err = get_airing_schedule()
+        self.assertIsNone(err)
+        self.assertEqual(schedules, [{"airingAt": 123}])
+        mock_tenrai_sched.assert_called_once()
+
+    @patch("anibase.web.routes_pages.get_tenrai_studio_projects")
+    @patch("anibase.web.routes_pages.fetch_anilist_studio_projects", return_value=(None, "AniList down"))
+    @patch("anibase.web.routes_pages.get_anime", return_value=[])
+    def test_studio_page_tenrai_fallback_links_via_mal_id(self, _mock_anime, _mock_al, mock_tenrai_studio):
+        mock_tenrai_studio.return_value = ({
+            "studio_info": {"id": 858, "name": "Wit Studio"},
+            "projects": [
+                {
+                    "id": 16498,
+                    "mal_id": 16498,
+                    "title": {"english": "Attack on Titan", "romaji": "Shingeki no Kyojin"},
+                    "coverImage": {"extraLarge": "https://example.com/aot.jpg"},
+                    "format": "TV",
+                    "status": "FINISHED",
+                    "averageScore": 85,
+                }
+            ],
+            "provider": "tenrai",
+        }, None)
+
+        resp = self.client.get("/studio/Wit%20Studio")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.data.decode("utf-8")
+        self.assertIn("/anime/external/mal/16498", html)
+
 if __name__ == "__main__":
     unittest.main()

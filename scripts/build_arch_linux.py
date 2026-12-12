@@ -36,6 +36,7 @@ SOURCE_RELEASE_PACKAGES = ("anibase",)
 REQUIRED_ASSETS = (
     'templates/index.html', 'templates/anime.html', 'templates/player.html',
     'templates/setup.html', 'templates/setup_loading.html', 'templates/_spotlight.html', 'templates/anime_not_found.html',
+    'static/css/setup.css', 'static/js/setup.js', 'static/css/setup-loading.css', 'static/js/setup-loading.js',
     'static/css/core.css', 'static/css/topbar.css',
     'static/js/home-motion.js', 'static/js/home-scatter.js', 'static/css/home.css', 'static/js/player.js',
     'static/css/anime-redesign.css', 'static/js/anime-hero-motion.js', 'static/css/player-redesign.css', 'static/css/settings.css',

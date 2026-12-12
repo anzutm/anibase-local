@@ -1,104 +1,123 @@
 {% extends "base.html" %}
+
 {% block title %}Preparing Library - AniBase{% endblock %}
-{% block body_class %}setup-body setup-loading-body{% endblock %}
+{% block meta_description %}Scanning configured local folders and indexing anime metadata on AniBase.{% endblock %}
+{% block body_class %}setup-loading-body{% endblock %}
 {% block topbar %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/setup-loading.css', v='3') }}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/setup-loading.css', v='5') }}">{% endblock %}
 
 {% block content %}
-<section class="preparation" id="setupPreparation" data-sync-url="{{ url_for('setup_sync') }}" data-home-url="{{ url_for('index') }}" aria-labelledby="preparationTitle">
-    <div class="prep-ambient" aria-hidden="true"></div>
-
-    <header class="prep-brand">
-        <span class="prep-wordmark">Ani<span>Base</span></span>
-        <span class="prep-brand-pill">YOUR PRIVATE SCREENING ROOM</span>
-    </header>
-
-    <div class="prep-layout">
-        <div class="prep-intro">
-            <p class="prep-eyebrow">MAKE YOURSELF AT HOME</p>
-            <h1 id="preparationTitle">Your next escape.<br><em>Almost ready.</em></h1>
-            <p class="prep-description">A moment of preparation for a lot of great stories. We're indexing your local anime folders and matching artwork.</p>
-
-            <div class="prep-art" aria-hidden="true">
-                <div class="prep-art-card card-back"></div>
-                <div class="prep-art-card card-mid"></div>
-                <div class="prep-art-card card-front">
-                    <span class="prep-play-disc">
-                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-                    </span>
-                    <div class="prep-art-bars">
-                        <span></span>
-                        <span></span>
-                    </div>
-                </div>
+<div
+    class="prep-page"
+    id="setupPreparation"
+    data-sync-url="{{ url_for('setup_sync') }}"
+    data-home-url="{{ url_for('index') }}"
+    aria-labelledby="preparationTitle"
+>
+    <div class="prep-shell">
+        <header class="prep-header">
+            <div class="prep-brand">
+                <svg class="prep-brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="2.25" y="3.25" width="19.5" height="17.5" rx="4.5" stroke="currentColor" stroke-opacity="0.34" stroke-width="1.5"></rect>
+                    <circle class="prep-brand-dot" cx="6.4" cy="7.5" r="1.4"></circle>
+                    <path d="M10.1 9.15C10.1 8.53 10.77 8.15 11.3 8.47L15.95 11.32C16.46 11.63 16.46 12.37 15.95 12.68L11.3 15.53C10.77 15.85 10.1 15.47 10.1 14.85V9.15Z" fill="currentColor"></path>
+                </svg>
+                <span class="prep-wordmark">Ani<b>Base</b></span>
             </div>
+            <span class="prep-header-label">Library Scan</span>
+        </header>
 
-            <div class="prep-privacy">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                <span>Your files stay right where they are.</span>
+        <section class="prep-intro">
+            <div class="prep-eyebrow-row">
+                <span class="prep-eyebrow">Initial Indexing</span>
+                <span class="prep-state-pill">
+                    <span class="prep-live-dot" aria-hidden="true"></span>
+                    <span id="setupState">Scanning</span>
+                </span>
             </div>
-        </div>
+            <h1 id="preparationTitle">Indexing your library</h1>
+            <p class="prep-subtitle">AniBase is scanning your folders and fetching local metadata. Your video files are never modified.</p>
+        </section>
 
-        <div class="prep-panel">
-            <div class="prep-head">
-                <span class="prep-eyebrow">LIBRARY PREPARATION</span>
-                <span class="prep-state-pill" id="setupState">In progress</span>
+        <section class="prep-status-block" aria-live="polite">
+            <div class="prep-status-copy">
+                <h2 id="setupProgressLabel" role="status">Starting library scan</h2>
+                <p id="setupLoadingText">Reading configured library folders.</p>
             </div>
-
-            <h2 id="setupProgressLabel" role="status" aria-live="polite">Getting things ready</h2>
-            <p id="setupLoadingText">Connecting to your library scanner.</p>
 
             <div class="prep-metrics">
-                <strong id="setupProgressPercent">—</strong>
-                <span class="prep-count-pill" id="setupProgressCount">Waiting for scan</span>
+                <strong id="setupProgressPercent">&mdash;</strong>
+                <span class="prep-count" id="setupProgressCount">Checking folders</span>
             </div>
 
-            <div class="prep-track" id="setupProgressBar" role="progressbar" aria-label="Library preparation" aria-valuemin="0" aria-valuemax="100">
+            <div
+                class="prep-track"
+                id="setupProgressBar"
+                role="progressbar"
+                aria-label="Library preparation"
+                aria-valuemin="0"
+                aria-valuemax="100"
+            >
                 <span id="setupProgressFill"></span>
             </div>
+        </section>
 
-            <ol class="prep-steps" aria-label="Preparation stages">
-                <li aria-current="step">
-                    <span class="prep-step-badge">01</span>
-                    <div>
-                        <strong>Find your collection</strong>
-                        <small>Read folders and discover local anime.</small>
-                    </div>
-                </li>
-                <li>
-                    <span class="prep-step-badge">02</span>
-                    <div>
-                        <strong>Bring the details together</strong>
-                        <small>Match titles, posters, and episode metadata.</small>
-                    </div>
-                </li>
-                <li>
-                    <span class="prep-step-badge">03</span>
-                    <div>
-                        <strong>Welcome to your library</strong>
-                        <small>Everything organized in one place, ready to watch.</small>
-                    </div>
-                </li>
-            </ol>
+        <ol class="prep-steps" aria-label="Preparation stages">
+            <li aria-current="step">
+                <span class="prep-step-num" aria-hidden="true">
+                    <span class="step-idx">01</span>
+                    <svg class="step-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </span>
+                <div class="prep-step-body">
+                    <strong>Scan folders</strong>
+                    <small>Discover local anime series and episode files.</small>
+                </div>
+            </li>
+            <li>
+                <span class="prep-step-num" aria-hidden="true">
+                    <span class="step-idx">02</span>
+                    <svg class="step-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </span>
+                <div class="prep-step-body">
+                    <strong>Match metadata</strong>
+                    <small>Fetch titles, posters, and series details.</small>
+                </div>
+            </li>
+            <li>
+                <span class="prep-step-num" aria-hidden="true">
+                    <span class="step-idx">03</span>
+                    <svg class="step-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </span>
+                <div class="prep-step-body">
+                    <strong>Open library</strong>
+                    <small>Finish indexing and open AniBase.</small>
+                </div>
+            </li>
+        </ol>
 
-            <div class="prep-actions" id="setupActions" hidden>
-                <button type="button" id="setupRetry" class="prep-btn-primary">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-                    <span>Try again</span>
-                </button>
-                <a href="{{ url_for('index') }}" class="prep-btn-secondary">
-                    <span>Open library</span>
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
-                </a>
-            </div>
-
-            <p class="prep-note">Artwork may continue loading in the background after your library opens.</p>
-            <noscript><p class="prep-note">Enable JavaScript to show setup progress, or <a href="{{ url_for('index') }}">open your library</a>.</p></noscript>
+        <div class="prep-actions" id="setupActions" hidden>
+            <button type="button" id="setupRetry" class="prep-btn-primary">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                <span>Try again</span>
+            </button>
+            <a href="{{ url_for('index') }}" class="prep-btn-secondary">
+                <span>Open Library</span>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+            </a>
         </div>
-    </div>
 
-    <footer class="prep-footer">LOCAL FILES &middot; YOUR COLLECTION &middot; YOUR SPACE</footer>
-</section>
+        <p class="prep-note">Artwork continues caching in the background after the library opens.</p>
+        <noscript>
+            <p class="prep-note">Enable JavaScript to track indexing progress, or <a href="{{ url_for('index') }}">open your library</a>.</p>
+        </noscript>
+
+        <footer class="prep-colophon">
+            <span>AniBase &middot; Setup</span>
+        </footer>
+    </div>
+</div>
 {% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='js/setup-loading.js', v='1') }}" defer></script>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/setup-loading.js', v='2') }}" defer></script>
+{% endblock %}

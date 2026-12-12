@@ -660,6 +660,7 @@ def build_studio_project_item(project, local_match=None):
 
     item = {
         "id": project.get("id"),
+        "mal_id": project.get("mal_id"),
         "name": display_title,
         "title_romaji": title.get("romaji"),
         "title_english": title.get("english"),
@@ -1138,206 +1139,207 @@ def get_anilist_poster(anime_name):
         return None
 
 
-def fetch_external_anime_metadata(anilist_id=None, mal_id=None):
+def fetch_external_anime_metadata(anilist_id=None, mal_id=None, title_hint=None):
     from anibase.integrations.anilist import (
         EXTERNAL_ANIME_QUERY,
         can_attempt_anilist,
         mark_anilist_available,
         mark_anilist_unavailable,
     )
-    if not can_attempt_anilist():
-        return None
+    from anibase.integrations.tenrai import fetch_tenrai_external_anime_metadata
 
-    try:
-        if anilist_id:
-            variables = {"id": int(anilist_id)}
-            query_str = EXTERNAL_ANIME_QUERY
-        elif mal_id:
-            variables = {"idMal": int(mal_id)}
-            query_str = EXTERNAL_ANIME_QUERY.replace("query ($id: Int)", "query ($idMal: Int)").replace("Media(id: $id,", "Media(idMal: $idMal,")
-        else:
-            return None
+    if can_attempt_anilist():
+        try:
+            if anilist_id:
+                variables = {"id": int(anilist_id)}
+                query_str = EXTERNAL_ANIME_QUERY
+            elif mal_id:
+                variables = {"idMal": int(mal_id)}
+                query_str = EXTERNAL_ANIME_QUERY.replace("query ($id: Int)", "query ($idMal: Int)").replace("Media(id: $id,", "Media(idMal: $idMal,")
+            else:
+                variables = None
+                query_str = None
 
-        response = requests.post(
-            _constants.ANILIST_API_URL,
-            json={
-                "query": query_str,
-                "variables": variables
-            },
-            timeout=(5, 15)
-        )
+            if query_str:
+                response = requests.post(
+                    _constants.ANILIST_API_URL,
+                    json={
+                        "query": query_str,
+                        "variables": variables
+                    },
+                    timeout=(5, 15)
+                )
 
-        if response.status_code >= 400:
+                if response.status_code >= 400:
+                    mark_anilist_unavailable()
+                    app_log(f"External anime AniList HTTP {response.status_code} for id {anilist_id or mal_id}", "WARN")
+                else:
+                    data = response.json()
+                    errors = data.get("errors")
+                    if errors:
+                        mark_anilist_unavailable()
+                        app_log(f"External anime AniList GraphQL error for id {anilist_id or mal_id}: {errors}", "WARN")
+                    else:
+                        media = (data.get("data") or {}).get("Media")
+                        if media and isinstance(media, dict):
+                            title = media.get("title") or {}
+                            romaji_title = title.get("romaji")
+                            english_title = title.get("english")
+                            native_title = title.get("native")
+                            display_name = english_title or romaji_title or native_title or f"Anime #{anilist_id or mal_id}"
+
+                            cover = media.get("coverImage") or {}
+                            poster_url = cover.get("extraLarge") or cover.get("large") or url_for("static", filename="img/arcana.jpg")
+                            banner_url = media.get("bannerImage")
+
+                            studios = (media.get("studios") or {}).get("nodes") or []
+                            main_studio = studios[0].get("name") if studios and studios[0] else None
+
+                            trailer_raw = media.get("trailer") or {}
+                            trailer = None
+                            if trailer_raw and trailer_raw.get("id"):
+                                site = (trailer_raw.get("site") or "").lower()
+                                tid = trailer_raw.get("id")
+                                if site == "youtube":
+                                    trailer = {
+                                        "site": "youtube",
+                                        "id": tid,
+                                        "watch_url": f"https://www.youtube.com/watch?v={tid}",
+                                        "embed_url": f"https://www.youtube-nocookie.com/embed/{tid}",
+                                        "thumbnail": trailer_raw.get("thumbnail") or f"https://img.youtube.com/vi/{tid}/hqdefault.jpg"
+                                    }
+
+                            next_airing_raw = media.get("nextAiringEpisode")
+                            next_airing = None
+                            if next_airing_raw and isinstance(next_airing_raw, dict):
+                                next_airing = {
+                                    "episode": next_airing_raw.get("episode"),
+                                    "airingAt": next_airing_raw.get("airingAt"),
+                                    "timeUntilAiring": next_airing_raw.get("timeUntilAiring"),
+                                    "formatted_countdown": format_time_until_airing(next_airing_raw.get("timeUntilAiring"))
+                                }
+
+                            characters = []
+                            for edge in (media.get("characters") or {}).get("edges") or []:
+                                c_node = edge.get("node") or {}
+                                c_name = c_node.get("name") or {}
+                                c_image = (c_node.get("image") or {}).get("large") or (c_node.get("image") or {}).get("medium")
+                                role = edge.get("role")
+                                vas = edge.get("voiceActors") or []
+                                va = vas[0] if vas else {}
+                                va_name = (va.get("name") or {}).get("full")
+                                va_native = (va.get("name") or {}).get("native")
+                                va_image = (va.get("image") or {}).get("large") or (va.get("image") or {}).get("medium")
+                                va_id = va.get("id")
+
+                                characters.append({
+                                    "character_id": c_node.get("id"),
+                                    "character_name": c_name.get("full") or "Unknown",
+                                    "character_native": c_name.get("native"),
+                                    "character_image": c_image,
+                                    "role": role,
+                                    "va_id": va_id,
+                                    "va_name": va_name,
+                                    "va_native": va_native,
+                                    "va_image": va_image
+                                })
+
+                            relations = []
+                            for edge in (media.get("relations") or {}).get("edges") or []:
+                                r_node = edge.get("node") or {}
+                                r_title = r_node.get("title") or {}
+                                r_cover = r_node.get("coverImage") or {}
+                                relations.append({
+                                    "id": r_node.get("id"),
+                                    "relation_type": edge.get("relationType"),
+                                    "format": r_node.get("format"),
+                                    "status": r_node.get("status"),
+                                    "title": r_title.get("english") or r_title.get("romaji") or r_title.get("native"),
+                                    "title_romaji": r_title.get("romaji"),
+                                    "poster": r_cover.get("extraLarge") or r_cover.get("large")
+                                })
+
+                            recommendations = []
+                            for node in (media.get("recommendations") or {}).get("nodes") or []:
+                                rec_media = node.get("mediaRecommendation") or {}
+                                if not rec_media or not rec_media.get("id"):
+                                    continue
+                                rec_title = rec_media.get("title") or {}
+                                rec_cover = rec_media.get("coverImage") or {}
+                                recommendations.append({
+                                    "id": rec_media.get("id"),
+                                    "format": rec_media.get("format"),
+                                    "status": rec_media.get("status"),
+                                    "score": rec_media.get("averageScore"),
+                                    "title": rec_title.get("english") or rec_title.get("romaji") or rec_title.get("native"),
+                                    "title_romaji": rec_title.get("romaji"),
+                                    "poster": rec_cover.get("extraLarge") or rec_cover.get("large")
+                                })
+
+                            tags = []
+                            for tag in media.get("tags") or []:
+                                if tag and not tag.get("isMediaSpoiler"):
+                                    tags.append({
+                                        "name": tag.get("name"),
+                                        "rank": tag.get("rank")
+                                    })
+                            tags = sorted(tags, key=lambda t: t.get("rank", 0), reverse=True)[:8]
+
+                            start_date = media.get("startDate") or {}
+                            end_date = media.get("endDate") or {}
+                            start_str = f"{start_date.get('year', '')}-{start_date.get('month', ''):02d}-{start_date.get('day', ''):02d}" if start_date.get('year') and start_date.get('month') and start_date.get('day') else str(start_date.get('year', '')) if start_date.get('year') else None
+                            end_str = f"{end_date.get('year', '')}-{end_date.get('month', ''):02d}-{end_date.get('day', ''):02d}" if end_date.get('year') and end_date.get('month') and end_date.get('day') else str(end_date.get('year', '')) if end_date.get('year') else None
+
+                            result = {
+                                "id": media.get("id"),
+                                "id_mal": media.get("idMal"),
+                                "name": display_name,
+                                "title_english": english_title,
+                                "title_romaji": romaji_title,
+                                "title_native": native_title,
+                                "synonyms": media.get("synonyms") or [],
+                                "description": media.get("description"),
+                                "format": media.get("format"),
+                                "status": media.get("status"),
+                                "season": media.get("season"),
+                                "year": media.get("seasonYear"),
+                                "episodes": media.get("episodes"),
+                                "duration": media.get("duration"),
+                                "start_date": start_str,
+                                "end_date": end_str,
+                                "score": media.get("averageScore"),
+                                "mean_score": media.get("meanScore"),
+                                "popularity": media.get("popularity"),
+                                "favourites": media.get("favourites"),
+                                "genres": media.get("genres") or [],
+                                "tags": [t["name"] for t in tags],
+                                "poster": poster_url,
+                                "banner": banner_url,
+                                "cover_color": cover.get("color") or "#3b82f6",
+                                "studio": main_studio,
+                                "trailer": trailer,
+                                "next_airing": next_airing,
+                                "characters": characters,
+                                "relations": relations,
+                                "recommendations": recommendations,
+                                "anilist_url": f"https://anilist.co/anime/{media.get('id')}",
+                                "mal_url": f"https://myanimelist.net/anime/{media.get('idMal')}" if media.get("idMal") else None,
+                                "provider": "AniList"
+                            }
+
+                            mark_anilist_available()
+                            return result
+
+        except Exception as e:
             mark_anilist_unavailable()
-            app_log(f"External anime AniList HTTP {response.status_code} for id {anilist_id}", "WARN")
-            return None
+            app_log(f"Error fetching external anime metadata for id {anilist_id or mal_id}: {e}", "ERROR")
 
-        data = response.json()
-        errors = data.get("errors")
-        if errors:
-            mark_anilist_unavailable()
-            app_log(f"External anime AniList GraphQL error for id {anilist_id}: {errors}", "WARN")
-            return None
-
-        media = (data.get("data") or {}).get("Media")
-        if not media or not isinstance(media, dict):
-            return None
-
-        title = media.get("title") or {}
-        romaji_title = title.get("romaji")
-        english_title = title.get("english")
-        native_title = title.get("native")
-        display_name = english_title or romaji_title or native_title or f"Anime #{anilist_id}"
-
-        cover = media.get("coverImage") or {}
-        poster_url = cover.get("extraLarge") or cover.get("large") or url_for("static", filename="img/arcana.jpg")
-        banner_url = media.get("bannerImage")
-
-        studios = (media.get("studios") or {}).get("nodes") or []
-        main_studio = studios[0].get("name") if studios and studios[0] else None
-
-        trailer_raw = media.get("trailer") or {}
-        trailer = None
-        if trailer_raw and trailer_raw.get("id"):
-            site = (trailer_raw.get("site") or "").lower()
-            tid = trailer_raw.get("id")
-            if site == "youtube":
-                trailer = {
-                    "site": "youtube",
-                    "id": tid,
-                    "watch_url": f"https://www.youtube.com/watch?v={tid}",
-                    "embed_url": f"https://www.youtube-nocookie.com/embed/{tid}",
-                    "thumbnail": trailer_raw.get("thumbnail") or f"https://img.youtube.com/vi/{tid}/hqdefault.jpg"
-                }
-
-        next_airing_raw = media.get("nextAiringEpisode")
-        next_airing = None
-        if next_airing_raw and isinstance(next_airing_raw, dict):
-            next_airing = {
-                "episode": next_airing_raw.get("episode"),
-                "airingAt": next_airing_raw.get("airingAt"),
-                "timeUntilAiring": next_airing_raw.get("timeUntilAiring"),
-                "formatted_countdown": format_time_until_airing(next_airing_raw.get("timeUntilAiring"))
-            }
-
-        characters = []
-        for edge in (media.get("characters") or {}).get("edges") or []:
-            c_node = edge.get("node") or {}
-            c_name = c_node.get("name") or {}
-            c_image = (c_node.get("image") or {}).get("large") or (c_node.get("image") or {}).get("medium")
-            role = edge.get("role")
-            vas = edge.get("voiceActors") or []
-            va = vas[0] if vas else {}
-            va_name = (va.get("name") or {}).get("full")
-            va_native = (va.get("name") or {}).get("native")
-            va_image = (va.get("image") or {}).get("large") or (va.get("image") or {}).get("medium")
-            va_id = va.get("id")
-
-            characters.append({
-                "character_id": c_node.get("id"),
-                "character_name": c_name.get("full") or "Unknown",
-                "character_native": c_name.get("native"),
-                "character_image": c_image,
-                "role": role,
-                "va_id": va_id,
-                "va_name": va_name,
-                "va_native": va_native,
-                "va_image": va_image
-            })
-
-        relations = []
-        for edge in (media.get("relations") or {}).get("edges") or []:
-            r_node = edge.get("node") or {}
-            r_title = r_node.get("title") or {}
-            r_cover = r_node.get("coverImage") or {}
-            relations.append({
-                "id": r_node.get("id"),
-                "relation_type": edge.get("relationType"),
-                "format": r_node.get("format"),
-                "status": r_node.get("status"),
-                "title": r_title.get("english") or r_title.get("romaji") or r_title.get("native"),
-                "title_romaji": r_title.get("romaji"),
-                "poster": r_cover.get("extraLarge") or r_cover.get("large")
-            })
-
-        recommendations = []
-        for node in (media.get("recommendations") or {}).get("nodes") or []:
-            rec_media = node.get("mediaRecommendation") or {}
-            if not rec_media or not rec_media.get("id"):
-                continue
-            rec_title = rec_media.get("title") or {}
-            rec_cover = rec_media.get("coverImage") or {}
-            recommendations.append({
-                "id": rec_media.get("id"),
-                "format": rec_media.get("format"),
-                "status": rec_media.get("status"),
-                "score": rec_media.get("averageScore"),
-                "title": rec_title.get("english") or rec_title.get("romaji") or rec_title.get("native"),
-                "title_romaji": rec_title.get("romaji"),
-                "poster": rec_cover.get("extraLarge") or rec_cover.get("large")
-            })
-
-        tags = []
-        for tag in media.get("tags") or []:
-            if tag and not tag.get("isMediaSpoiler"):
-                tags.append({
-                    "name": tag.get("name"),
-                    "rank": tag.get("rank")
-                })
-        tags = sorted(tags, key=lambda t: t.get("rank", 0), reverse=True)[:8]
-
-        start_date = media.get("startDate") or {}
-        end_date = media.get("endDate") or {}
-        start_str = f"{start_date.get('year', '')}-{start_date.get('month', ''):02d}-{start_date.get('day', ''):02d}" if start_date.get('year') and start_date.get('month') and start_date.get('day') else str(start_date.get('year', '')) if start_date.get('year') else None
-        end_str = f"{end_date.get('year', '')}-{end_date.get('month', ''):02d}-{end_date.get('day', ''):02d}" if end_date.get('year') and end_date.get('month') and end_date.get('day') else str(end_date.get('year', '')) if end_date.get('year') else None
-
-        result = {
-            "id": media.get("id"),
-            "id_mal": media.get("idMal"),
-            "name": display_name,
-            "title_english": english_title,
-            "title_romaji": romaji_title,
-            "title_native": native_title,
-            "synonyms": media.get("synonyms") or [],
-            "description": media.get("description"),
-            "format": media.get("format"),
-            "status": media.get("status"),
-            "season": media.get("season"),
-            "year": media.get("seasonYear"),
-            "episodes": media.get("episodes"),
-            "duration": media.get("duration"),
-            "start_date": start_str,
-            "end_date": end_str,
-            "score": media.get("averageScore"),
-            "mean_score": media.get("meanScore"),
-            "popularity": media.get("popularity"),
-            "favourites": media.get("favourites"),
-            "genres": media.get("genres") or [],
-            "tags": [t["name"] for t in tags],
-            "poster": poster_url,
-            "banner": banner_url,
-            "cover_color": cover.get("color") or "#3b82f6",
-            "studio": main_studio,
-            "trailer": trailer,
-            "next_airing": next_airing,
-            "characters": characters,
-            "relations": relations,
-            "recommendations": recommendations,
-            "anilist_url": f"https://anilist.co/anime/{media.get('id')}",
-            "mal_url": f"https://myanimelist.net/anime/{media.get('idMal')}" if media.get("idMal") else None,
-            "provider": "AniList"
-        }
-
-        mark_anilist_available()
-        return result
-
-    except Exception as e:
-        mark_anilist_unavailable()
-        app_log(f"Error fetching external anime metadata for id {anilist_id}: {e}", "ERROR")
-        return None
+    return fetch_tenrai_external_anime_metadata(mal_id=mal_id, title_hint=title_hint)
 
 
-def get_cached_external_anime_info(anilist_id=None, mal_id=None, force=False):
+def get_cached_external_anime_info(anilist_id=None, mal_id=None, force=False, title_hint=None):
+    from anibase.integrations.anilist import can_attempt_anilist
+
     if anilist_id:
         cache_key = f"external_{int(anilist_id)}.json"
     elif mal_id:
@@ -1346,6 +1348,7 @@ def get_cached_external_anime_info(anilist_id=None, mal_id=None, force=False):
         return None
 
     cache_file = os.path.join(_constants.METADATA_CACHE, cache_key)
+    stale_tenrai = None
 
     if not force and os.path.exists(cache_file):
         try:
@@ -1354,12 +1357,18 @@ def get_cached_external_anime_info(anilist_id=None, mal_id=None, force=False):
                 if isinstance(cached_data, dict):
                     chars = cached_data.get("characters") or []
                     needs_refresh = bool(chars and all(not c.get("character_image") for c in chars))
-                    if not needs_refresh:
+                    is_tenrai_cache = str(cached_data.get("provider") or "").strip().lower() == _constants.TENRAI_METADATA_PROVIDER
+                    if is_tenrai_cache and can_attempt_anilist():
+                        stale_tenrai = cached_data
+                    elif not needs_refresh:
                         return cached_data
         except Exception as e:
             app_log(f"Failed reading external anime cache {cache_key}: {e}", "WARN")
 
-    data = fetch_external_anime_metadata(anilist_id=anilist_id, mal_id=mal_id)
+    if title_hint:
+        data = fetch_external_anime_metadata(anilist_id=anilist_id, mal_id=mal_id, title_hint=title_hint)
+    else:
+        data = fetch_external_anime_metadata(anilist_id=anilist_id, mal_id=mal_id)
     if data:
         try:
             atomic_write_json_file(cache_file, data, f"External anime metadata {cache_key}")
@@ -1371,6 +1380,8 @@ def get_cached_external_anime_info(anilist_id=None, mal_id=None, force=False):
                 atomic_write_json_file(alt_cache, data, f"External anime metadata anilist_{data['id']}")
         except Exception as e:
             app_log(f"Failed writing external anime cache {cache_key}: {e}", "WARN")
+    elif stale_tenrai:
+        return stale_tenrai
     elif os.path.exists(cache_file):
         try:
             with open(cache_file, "r", encoding="utf-8") as f:
@@ -1383,10 +1394,14 @@ def get_cached_external_anime_info(anilist_id=None, mal_id=None, force=False):
 
 def get_airing_schedule():
     from anibase.integrations.anilist import (
+        can_attempt_anilist,
         mark_anilist_available,
         mark_anilist_unavailable,
     )
     from anibase.integrations.tenrai import get_tenrai_airing_schedule
+
+    if not can_attempt_anilist():
+        return get_tenrai_airing_schedule()
 
     local_tz = datetime.now().astimezone().tzinfo
     now = datetime.now(local_tz)

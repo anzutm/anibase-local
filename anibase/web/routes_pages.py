@@ -502,6 +502,8 @@ def studio_page(studio_name):
 
         if p.get("in_library") and p.get("local_detail_url"):
             detail_url = p["local_detail_url"]
+        elif fallback_used and p.get("mal_id"):
+            detail_url = url_for("external_anime_detail", mal_id=p["mal_id"], return_to=return_path)
         elif p.get("id"):
             detail_url = url_for("external_anime_detail", anilist_id=p["id"], return_to=return_path)
         else:
@@ -865,7 +867,11 @@ def external_anime_detail(anilist_id=None, mal_id=None):
     elif parsed_return_to.path == "/movies":
         return_label = "Back to Movies"
 
-    anime_info = get_cached_external_anime_info(anilist_id=anilist_id, mal_id=mal_id)
+    title_hint = request.args.get("title", "").strip() or None
+    if title_hint:
+        anime_info = get_cached_external_anime_info(anilist_id=anilist_id, mal_id=mal_id, title_hint=title_hint)
+    else:
+        anime_info = get_cached_external_anime_info(anilist_id=anilist_id, mal_id=mal_id)
     if not anime_info:
         return render_template(
             "external_anime_error.html",
@@ -933,6 +939,9 @@ def external_anime_detail(anilist_id=None, mal_id=None):
         elif r_item.get("id"):
             r_item["detail_url"] = url_for("external_anime_detail", anilist_id=r_item["id"], return_to=request.full_path if hasattr(request, "full_path") else request.path)
             r_item["local_name"] = None
+        elif r_item.get("id_mal"):
+            r_item["detail_url"] = url_for("external_anime_detail", mal_id=r_item["id_mal"], return_to=request.full_path if hasattr(request, "full_path") else request.path)
+            r_item["local_name"] = None
         else:
             r_item["detail_url"] = None
             r_item["local_name"] = None
@@ -963,6 +972,9 @@ def external_anime_detail(anilist_id=None, mal_id=None):
             rec_item["local_name"] = rec_match["name"]
         elif rec_item.get("id"):
             rec_item["detail_url"] = url_for("external_anime_detail", anilist_id=rec_item["id"], return_to=request.full_path if hasattr(request, "full_path") else request.path)
+            rec_item["local_name"] = None
+        elif rec_item.get("id_mal"):
+            rec_item["detail_url"] = url_for("external_anime_detail", mal_id=rec_item["id_mal"], return_to=request.full_path if hasattr(request, "full_path") else request.path)
             rec_item["local_name"] = None
         else:
             rec_item["detail_url"] = None
