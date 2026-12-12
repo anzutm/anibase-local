@@ -3,7 +3,7 @@
 {% block title %}Settings - AniBase{% endblock %}
 {% block meta_description %}Manage library paths, playback, integrations, and automation on AniBase.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='37') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='38') }}">
 {% endblock %}
 {% block body_class %}settings-body settings-v2-body{% endblock %}
 
@@ -239,7 +239,7 @@
                     <section class="settings-card" id="settings-library">
                         <div class="settings-card-head">
                             <div>
-                                <span class="settings-section-eyebrow">Library</span>
+                                <span class="settings-section-eyebrow" data-settings-section-eyebrow></span>
                                 <h2>Library Folders</h2>
                                 <p>Choose the local folders AniBase scans and indexes.</p>
                             </div>
@@ -256,20 +256,18 @@
                                     {% for path in library_paths %}
                                     <div class="settings-path-item" data-path-item>
                                         <div class="settings-path-row">
-                                            <div class="settings-path-main">
-                                                <svg class="settings-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"></path><path d="M3 9h18"></path></svg>
-                                                <input
-                                                    class="settings-input settings-path-input"
-                                                    id="library_path_{{ loop.index0 }}"
-                                                    type="text"
-                                                    name="library_paths"
-                                                    value="{{ path }}"
-                                                    title="{{ path }}"
-                                                    autocomplete="off"
-                                                    placeholder="D:/Anime/Library"
-                                                >
-                                                <div class="settings-path-feedback" id="library_path_{{ loop.index0 }}_feedback" aria-live="polite"></div>
-                                            </div>
+                                            <svg class="settings-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"></path><path d="M3 9h18"></path></svg>
+                                            <input
+                                                class="settings-input settings-path-input"
+                                                id="library_path_{{ loop.index0 }}"
+                                                type="text"
+                                                name="library_paths"
+                                                value="{{ path }}"
+                                                title="{{ path }}"
+                                                autocomplete="off"
+                                                placeholder="D:/Anime/Library"
+                                            >
+                                            <div class="settings-path-feedback" id="library_path_{{ loop.index0 }}_feedback" aria-live="polite"></div>
                                             <div class="settings-path-actions">
                                                 <button
                                                     class="settings-browse-btn"
@@ -326,20 +324,18 @@
                             <div class="settings-row-control">
                                 <div class="settings-path-item" data-path-item>
                                     <div class="settings-path-row">
-                                        <div class="settings-path-main">
-                                            <svg class="settings-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"></path><path d="M3 9h18"></path></svg>
-                                            <input
-                                                class="settings-input settings-path-input"
-                                                id="movie_path"
-                                                type="text"
-                                                name="movie_path"
-                                                value="{{ settings.movie_path }}"
-                                                title="{{ settings.movie_path }}"
-                                                autocomplete="off"
-                                                placeholder="D:/Movies"
-                                            >
-                                            <div class="settings-path-feedback" id="movie_path_feedback" aria-live="polite"></div>
-                                        </div>
+                                        <svg class="settings-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"></path><path d="M3 9h18"></path></svg>
+                                        <input
+                                            class="settings-input settings-path-input"
+                                            id="movie_path"
+                                            type="text"
+                                            name="movie_path"
+                                            value="{{ settings.movie_path }}"
+                                            title="{{ settings.movie_path }}"
+                                            autocomplete="off"
+                                            placeholder="D:/Movies"
+                                        >
+                                        <div class="settings-path-feedback" id="movie_path_feedback" aria-live="polite"></div>
                                         <div class="settings-path-actions">
                                             <button
                                                 class="settings-browse-btn"
@@ -360,7 +356,7 @@
                     <section class="settings-card theme-settings-card" id="settings-appearance">
                         <div class="settings-card-head">
                             <div>
-                                <span class="settings-section-eyebrow">Appearance</span>
+                                <span class="settings-section-eyebrow" data-settings-section-eyebrow></span>
                                 <h2>Appearance</h2>
                                 <p>Select the accent palette used across AniBase.</p>
                             </div>
@@ -413,7 +409,7 @@
                     <section class="settings-card" id="settings-playback">
                         <div class="settings-card-head">
                             <div>
-                                <span class="settings-section-eyebrow">Playback</span>
+                                <span class="settings-section-eyebrow" data-settings-section-eyebrow></span>
                                 <h2>Media Player &amp; Playback</h2>
                                 <p>Configure external player integration and screenshot output.</p>
                             </div>
@@ -427,20 +423,18 @@
                             <div class="settings-row-control">
                                 <div class="settings-path-item">
                                     <div class="settings-path-row">
-                                        <div class="settings-path-main">
-                                            <svg class="settings-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"></path><path d="M3 9h18"></path></svg>
-                                            <input
-                                                class="settings-input settings-path-input"
-                                                id="vlc_path"
-                                                type="text"
-                                                name="vlc_path"
-                                                value="{{ settings.vlc_path }}"
-                                                title="{{ settings.vlc_path }}"
-                                                autocomplete="off"
-                                                placeholder="{{ '/usr/bin/vlc' if is_linux else 'C:/Program Files/VideoLAN/VLC/vlc.exe' }}"
-                                            >
-                                            <div class="settings-path-feedback" id="vlc_path_feedback" aria-live="polite"></div>
-                                        </div>
+                                        <svg class="settings-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"></path><path d="M3 9h18"></path></svg>
+                                        <input
+                                            class="settings-input settings-path-input"
+                                            id="vlc_path"
+                                            type="text"
+                                            name="vlc_path"
+                                            value="{{ settings.vlc_path }}"
+                                            title="{{ settings.vlc_path }}"
+                                            autocomplete="off"
+                                            placeholder="{{ '/usr/bin/vlc' if is_linux else 'C:/Program Files/VideoLAN/VLC/vlc.exe' }}"
+                                        >
+                                        <div class="settings-path-feedback" id="vlc_path_feedback" aria-live="polite"></div>
                                         <div class="settings-path-actions">
                                             <button
                                                 class="settings-browse-btn"
@@ -495,24 +489,22 @@
                             </div>
                             <div class="settings-row-control">
                                 <div class="settings-path-row">
-                                    <div class="settings-path-main">
-                                        <svg class="settings-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"></path><path d="M3 9h18"></path></svg>
-                                        <input
-                                            class="settings-input settings-path-input"
-                                            id="screenshot_folder"
-                                            type="text"
-                                            name="screenshot_folder"
-                                            value="{{ settings.screenshot_folder }}"
-                                            title="{{ settings.screenshot_folder }}"
-                                            autocomplete="off"
-                                            placeholder="C:/Users/You/Pictures"
-                                        >
-                                        <div class="settings-path-feedback">
-                                            <span class="path-badge is-unchecked">
-                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                                                Not checked
-                                            </span>
-                                        </div>
+                                    <svg class="settings-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"></path><path d="M3 9h18"></path></svg>
+                                    <input
+                                        class="settings-input settings-path-input"
+                                        id="screenshot_folder"
+                                        type="text"
+                                        name="screenshot_folder"
+                                        value="{{ settings.screenshot_folder }}"
+                                        title="{{ settings.screenshot_folder }}"
+                                        autocomplete="off"
+                                        placeholder="C:/Users/You/Pictures"
+                                    >
+                                    <div class="settings-path-feedback">
+                                        <span class="path-badge is-unchecked">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                            Not checked
+                                        </span>
                                     </div>
                                     <div class="settings-path-actions">
                                         <button
@@ -533,7 +525,7 @@
                     <section class="settings-card" id="settings-shortcuts">
                         <div class="settings-card-head settings-shortcuts-head">
                             <div>
-                                <span class="settings-section-eyebrow">Keyboard</span>
+                                <span class="settings-section-eyebrow" data-settings-section-eyebrow></span>
                                 <h2>Keyboard Shortcuts</h2>
                                 <p>Customize player keyboard controls. Click any keycap to record a new combination.</p>
                             </div>
@@ -651,7 +643,7 @@
                     <section class="settings-card" id="settings-integrations">
                         <div class="settings-card-head">
                             <div>
-                                <span class="settings-section-eyebrow">Connections</span>
+                                <span class="settings-section-eyebrow" data-settings-section-eyebrow></span>
                                 <h2>Integrations &amp; Network</h2>
                                 <p>Control Discord Rich Presence and local network access (LAN).</p>
                             </div>
@@ -776,7 +768,7 @@
                     <section class="settings-card" id="settings-myanimelist">
                         <div class="settings-card-head">
                             <div>
-                                <span class="settings-section-eyebrow">Tracking</span>
+                                <span class="settings-section-eyebrow" data-settings-section-eyebrow></span>
                                 <h2>MyAnimeList Auto-Scrobble</h2>
                                 <p>Automatically update your anime watch progress on MyAnimeList when episodes complete.</p>
                             </div>
@@ -948,7 +940,7 @@
                     <section class="settings-card settings-card--automation" id="settings-automation">
                         <div class="settings-card-head auto-import-head">
                             <div>
-                                <span class="settings-section-eyebrow">Automation</span>
+                                <span class="settings-section-eyebrow" data-settings-section-eyebrow></span>
                                 <h2>Auto Import Download</h2>
                                 <p>Move completed downloads into the matching anime folder automatically.</p>
                             </div>
@@ -999,23 +991,21 @@
                             </div>
                             <div class="settings-row-control">
                                 <div class="settings-path-row">
-                                    <div class="settings-path-main">
-                                        <svg class="settings-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"></path><path d="M3 9h18"></path></svg>
-                                        <input
-                                            class="settings-input settings-path-input"
-                                            id="auto_import_downloads_path"
-                                            type="text"
-                                            name="auto_import_downloads_path"
-                                            value="{{ settings.auto_import_downloads_path }}"
-                                            title="{{ settings.auto_import_downloads_path }}"
-                                            autocomplete="off"
-                                        >
-                                        <div class="settings-path-feedback">
-                                            <span class="path-badge is-unchecked">
-                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                                                Not checked
-                                            </span>
-                                        </div>
+                                    <svg class="settings-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"></path><path d="M3 9h18"></path></svg>
+                                    <input
+                                        class="settings-input settings-path-input"
+                                        id="auto_import_downloads_path"
+                                        type="text"
+                                        name="auto_import_downloads_path"
+                                        value="{{ settings.auto_import_downloads_path }}"
+                                        title="{{ settings.auto_import_downloads_path }}"
+                                        autocomplete="off"
+                                    >
+                                    <div class="settings-path-feedback">
+                                        <span class="path-badge is-unchecked">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                            Not checked
+                                        </span>
                                     </div>
                                     <div class="settings-path-actions">
                                         <button
@@ -1303,7 +1293,7 @@
                     <section class="settings-card" id="settings-desktop">
                         <div class="settings-card-head">
                             <div>
-                                <span class="settings-section-eyebrow">Desktop</span>
+                                <span class="settings-section-eyebrow" data-settings-section-eyebrow></span>
                                 <h2>Desktop &amp; Updates</h2>
                                 <p>Configure desktop window behavior, startup, and application updates.</p>
                             </div>
@@ -1464,7 +1454,7 @@
                     <section class="settings-card settings-card--danger settings-maintenance-card" id="settings-maintenance">
                         <div class="settings-card-head">
                             <div>
-                                <span class="settings-section-eyebrow">Maintenance</span>
+                                <span class="settings-section-eyebrow" data-settings-section-eyebrow></span>
                                 <h2>Cache &amp; Storage Maintenance</h2>
                                 <p>Monitor storage consumption, clean orphan cache data, and optimize the SQLite database. Your anime videos are never deleted.</p>
                             </div>
@@ -1590,7 +1580,7 @@
             <section class="settings-card settings-backup-card" id="settings-backup">
                 <div class="settings-card-head">
                     <div>
-                        <span class="settings-section-eyebrow">Backup</span>
+                        <span class="settings-section-eyebrow" data-settings-section-eyebrow></span>
                         <h2>Backup &amp; Restore</h2>
                         <p>Export your preferences, library paths, mappings, watch progress, and ratings to JSON, or preview and restore anytime.</p>
                     </div>
@@ -1764,5 +1754,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/settings.js', v='16') }}" defer></script>
+<script src="{{ url_for('static', filename='js/settings.js', v='17') }}" defer></script>
 {% endblock %}
