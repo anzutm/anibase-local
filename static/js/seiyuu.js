@@ -554,7 +554,16 @@
         }
     }
 
+    function initScrolledState() {
+        const update = () => {
+            document.body.classList.toggle('sy-scrolled', window.scrollY > 12);
+        };
+        update();
+        window.addEventListener('scroll', update, { passive: true });
+    }
+
     function init() {
+        initScrolledState();
         initBrokenImageRecovery();
         initBioToggle();
         initRolesBrowser();
