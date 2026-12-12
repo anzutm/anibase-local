@@ -526,11 +526,42 @@ document.addEventListener('DOMContentLoaded', () => {
         const screenshotPrefixInput = document.getElementById('screenshot_filename_prefix');
         const screenshotExampleEl = document.getElementById('screenshotFilenameExample');
         let libraryPathIndex = libraryPathList ? libraryPathList.querySelectorAll('.settings-path-row').length : 0;
+        const themeCards = Array.from(document.querySelectorAll('.theme-preset-card[data-theme-choice]'));
         const settingsSectionCount = document.getElementById('settingsSectionCount');
         const settingsLibraryStat = document.getElementById('settingsLibraryStat');
         const settingsMoviesStat = document.getElementById('settingsMoviesStat');
         const settingsStorageStat = document.getElementById('settingsStorageStat');
         const settingsThemeStat = document.getElementById('settingsThemeStat');
+
+        function initializeThemeSwatches() {
+            const root = document.documentElement;
+            const originalTheme = root.dataset.theme;
+            const tokenPairs = [
+                ['--swatch-accent', '--v2-accent'],
+                ['--swatch-bright', '--v2-accent-bright'],
+                ['--swatch-soft', '--v2-accent-soft'],
+                ['--swatch-border', '--v2-accent-border'],
+            ];
+
+            try {
+                themeCards.forEach((card) => {
+                    root.dataset.theme = card.dataset.themeChoice;
+                    const themeStyles = getComputedStyle(root);
+                    tokenPairs.forEach(([swatchToken, themeToken]) => {
+                        const value = themeStyles.getPropertyValue(themeToken).trim();
+                        if (value) card.style.setProperty(swatchToken, value);
+                    });
+                });
+            } finally {
+                if (originalTheme) {
+                    root.dataset.theme = originalTheme;
+                } else {
+                    root.removeAttribute('data-theme');
+                }
+            }
+        }
+
+        initializeThemeSwatches();
 
         function updateSettingsHeaderStats() {
             if (settingsSectionCount) {
