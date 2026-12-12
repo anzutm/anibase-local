@@ -3,22 +3,45 @@
 {% block title %}Settings - AniBase{% endblock %}
 {% block meta_description %}Manage library paths, playback, integrations, and automation on AniBase.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='21') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='31') }}">
 {% endblock %}
 {% block body_class %}settings-body settings-v2-body{% endblock %}
 
 {% block content %}
-<div class="settings-film-grain" aria-hidden="true"></div>
 <div class="settings-top-mask" aria-hidden="true"></div>
 
 <section class="settings-page settings-v2-shell">
+    <header class="settings-page-header">
+        <div>
+            <p class="settings-eyebrow">Settings <span aria-hidden="true">&middot;</span> <span id="settingsSectionCount">—</span> Sections</p>
+            <h1 class="settings-title">Settings</h1>
+            <p class="settings-subtitle">Paths, playback, integrations, and storage.</p>
+            <div class="settings-stat-strip" aria-label="Settings overview">
+                <div class="settings-stat-item">
+                    <span class="settings-stat-label">Library</span>
+                    <strong class="settings-stat-value" id="settingsLibraryStat">—</strong>
+                </div>
+                <span class="settings-stat-divider" aria-hidden="true"></span>
+                <div class="settings-stat-item">
+                    <span class="settings-stat-label">Movies</span>
+                    <strong class="settings-stat-value" id="settingsMoviesStat">—</strong>
+                </div>
+                <span class="settings-stat-divider" aria-hidden="true"></span>
+                <div class="settings-stat-item">
+                    <span class="settings-stat-label">Storage</span>
+                    <strong class="settings-stat-value" id="settingsStorageStat">—</strong>
+                </div>
+                <span class="settings-stat-divider" aria-hidden="true"></span>
+                <div class="settings-stat-item">
+                    <span class="settings-stat-label">Theme</span>
+                    <strong class="settings-stat-value" id="settingsThemeStat">—</strong>
+                </div>
+            </div>
+        </div>
+    </header>
+
     <div class="settings-workspace">
         <aside class="settings-rail">
-            <header class="settings-rail-head">
-                <h1 class="settings-title">Settings</h1>
-                <p class="settings-subtitle">Paths, playback, integrations, and storage.</p>
-            </header>
-
             <div class="settings-nav-filter">
                 <svg class="settings-nav-filter-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="11" cy="11" r="8"></circle>
@@ -54,7 +77,6 @@
                 </div>
             </nav>
 
-            <button type="button" class="settings-nav-show-all" id="settingsShowAllBtn">Show all sections</button>
         </aside>
 
         <div class="settings-canvas">
@@ -284,7 +306,7 @@
                         <div class="settings-row">
                             <div class="settings-row-meta">
                                 <label class="settings-label">Theme Preset</label>
-                                <p class="settings-helper">Applies across all pages, overlays, and player controls.</p>
+                                <p class="settings-helper">Applies live as a preview; click Save Settings to keep.</p>
                             </div>
                             <div class="settings-row-control">
                                 <div class="theme-preset-grid" role="radiogroup" aria-label="Theme Preset">
@@ -306,10 +328,6 @@
                                         <span class="theme-preset-copy">
                                             <strong>{{ t_name }}</strong>
                                             <small>{{ t_desc }}</small>
-                                        </span>
-                                        <span class="theme-preview-chip" aria-hidden="true">
-                                            <span class="theme-chip-highlight"></span>
-                                            <span class="theme-chip-btn"></span>
                                         </span>
                                         <span class="theme-active-label" aria-hidden="true">Active</span>
                                     </label>
@@ -1452,6 +1470,10 @@
                 </div>
             </form>
 
+            <p class="settings-filter-empty" id="settingsFilterEmpty" role="status" hidden>
+                No settings match your search. Clear the filter to see all categories.
+            </p>
+
             <!-- 10. Backup & Restore (kept strictly outside #settingsPreferencesForm) -->
             <section class="settings-card settings-backup-card" id="settings-backup">
                 <div class="settings-card-head">
@@ -1629,5 +1651,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/settings.js', v='10') }}" defer></script>
+<script src="{{ url_for('static', filename='js/settings.js', v='13') }}" defer></script>
 {% endblock %}
