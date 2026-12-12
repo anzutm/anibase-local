@@ -138,9 +138,6 @@
     color: color-mix(in srgb, var(--cyan) 70%, rgba(255, 255, 255, 0.5));
 }
 
-.support-page .studio-grid .poster-card-meta span:first-child {
-    color: #fbbf24;
-}
 
 .support-page .studio-grid .play-hover-btn {
     display: inline-flex;

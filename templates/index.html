@@ -5,7 +5,7 @@
 
 {% block body_class %}home-page{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css', v='119') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css', v='121') }}">
 {% if featured_slides %}
 <link rel="preload" as="image" href="{{ url_for('banner', anime_name=featured_slides[0].anime.name) }}" fetchpriority="high">
 {% endif %}
@@ -185,7 +185,6 @@
                     decoding="async"
                     width="225"
                     height="330"
-                    onerror="this.classList.add('is-broken');this.src='{{ url_for('static', filename='img/arcana.jpg') }}';this.onerror=null;"
                 >
 
                 {% if anime.watch_status_kind != 'not_started' %}
@@ -286,7 +285,6 @@
                     decoding="async"
                     width="225"
                     height="330"
-                    onerror="this.classList.add('is-broken');this.src='{{ url_for('static', filename='img/arcana.jpg') }}';this.onerror=null;"
                 >
 
                 {% if movie.watch_status_kind != 'not_started' %}
@@ -472,5 +470,5 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/home-motion.js', v='10') }}"></script>
 <script src="{{ url_for('static', filename='js/home-scatter.js', v='30') }}"></script>
-<script src="{{ url_for('static', filename='js/home.js', v='2') }}"></script>
+<script src="{{ url_for('static', filename='js/home.js', v='3') }}"></script>
 {% endblock %}
