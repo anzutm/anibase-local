@@ -91,11 +91,11 @@ Four themes: `:root` **Dark Blue** (default), `[data-theme="dark-green"]`, `[dat
 | Settings | `settings.html` | `settings.css`, `settings.js` | `/settings`, `api/settings_routes.py`, `api/backup_routes.py`, `api/path_routes.py`, `anibase/player.py` |
 | MAL Profile | `mal_profile.html` | `mal-profile.css`, `mal-profile.js` | `/profile`, `/mal/profile`, `api/tracking_routes.py`, `integrations/mal.py` |
 | External Anime | `external_anime.html` | `external-anime.css`, `external-anime.js` | `/anime/external/<id>`, `/anime/external/mal/<id>`, `routes_pages.py`, `metadata.py` |
+| Setup & Setup Loading | `setup.html`, `setup_loading.html` | `setup.css`, `setup-loading.css`, `setup.js`, `setup-loading.js` | `/setup`, `/setup/sync`, `routes_pages.py`, `api/settings_routes.py`, `scanner.py` |
 
 ### Remaining v1 Surfaces — open for v2 redesign
 
 - **About:** `templates/project-overview.html`, `static/css/about.css` | `/about`.
-- **Setup:** `templates/setup.html` (`static/css/setup.css`), `templates/setup_loading.html` (`static/css/setup-loading.css`, `static/js/setup-loading.js`).
 
 ## 6. `design-taste-frontend` Skill Integration
 

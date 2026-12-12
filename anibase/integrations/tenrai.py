@@ -591,3 +591,182 @@ def get_cached_tenrai_seiyuu_detail(mal_id, staff_name=None):
         payload["source"] = "Tenrai"
         write_seiyuu_cache(cache_key, payload)
     return payload, error
+
+
+def _extract_tenrai_trailer(trailer_raw):
+    if not isinstance(trailer_raw, dict):
+        return None
+    tid = str(trailer_raw.get("youtube_id") or "").strip()
+    embed_raw = str(trailer_raw.get("embed_url") or "").strip()
+    if not tid and embed_raw:
+        match = re.search(r"/embed/([A-Za-z0-9_-]{6,})", embed_raw)
+        if match:
+            tid = match.group(1)
+    if not tid:
+        return None
+    thumb = ((trailer_raw.get("images") or {}).get("maximum_image_url")
+             or (trailer_raw.get("images") or {}).get("large_image_url")
+             or f"https://img.youtube.com/vi/{tid}/hqdefault.jpg")
+    return {
+        "site": "youtube",
+        "id": tid,
+        "watch_url": trailer_raw.get("url") or f"https://www.youtube.com/watch?v={tid}",
+        "embed_url": f"https://www.youtube-nocookie.com/embed/{tid}",
+        "thumbnail": thumb,
+    }
+
+
+def fetch_tenrai_external_anime_metadata(mal_id=None, title_hint=None):
+    """Fallback adapter for the External Anime page using Tenrai endpoints."""
+    normalized_mal_id = normalize_provider_id(mal_id)
+    if normalized_mal_id is None and title_hint:
+        search_payload = fetch_tenrai_json("/anime", {"q": str(title_hint).strip(), "limit": 5})
+        candidates = unwrap_tenrai_data(search_payload)
+        if isinstance(candidates, list) and candidates and isinstance(candidates[0], dict):
+            normalized_mal_id = normalize_provider_id(candidates[0].get("mal_id"))
+    if normalized_mal_id is None:
+        return None
+
+    anime_payload = fetch_tenrai_json(f"/anime/{normalized_mal_id}/full")
+    anime = unwrap_tenrai_data(anime_payload)
+    if not isinstance(anime, dict):
+        return None
+
+    characters_payload = fetch_tenrai_json(f"/anime/{normalized_mal_id}/characters")
+    recommendations_payload = fetch_tenrai_json(f"/anime/{normalized_mal_id}/recommendations")
+
+    title_english = anime.get("title_english")
+    title_romaji = anime.get("title")
+    title_native = anime.get("title_japanese")
+    display_name = title_english or title_romaji or title_native or f"Anime MAL #{normalized_mal_id}"
+
+    poster_url = tenrai_image_url(anime.get("images"))
+    if not poster_url:
+        try:
+            poster_url = url_for("static", filename="img/arcana.jpg")
+        except RuntimeError:
+            poster_url = "/static/img/arcana.jpg"
+
+    studios = anime.get("studios") or []
+    main_studio = studios[0].get("name") if studios and isinstance(studios[0], dict) else None
+
+    score = anime.get("score")
+    try:
+        score = round(float(score) * 10, 1) if score is not None else None
+    except (TypeError, ValueError):
+        score = None
+
+    aired = anime.get("aired") if isinstance(anime.get("aired"), dict) else {}
+    start_raw = aired.get("from")
+    end_raw = aired.get("to")
+    start_str = start_raw[:10] if isinstance(start_raw, str) and len(start_raw) >= 10 else None
+    end_str = end_raw[:10] if isinstance(end_raw, str) and len(end_raw) >= 10 else None
+
+    status_norm = normalize_tenrai_status(anime.get("status"))
+    broadcast = anime.get("broadcast") if isinstance(anime.get("broadcast"), dict) else None
+    next_airing = None
+    if status_norm == "RELEASING":
+        next_at = get_next_tenrai_broadcast_at(broadcast)
+        if next_at:
+            now_ts = int(time.time())
+            next_airing = {
+                "episode": None,
+                "airingAt": next_at,
+                "timeUntilAiring": max(0, next_at - now_ts),
+                "formatted_countdown": None,
+            }
+
+    characters = []
+    raw_chars = unwrap_tenrai_data(characters_payload)
+    if isinstance(raw_chars, list):
+        for item in raw_chars[:18]:
+            if not isinstance(item, dict):
+                continue
+            c_node = item.get("character") or {}
+            c_name = c_node.get("name")
+            if not c_name:
+                continue
+            jp_va = next(
+                (v for v in (item.get("voice_actors") or [])
+                 if isinstance(v, dict) and str(v.get("language", "")).lower() == "japanese"),
+                None,
+            )
+            person = (jp_va or {}).get("person") or {}
+            va_mal_id = normalize_provider_id(person.get("mal_id"))
+            characters.append({
+                "character_id": normalize_provider_id(c_node.get("mal_id")),
+                "character_name": c_name,
+                "character_native": None,
+                "character_image": tenrai_image_url(c_node.get("images")),
+                "role": item.get("role"),
+                "va_id": va_mal_id,
+                "va_provider": _constants.TENRAI_METADATA_PROVIDER if va_mal_id else None,
+                "va_name": person.get("name") or None,
+                "va_native": None,
+                "va_image": tenrai_image_url(person.get("images")),
+            })
+
+    relations = [
+        {
+            "id": None,
+            "id_mal": rel.get("mal_id"),
+            "relation_type": rel.get("relation"),
+            "format": rel.get("type"),
+            "status": rel.get("status"),
+            "title": rel.get("title"),
+            "title_romaji": rel.get("title_romaji"),
+            "poster": rel.get("poster"),
+        }
+        for rel in adapt_tenrai_relations(anime_payload)
+    ]
+
+    recommendations = [
+        {
+            "id": None,
+            "id_mal": rec.get("mal_id"),
+            "format": rec.get("type"),
+            "status": rec.get("status"),
+            "score": None,
+            "title": rec.get("title"),
+            "title_romaji": rec.get("title_romaji"),
+            "poster": rec.get("poster"),
+        }
+        for rec in adapt_tenrai_recommendations(recommendations_payload, limit=12)
+    ]
+
+    return {
+        "id": None,
+        "id_mal": normalized_mal_id,
+        "name": display_name,
+        "title_english": title_english,
+        "title_romaji": title_romaji,
+        "title_native": title_native,
+        "synonyms": anime.get("title_synonyms") or [],
+        "description": anime.get("synopsis"),
+        "format": normalize_tenrai_format(anime.get("type")),
+        "status": status_norm,
+        "season": str(anime.get("season") or "").upper() or None,
+        "year": anime.get("year"),
+        "episodes": anime.get("episodes"),
+        "duration": parse_tenrai_duration(anime.get("duration")),
+        "start_date": start_str,
+        "end_date": end_str,
+        "score": score,
+        "mean_score": score,
+        "popularity": anime.get("members"),
+        "favourites": anime.get("favorites"),
+        "genres": tenrai_named_values(anime.get("genres")),
+        "tags": tenrai_named_values(anime.get("themes"))[:8],
+        "poster": poster_url,
+        "banner": None,
+        "cover_color": None,
+        "studio": main_studio,
+        "trailer": _extract_tenrai_trailer(anime.get("trailer")),
+        "next_airing": next_airing,
+        "characters": characters,
+        "relations": relations,
+        "recommendations": recommendations,
+        "anilist_url": None,
+        "mal_url": anime.get("url") or f"https://myanimelist.net/anime/{normalized_mal_id}",
+        "provider": "Tenrai",
+    }

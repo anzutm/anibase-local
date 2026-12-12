@@ -1,279 +1,114 @@
-/* ============================================================================
-   AniBase 2026 Obsidian Glass — Setup Loading / Library Preparation Stylesheet
-   Unified with Setup, Topbar, Home, Anime Detail & Schedule
-   ============================================================================ */
+/* ==========================================================================
+   AniBase v2 — Setup Loading / Indexing Monitor Surface
+   100% --v2-* tokens (Dark Blue, Dark Green, Dark Orange, Crimson Rose)
+   ========================================================================== */
 
 body.setup-loading-body {
-    --prep-accent: var(--primary-hover, var(--cyan, #38bdf8));
-    --prep-soft: color-mix(in srgb, var(--prep-accent) 14%, transparent);
-    --prep-border: rgba(255, 255, 255, 0.085);
-    --prep-accent-border: color-mix(in srgb, var(--prep-accent) 44%, rgba(255, 255, 255, 0.12));
-    --prep-muted: rgba(148, 163, 184, 0.9);
-
-    padding: 0;
-    margin: 0;
-    background: #06080d !important;
-    color: #f8fafc;
-    min-height: 100svh;
-    overflow-x: hidden;
+    background: var(--v2-canvas);
+    color: var(--v2-ink);
 }
 
-.setup-loading-body > main {
-    margin: 0;
-    padding: 0;
-    max-width: none;
+.prep-page {
+    --prep-edge: clamp(24px, 4.5vw, 64px);
+    --prep-hairline: color-mix(in srgb, var(--v2-glass-border) 60%, transparent);
+    --prep-err: #f97316;
+
+    width: 100%;
+    min-height: 100dvh;
+    padding: 36px var(--prep-edge);
+    font-family: var(--font-sans);
+    color: var(--v2-ink);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-.preparation {
-    position: relative;
-    width: min(1200px, calc(100% - 64px));
-    min-height: 100svh;
+.prep-page *,
+.prep-page *::before,
+.prep-page *::after {
+    box-sizing: border-box;
+}
+
+.prep-shell {
+    width: 100%;
+    max-width: 680px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    padding: 28px 0 28px;
 }
 
-.prep-ambient {
-    position: fixed;
-    inset: 0;
-    background:
-        radial-gradient(ellipse 58% 50% at 14% 20%, color-mix(in srgb, var(--prep-accent) 18%, transparent) 0%, transparent 72%),
-        radial-gradient(ellipse 46% 42% at 86% 80%, color-mix(in srgb, var(--prep-accent) 11%, transparent) 0%, transparent 72%);
-    pointer-events: none;
-    z-index: 0;
-}
+/* ==========================================================================
+   1. Standalone Brand Header
+   ========================================================================== */
 
-.preparation > *:not(.prep-ambient) {
-    position: relative;
-    z-index: 1;
-}
-
-/* ---------- Header Brand Bar ---------- */
-
-.prep-brand {
+.prep-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding-bottom: 22px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--prep-hairline);
+}
+
+.prep-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--v2-ink);
+}
+
+.prep-brand-mark {
+    display: block;
+    flex-shrink: 0;
+}
+
+.prep-brand-dot {
+    fill: var(--v2-accent);
 }
 
 .prep-wordmark {
-    font-size: 22px;
-    font-weight: 860;
-    letter-spacing: -0.04em;
-    color: #ffffff;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: color-mix(in srgb, var(--v2-ink) 80%, transparent);
 }
 
-.prep-wordmark span {
-    color: var(--prep-accent);
+.prep-wordmark b {
+    font-weight: 700;
+    color: var(--v2-ink);
 }
 
-.prep-brand-pill {
-    display: inline-flex;
-    align-items: center;
-    height: 28px;
-    padding: 0 13px;
-    border-radius: 999px;
-    background: rgba(15, 21, 36, 0.78);
-    border: 1px solid var(--prep-border);
-    color: rgba(203, 213, 225, 0.78);
-    font-size: 10px;
-    font-weight: 760;
-    letter-spacing: 0.14em;
-}
-
-/* ---------- Main 2-Column Layout ---------- */
-
-.prep-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-    align-items: center;
-    gap: clamp(32px, 5vw, 72px);
-    margin: 44px 0;
-}
-
-.prep-eyebrow {
-    margin: 0;
-    color: var(--prep-accent);
-    font-size: 10.5px;
-    font-weight: 800;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-}
-
-.prep-intro h1 {
-    margin: 16px 0 16px;
-    font-size: clamp(36px, 4.4vw, 58px);
-    font-weight: 860;
-    letter-spacing: -0.045em;
-    line-height: 1.05;
-    color: #ffffff;
-}
-
-.prep-intro h1 em {
-    color: var(--prep-accent);
-    font-style: normal;
-}
-
-.prep-description {
-    max-width: 400px;
-    margin: 0;
-    font-size: 14.5px;
-    line-height: 1.72;
-    color: var(--prep-muted);
-}
-
-/* ---------- Layered Obsidian Poster Stack Illustration ---------- */
-
-.prep-art {
-    position: relative;
-    height: 176px;
-    display: flex;
-    align-items: center;
-    margin: 32px 0 24px;
-    padding-left: 16px;
-}
-
-.prep-art-card {
-    position: relative;
-    width: 106px;
-    height: 144px;
-    border-radius: 15px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: linear-gradient(155deg, rgba(16, 23, 40, 0.94), rgba(8, 12, 22, 0.96));
-    box-shadow: 0 18px 38px rgba(0, 0, 0, 0.52);
-    overflow: hidden;
-}
-
-.prep-art-card.card-back {
-    transform: rotate(-11deg) translateY(4px);
-    background: linear-gradient(155deg, color-mix(in srgb, var(--prep-accent) 14%, #0b1120), #070b14);
-    border-color: color-mix(in srgb, var(--prep-accent) 28%, rgba(255, 255, 255, 0.08));
-}
-
-.prep-art-card.card-mid {
-    margin-left: -34px;
-    transform: rotate(-2deg) translateY(-8px);
-    background: linear-gradient(155deg, color-mix(in srgb, var(--prep-accent) 20%, #0d1526), #080d17);
-    border-color: color-mix(in srgb, var(--prep-accent) 36%, rgba(255, 255, 255, 0.1));
-}
-
-.prep-art-card.card-front {
-    margin-left: -32px;
-    transform: rotate(8deg) translateY(2px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    padding: 14px;
-    border-color: var(--prep-accent-border);
-    background: linear-gradient(155deg, rgba(16, 24, 42, 0.98), rgba(9, 13, 24, 0.98));
-    animation: prepFloat 4.2s ease-in-out infinite;
-}
-
-.prep-art-card.card-front::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 16%;
-    right: 16%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--prep-accent), transparent);
-}
-
-.prep-play-disc {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: var(--prep-accent);
-    color: #080b12;
-    box-shadow: 0 8px 24px color-mix(in srgb, var(--prep-accent) 44%, transparent);
-}
-
-.prep-play-disc svg {
-    transform: translateX(1.5px);
-}
-
-.prep-art-bars {
-    width: 100%;
-    display: grid;
-    gap: 5px;
-}
-
-.prep-art-bars span {
-    display: block;
-    height: 5px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.16);
-}
-
-.prep-art-bars span:last-child {
-    width: 64%;
-    background: rgba(255, 255, 255, 0.08);
-}
-
-@keyframes prepFloat {
-    0%, 100% { transform: rotate(8deg) translateY(2px); }
-    50% { transform: rotate(8deg) translateY(-5px); }
-}
-
-.prep-privacy {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 30px;
-    padding: 0 13px;
-    border-radius: 999px;
-    background: rgba(15, 21, 36, 0.72);
-    border: 1px solid var(--prep-border);
-    color: rgba(203, 213, 225, 0.78);
-    font-size: 11.5px;
+.prep-header-label {
+    font-size: 11px;
     font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--v2-muted);
 }
 
-.prep-privacy svg {
-    color: var(--prep-accent);
+/* ==========================================================================
+   2. Intro & Live State Indicator
+   ========================================================================== */
+
+.prep-intro {
+    padding: 36px 0 28px;
 }
 
-/* ---------- Right Column: Live Progress Panel ---------- */
-
-.prep-panel {
-    position: relative;
-    min-width: 0;
-    padding: 30px 32px;
-    border-radius: 24px;
-    background: linear-gradient(160deg, rgba(13, 19, 33, 0.95) 0%, rgba(9, 13, 23, 0.97) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    box-shadow:
-        0 24px 56px rgba(0, 0, 0, 0.52),
-        inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    overflow: hidden;
-}
-
-.prep-panel::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 16%;
-    right: 16%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--prep-accent) 68%, #ffffff), transparent);
-    opacity: 0.85;
-    pointer-events: none;
-}
-
-.prep-head {
+.prep-eyebrow-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    margin-bottom: 10px;
+}
+
+.prep-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--v2-muted);
 }
 
 .prep-state-pill {
@@ -283,212 +118,238 @@ body.setup-loading-body {
     height: 26px;
     padding: 0 11px;
     border-radius: 999px;
-    background: var(--prep-soft);
-    border: 1px solid var(--prep-accent-border);
-    color: var(--prep-accent);
-    font-size: 11px;
-    font-weight: 760;
-    white-space: nowrap;
+    border: 1px solid var(--v2-accent-border);
+    background: var(--v2-accent-soft);
+    color: var(--v2-accent-bright);
+    font-size: 12px;
+    font-weight: 600;
 }
 
-.prep-state-pill::before {
-    content: "";
+.prep-live-dot {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: currentColor;
-    box-shadow: 0 0 8px currentColor;
-    animation: prepPulse 1.8s ease-in-out infinite;
+    background: var(--v2-accent-bright);
+    animation: prepPulse 1.6s ease-in-out infinite;
+    flex-shrink: 0;
 }
 
-@keyframes prepPulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.4; transform: scale(0.8); }
+.prep-page[data-error="true"] .prep-state-pill {
+    border-color: color-mix(in srgb, var(--prep-err) 45%, transparent);
+    background: color-mix(in srgb, var(--prep-err) 12%, var(--v2-surface));
+    color: var(--prep-err);
 }
 
-.preparation[data-error] .prep-state-pill {
-    background: rgba(239, 68, 68, 0.14);
-    border-color: rgba(248, 113, 113, 0.38);
-    color: #fca5a5;
-}
-
-.preparation[data-error] .prep-state-pill::before {
+.prep-page[data-error="true"] .prep-live-dot {
+    background: var(--prep-err);
     animation: none;
 }
 
-.prep-panel h2 {
-    margin: 22px 0 8px;
-    font-size: 24px;
-    font-weight: 820;
-    line-height: 1.25;
-    letter-spacing: -0.025em;
-    color: #ffffff;
+@keyframes prepPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
 }
 
-#setupLoadingText {
+.prep-intro h1 {
+    margin: 0 0 8px;
+    font-size: clamp(26px, 3vw, 34px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+    color: var(--v2-ink);
+}
+
+.prep-subtitle {
     margin: 0;
-    min-height: 40px;
-    color: var(--prep-muted);
+    max-width: 560px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--v2-muted);
+}
+
+/* ==========================================================================
+   3. Progress Strip & Bar
+   ========================================================================== */
+
+.prep-status-block {
+    padding: 26px 0;
+    border-top: 1px solid var(--prep-hairline);
+    border-bottom: 1px solid var(--prep-hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.prep-status-copy h2 {
+    margin: 0 0 4px;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--v2-ink);
+}
+
+.prep-status-copy p {
+    margin: 0;
     font-size: 13.5px;
-    line-height: 1.65;
+    line-height: 1.5;
+    color: var(--v2-muted);
+}
+
+.prep-page[data-error="true"] .prep-status-copy h2 {
+    color: var(--prep-err);
 }
 
 .prep-metrics {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 12px;
-    margin-top: 22px;
+    gap: 16px;
 }
 
 .prep-metrics strong {
-    font-size: 38px;
-    font-weight: 860;
-    letter-spacing: -0.04em;
-    color: #ffffff;
-    font-variant-numeric: tabular-nums;
+    font-size: clamp(28px, 3.2vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
     line-height: 1;
-}
-
-.prep-count-pill {
-    display: inline-flex;
-    align-items: center;
-    height: 28px;
-    padding: 0 12px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    color: rgba(226, 232, 240, 0.86);
-    font-size: 12px;
-    font-weight: 680;
+    color: var(--v2-ink);
     font-variant-numeric: tabular-nums;
 }
 
-/* Glowing Pill Progress Track */
+.prep-count {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--v2-muted);
+    font-variant-numeric: tabular-nums;
+}
+
 .prep-track {
     position: relative;
-    height: 7px;
-    overflow: hidden;
-    margin: 14px 0 28px;
+    width: 100%;
+    height: 4px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--v2-surface);
+    overflow: hidden;
 }
 
-.prep-track > span {
+.prep-track span {
     display: block;
-    width: 0;
     height: 100%;
+    width: 0;
     border-radius: inherit;
-    background: var(--prep-accent);
-    box-shadow: 0 0 14px color-mix(in srgb, var(--prep-accent) 55%, transparent);
-    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    background: var(--v2-accent);
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.prep-track:not([aria-valuenow]) > span {
-    width: 34%;
-    animation: prep-scan 1.5s ease-in-out infinite alternate;
+.prep-track:not([aria-valuenow]) span {
+    width: 32%;
+    animation: prepIndeterminate 1.4s ease-in-out infinite;
 }
 
-@keyframes prep-scan {
-    from { transform: translateX(-10%); }
-    to { transform: translateX(205%); }
+.prep-page[data-error="true"] .prep-track span {
+    background: var(--prep-err);
+    animation: none;
 }
 
-/* Preparation Stage Timeline */
+@keyframes prepIndeterminate {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(340%); }
+}
+
+/* ==========================================================================
+   4. Stage List
+   ========================================================================== */
+
 .prep-steps {
-    position: relative;
-    display: grid;
-    gap: 16px;
     list-style: none;
     margin: 0;
-    padding: 0;
-}
-
-.prep-steps::before {
-    content: "";
-    position: absolute;
-    top: 18px;
-    bottom: 18px;
-    left: 16px;
-    width: 1px;
-    background: rgba(255, 255, 255, 0.1);
-    pointer-events: none;
+    padding: 12px 0;
+    display: flex;
+    flex-direction: column;
 }
 
 .prep-steps li {
-    position: relative;
-    z-index: 1;
     display: flex;
-    gap: 14px;
     align-items: center;
-    padding: 10px 12px;
-    margin: 0 -12px;
-    border-radius: 14px;
-    border: 1px solid transparent;
-    color: rgba(148, 163, 184, 0.72);
-    transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--prep-hairline);
+    opacity: 0.48;
+    transition: opacity 0.2s ease;
 }
 
-.prep-steps li[aria-current="step"] {
-    background: rgba(255, 255, 255, 0.035);
-    border-color: rgba(255, 255, 255, 0.08);
-    color: #e2e8f0;
+.prep-steps li[aria-current="step"],
+.prep-steps li.is-done {
+    opacity: 1;
 }
 
-.prep-steps li > span,
-.prep-step-badge {
-    display: grid;
-    place-items: center;
-    flex: 0 0 34px;
-    width: 34px;
-    height: 34px;
+.prep-step-num {
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
-    background: #0b101d;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    color: rgba(148, 163, 184, 0.85);
+    border: 1px solid var(--v2-glass-border);
+    background: var(--v2-surface);
+    color: var(--v2-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     font-size: 11px;
-    font-weight: 800;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+    flex-shrink: 0;
 }
 
-.prep-steps strong {
+.prep-step-num .step-check {
+    display: none;
+}
+
+.prep-steps li[aria-current="step"] .prep-step-num {
+    border-color: var(--v2-accent-border);
+    background: var(--v2-accent-soft);
+    color: var(--v2-accent-bright);
+}
+
+.prep-steps li.is-done .prep-step-num {
+    border-color: var(--v2-accent-border);
+    background: var(--v2-accent);
+    color: var(--v2-ink-dark);
+}
+
+.prep-steps li.is-done .step-idx {
+    display: none;
+}
+
+.prep-steps li.is-done .step-check {
     display: block;
-    font-size: 13.5px;
-    font-weight: 740;
-    color: rgba(226, 232, 240, 0.82);
 }
 
-.prep-steps small {
-    display: block;
-    margin-top: 2px;
-    font-size: 12px;
-    line-height: 1.45;
-    color: rgba(148, 163, 184, 0.76);
+.prep-step-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
 }
 
-.prep-steps [aria-current] strong {
-    color: #ffffff;
+.prep-step-body strong {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--v2-ink);
+    line-height: 1.3;
 }
 
-.prep-steps [aria-current] > span {
-    background: var(--prep-soft);
-    border-color: var(--prep-accent);
-    color: var(--prep-accent);
-    box-shadow: 0 0 14px color-mix(in srgb, var(--prep-accent) 28%, transparent);
+.prep-step-body small {
+    font-size: 12.5px;
+    color: var(--v2-muted);
+    line-height: 1.4;
 }
 
-.prep-steps .is-done > span {
-    background: rgba(16, 185, 129, 0.16);
-    border-color: rgba(52, 211, 153, 0.45);
-    color: #34d399;
-}
+/* ==========================================================================
+   5. Error Action Bar, Note & Footer Colophon
+   ========================================================================== */
 
-/* Error / Recovery Actions */
 .prep-actions {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
     margin-top: 24px;
 }
@@ -506,96 +367,104 @@ body.setup-loading-body {
     height: 40px;
     padding: 0 18px;
     border-radius: 999px;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 760;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
     text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
-    transition: transform 0.18s ease, filter 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
 }
 
 .prep-btn-primary {
-    background: var(--prep-accent);
     border: 1px solid transparent;
-    color: #080b12;
-    box-shadow: 0 8px 20px color-mix(in srgb, var(--prep-accent) 26%, transparent);
+    background: var(--v2-ink);
+    color: var(--v2-ink-dark);
 }
 
 .prep-btn-primary:hover {
-    filter: brightness(1.08);
+    background: var(--v2-accent-bright);
+    color: var(--v2-ink-dark);
     transform: translateY(-1px);
 }
 
 .prep-btn-secondary {
-    background: rgba(15, 21, 36, 0.8);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    color: #f1f5f9;
+    border: 1px solid var(--v2-glass-border);
+    background: var(--v2-surface);
+    color: var(--v2-ink);
+    font-weight: 500;
 }
 
 .prep-btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.09);
-    border-color: var(--prep-accent-border);
-    color: #ffffff;
-    transform: translateY(-1px);
+    border-color: var(--v2-accent-border);
+    background: var(--v2-accent-soft);
+}
+
+.prep-page :is(button, a):focus-visible {
+    outline: 2px solid var(--v2-accent-border);
+    outline-offset: 2px;
 }
 
 .prep-note {
-    margin: 24px 0 0;
-    padding-top: 16px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    color: rgba(148, 163, 184, 0.78);
-    font-size: 12px;
-    line-height: 1.6;
+    margin: 20px 0 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--v2-muted);
 }
 
 .prep-note a {
-    color: var(--prep-accent);
+    color: var(--v2-accent-bright);
+    text-decoration: none;
 }
 
-.prep-footer {
-    padding-top: 16px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-    color: rgba(148, 163, 184, 0.62);
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-align: center;
+.prep-note a:hover {
+    text-decoration: underline;
 }
 
-/* ---------- Responsive ---------- */
+.prep-colophon {
+    margin-top: 28px;
+    padding: 18px 0 0;
+    border-top: 1px solid var(--prep-hairline);
+    font-size: 12px;
+    color: var(--v2-muted);
+}
 
-@media (max-width: 860px) {
-    .preparation {
-        width: calc(100% - 32px);
-        padding: 20px 0 24px;
+/* ==========================================================================
+   6. Responsive & Reduced Motion
+   ========================================================================== */
+
+@media (max-width: 768px) {
+    .prep-page {
+        align-items: flex-start;
+        padding: 24px var(--prep-edge) 40px;
     }
 
-    .prep-brand-pill {
-        display: none;
+    .prep-intro {
+        padding: 28px 0 22px;
+    }
+}
+
+@media (max-width: 520px) {
+    .prep-eyebrow-row {
+        flex-wrap: wrap;
     }
 
-    .prep-layout {
-        grid-template-columns: 1fr;
-        gap: 28px;
-        margin: 28px 0;
+    .prep-actions {
+        flex-direction: column;
+        align-items: stretch;
     }
 
-    .prep-art,
-    .prep-privacy {
-        display: none;
-    }
-
-    .prep-panel {
-        padding: 22px 20px;
-        border-radius: 20px;
+    .prep-btn-primary,
+    .prep-btn-secondary {
+        width: 100%;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .prep-track > span,
-    .prep-art-card.card-front,
-    .prep-state-pill::before {
-        animation: none !important;
-        transition: none !important;
+    .prep-page *,
+    .prep-page *::before,
+    .prep-page *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
     }
 }
