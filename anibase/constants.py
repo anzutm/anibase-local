@@ -230,7 +230,7 @@ SHORTCUT_DEFINITIONS = [
                 "id": "previous_episode",
                 "label": "Previous Episode",
                 "description": "Switch immediately to previous episode",
-                "default": "Shift+P",
+                "default": "Shift+B",
             },
             {
                 "id": "next_episode",
