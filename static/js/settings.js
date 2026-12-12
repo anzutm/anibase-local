@@ -526,6 +526,61 @@ document.addEventListener('DOMContentLoaded', () => {
         const screenshotPrefixInput = document.getElementById('screenshot_filename_prefix');
         const screenshotExampleEl = document.getElementById('screenshotFilenameExample');
         let libraryPathIndex = libraryPathList ? libraryPathList.querySelectorAll('.settings-path-row').length : 0;
+        const settingsSectionCount = document.getElementById('settingsSectionCount');
+        const settingsLibraryStat = document.getElementById('settingsLibraryStat');
+        const settingsMoviesStat = document.getElementById('settingsMoviesStat');
+        const settingsStorageStat = document.getElementById('settingsStorageStat');
+        const settingsThemeStat = document.getElementById('settingsThemeStat');
+
+        function updateSettingsHeaderStats() {
+            if (settingsSectionCount) {
+                settingsSectionCount.textContent = String(document.querySelectorAll('.settings-page .settings-card[id^="settings-"]').length);
+            }
+
+            const libraryCounts = Array.from(libraryPathList?.querySelectorAll('.path-feedback-detail') || [])
+                .map((item) => item.textContent.match(/(\d[\d,]*)\s+(?:anime\s+)?folders?\b/i))
+                .filter(Boolean)
+                .map((match) => Number(match[1].replace(/,/g, '')));
+            const configuredLibraryPaths = Array.from(libraryPathList?.querySelectorAll('input[name="library_paths"]') || [])
+                .filter((input) => input.value.trim()).length;
+            if (settingsLibraryStat) {
+                const totalFolders = libraryCounts.reduce((sum, count) => sum + count, 0);
+                settingsLibraryStat.textContent = libraryCounts.length
+                    ? `${totalFolders.toLocaleString('en-US')} folders`
+                    : configuredLibraryPaths ? '—' : '0 folders';
+            }
+
+            const movieFeedback = document.querySelector('#movie_path_feedback .path-feedback-detail')?.textContent || '';
+            const movieCount = movieFeedback.match(/(\d[\d,]*)\s+(?:movie\s+)?files?\b/i);
+            if (settingsMoviesStat) {
+                settingsMoviesStat.textContent = movieCount
+                    ? `${Number(movieCount[1].replace(/,/g, '')).toLocaleString('en-US')} files`
+                    : moviePathInput?.value.trim() ? '—' : '0 files';
+            }
+
+            const storageText = document.getElementById('libraryDiskText')?.textContent || '';
+            const storagePercent = storageText.match(/(\d+(?:\.\d+)?)%\s*(?:disk\s*)?used\b/i);
+            if (settingsStorageStat) {
+                settingsStorageStat.textContent = storagePercent ? `${storagePercent[1]}%` : '—';
+            }
+
+            const selectedTheme = document.querySelector('input[name="theme_preset"]:checked');
+            const themeName = selectedTheme?.closest('.theme-preset-card')?.querySelector('.theme-preset-copy strong')?.textContent.trim();
+            if (settingsThemeStat) {
+                settingsThemeStat.textContent = themeName || '—';
+            }
+        }
+
+        updateSettingsHeaderStats();
+        const statsObserver = new MutationObserver(updateSettingsHeaderStats);
+        [libraryPathList, document.getElementById('movie_path_feedback'), document.getElementById('libraryDiskText')]
+            .filter(Boolean)
+            .forEach((element) => statsObserver.observe(element, { childList: true, subtree: true, characterData: true }));
+        document.getElementById('settingsPreferencesForm')?.addEventListener('input', (event) => {
+            if (event.target.name === 'library_paths' || event.target.name === 'movie_path') {
+                updateSettingsHeaderStats();
+            }
+        });
 
         function updateScreenshotFilenamePreview() {
             if (!screenshotPrefixInput || !screenshotExampleEl) return;
@@ -1081,6 +1136,7 @@ document.addEventListener('DOMContentLoaded', () => {
             input.addEventListener('change', function () {
                 if (this.checked) {
                     document.documentElement.dataset.theme = this.value || 'dark-blue';
+                    updateSettingsHeaderStats();
                 }
             });
         });
@@ -2004,6 +2060,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function stopRecording() {
             if (!activeRecorderBtn) return;
+            const prevHtml = activeRecorderBtn.dataset.prevHtml;
+            if (prevHtml !== undefined) {
+                const display = activeRecorderBtn.querySelector('.shortcut-key-display');
+                if (display && activeRecorderBtn.classList.contains('is-recording')) {
+                    display.innerHTML = prevHtml;
+                }
+                delete activeRecorderBtn.dataset.prevHtml;
+            }
             activeRecorderBtn.classList.remove('is-recording');
             window.removeEventListener('keydown', handleRecordKeyDown, true);
             window.removeEventListener('click', handleOutsideClick, true);
@@ -2097,6 +2161,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (activeRecorderBtn) stopRecording();
             activeRecorderBtn = btn;
             recordingActionId = actionId;
+            const display = btn.querySelector('.shortcut-key-display');
+            if (display) {
+                btn.dataset.prevHtml = display.innerHTML;
+                display.innerHTML = '<span class="shortcut-recording-hint">Press key · Esc</span>';
+            }
             btn.classList.add('is-recording');
 
             setTimeout(() => {
@@ -2292,6 +2361,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const cards = Array.from(document.querySelectorAll('.settings-page .settings-card[id^="settings-"]'));
         const showAllBtn = document.getElementById('settingsShowAllBtn');
         const filterInput = document.getElementById('settingsQuickFilter');
+        const filterEmpty = document.getElementById('settingsFilterEmpty');
         const statusTriggers = Array.from(document.querySelectorAll('.settings-status-card[data-scroll-target], .settings-status-card[href^="#"], .settings-health-item[data-scroll-target]'));
         if (!navLinks.length || !cards.length) return;
 
@@ -2345,6 +2415,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (showAllBtn) {
                 showAllBtn.classList.toggle('is-active', showAllMode);
                 showAllBtn.textContent = showAllMode ? 'Show one section at a time' : 'Show all sections';
+                showAllBtn.setAttribute('aria-pressed', String(showAllMode));
+            }
+            if (filterEmpty) {
+                const hasVisibleCards = cards.some((card) => !card.classList.contains('is-tab-hidden'));
+                filterEmpty.hidden = !query || hasVisibleCards;
             }
             const stackEl = document.querySelector('.settings-stack');
             if (stackEl) {
@@ -2356,7 +2431,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const clean = String(rawTarget || '').replace(/^#/, '');
             const targetEl = document.getElementById(clean) || document.getElementById(activeId);
             if (!targetEl) return;
-            targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+            targetEl.scrollIntoView({ behavior, block: 'start' });
             if (targetEl.tagName === 'INPUT' || targetEl.tagName === 'SELECT') {
                 setTimeout(() => targetEl.focus(), 320);
             }
