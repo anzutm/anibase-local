@@ -52,7 +52,7 @@
     padding: 0 15px 0 11px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, .13);
-    background: rgba(9, 11, 13, .76);
+    background: var(--v2-modal-bg, rgba(22, 22, 24, 0.78));
     backdrop-filter: blur(18px) saturate(145%);
     -webkit-backdrop-filter: blur(18px) saturate(145%);
     box-shadow:
@@ -66,7 +66,7 @@
 
 #anibaseTopbar .home-micro-brand:hover {
     border-color: rgba(255, 255, 255, .24);
-    background: rgba(13, 16, 19, .86);
+    background: var(--v2-glass-bg-strong, rgba(24, 24, 26, 0.88));
 }
 
 #anibaseTopbar .home-brand-mark {
@@ -120,7 +120,7 @@
     z-index: -1;
     border-radius: inherit;
     border: 1px solid rgba(255, 255, 255, .11);
-    background: rgba(9, 11, 13, .76);
+    background: var(--v2-modal-bg, rgba(22, 22, 24, 0.78));
     backdrop-filter: blur(18px) saturate(145%);
     -webkit-backdrop-filter: blur(18px) saturate(145%);
     box-shadow:
@@ -242,7 +242,7 @@
     height: 14px;
     padding: 0 3.5px;
     border-radius: 999px;
-    border: 1.5px solid #090b0d;
+    border: 1.5px solid var(--v2-canvas, #141414);
     background: var(--topbar-accent);
     color: #04101c;
     display: inline-flex;
@@ -607,7 +607,7 @@
     border-radius: 6px;
     object-fit: cover;
     border: 1px solid rgba(255, 255, 255, .08);
-    background: #0a0d0f;
+    background: var(--v2-surface, #1c1c1e);
     flex-shrink: 0;
     box-shadow: 0 5px 12px rgba(0, 0, 0, .38);
 }
@@ -761,7 +761,7 @@
     object-fit: cover;
     border: 1px solid rgba(255, 255, 255, .08);
     border-radius: 6px;
-    background: #0a0d0f;
+    background: var(--v2-surface, #1c1c1e);
     box-shadow: 0 5px 12px rgba(0, 0, 0, .38);
 }
 
