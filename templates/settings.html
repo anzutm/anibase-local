@@ -3,7 +3,7 @@
 {% block title %}Settings - AniBase{% endblock %}
 {% block meta_description %}Manage library paths, playback, integrations, and automation on AniBase.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='35') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='36') }}">
 {% endblock %}
 {% block body_class %}settings-body settings-v2-body{% endblock %}
 
@@ -239,6 +239,7 @@
                     <section class="settings-card" id="settings-library">
                         <div class="settings-card-head">
                             <div>
+                                <span class="settings-section-eyebrow">Library</span>
                                 <h2>Library Folders</h2>
                                 <p>Choose the local folders AniBase scans and indexes.</p>
                             </div>
@@ -347,6 +348,7 @@
                     <section class="settings-card theme-settings-card" id="settings-appearance">
                         <div class="settings-card-head">
                             <div>
+                                <span class="settings-section-eyebrow">Appearance</span>
                                 <h2>Appearance</h2>
                                 <p>Select the accent palette used across AniBase.</p>
                             </div>
@@ -399,6 +401,7 @@
                     <section class="settings-card" id="settings-playback">
                         <div class="settings-card-head">
                             <div>
+                                <span class="settings-section-eyebrow">Playback</span>
                                 <h2>Media Player &amp; Playback</h2>
                                 <p>Configure external player integration and screenshot output.</p>
                             </div>
@@ -500,6 +503,7 @@
                     <section class="settings-card" id="settings-shortcuts">
                         <div class="settings-card-head settings-shortcuts-head">
                             <div>
+                                <span class="settings-section-eyebrow">Keyboard</span>
                                 <h2>Keyboard Shortcuts</h2>
                                 <p>Customize player keyboard controls. Click any keycap to record a new combination.</p>
                             </div>
@@ -617,6 +621,7 @@
                     <section class="settings-card" id="settings-integrations">
                         <div class="settings-card-head">
                             <div>
+                                <span class="settings-section-eyebrow">Connections</span>
                                 <h2>Integrations &amp; Network</h2>
                                 <p>Control Discord Rich Presence and local network access (LAN).</p>
                             </div>
@@ -741,6 +746,7 @@
                     <section class="settings-card" id="settings-myanimelist">
                         <div class="settings-card-head">
                             <div>
+                                <span class="settings-section-eyebrow">Tracking</span>
                                 <h2>MyAnimeList Auto-Scrobble</h2>
                                 <p>Automatically update your anime watch progress on MyAnimeList when episodes complete.</p>
                             </div>
@@ -912,6 +918,7 @@
                     <section class="settings-card settings-card--automation" id="settings-automation">
                         <div class="settings-card-head auto-import-head">
                             <div>
+                                <span class="settings-section-eyebrow">Automation</span>
                                 <h2>Auto Import Download</h2>
                                 <p>Move completed downloads into the matching anime folder automatically.</p>
                             </div>
@@ -1254,6 +1261,7 @@
                     <section class="settings-card" id="settings-desktop">
                         <div class="settings-card-head">
                             <div>
+                                <span class="settings-section-eyebrow">Desktop</span>
                                 <h2>Desktop &amp; Updates</h2>
                                 <p>Configure desktop window behavior, startup, and application updates.</p>
                             </div>
@@ -1414,6 +1422,7 @@
                     <section class="settings-card settings-card--danger settings-maintenance-card" id="settings-maintenance">
                         <div class="settings-card-head">
                             <div>
+                                <span class="settings-section-eyebrow">Maintenance</span>
                                 <h2>Cache &amp; Storage Maintenance</h2>
                                 <p>Monitor storage consumption, clean orphan cache data, and optimize the SQLite database. Your anime videos are never deleted.</p>
                             </div>
@@ -1539,6 +1548,7 @@
             <section class="settings-card settings-backup-card" id="settings-backup">
                 <div class="settings-card-head">
                     <div>
+                        <span class="settings-section-eyebrow">Backup</span>
                         <h2>Backup &amp; Restore</h2>
                         <p>Export your preferences, library paths, mappings, watch progress, and ratings to JSON, or preview and restore anytime.</p>
                     </div>
