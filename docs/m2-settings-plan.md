@@ -1,5 +1,5 @@
 ---
-status: in progress
+status: completed
 ---
 
 # Settings v2 polish plan
@@ -62,16 +62,22 @@ Polish only the Settings template, its CSS and JavaScript for the requested batc
 - Use two shortcut columns at 1200px and wider, with one column below; keep each row's label, description, keycap, and reset control together.
 - Reduce nested keycap pills, disable default-valued per-row resets, and mark modified rows subtly.
 - Align separators/highlights to the section edge and render subgroup labels as uppercase eyebrows with live item counts.
+- Keep the displayed key in sync after a recorded change; Escape still restores the prior value.
 - Preserve filtering, conflict feedback, action ids, form names, and storage behavior.
 
 ## Verification
 
 - Batches A–G passed JavaScript syntax, CSS brace balance, `git diff --check`, and 36 Settings path/shortcut tests; their browser checks passed on four themes and narrow widths.
 - Batch H Escape behavior was checked in the existing recorder code before implementation.
-- Batch H verification is in progress; commit and push each batch separately to `v2-redesign`.
+- H1 browser checks passed for row click, Enter, Space, Escape cancellation, and the hover edit cue.
+- H2 passed all 6 `tests.test_shortcuts` tests, JavaScript syntax, CSS brace balance, and `git diff --check`.
+- Browser verified conflict, modified/reset, empty-filter, and recording states; key display stays synchronized after a recorded change and Escape restores the prior value.
+- The two-column list appears at 1200px and collapses below it; 390px and 320px layouts fit without document overflow. All four active theme accent tokens were verified.
+- H1 and H2 are committed and pushed separately to `v2-redesign`.
 
 ## Explicitly skipped
 
 - No validation logic was added for Screenshot Folder or Download Folder; those rows show a neutral "Not checked" badge because they have no existing validator.
 - No Remove confirmation was added because the existing path-removal behavior did not have one.
 - No changes to Movies, the global shell, page layout structure, backend, endpoints, or form contracts.
+- No extra Settings batch or unrelated section was changed; no new browser-test framework was added because the shortcut UI states were exercised directly in the integrated browser.
