@@ -717,16 +717,49 @@ select.settings-input {
     min-width: 74px;
 }
 
-.settings-remove-path-btn,
+.settings-browse-btn,
+.settings-auto-detect-btn {
+    border-color: color-mix(in srgb, var(--v2-glass-border) 72%, transparent);
+    background: transparent;
+    color: var(--v2-muted);
+    font-weight: 400;
+}
+
+.settings-remove-path-btn {
+    border-color: transparent;
+    background: transparent;
+    color: var(--v2-muted);
+    font-weight: 400;
+}
+
 .settings-mal-disconnect-btn {
     color: var(--v2-muted);
 }
 
-.settings-ghost-btn:hover:not(:disabled),
-.settings-browse-btn:hover:not(:disabled) {
+.settings-ghost-btn:hover:not(:disabled) {
     border-color: color-mix(in srgb, var(--v2-ink) 20%, transparent);
     background: color-mix(in srgb, var(--v2-ink) 9%, transparent);
     color: var(--v2-ink);
+}
+
+.settings-browse-btn:hover:not(:disabled),
+.settings-auto-detect-btn:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--v2-ink) 20%, transparent);
+    background: color-mix(in srgb, var(--v2-ink) 5%, transparent);
+    color: var(--v2-ink);
+}
+
+.settings-check-paths-btn {
+    border-color: var(--v2-accent-border);
+    background: var(--v2-accent-soft);
+    color: var(--v2-accent-bright);
+    font-weight: 600;
+}
+
+.settings-check-paths-btn:hover:not(:disabled) {
+    border-color: var(--v2-accent-bright);
+    background: color-mix(in srgb, var(--v2-accent) 18%, var(--v2-accent-soft));
+    color: var(--v2-accent-bright);
 }
 
 .settings-remove-path-btn:hover:not(:disabled),
@@ -734,6 +767,18 @@ select.settings-input {
     border-color: color-mix(in srgb, var(--st-err) 45%, transparent);
     background: color-mix(in srgb, var(--st-err) 12%, transparent);
     color: var(--st-err);
+}
+
+.settings-remove-path-btn:focus-visible:not(:disabled) {
+    outline-color: var(--st-err);
+    border-color: color-mix(in srgb, var(--st-err) 45%, transparent);
+    color: var(--st-err);
+}
+
+.settings-remove-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
 }
 
 :is(.settings-ghost-btn, .settings-browse-btn, .settings-remove-path-btn, .settings-mal-disconnect-btn):disabled {
