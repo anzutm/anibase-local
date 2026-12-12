@@ -3,7 +3,7 @@
 {% block title %}Settings - AniBase{% endblock %}
 {% block meta_description %}Manage library paths, playback, integrations, and automation on AniBase.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='40') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='43') }}">
 {% endblock %}
 {% block body_class %}settings-body settings-v2-body{% endblock %}
 
@@ -571,6 +571,28 @@
                         </div>
 
                         <div class="settings-shortcuts-container" id="shortcutsContainer">
+                            {% set shortcut_descriptions = {
+                                'toggle_play': 'Toggle playback.',
+                                'toggle_fullscreen': 'Toggle fullscreen.',
+                                'toggle_mute': 'Toggle audio mute.',
+                                'toggle_subtitles': 'Toggle soft subtitles.',
+                                'seek_backward': 'Seek back 5 seconds.',
+                                'seek_forward': 'Seek forward 5 seconds.',
+                                'seek_backward_large': 'Seek back 30 seconds.',
+                                'seek_forward_large': 'Seek forward 30 seconds.',
+                                'previous_episode': 'Go to the previous episode.',
+                                'next_episode': 'Go to the next episode.',
+                                'toggle_playlist': 'Show or hide the episode queue.',
+                                'volume_up': 'Raise volume by 5%.',
+                                'volume_down': 'Lower volume by 5%.',
+                                'speed_up': 'Increase playback speed by 0.25×.',
+                                'speed_down': 'Decrease playback speed by 0.25×.',
+                                'toggle_pip': 'Open Picture-in-Picture.',
+                                'toggle_mini_player': 'Show or hide the mini player.',
+                                'aniskip': 'Skip a detected opening or ending.',
+                                'screenshot': 'Save a screenshot to the configured folder.',
+                                'shortcut_help': 'Open the keyboard shortcuts overlay.'
+                            } %}
                             {% for cat in shortcut_definitions %}
                             <div class="shortcuts-group" data-category="{{ cat.category_id or cat.category | lower }}">
                                 <div class="shortcuts-group-header">
@@ -594,7 +616,7 @@
                                     >
                                         <div class="shortcut-info">
                                             <span class="shortcut-name">{{ action.label }}</span>
-                                            <span class="shortcut-desc">{{ action.description }}</span>
+                                            <span class="shortcut-desc">{{ shortcut_descriptions.get(action.id, action.description) }}</span>
                                             <div class="shortcut-conflict-notice" id="shortcut_conflict_{{ action.id }}" hidden></div>
                                         </div>
                                         <div class="shortcut-control">
@@ -627,7 +649,9 @@
                                                         {%- endif -%}
                                                     {%- endfor -%}
                                                 </span>
-                                                <span class="shortcut-recording-indicator">Press keys... · Esc cancels</span>
+                                                <span class="shortcut-recording-indicator">
+                                                    <span>Press keys...</span><span class="shortcut-recording-esc-full"> · Esc cancels</span><span class="shortcut-recording-esc-short"> · Esc</span>
+                                                </span>
                                                 <span class="shortcut-edit-indicator" aria-hidden="true">
                                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg>
                                                 </span>

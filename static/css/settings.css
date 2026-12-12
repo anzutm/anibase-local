@@ -1529,14 +1529,15 @@ select.settings-input {
     justify-content: space-between;
     gap: 12px;
     min-width: 0;
-    padding: 9px 0;
+    padding: 9px 8px;
+    border-radius: 6px;
     border-top: 1px solid var(--st-hairline);
     cursor: pointer;
     transition: background-color 0.14s ease;
 }
 
 .shortcut-item:hover {
-    background: color-mix(in srgb, var(--v2-ink) 2.5%, transparent);
+    background: color-mix(in srgb, var(--v2-ink) 3%, transparent);
 }
 
 .shortcut-item.is-modified {
@@ -1604,8 +1605,11 @@ select.settings-input {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 44px;
-    padding: 4px 10px;
+    justify-content: center;
+    height: 34px;
+    min-height: 34px;
+    min-width: 44px;
+    padding: 0 10px;
     border-radius: 8px;
     border: 1px solid var(--v2-glass-border);
     background: var(--v2-surface);
@@ -1657,6 +1661,10 @@ select.settings-input {
     color: var(--v2-accent-bright);
     font-weight: 500;
     white-space: nowrap;
+}
+
+.shortcut-recording-esc-short {
+    display: none;
 }
 
 .shortcut-key-btn.is-recording .shortcut-key-display {
@@ -3062,6 +3070,11 @@ select.settings-input {
         column-gap: clamp(16px, 2vw, 28px);
     }
 
+    .shortcut-info {
+        flex: 1 1 280px;
+        max-width: 280px;
+    }
+
     .shortcut-item:nth-child(-n+2) {
         border-top: none;
     }
@@ -3154,6 +3167,18 @@ select.settings-input {
 @media (max-width: 599px) {
     .settings-v2-shell {
         padding-bottom: 112px;
+    }
+
+    .shortcut-recording-esc-full {
+        display: none;
+    }
+
+    .shortcut-recording-esc-short {
+        display: inline;
+    }
+
+    .shortcut-key-btn {
+        padding-inline: 6px;
     }
 
     .settings-stat-strip {
