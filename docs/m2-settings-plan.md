@@ -1,5 +1,5 @@
 ---
-status: in progress
+status: completed
 ---
 
 # Settings v2 polish plan
@@ -45,10 +45,12 @@ Polish only the Settings template, its CSS and JavaScript for the requested batc
 
 ## Verification
 
-- Check CSS syntax and JavaScript syntax, targeted Settings tests, and `git diff --check`.
-- Verify all four themes, existing path validation and Check Paths, invalid-path feedback, responsive path rows, and narrow-screen layout in the browser.
-- Keep each batch in its own commit and push only to `v2-redesign`.
+- Passed JavaScript syntax, CSS brace balance, `git diff --check`, and 36 Settings path/shortcut tests.
+- Browser verified all four theme tokens, existing Check Paths results, a deliberately missing Movie Path, and zero path-row overflow at 390px and 320px.
+- Each batch has its own commit and was pushed to `v2-redesign`.
 
 ## Explicitly skipped
 
+- No validation logic was added for Screenshot Folder or Download Folder; those rows show a neutral "Not checked" badge because they have no existing validator.
+- No Remove confirmation was added because the existing path-removal behavior did not have one.
 - No changes to Movies, the global shell, page layout structure, backend, endpoints, or form contracts.

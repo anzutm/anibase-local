@@ -47,6 +47,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    document.querySelectorAll('input.settings-path-input').forEach((input) => {
+        input.title = input.value;
+    });
+    document.addEventListener('input', (event) => {
+        const input = event.target;
+        if (input instanceof HTMLInputElement && input.classList.contains('settings-path-input')) {
+            input.title = input.value;
+        }
+    });
+
     // =========================================================================
     // 1. Preferences Form Dirty State, Floating Dock & Discard
     // =========================================================================
@@ -644,35 +654,43 @@ document.addEventListener('DOMContentLoaded', () => {
             item.setAttribute('data-path-item', '');
             item.innerHTML = `
                 <div class="settings-path-row">
-                    <input
-                        class="settings-input settings-path-input"
-                        id="library_path_${index}"
-                        type="text"
-                        name="library_paths"
-                        value=""
-                        autocomplete="off"
-                        placeholder="D:/Anime/Library"
-                    >
-                    <button
-                        class="settings-browse-btn"
-                        type="button"
-                        data-picker="folder"
-                        data-target="library_path_${index}"
-                    >
-                        Browse
-                    </button>
-                    <button
-                        class="settings-remove-path-btn"
-                        type="button"
-                        aria-label="Remove library path"
-                    >
-                        <svg class="settings-remove-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="m19 6-1 14H6L5 6"></path><path d="M10 11v6m4-6v6"></path></svg>
-                        <span>Remove</span>
-                    </button>
+                    <div class="settings-path-main">
+                        <svg class="settings-path-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H10l2 2h7.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"></path><path d="M3 9h18"></path></svg>
+                        <input
+                            class="settings-input settings-path-input"
+                            id="library_path_${index}"
+                            type="text"
+                            name="library_paths"
+                            value=""
+                            title=""
+                            autocomplete="off"
+                            placeholder="D:/Anime/Library"
+                        >
+                        <div class="settings-path-feedback" id="library_path_${index}_feedback" aria-live="polite"></div>
+                    </div>
+                    <div class="settings-path-actions">
+                        <button
+                            class="settings-browse-btn"
+                            type="button"
+                            data-picker="folder"
+                            data-target="library_path_${index}"
+                        >
+                            Browse
+                        </button>
+                        <button
+                            class="settings-remove-path-btn"
+                            type="button"
+                            aria-label="Remove library path"
+                        >
+                            <svg class="settings-remove-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="m19 6-1 14H6L5 6"></path><path d="M10 11v6m4-6v6"></path></svg>
+                            <span>Remove</span>
+                        </button>
+                    </div>
                 </div>
-                <div class="settings-path-feedback" id="library_path_${index}_feedback" aria-live="polite"></div>
             `;
-            item.querySelector('input').value = value;
+            const pathInput = item.querySelector('input');
+            pathInput.value = value;
+            pathInput.title = value;
             libraryPathList.appendChild(item);
             updateLibraryPathRemoveButtons();
             refreshAutoImportDestinationOptions();
@@ -777,7 +795,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="path-feedback-card ${statusClass}">
                     <div class="path-feedback-main">
                         <span class="path-badge ${statusClass}">${iconSvg} ${mainBadge}</span>
-                        <span class="path-feedback-detail">${escapeHtml(bodyText)}</span>
+                        <span class="path-feedback-detail" title="${escapeHtml(bodyText)}">${escapeHtml(bodyText)}</span>
                     </div>
                     ${warningHtml}
                 </div>
@@ -904,7 +922,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const items = libraryPathList.querySelectorAll('.settings-path-item, .settings-path-row');
                 if (items.length <= 1) {
                     const input = items[0]?.querySelector('input');
-                    if (input) input.value = '';
+                    if (input) {
+                        input.value = '';
+                        input.title = '';
+                    }
                     const feedbackEl = items[0]?.querySelector('.settings-path-feedback');
                     if (feedbackEl) feedbackEl.innerHTML = '';
                     refreshAutoImportDestinationOptions();
@@ -1027,6 +1048,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                         if (vlcPathInput && !vlcPathInput.value.trim()) {
                             vlcPathInput.value = data.players[0].path;
+                            vlcPathInput.title = vlcPathInput.value;
                             checkPlayerPathStatus();
                         }
                     } else if (detectedPlayersList) {
@@ -1054,6 +1076,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const pill = e.target.closest('.detected-player-pill');
                 if (pill && vlcPathInput) {
                     vlcPathInput.value = pill.dataset.playerPath;
+                    vlcPathInput.title = vlcPathInput.value;
                     checkPlayerPathStatus();
                     detectedPlayersList.querySelectorAll('.detected-player-pill').forEach((el) => el.classList.remove('selected'));
                     pill.classList.add('selected');
