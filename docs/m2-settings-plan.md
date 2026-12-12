@@ -96,6 +96,13 @@ Polish only the Settings template, its CSS and JavaScript for the requested batc
 - Hide the address/QR card while LAN access is off; show an explicit off state and the same-network privacy note while enabled.
 - `main.py` chooses the bind host at startup from the saved LAN setting, so access changes require saving and restarting AniBase.
 
+### I3 — Integrations & Network finish
+
+- Match the LAN group eyebrow and label/input grid to Discord; keep the address chip on the same form column.
+- Use concise, non-repeating Discord test details, hide the Desktop prerequisite only after a successful connection, and restore the Client ID default hint.
+- Keep LAN notes visually aligned; show restart guidance only while the current toggle differs from its page-load value.
+- Preserve existing IDs, form names, endpoint behavior, and stored settings.
+
 ### H3 description copy
 
 - Play / Pause — “Toggle playback.”
@@ -144,6 +151,11 @@ Polish only the Settings template, its CSS and JavaScript for the requested batc
 - I2 browser checks covered 390px, 767px, and 1280px in Dark Blue, Dark Green, Dark Orange, and Crimson Rose; no document overflow. The LAN grid stacks at narrow widths and uses two columns on desktop.
 - The off notice and hidden card, enabled card, restart instructions, same-network note, QR instruction, and `Copied` live feedback were verified. Toggle checks were browser-only and did not save settings.
 - I2 changed only the Settings template, CSS, JavaScript, and this plan; no backend, endpoint, or persisted form contract changed.
+- I3 passed 54 Settings/Discord tests (the opt-in browser-only unit test remains skipped), JavaScript syntax, CSS brace balance, and `git diff --check`.
+- I3 browser checks covered 320px, 390px, 767px, 1024px, 1280px, and 1440px in all four themes; no overflow, with the LAN address chip aligned to the Client ID input within 2px.
+- Mocked browser responses verified Discord Connected, Invalid ID, Discord not running, and Testing states; blank Client ID sent the existing default. The Desktop note hides only when Connected, and RPC off disables the input and test button.
+- LAN toggle checks confirmed off/on card visibility and restart guidance appearing only while settings differ from page-load state; settings were not saved. Desktop and mobile section layouts were visually checked.
+- I3 changed only Settings presentation and this plan; no backend, endpoint, settings IDs/names, or stored format changed.
 
 ## Explicitly skipped
 

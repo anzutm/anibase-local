@@ -1472,6 +1472,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const lanStatusIndicator = document.getElementById('lanStatusIndicator');
         const lanStatusText = document.getElementById('lanStatusText');
         const lanDisabledNotice = document.getElementById('lanDisabledNotice');
+        const lanDisabledMessage = lanDisabledNotice?.querySelector('span');
+        const lanRestartNotice = document.getElementById('lanRestartNotice');
         const initialLanEnabled = Boolean(lanToggle?.checked);
         let lanCopyFeedbackTimeout = null;
 
@@ -1511,6 +1513,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     lanHelperCard.dataset.lanDisabled = isEnabled ? '0' : '1';
                 }
                 if (lanDisabledNotice) lanDisabledNotice.hidden = isEnabled;
+                if (lanDisabledMessage) {
+                    lanDisabledMessage.textContent = !isEnabled && pendingRestart
+                        ? 'LAN access is off. Save settings and restart AniBase to apply changes.'
+                        : 'LAN access is off.';
+                }
+                if (lanRestartNotice) lanRestartNotice.hidden = !pendingRestart || !isEnabled;
                 if (lanStatusIndicator) {
                     lanStatusIndicator.classList.toggle('lan-status-online', isEnabled && !pendingRestart);
                     lanStatusIndicator.classList.toggle('lan-status-pending', isEnabled && pendingRestart);
@@ -1533,14 +1541,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const btnUseDefaultDiscordId = document.getElementById('btnUseDefaultDiscordId');
         const discordStatusBadge = document.getElementById('discordRpcStatusBadge');
         const discordStatusDetail = document.getElementById('discordRpcStatusDetail');
+        const discordDesktopRequirement = document.getElementById('discordDesktopRequirement');
         const defaultDiscordClientId = discordClientIdInput?.placeholder.trim() || '';
         let discordTestInFlight = false;
 
-        function setDiscordTestState(label, tone, icon, detail) {
+        function setDiscordTestState(label, tone, icon, detail, isConnected = false) {
             if (!discordStatusBadge || !discordStatusDetail) return;
             discordStatusBadge.className = `discord-status-badge discord-status-badge--${tone}`;
             discordStatusBadge.innerHTML = `${icon}<span>${escapeHtml(label)}</span>`;
             discordStatusDetail.textContent = detail;
+            if (discordDesktopRequirement) discordDesktopRequirement.hidden = isConnected;
         }
 
         function syncDiscordControls() {
@@ -1606,7 +1616,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     'Testing...',
                     'loading',
                     '<span class="path-spinner" aria-hidden="true"></span>',
-                    'Checking Discord Desktop on this computer.'
+                    'Checking the connection.'
                 );
 
                 try {
@@ -1626,19 +1636,51 @@ document.addEventListener('DOMContentLoaded', () => {
                     const data = await resp.json();
                     if (!discordRpcToggle?.checked) return;
                     const states = {
-                        connected: { label: 'Connected', tone: 'success', icon: SVG_ICONS.check },
-                        discord_not_running: { label: 'Discord not running', tone: 'warning', icon: SVG_ICONS.warn },
-                        invalid_id: { label: 'Invalid ID', tone: 'error', icon: SVG_ICONS.crossCircle },
-                        missing_id: { label: 'Not tested', tone: 'neutral', icon: SVG_ICONS.infoCircle },
-                        missing_dependency: { label: 'Unavailable', tone: 'warning', icon: SVG_ICONS.warn },
-                        error: { label: 'Connection failed', tone: 'error', icon: SVG_ICONS.crossCircle },
+                        connected: {
+                            label: 'Connected',
+                            tone: 'success',
+                            icon: SVG_ICONS.check,
+                            detail: 'Discord Desktop is running and the Client ID is valid.',
+                            connected: true,
+                        },
+                        discord_not_running: {
+                            label: 'Discord not running',
+                            tone: 'warning',
+                            icon: SVG_ICONS.warn,
+                            detail: 'Discord was not detected.',
+                        },
+                        invalid_id: {
+                            label: 'Invalid ID',
+                            tone: 'error',
+                            icon: SVG_ICONS.crossCircle,
+                            detail: 'The Client ID is invalid.',
+                        },
+                        missing_id: {
+                            label: 'Not tested',
+                            tone: 'neutral',
+                            icon: SVG_ICONS.infoCircle,
+                            detail: 'No Client ID was provided.',
+                        },
+                        missing_dependency: {
+                            label: 'Unavailable',
+                            tone: 'warning',
+                            icon: SVG_ICONS.warn,
+                            detail: 'Discord RPC support is unavailable.',
+                        },
+                        error: {
+                            label: 'Connection failed',
+                            tone: 'error',
+                            icon: SVG_ICONS.crossCircle,
+                            detail: 'The connection test failed.',
+                        },
                     };
                     const state = states[data.status] || states.error;
                     setDiscordTestState(
                         state.label,
                         state.tone,
                         state.icon,
-                        data.message || 'The connection test did not return a result.'
+                        state.detail,
+                        Boolean(state.connected)
                     );
                 } catch (_err) {
                     if (discordRpcToggle?.checked) {
@@ -1646,7 +1688,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             'Connection failed',
                             'error',
                             SVG_ICONS.crossCircle,
-                            'Unable to reach the Discord test endpoint.'
+                            'Could not reach the Discord test endpoint.'
                         );
                     }
                 } finally {

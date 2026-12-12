@@ -1852,6 +1852,13 @@ select.settings-input {
     white-space: nowrap;
 }
 
+.discord-client-default-note {
+    margin: -2px 0 0;
+    color: var(--v2-muted);
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
 .discord-test-state {
     display: flex;
     align-items: center;
@@ -1913,6 +1920,10 @@ select.settings-input {
     margin: 0;
 }
 
+.discord-prerequisite-note[hidden] {
+    display: none;
+}
+
 .discord-prerequisite-note svg {
     flex-shrink: 0;
 }
@@ -1965,13 +1976,14 @@ select.settings-input {
 
 .lan-helper-card[hidden],
 .lan-disabled-notice[hidden],
-.lan-copy-feedback[hidden] {
+.lan-copy-feedback[hidden],
+.lan-restart-note[hidden] {
     display: none;
 }
 
 .lan-helper-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(240px, 0.75fr);
+    grid-template-columns: minmax(0, 1.5fr) minmax(240px, 0.42fr);
     align-items: center;
     gap: clamp(16px, 2.4vw, 32px);
     min-width: 0;
@@ -2009,9 +2021,9 @@ select.settings-input {
 }
 
 .lan-address-row {
-    grid-template-columns: minmax(0, 0.65fr) minmax(0, 1.35fr);
+    grid-template-columns: minmax(200px, calc(34.8% + 75px)) minmax(0, 1fr);
     align-items: center;
-    gap: 8px 18px;
+    gap: 8px 40px;
     margin: 0;
     padding: 0;
 }
@@ -2076,21 +2088,17 @@ select.settings-input {
     flex-shrink: 0;
 }
 
-.lan-network-note,
-.lan-restart-note {
+.lan-helper-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
     margin: 0;
     color: var(--v2-muted);
     font-size: 12.5px;
     line-height: 1.45;
 }
 
-.lan-network-note {
-    display: flex;
-    align-items: flex-start;
-    gap: 7px;
-}
-
-.lan-network-note svg {
+.lan-helper-note svg {
     flex-shrink: 0;
 }
 
@@ -3349,6 +3357,11 @@ select.settings-input {
     .settings-row {
         grid-template-columns: minmax(0, 1fr);
         gap: 10px;
+    }
+
+    .lan-address-row .settings-row-control {
+        width: calc(100% + 17px);
+        margin-left: -17px;
     }
 
     .settings-toggle-row {
