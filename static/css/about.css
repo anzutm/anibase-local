@@ -27,11 +27,16 @@
 }
 
 /* Override core.css body overflow-x: hidden so position: sticky works cleanly */
+html:has(body.about-body) {
+    overscroll-behavior-y: none;
+}
+
 body.about-body {
     background-color: var(--v2-canvas);
     color: var(--v2-ink);
     font-family: var(--font-sans);
     overflow-x: clip;
+    overscroll-behavior-y: none;
 }
 
 .about-page {
@@ -104,16 +109,11 @@ body.about-body {
     transform: scale(0.98);
 }
 
-.about-btn-primary {
-    background: var(--v2-ink);
-    color: var(--v2-ink-dark);
+.about-flow-cta {
+    min-height: 44px;
+    font-family: var(--font-sans);
+    font-size: 14px;
     font-weight: 600;
-}
-
-.about-btn-primary:hover {
-    background: var(--v2-accent-bright);
-    color: var(--v2-ink-dark);
-    box-shadow: 0 0 28px color-mix(in srgb, var(--v2-accent) 34%, transparent);
 }
 
 .about-btn-secondary {
@@ -146,10 +146,6 @@ body.about-body {
     height: 100svh;
     width: 100%;
     clip-path: polygon(0% 0, 100% 0%, 100% 100%, 0 100%);
-}
-
-.about-curtain-wrap + .about-curtain-wrap {
-    border-top: 1px solid color-mix(in srgb, var(--v2-glass-border) 60%, transparent);
 }
 
 .about-curtain-stage {
@@ -190,20 +186,6 @@ body.about-body {
     background: var(--v2-surface);
 }
 
-.about-curtain-wrap--privacy .about-curtain-stage--surface::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background: radial-gradient(
-        ellipse 68% 44% at 50% 0%,
-        color-mix(in srgb, var(--v2-accent) 15%, transparent) 0%,
-        color-mix(in srgb, var(--v2-accent-bright) 5%, transparent) 42%,
-        transparent 74%
-    );
-}
-
 .about-curtain-wrap--closing .about-curtain-stage--surface::before {
     content: "";
     position: absolute;
@@ -216,25 +198,6 @@ body.about-body {
         color-mix(in srgb, var(--v2-accent-bright) 6%, transparent) 44%,
         transparent 76%
     );
-}
-
-.about-curtain-wrap--privacy .about-curtain-stage--surface::after,
-.about-curtain-wrap--closing .about-curtain-stage--surface::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    z-index: 1;
-    pointer-events: none;
-    background: linear-gradient(
-        90deg,
-        transparent 8%,
-        var(--v2-accent-border) 50%,
-        transparent 92%
-    );
-    box-shadow: 0 0 18px color-mix(in srgb, var(--v2-accent) 45%, transparent);
 }
 
 .about-curtain-wrap.is-active .about-curtain-stage {
@@ -268,7 +231,8 @@ body.about-body {
 }
 
 @media (hover: none), (pointer: coarse) {
-    .about-spotlight {
+    .about-spotlight,
+    .about-poster-set--clone {
         display: none !important;
     }
 }
@@ -356,22 +320,66 @@ body.about-body {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: clamp(12px, 1.4vw, 18px);
-    opacity: 0.42;
+    opacity: 0.82;
 }
 
 .about-poster-col {
+    display: flex;
+    flex-direction: column;
+    will-change: transform;
+}
+
+.about-poster-track {
     display: flex;
     flex-direction: column;
     gap: clamp(12px, 1.4vw, 18px);
     will-change: transform;
 }
 
+.about-poster-set {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(12px, 1.4vw, 18px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .about-poster-track--up {
+        animation: aboutPosterScrollUp 44s linear infinite;
+    }
+
+    .about-poster-track--down {
+        animation: aboutPosterScrollDown 50s linear infinite;
+    }
+
+    .about-poster-col:nth-child(3) .about-poster-track--up {
+        animation-duration: 38s;
+    }
+}
+
+@keyframes aboutPosterScrollUp {
+    from {
+        transform: translate3d(0, 0, 0);
+    }
+    to {
+        transform: translate3d(0, -50%, 0);
+    }
+}
+
+@keyframes aboutPosterScrollDown {
+    from {
+        transform: translate3d(0, -50%, 0);
+    }
+    to {
+        transform: translate3d(0, 0, 0);
+    }
+}
+
 .about-poster-col:nth-child(2) {
-    margin-top: 48px;
+    margin-top: 24px;
 }
 
 .about-poster-col:nth-child(3) {
-    margin-top: -18px;
+    margin-top: -12px;
 }
 
 .about-poster-tile {
@@ -404,17 +412,17 @@ body.about-body {
             90deg,
             var(--v2-canvas) 0%,
             var(--v2-canvas) 34%,
-            color-mix(in srgb, var(--v2-canvas) 82%, transparent) 52%,
-            color-mix(in srgb, var(--v2-canvas) 22%, transparent) 84%,
-            var(--v2-canvas) 100%
+            color-mix(in srgb, var(--v2-canvas) 76%, transparent) 52%,
+            color-mix(in srgb, var(--v2-canvas) 12%, transparent) 84%,
+            color-mix(in srgb, var(--v2-canvas) 72%, transparent) 100%
         ),
         linear-gradient(
             180deg,
-            color-mix(in srgb, var(--v2-canvas) 76%, transparent) 0%,
+            color-mix(in srgb, var(--v2-canvas) 70%, transparent) 0%,
             transparent 18%,
-            transparent 54%,
-            color-mix(in srgb, var(--v2-canvas) 94%, transparent) 78%,
-            var(--v2-canvas) 92%
+            transparent 56%,
+            color-mix(in srgb, var(--v2-canvas) 94%, transparent) 80%,
+            var(--v2-canvas) 94%
         );
 }
 
@@ -454,18 +462,17 @@ body.about-body {
     color: var(--v2-ink);
 }
 
-.about-version {
-    display: inline-flex;
-    align-items: center;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: var(--v2-accent-soft);
-    border: 1px solid var(--v2-accent-border);
-    font-size: 12px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.03em;
-    color: var(--v2-accent-text, var(--v2-accent-bright));
+.about-char-mask {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    padding: 0.04em 0.08em 0.08em;
+    margin: -0.04em -0.08em -0.08em;
+}
+
+.about-char {
+    display: inline-block;
+    will-change: transform, opacity;
 }
 
 .about-lead {
@@ -638,8 +645,54 @@ body.about-body {
 }
 
 /* ==========================================================================
-   2. CURTAIN 02 — Local & Privacy (Borderless Editorial Hairline Columns)
+   2. LOCAL & PRIVACY (Borderless Editorial Hairline Columns, Natural Height)
    ========================================================================== */
+
+.about-curtain-wrap--privacy {
+    height: auto;
+    min-height: 100svh;
+    clip-path: none;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Soft upward gradient feather so Local & Privacy melts seamlessly over Hero without a hard seam */
+.about-curtain-wrap--privacy::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -160px;
+    height: 160px;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        transparent 0%,
+        color-mix(in srgb, var(--v2-surface) 38%, transparent) 45%,
+        color-mix(in srgb, var(--v2-surface) 84%, transparent) 80%,
+        var(--v2-surface) 100%
+    );
+}
+
+.about-curtain-wrap--privacy .about-curtain-stage {
+    position: relative;
+    inset: auto;
+    flex: 1 0 auto;
+    height: auto;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    pointer-events: auto;
+    background: linear-gradient(
+        180deg,
+        var(--v2-surface) 0%,
+        var(--v2-surface) 82%,
+        var(--v2-canvas) 100%
+    );
+}
 
 .about-privacy-inner {
     position: relative;
@@ -650,8 +703,8 @@ body.about-body {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: clamp(32px, 5vh, 56px);
-    padding: clamp(96px, 11vh, 136px) clamp(24px, 4.5vw, 64px) clamp(48px, 6vh, 72px);
+    gap: clamp(32px, 4.5vh, 52px);
+    padding: clamp(96px, 12vh, 160px) clamp(24px, 4.5vw, 64px);
 }
 
 .about-privacy-head {
@@ -703,16 +756,6 @@ body.about-body {
     width: 72px;
 }
 
-.about-statement-idx {
-    display: inline-block;
-    margin-bottom: 12px;
-    font-size: 12px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.06em;
-    color: var(--v2-accent-text, var(--v2-accent-bright));
-}
-
 .about-statement h3 {
     margin: 0 0 10px;
     font-size: clamp(19px, 1.7vw, 23px);
@@ -724,8 +767,8 @@ body.about-body {
 
 .about-statement p {
     margin: 0;
-    font-size: 14px;
-    line-height: 1.64;
+    font-size: 16px;
+    line-height: 1.6;
     color: var(--v2-muted);
 }
 
@@ -737,9 +780,12 @@ body.about-body {
     position: relative;
     z-index: 3;
     width: 100%;
-    background: var(--v2-canvas);
-    border-top: 1px solid color-mix(in srgb, var(--v2-glass-border) 60%, transparent);
-    border-bottom: 1px solid color-mix(in srgb, var(--v2-glass-border) 60%, transparent);
+    background: linear-gradient(
+        180deg,
+        var(--v2-canvas) 0%,
+        var(--v2-canvas) calc(100% - 160px),
+        var(--v2-surface) 100%
+    );
 }
 
 .about-sections {
@@ -755,6 +801,11 @@ body.about-body {
     padding-block: clamp(48px, 6vw, 84px);
     border-top: 1px solid color-mix(in srgb, var(--v2-glass-border) 60%, transparent);
     scroll-margin-top: 84px;
+}
+
+#about-capabilities.about-section {
+    grid-template-columns: minmax(220px, min(26%, 360px)) minmax(0, 1fr);
+    gap: clamp(28px, 4vw, 56px);
 }
 
 .about-sections > .about-section:first-child {
@@ -799,12 +850,13 @@ body.about-body {
 .about-cap-item {
     position: relative;
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr);
-    gap: 16px;
-    padding: 20px 16px;
-    margin-inline: -16px;
+    grid-template-columns: 40px minmax(0, 1fr) minmax(176px, auto);
+    gap: 8px clamp(16px, 2.2vw, 28px);
+    align-items: start;
+    padding: 22px 16px;
+    margin-inline: 0;
     border-top: 1px solid color-mix(in srgb, var(--v2-glass-border) 60%, transparent);
-    border-radius: 10px;
+    border-radius: 0;
     transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
@@ -825,7 +877,7 @@ body.about-body {
 
 .about-cap-item:first-child {
     border-top: 0;
-    padding-top: 4px;
+    padding-top: 8px;
 }
 
 .about-cap-item:hover {
@@ -861,26 +913,34 @@ body.about-body {
 
 .about-cap-body p {
     margin: 0;
-    max-width: 66ch;
-    font-size: 14px;
-    line-height: 1.62;
+    max-width: 64ch;
+    font-size: 16px;
+    line-height: 1.6;
     color: var(--v2-muted);
 }
 
 .about-cap-tags {
-    margin-top: 10px !important;
-    font-size: 12px !important;
+    margin: 0;
+    padding-top: 3px;
+    font-size: 13px;
     font-weight: 500;
-    color: var(--v2-ink) !important;
-    opacity: 0.78;
+    line-height: 1.45;
+    color: var(--v2-muted);
+    text-align: right;
+    white-space: nowrap;
 }
 
 .about-cap-tags span {
-    margin: 0 6px;
+    margin: 0 5px;
     color: var(--v2-accent-bright);
 }
 
 /* ---------- Architecture Key-Value Table ---------- */
+
+#about-architecture.about-section {
+    grid-template-columns: minmax(220px, min(26%, 360px)) minmax(0, 1fr);
+    gap: clamp(28px, 4vw, 56px);
+}
 
 .about-kv-table {
     margin: 0;
@@ -891,17 +951,17 @@ body.about-body {
     display: grid;
     grid-template-columns: minmax(148px, 0.34fr) minmax(0, 1fr);
     gap: 16px 24px;
-    padding: 15px 12px;
-    margin-inline: -12px;
+    padding: 16px 16px;
+    margin-inline: 0;
     border-top: 1px solid color-mix(in srgb, var(--v2-glass-border) 60%, transparent);
-    border-radius: 8px;
+    border-radius: 0;
     align-items: baseline;
     transition: background-color 0.18s ease;
 }
 
 .about-kv-row:first-child {
     border-top: 0;
-    padding-top: 6px;
+    padding-top: 8px;
 }
 
 .about-kv-row:hover {
@@ -925,8 +985,8 @@ body.about-body {
 .about-kv-row dd {
     margin: 0;
     min-width: 0;
-    font-size: 14px;
-    line-height: 1.55;
+    font-size: 16px;
+    line-height: 1.6;
     color: var(--v2-ink);
 }
 
@@ -936,13 +996,58 @@ body.about-body {
 
 .about-curtain-wrap--closing {
     z-index: 4;
-    height: 78svh;
+    height: 100svh;
+    clip-path: none;
 }
 
 .about-curtain-wrap--closing .about-curtain-stage {
-    top: auto;
-    bottom: 0;
-    height: 78svh;
+    position: relative;
+    inset: auto;
+    height: 100%;
+    pointer-events: auto;
+}
+
+.about-curtain-wrap--closing .about-curtain-stage.has-closing-art {
+    background: var(--v2-canvas);
+}
+
+.about-closing-art {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.about-closing-art img {
+    position: absolute;
+    top: -14%;
+    left: 0;
+    width: 100%;
+    height: 128%;
+    object-fit: cover;
+    opacity: 0.4;
+    font-size: 0;
+    color: transparent;
+    will-change: transform;
+}
+
+.about-closing-art img.is-broken {
+    opacity: 0;
+}
+
+.about-closing-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        var(--v2-canvas) 0%,
+        color-mix(in srgb, var(--v2-canvas) 48%, transparent) 30%,
+        color-mix(in srgb, var(--v2-canvas) 54%, transparent) 68%,
+        var(--v2-canvas) 100%
+    );
 }
 
 .about-closing-inner {
@@ -958,8 +1063,12 @@ body.about-body {
 }
 
 .about-closing-main {
-    margin-block: auto;
+    margin: auto;
     max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
 }
 
 .about-closing-heading {
@@ -974,6 +1083,7 @@ body.about-body {
 }
 
 .about-closing-main .about-actions {
+    justify-content: center;
     will-change: transform, opacity;
 }
 
@@ -989,6 +1099,45 @@ body.about-body {
     border-color: var(--v2-accent-bright);
     color: var(--v2-ink-dark);
     box-shadow: 0 0 32px color-mix(in srgb, var(--v2-accent) 40%, transparent);
+}
+
+.about-closing-caption {
+    align-self: flex-end;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    margin-bottom: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.about-closing-caption-label {
+    color: var(--v2-muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.about-closing-caption-link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    max-width: min(360px, 68vw);
+    color: var(--v2-ink);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.18s ease;
+}
+
+.about-closing-caption-link:hover {
+    color: var(--v2-accent-text, var(--v2-accent-bright));
 }
 
 .about-curtain-bar {
@@ -1044,7 +1193,7 @@ body.about-body {
 @media (max-width: 1024px) {
     .about-poster-columns {
         width: min(62vw, 620px);
-        opacity: 0.3;
+        opacity: 0.58;
     }
 
     .about-hero-inner {
@@ -1069,9 +1218,27 @@ body.about-body {
         gap: 24px;
     }
 
-    .about-section {
+    .about-section,
+    #about-capabilities.about-section {
         grid-template-columns: minmax(180px, 0.34fr) minmax(0, 1fr);
         gap: 28px;
+    }
+
+    #about-architecture.about-section {
+        grid-template-columns: minmax(180px, 0.34fr) minmax(0, 1fr);
+        gap: 28px;
+    }
+
+    .about-cap-item {
+        grid-template-columns: 36px minmax(0, 1fr);
+        gap: 6px 14px;
+    }
+
+    .about-cap-tags {
+        grid-column: 2;
+        padding-top: 4px;
+        text-align: left;
+        white-space: normal;
     }
 }
 
@@ -1099,6 +1266,10 @@ body.about-body {
     .about-curtain-wrap--closing .about-curtain-stage {
         min-height: auto;
     }
+
+    .about-curtain-wrap--privacy::before {
+        display: none;
+    }
 }
 
 @media (max-width: 760px) {
@@ -1117,7 +1288,7 @@ body.about-body {
         right: 16px;
         width: min(44vw, 210px);
         grid-template-columns: 1fr;
-        opacity: 0.24;
+        opacity: 0.46;
     }
 
     .about-poster-col:nth-child(n + 2) {
@@ -1127,6 +1298,15 @@ body.about-body {
     .about-poster-col {
         will-change: auto;
         transform: none !important;
+    }
+
+    .about-poster-track {
+        animation: none !important;
+        transform: none !important;
+    }
+
+    .about-poster-set--clone {
+        display: none;
     }
 
     .about-poster-mask {
@@ -1159,7 +1339,8 @@ body.about-body {
         padding: 24px 20px 44px;
     }
 
-    .about-section {
+    .about-section,
+    #about-capabilities.about-section {
         grid-template-columns: 1fr;
         gap: 22px;
         padding-block: 40px;
@@ -1169,18 +1350,29 @@ body.about-body {
         position: static;
     }
 
+    #about-architecture.about-section {
+        grid-template-columns: minmax(180px, 0.34fr) minmax(0, 1fr);
+        gap: 28px;
+    }
+
     .about-cap-item {
         grid-template-columns: 32px minmax(0, 1fr);
-        gap: 12px;
-        padding: 18px 8px;
-        margin-inline: -8px;
+        gap: 6px 12px;
+        padding: 18px 12px;
+        margin-inline: 0;
+    }
+
+    #about-architecture.about-section {
+        grid-template-columns: 1fr;
+        gap: 22px;
+        padding-block: 40px;
     }
 
     .about-kv-row {
         grid-template-columns: 1fr;
         gap: 4px;
-        padding: 14px 8px;
-        margin-inline: -8px;
+        padding: 14px 12px;
+        margin-inline: 0;
     }
 
     .about-closing-inner {
@@ -1219,12 +1411,18 @@ body.about-body {
 
     [data-curtain-item],
     .about-poster-col,
-    .about-poster-wall {
+    .about-poster-wall,
+    [data-closing-parallax] {
         transform: none !important;
         opacity: 1 !important;
     }
 
-    .about-spotlight {
+    .about-closing-art img {
+        opacity: 0.4 !important;
+    }
+
+    .about-spotlight,
+    .about-poster-set--clone {
         display: none !important;
     }
 }

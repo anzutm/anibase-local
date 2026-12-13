@@ -85,6 +85,9 @@ class AboutBackendTests(unittest.TestCase):
         self.assertIn("Scroll down", html)
         self.assertIn('class="about-poster-wall"', html)
         self.assertIn('id="aboutCurtainWrap"', html)
+        closing_html = html.split('id="aboutCurtainWrap"', 1)[1].split("</footer>", 1)[0]
+        self.assertIn("Start watching", closing_html)
+        self.assertEqual(closing_html.lower().count("library"), 1)
         self.assertNotIn('about-aurora', html)
         self.assertNotIn('about-metallic-text', html)
         self.assertNotIn('about-grid-bg', html)
@@ -93,10 +96,31 @@ class AboutBackendTests(unittest.TestCase):
         self.assertNotIn('about-version-pill', html)
         self.assertIn("MIT License", html)
         self.assertIn("static/js/about.js", html)
+        self.assertEqual(html.count("css/about.css"), 1)
+        self.assertEqual(html.count("js/about.js"), 1)
+        self.assertNotIn('class="about-version"', html)
+        self.assertIn("Desktop shell", html)
+        self.assertIn("Tray &amp; updates", html)
         self.assertNotIn("static/js/about-canvas.js", html)
         self.assertNotIn("support-pages.css", html)
         self.assertIn("MAL connected", html)
         self.assertIn("FFmpeg ready", html)
+        hero_html = html.split('id="about-overview"', 1)[1].split('id="about-privacy"', 1)[0]
+        privacy_html = html.split('id="about-privacy"', 1)[1].split('id="aboutEditorialSheet"', 1)[0]
+        self.assertIn("desktop, tablet, and phone", hero_html)
+        self.assertNotIn("Crimson Rose", hero_html)
+        self.assertNotIn("never re-encodes", hero_html)
+        self.assertIn("AniBase never re-encodes or alters video content.", privacy_html)
+        self.assertIn("Settings and folder changes stay on the host.", privacy_html)
+        self.assertIn("Windows DPAPI, or a local key on Linux", privacy_html)
+        self.assertNotIn("about-statement-idx", privacy_html)
+        self.assertLessEqual(privacy_html.lower().count("this computer"), 2)
+        caps_html = html.split('id="about-capabilities"', 1)[1].split('id="about-architecture"', 1)[0]
+        self.assertEqual(caps_html.count('class="about-cap-tags"'), 7)
+        self.assertIn("Timetable", caps_html)
+        self.assertIn("Title mappings", caps_html)
+        self.assertIn("JSON backup", caps_html)
+        self.assertIn("Discord RPC", caps_html)
 
     def test_about_route_empty_library_fallback(self):
         with patch("anibase.web.routes_pages.get_anime", return_value=([], None)), \

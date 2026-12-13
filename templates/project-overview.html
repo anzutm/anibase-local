@@ -5,8 +5,7 @@
 {% block meta_description %}Local anime library manager and player with AniList metadata, subtitle support, MyAnimeList sync, and optional LAN streaming.{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/about.css', v='14') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/about.css', v='18') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/about.css', v='36') }}">
 {% endblock %}
 
 {% block content %}
@@ -33,11 +32,22 @@
                     {% set parallax_speeds = ['0.12', '0.22', '0.32'] %}
                     {% for col in poster_wall_columns %}
                     <div class="about-poster-col" data-parallax="{{ parallax_speeds[loop.index0] if loop.index0 < 3 else '0.18' }}">
-                        {% for item in col %}
-                        <div class="about-poster-tile">
-                            <img src="{{ item.url }}" alt="" loading="lazy" decoding="async">
+                        <div class="about-poster-track {% if loop.index0 % 2 == 1 %}about-poster-track--down{% else %}about-poster-track--up{% endif %}">
+                            <div class="about-poster-set">
+                                {% for item in col %}
+                                <div class="about-poster-tile">
+                                    <img src="{{ item.url }}" alt="" loading="lazy" decoding="async">
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="about-poster-set about-poster-set--clone" aria-hidden="true">
+                                {% for item in col %}
+                                <div class="about-poster-tile">
+                                    <img src="{{ item.url }}" alt="" loading="lazy" decoding="async">
+                                </div>
+                                {% endfor %}
+                            </div>
                         </div>
-                        {% endfor %}
                     </div>
                     {% endfor %}
                 </div>
@@ -51,15 +61,16 @@
                     <p class="about-eyebrow">About</p>
                     <div class="about-wordmark-row">
                         <h1 id="about-title" class="about-wordmark">AniBase</h1>
-                        <span class="about-version">v{{ app_version }}</span>
                     </div>
                     <p class="about-lead">
-                        Local anime library manager and player for desktop and LAN. AniBase never re-encodes or alters video content. Renaming and importing happen only when you start them.
+                        Local anime library manager and player for desktop, tablet, and phone. Scans your folders, fetches metadata from AniList, and optionally syncs progress to MyAnimeList.
                     </p>
                     <div class="about-actions">
-                        <a class="about-btn about-btn-primary" href="{{ url_for('index') }}">
-                            <span>Open Library</span>
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                        <a class="v2-flow-btn about-flow-cta" href="{{ url_for('index') }}">
+                            <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                            <span class="v2-flow-text">Open Library</span>
+                            <span class="v2-flow-circle" aria-hidden="true"></span>
+                            <svg class="v2-flow-arr v2-flow-arr--right" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
                         </a>
                         {% if is_local_client %}
                         <a class="about-btn about-btn-secondary" href="{{ url_for('settings_page') }}">
@@ -74,7 +85,6 @@
                         <div class="about-stat">
                             <span class="about-stat-label">Version</span>
                             <strong class="about-stat-value">v{{ app_version }}</strong>
-                            <span class="about-stat-sub">{{ active_theme_label }}</span>
                         </div>
 
                         <div class="about-stat">
@@ -161,21 +171,18 @@
 
                 <div class="about-statement-grid" data-curtain-item="1">
                     <article class="about-statement">
-                        <span class="about-statement-idx" aria-hidden="true">01</span>
                         <h3>No account, no AniBase server.</h3>
-                        <p>Library data, thumbnails, and watch history live in the AniBase data folder on this computer. Outside requests are metadata lookups, update checks, and services you turn on.</p>
+                        <p>Library data, thumbnails, and watch history live in the AniBase data folder on this computer. Outside requests are metadata lookups, update checks, and services you turn on. AniBase never re-encodes or alters video content. Renaming and importing happen only when you start them.</p>
                     </article>
 
                     <article class="about-statement">
-                        <span class="about-statement-idx" aria-hidden="true">02</span>
                         <h3>LAN access is optional.</h3>
-                        <p>LAN access is off by default. Phones, tablets, and other computers on your network can watch when enabled. Settings and folder changes stay on this computer.</p>
+                        <p>Off by default. When enabled, phones, tablets, and other computers on your network can watch. Settings and folder changes stay on the host.</p>
                     </article>
 
                     <article class="about-statement">
-                        <span class="about-statement-idx" aria-hidden="true">03</span>
                         <h3>Sign-ins stay local.</h3>
-                        <p>MyAnimeList tokens are encrypted on this computer (Windows DPAPI on Windows, local vault key on Linux) and stored with private file permissions.</p>
+                        <p>MyAnimeList tokens are encrypted before they are saved (Windows DPAPI, or a local key on Linux) and stored with private file permissions.</p>
                     </article>
                 </div>
             </div>
@@ -200,8 +207,8 @@
                         <div class="about-cap-body">
                             <h3>Library &amp; Playback</h3>
                             <p>Reads your anime and movie folders as they are. Plays with subtitles, intro and ending skip, a mini player, and handoff to VLC or mpv.</p>
-                            <p class="about-cap-tags">Plyr<span aria-hidden="true">&middot;</span>FFmpeg<span aria-hidden="true">&middot;</span>AniSkip</p>
                         </div>
+                        <p class="about-cap-tags">Plyr<span aria-hidden="true">&middot;</span>FFmpeg<span aria-hidden="true">&middot;</span>AniSkip</p>
                     </li>
 
                     <li class="about-cap-item">
@@ -209,8 +216,8 @@
                         <div class="about-cap-body">
                             <h3>Metadata &amp; Discovery</h3>
                             <p>Posters, synopses, cast, studios, and trailers from AniList, with Jikan and Tenrai as fallbacks. Studio, Seiyuu, Movies, and External Anime pages, plus Ctrl+K search.</p>
-                            <p class="about-cap-tags">AniList<span aria-hidden="true">&middot;</span>Jikan<span aria-hidden="true">&middot;</span>Tenrai</p>
                         </div>
+                        <p class="about-cap-tags">AniList<span aria-hidden="true">&middot;</span>Jikan<span aria-hidden="true">&middot;</span>Tenrai</p>
                     </li>
 
                     <li class="about-cap-item">
@@ -218,8 +225,8 @@
                         <div class="about-cap-body">
                             <h3>MyAnimeList Sync</h3>
                             <p>Optional. Updates your episode progress as you watch, holds updates while offline, and matches your list against local folders.</p>
-                            <p class="about-cap-tags">OAuth 2.0<span aria-hidden="true">&middot;</span>Offline queue</p>
                         </div>
+                        <p class="about-cap-tags">OAuth 2.0<span aria-hidden="true">&middot;</span>Offline queue</p>
                     </li>
 
                     <li class="about-cap-item">
@@ -228,6 +235,7 @@
                             <h3>Schedule &amp; Alerts</h3>
                             <p>Weekly airing times in your timezone, with countdowns, library matching, a watchlist, and new-episode notifications.</p>
                         </div>
+                        <p class="about-cap-tags">Timetable<span aria-hidden="true">&middot;</span>Watchlist<span aria-hidden="true">&middot;</span>Alerts</p>
                     </li>
 
                     <li class="about-cap-item">
@@ -236,6 +244,7 @@
                             <h3>Download Hub</h3>
                             <p>Searches configured providers, downloads episodes, and files them into matching anime folders. A folder watcher imports files you add yourself.</p>
                         </div>
+                        <p class="about-cap-tags">Folder watcher<span aria-hidden="true">&middot;</span>Title mappings</p>
                     </li>
 
                     <li class="about-cap-item">
@@ -244,6 +253,7 @@
                             <h3>Backup &amp; Maintenance</h3>
                             <p>Cache cleanup, database vacuum, and JSON export and restore for settings, history, mappings, and reviews.</p>
                         </div>
+                        <p class="about-cap-tags">SQLite<span aria-hidden="true">&middot;</span>JSON backup</p>
                     </li>
 
                     <li class="about-cap-item">
@@ -252,6 +262,7 @@
                             <h3>Desktop &amp; Appearance</h3>
                             <p>Native window for Linux and Windows with tray and update checks. Four accent themes. Optional Discord Rich Presence.</p>
                         </div>
+                        <p class="about-cap-tags">Linux<span aria-hidden="true">&middot;</span>Windows<span aria-hidden="true">&middot;</span>Discord RPC</p>
                     </li>
                 </ol>
             </section>
@@ -285,8 +296,12 @@
                         <dd>MyAnimeList OAuth 2.0, Discord Rich Presence (pypresence)</dd>
                     </div>
                     <div class="about-kv-row">
-                        <dt>Desktop &amp; Tray</dt>
-                        <dd>pywebview (Edge WebView2 on Windows, WebKit2GTK / Qt on Linux), GTK AppIndicator3 / PySide6 tray, GitHub Releases updater</dd>
+                        <dt>Desktop shell</dt>
+                        <dd>pywebview (Edge WebView2 on Windows, WebKit2GTK or Qt on Linux)</dd>
+                    </div>
+                    <div class="about-kv-row">
+                        <dt>Tray &amp; updates</dt>
+                        <dd>GTK AppIndicator3 or PySide6, GitHub Releases updater</dd>
                     </div>
                 </dl>
             </section>
@@ -297,11 +312,17 @@
          CURTAIN 03 — QUIET V2 CURTAIN CLOSING & COLOPHON
          ================================================================ -->
     <div class="about-curtain-wrap about-curtain-wrap--closing" id="aboutCurtainWrap" data-curtain="reveal">
-        <footer class="about-curtain-stage about-curtain-stage--surface" aria-labelledby="about-closing-title">
+        <footer class="about-curtain-stage about-curtain-stage--surface{% if closing_art %} has-closing-art{% endif %}" aria-labelledby="about-closing-title">
+            {% if closing_art %}
+            <div class="about-closing-art" aria-hidden="true">
+                <img src="{{ closing_art.url }}" alt="" loading="lazy" decoding="async" data-closing-parallax>
+            </div>
+            <div class="about-closing-scrim" aria-hidden="true"></div>
+            {% endif %}
             <div class="about-closing-inner">
                 <div class="about-closing-main">
-                    <p class="about-eyebrow" data-curtain-item="0">Library</p>
-                    <h2 id="about-closing-title" class="about-closing-heading" data-curtain-item="0">Open your library</h2>
+                    <p class="about-eyebrow" data-curtain-item="0">AniBase</p>
+                    <h2 id="about-closing-title" class="about-closing-heading" data-curtain-item="0">Start watching</h2>
                     <div class="about-actions" data-curtain-item="1">
                         <a href="{{ url_for('index') }}" class="about-btn about-btn-secondary">
                             <span>Open Library</span>
@@ -314,6 +335,13 @@
                         {% endif %}
                     </div>
                 </div>
+
+                {% if closing_art %}
+                <div class="about-closing-caption">
+                    <span class="about-closing-caption-label">Now showing</span>
+                    <a href="{{ closing_art.anime_url }}" class="about-closing-caption-link" title="{{ closing_art.title }}">{{ closing_art.title }}</a>
+                </div>
+                {% endif %}
 
                 <div class="about-curtain-bar">
                     <span class="about-colophon-brand">&copy; 2026 AniBase<span class="about-sep" aria-hidden="true">&middot;</span><span class="about-tabular">v{{ app_version }}</span><span class="about-sep" aria-hidden="true">&middot;</span>MIT License</span>
@@ -330,5 +358,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/about.js', v='9') }}" defer></script>
+<script src="{{ url_for('static', filename='js/about.js', v='16') }}" defer></script>
 {% endblock %}

@@ -83,6 +83,7 @@ from anibase.integrations.anilist import (
     fetch_anilist_seiyuu_detail,
 )
 from anibase.ffmpeg import get_media_dependency_diagnostics
+from anibase.thumbnails import get_thumbnail_cache_path
 from anibase.integrations.tenrai import (
     get_tenrai_studio_projects,
     get_cached_tenrai_seiyuu_detail,
@@ -287,6 +288,88 @@ _ABOUT_THEME_LABELS = {
 }
 
 
+def _select_closing_art(anime_list):
+    """Select one random library anime visual for the About closing backdrop.
+
+    Priority:
+    1) Random cached episode thumbnail from the local library (rotates on every visit/refresh).
+    2) Fallback to a random cached anime banner.
+    Never exposes filesystem paths. Returns None on empty library or error.
+    """
+    if not isinstance(anime_list, list) or not anime_list:
+        return None
+
+    try:
+        anime_titles = {}
+        for item in anime_list:
+            if not isinstance(item, dict):
+                continue
+            name = item.get("name")
+            if not name or name == "Movies":
+                continue
+            anime_titles[name] = item.get("display_name") or item.get("title") or name
+
+        if not anime_titles:
+            return None
+
+        # Priority 1: random cached episode thumbnail from the library (bounded scan, zero FFmpeg)
+        shuffled_names = list(anime_titles.keys())
+        random.shuffle(shuffled_names)
+        for name in shuffled_names[:24]:
+            anime_dir = find_anime_path(name)
+            if not anime_dir or not os.path.isdir(anime_dir):
+                continue
+            cached_eps = []
+            try:
+                for root, _dirs, files in os.walk(anime_dir):
+                    for filename in files:
+                        if not filename.lower().endswith(VIDEO_EXTENSIONS):
+                            continue
+                        ep_path = os.path.join(root, filename)
+                        if os.path.exists(get_thumbnail_cache_path(ep_path)):
+                            rel_ep = os.path.relpath(ep_path, anime_dir).replace(os.sep, "/")
+                            cached_eps.append(rel_ep)
+            except OSError:
+                cached_eps = []
+            if cached_eps:
+                chosen_ep = random.choice(cached_eps)
+                return {
+                    "url": url_for(
+                        "hero_frame",
+                        anime_name=name,
+                        episode=chosen_ep,
+                        scene=random.randint(0, 3),
+                    ),
+                    "title": anime_titles[name],
+                    "anime_url": url_for("anime_detail", anime_name=name),
+                }
+
+        # Priority 2: fallback to a random cached anime banner
+        banner_cache = getattr(constants, "BANNER_CACHE", "")
+        if not banner_cache:
+            return None
+
+        banner_candidates = {}
+        for name, display_title in anime_titles.items():
+            safe_name = re.sub(r'[<>:"/\\|?*]', "_", name)
+            banner_path = os.path.join(banner_cache, f"{safe_name}.jpg")
+            if os.path.exists(banner_path):
+                banner_candidates[name] = display_title
+
+        if not banner_candidates:
+            return None
+
+        chosen_name = random.choice(list(banner_candidates.keys()))
+        return {
+            "url": url_for("banner", anime_name=chosen_name),
+            "title": banner_candidates[chosen_name],
+            "anime_url": url_for("anime_detail", anime_name=chosen_name),
+        }
+    except Exception as exc:
+        app_log(f"About closing art selection failed: {exc}", "WARN")
+        return None
+
+
 def _build_about_context():
     """Build read-only local runtime and library context for /about without network calls."""
     stats_unavailable = False
@@ -330,6 +413,7 @@ def _build_about_context():
 
     anime_count = None
     poster_wall_columns = []
+    closing_art = None
     try:
         anime_result = get_anime(return_error=True)
         if isinstance(anime_result, tuple):
@@ -355,6 +439,7 @@ def _build_about_context():
                     break
             if poster_items:
                 poster_wall_columns = [poster_items[i::3] for i in range(3)]
+            closing_art = _select_closing_art(anime_list)
         else:
             stats_unavailable = True
     except Exception as exc:
@@ -385,6 +470,7 @@ def _build_about_context():
         "anime_count": anime_count,
         "library_paths_count": library_paths_count,
         "poster_wall_columns": poster_wall_columns,
+        "closing_art": closing_art,
         "lan_enabled": lan_enabled,
         "is_local_client": is_local_client,
         "active_theme_label": active_theme_label,
@@ -1280,19 +1366,31 @@ def index():
 
     featured_slides = []
     if anime_list:
-        # Rotate featured hero slides every 30 minutes.
-        hero_seed = int(datetime.now().timestamp() // 1800)
-        slot_rng = random.Random(hero_seed)
-        slider_candidates = slot_rng.sample(
-            anime_list,
-            min(len(anime_list), 5)
-        )
-        for item in slider_candidates:
-            info = get_cached_anilist_info(item["name"])
-            featured_slides.append({
-                "anime": item,
-                "info": info
-            })
+        banner_cache = getattr(constants, "BANNER_CACHE", "")
+        banner_candidates = []
+        if banner_cache:
+            for item in anime_list:
+                name = item.get("name") if isinstance(item, dict) else None
+                if not name:
+                    continue
+                safe_name = re.sub(r'[<>:"/\\|?*]', "_", name)
+                if os.path.exists(os.path.join(banner_cache, f"{safe_name}.jpg")):
+                    banner_candidates.append(item)
+
+        if banner_candidates:
+            # Rotate featured hero slides every 30 minutes (banner-only).
+            hero_seed = int(datetime.now().timestamp() // 1800)
+            slot_rng = random.Random(hero_seed)
+            slider_candidates = slot_rng.sample(
+                banner_candidates,
+                min(len(banner_candidates), 5)
+            )
+            for item in slider_candidates:
+                info = get_cached_anilist_info(item["name"])
+                featured_slides.append({
+                    "anime": item,
+                    "info": info
+                })
 
     # Helper function to get history could be used here
     history = load_history_data()
