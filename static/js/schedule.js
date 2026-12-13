@@ -143,7 +143,7 @@
         const detailUrl = r.dataset.detailUrl || '';
         spotlightCard.dataset.activeDetailUrl = detailUrl;
         spotlightCard.dataset.activeTitle = r.dataset.title || '';
-        spotlightCard.classList.add('is-clickable');
+        spotlightCard.classList.toggle('is-clickable', Boolean(detailUrl));
         if (spotlightCard.tagName === 'A') {
             if (detailUrl) {
                 spotlightCard.setAttribute('href', detailUrl);
@@ -151,12 +151,10 @@
                 spotlightCard.removeAttribute('href');
             }
         }
-        if (spotlightCta) spotlightCta.hidden = false;
-        if (spotlightCtaLabel) {
+        if (spotlightCta) spotlightCta.hidden = !detailUrl;
+        if (spotlightCtaLabel && detailUrl) {
             const isInLibrary = r.dataset.inLibrary === '1';
-            spotlightCtaLabel.textContent = isInLibrary
-                ? 'Open in Library'
-                : (detailUrl ? 'Anime Info' : 'Search in Download Hub');
+            spotlightCtaLabel.textContent = isInLibrary ? 'Open in Library' : 'Anime Info';
         }
     }
 

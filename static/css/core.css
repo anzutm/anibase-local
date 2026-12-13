@@ -366,7 +366,7 @@ html.v2-curtain-enter.v2-curtain-back .v2-cinema-curtain {
     --v2-glass-bg: rgba(28, 28, 30, 0.58);
     --v2-glass-bg-strong: rgba(24, 24, 26, 0.88);
     --v2-glass-border: rgba(255, 255, 255, 0.10);
-    /* Unified v2 Modal Glass Tokens (shared by Spotlight, Match Folder, Download Hub, Player Modals) */
+    /* Unified v2 Modal Glass Tokens (shared by Spotlight, Match Folder, Player Modals) */
     --v2-modal-backdrop: rgba(10, 10, 10, 0.56);
     --v2-modal-backdrop-blur: blur(6px);
     --v2-modal-bg: rgba(22, 22, 24, 0.78);

@@ -105,8 +105,8 @@
                         <span>{{ format_media_type(schedule_focus.format) }}</span>
                         {% endif %}
                     </div>
-                    <div class="sch-spotlight-cta" id="schSpotlightCta">
-                        <span id="schSpotlightCtaLabel">{{ 'Open in Library' if schedule_focus.is_in_library else ('Anime Info' if schedule_focus.detail_url else 'Search in Download Hub') }}</span>
+                    <div class="sch-spotlight-cta" id="schSpotlightCta"{% if not schedule_focus.detail_url %} hidden{% endif %}>
+                        <span id="schSpotlightCtaLabel">{{ 'Open in Library' if schedule_focus.is_in_library else 'Anime Info' }}</span>
                         <span aria-hidden="true">&rarr;</span>
                     </div>
                 </div>
@@ -348,5 +348,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/schedule.js', v='5') }}" defer></script>
+<script src="{{ url_for('static', filename='js/schedule.js', v='6') }}" defer></script>
 {% endblock %}
