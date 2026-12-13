@@ -119,7 +119,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1
 python tray_ui.py
 ```
 
-The setup script installs dependencies and checks FFmpeg/FFprobe. On Linux, development works with Python 3.10+ and the system PyGObject (the tray app needs it); release packaging requires exactly Python 3.12.x. On Windows, setup requires Python 3.12.x. Use `python main.py` to run only the web server.
+The setup script installs dependencies and checks FFmpeg/FFprobe. Development works with Python 3.10+ on both Linux (with system PyGObject for the tray app) and Windows; release packaging requires Python 3.12.x (or `--allow-python` for local builds). Use `python main.py` to run only the web server.
 
 </details>
 
@@ -139,9 +139,9 @@ python scripts/release_check.py
 
 Replace `v1.5.7` with your version (or omit it to use `APP_VERSION`). `--check` validates prerequisites without creating output. The release checker inspects the latest executable release; launch it and test playback before distributing.
 
-Output:
-- **Arch Linux** (`scripts/build_arch_linux.py`): `releases/AniBase v<version>/` + `releases/AniBase-<version>-arch-linux-x86_64.zip`
-- **Windows** (`scripts/build_windows.py`): `releases/AniBase-<version>-win64.zip` (berisi binary native `AniBase.exe` + Python 3.12 Embeddable + FFmpeg/FFprobe)
+Output (100% local builds, including `SHA256SUMS.txt` checksum manifests):
+- **Arch Linux** (`scripts/build_arch_linux.py`): `releases/AniBase v<version>/` + `releases/AniBase-<version>-arch-linux-x86_64.zip` + `SHA256SUMS.txt`
+- **Windows** (`scripts/build_windows.py`): `releases/AniBase-<version>-win64.zip` (native `AniBase.exe` + Python 3.12 Embeddable + FFmpeg/FFprobe) + `SHA256SUMS.txt`
 
 **Compilation succeeded, but packaging failed?** Reuse `dist/AniBase` without compiling again:
 
@@ -159,6 +159,31 @@ python scripts/build_arch_linux.py v1.5.7 --package-existing
 Choose one of `--exe-only`, `--source-only`, or `--package-existing`. Without a mode, failed executable builds fall back to source. Failed packaging retains staging output at the path reported in the terminal.
 
 </details>
+
+## Contributors
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/anzutm">
+        <img src="https://avatars.githubusercontent.com/u/134577778?v=4" width="64" height="64" alt="anzutm"><br>
+        <sub><b>anzutm</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/gemini-code-assist">
+        <img src="https://avatars.githubusercontent.com/u/200291788?v=4" width="64" height="64" alt="gemini-code-assist"><br>
+        <sub><b>gemini-code-assist</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/Copilot">
+        <img src="https://avatars.githubusercontent.com/u/223556219?v=4" width="64" height="64" alt="Copilot"><br>
+        <sub><b>Copilot</b></sub>
+      </a>
+    </td>
+  </tr>
+</table>
 
 ---
 
