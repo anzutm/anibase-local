@@ -202,6 +202,11 @@ def update_settings():
             if "desktop_settings_present" in request.form
             else existing_settings.get("desktop_run_on_startup", False)
         ),
+        "desktop_app_mode": (
+            request.form.get("desktop_app_mode", "").strip().lower()
+            if request.form.get("desktop_app_mode", "").strip().lower() in {"auto", "browser", "webview"}
+            else existing_settings.get("desktop_app_mode", "auto")
+        ),
         "desktop_window": existing_settings.get("desktop_window", {}),
     })
 

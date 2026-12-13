@@ -134,6 +134,7 @@ def _get_local_action_headers():
 
 def notify_running_instance_to_activate():
     try:
+        import json
         import urllib.request
         req = urllib.request.Request(
             f"http://127.0.0.1:{APP_PORT}/api/desktop/activate",
@@ -143,6 +144,13 @@ def notify_running_instance_to_activate():
         )
         with urllib.request.urlopen(req, timeout=1.5) as resp:
             if resp.status == 200:
+                raw = resp.read().decode("utf-8", errors="ignore")
+                try:
+                    payload = json.loads(raw) if raw else {}
+                except Exception:
+                    payload = {}
+                if isinstance(payload, dict) and "restored" in payload:
+                    return bool(payload.get("restored"))
                 return True
     except Exception:
         pass
@@ -164,7 +172,7 @@ def acquire_single_instance_guard():
             INSTANCE_LOCK_FILE.close()
             INSTANCE_LOCK_FILE = None
             if not notify_running_instance_to_activate():
-                webbrowser.open(APP_URL)
+                launch_app_window(APP_URL)
             return False
         atexit.register(release_instance_mutex)
         return True
@@ -441,15 +449,67 @@ def find_chromium_browser():
     return None
 
 
-def launch_app_window(url):
-    """Membuka URL dalam mode standalone app window (--app) tanpa bar URL/tab,
+def _get_chromium_app_profile_dir():
+    """Return an isolated profile directory for AniBase Chromium --app windows."""
+    base_dir = None
+    try:
+        from anibase.utils import get_user_data_dir
+        base_dir = get_user_data_dir()
+    except Exception:
+        base_dir = None
+    if not base_dir:
+        if os.name == "nt":
+            base_dir = os.path.join(
+                os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local"),
+                "AniBase",
+            )
+        else:
+            xdg_data = os.environ.get("XDG_DATA_HOME", "").strip() or os.path.join(
+                os.path.expanduser("~"), ".local", "share"
+            )
+            base_dir = os.path.join(xdg_data, "AniBase")
+    profile_dir = os.path.join(base_dir, "chromium-app")
+    try:
+        os.makedirs(profile_dir, exist_ok=True)
+    except OSError:
+        pass
+    return profile_dir
 
-    sehingga tampil persis seperti Desktop App asli tanpa perlu install WebView2.
-    """
+
+def _get_chromium_app_window_size():
+    """Return saved desktop window width/height clamped to safe bounds."""
+    win_w, win_h = 1280, 800
+    try:
+        if callable(load_settings):
+            saved = load_settings().get("desktop_window")
+            if isinstance(saved, dict):
+                w = int(saved.get("width", win_w))
+                h = int(saved.get("height", win_h))
+                win_w = max(960, min(3840, w))
+                win_h = max(600, min(2160, h))
+    except Exception:
+        pass
+    return win_w, win_h
+
+
+def launch_app_window(url):
+    """Open URL in a standalone Chromium --app window with an isolated AniBase profile."""
     browser_exe = find_chromium_browser()
     if browser_exe:
         try:
-            subprocess.Popen([browser_exe, f"--app={url}"])
+            profile_dir = _get_chromium_app_profile_dir()
+            win_w, win_h = _get_chromium_app_window_size()
+            cmd = [
+                browser_exe,
+                f"--app={url}",
+                f"--user-data-dir={profile_dir}",
+                f"--window-size={win_w},{win_h}",
+                "--no-first-run",
+                "--no-default-browser-check",
+            ]
+            if os.name != "nt":
+                cmd.append("--class=anibase")
+            subprocess.Popen(cmd)
             return True
         except Exception as err:
             fallback_log(f"Failed to launch browser app window: {err}")
@@ -1302,21 +1362,34 @@ def run_linux_tray_helper():
 
 
 def get_desktop_app_mode():
-    """Determine desktop window mode: 'webview' (default) or 'browser' (Chromium --app)."""
+    """Determine desktop window mode: 'browser' (Chromium --app) or 'webview'.
+
+    Priority: CLI flags -> ANIBASE_DESKTOP_MODE env -> desktop_app_mode setting -> platform default.
+    On Linux, 'auto'/default prefers Chromium --app when available and falls back to WebKit2GTK ('webview').
+    On Windows, 'auto'/default stays on Edge WebView2 ('webview').
+    """
     if "--browser-app" in sys.argv:
         return "browser"
+    if "--webview" in sys.argv:
+        return "webview"
     env_mode = os.environ.get("ANIBASE_DESKTOP_MODE", "").strip().lower()
     if env_mode in {"browser", "chromium", "app"}:
         return "browser"
     if env_mode == "webview":
         return "webview"
-    try:
-        if callable(load_settings):
-            cfg_mode = str(load_settings().get("desktop_app_mode") or "").strip().lower()
-            if cfg_mode in {"browser", "chromium", "app"}:
-                return "browser"
-    except Exception:
-        pass
+    cfg_mode = ""
+    if env_mode != "auto":
+        try:
+            if callable(load_settings):
+                cfg_mode = str(load_settings().get("desktop_app_mode") or "").strip().lower()
+                if cfg_mode in {"browser", "chromium", "app"}:
+                    return "browser"
+                if cfg_mode == "webview":
+                    return "webview"
+        except Exception:
+            pass
+    if os.name != "nt" and find_chromium_browser():
+        return "browser"
     return "webview"
 
 
@@ -1444,7 +1517,14 @@ def main():
                     threading.Thread(target=ensure_linux_desktop_entry, daemon=True).start()
                 except Exception:
                     pass
-            launch_app_window(APP_URL)
+            start_minimized = False
+            try:
+                if callable(load_settings):
+                    start_minimized = bool(load_settings().get("desktop_start_minimized", False))
+            except Exception:
+                start_minimized = False
+            if not start_minimized:
+                launch_app_window(APP_URL)
             if os.name != "nt" and _load_appindicator_module() is not None:
                 run_gtk_tray(helper_mode=False)
             else:

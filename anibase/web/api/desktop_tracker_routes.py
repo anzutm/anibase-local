@@ -99,6 +99,7 @@ def api_desktop_status():
         "settings_startup": bool(settings.get("desktop_run_on_startup")),
         "minimize_to_tray": bool(settings.get("desktop_minimize_to_tray", True)),
         "start_minimized": bool(settings.get("desktop_start_minimized", False)),
+        "desktop_app_mode": settings.get("desktop_app_mode", "auto"),
         "window_state": _window_state,
         "app_version": api.APP_VERSION,
         "latest_known_release": update_info["latest_version"],

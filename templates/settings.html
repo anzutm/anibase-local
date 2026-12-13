@@ -1526,6 +1526,43 @@
 
                         <div class="settings-row">
                             <div class="settings-row-meta">
+                                <label class="settings-label" id="desktop_app_mode_label" for="desktop_app_mode">Desktop Window Engine</label>
+                                <p class="settings-helper" id="desktop_app_mode_help">Choose how the desktop window opens. On Linux, Auto uses Chromium App mode when installed and falls back to WebKitGTK. Takes effect on next launch.</p>
+                            </div>
+                            <div class="settings-row-control">
+                                <div class="settings-select-control">
+                                    <select class="settings-input" id="desktop_app_mode" name="desktop_app_mode">
+                                        <option value="auto" {% if settings.desktop_app_mode == 'auto' or not settings.desktop_app_mode %}selected{% endif %}>Auto (Recommended)</option>
+                                        <option value="browser" {% if settings.desktop_app_mode == 'browser' %}selected{% endif %}>Chromium App Window</option>
+                                        <option value="webview" {% if settings.desktop_app_mode == 'webview' %}selected{% endif %}>Native WebView</option>
+                                    </select>
+                                    <button
+                                        class="settings-select-trigger"
+                                        id="desktop_app_mode_trigger"
+                                        type="button"
+                                        aria-haspopup="listbox"
+                                        aria-expanded="false"
+                                        aria-controls="desktop_app_mode_menu"
+                                        aria-labelledby="desktop_app_mode_label desktop_app_mode_value"
+                                        aria-describedby="desktop_app_mode_help"
+                                        hidden
+                                    >
+                                        <span class="settings-select-value" id="desktop_app_mode_value"></span>
+                                        <svg class="settings-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                    </button>
+                                    <div
+                                        class="settings-select-menu"
+                                        id="desktop_app_mode_menu"
+                                        role="listbox"
+                                        aria-labelledby="desktop_app_mode_label"
+                                        hidden
+                                    ></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="settings-row">
+                            <div class="settings-row-meta">
                                 <span class="settings-label">Window Position &amp; Sizing</span>
                                 <p class="settings-helper">Reset window size and position if the window gets stuck off-screen after changing monitors.</p>
                             </div>

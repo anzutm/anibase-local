@@ -59,6 +59,7 @@ def get_default_settings():
         "desktop_minimize_to_tray": True,
         "desktop_start_minimized": False,
         "desktop_run_on_startup": False,
+        "desktop_app_mode": "auto",
         "desktop_window": {},
     }
 
@@ -206,6 +207,13 @@ def load_settings():
         merged.get("desktop_run_on_startup"),
         defaults["desktop_run_on_startup"]
     )
+    raw_desktop_mode = str(merged.get("desktop_app_mode") or "").strip().lower()
+    if raw_desktop_mode in {"browser", "chromium", "app"}:
+        merged["desktop_app_mode"] = "browser"
+    elif raw_desktop_mode == "webview":
+        merged["desktop_app_mode"] = "webview"
+    else:
+        merged["desktop_app_mode"] = "auto"
     if not isinstance(merged.get("desktop_window"), dict):
         merged["desktop_window"] = {}
     with constants.SETTINGS_LOCK:

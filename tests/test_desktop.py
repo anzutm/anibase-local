@@ -368,6 +368,7 @@ class DesktopWebIntegrationTests(unittest.TestCase):
         html = resp.get_data(as_text=True)
         self.assertIn('id="settings-desktop"', html)
         self.assertIn('name="desktop_minimize_to_tray"', html)
+        self.assertIn('name="desktop_app_mode"', html)
         self.assertNotIn('name="desktop_start_minimized"', html)
 
     def test_settings_post_updates_desktop_preferences(self):
@@ -382,6 +383,7 @@ class DesktopWebIntegrationTests(unittest.TestCase):
             "action_token": token,
             "desktop_settings_present": "1",
             "desktop_minimize_to_tray": "on",
+            "desktop_app_mode": "webview",
             # desktop_start_minimized left out (unchecked)
         }, follow_redirects=True)
         self.assertEqual(resp.status_code, 200)
@@ -389,6 +391,7 @@ class DesktopWebIntegrationTests(unittest.TestCase):
         updated = load_settings()
         self.assertTrue(updated["desktop_minimize_to_tray"])
         self.assertFalse(updated["desktop_start_minimized"])
+        self.assertEqual(updated["desktop_app_mode"], "webview")
         # Preserved desktop_window
         self.assertEqual(updated.get("desktop_window", {}).get("width"), 1400)
 
@@ -925,14 +928,67 @@ class LinuxDesktopShellCompatibilityTests(unittest.TestCase):
         with patch.object(tray_ui.sys, "argv", ["tray_ui.py", "--browser-app"]):
             self.assertEqual(tray_ui.get_desktop_app_mode(), "browser")
 
+        with patch.object(tray_ui.sys, "argv", ["tray_ui.py", "--webview"]):
+            self.assertEqual(tray_ui.get_desktop_app_mode(), "webview")
+
         with patch.object(tray_ui.sys, "argv", ["tray_ui.py"]), \
              patch.dict("os.environ", {"ANIBASE_DESKTOP_MODE": "browser"}):
             self.assertEqual(tray_ui.get_desktop_app_mode(), "browser")
 
         with patch.object(tray_ui.sys, "argv", ["tray_ui.py"]), \
-             patch.dict("os.environ", {}, clear=True), \
-             patch.object(tray_ui, "load_settings", return_value={}):
+             patch.dict("os.environ", {"ANIBASE_DESKTOP_MODE": "webview"}):
             self.assertEqual(tray_ui.get_desktop_app_mode(), "webview")
+
+        # Linux auto default prefers Chromium --app when available and falls back to webview
+        with patch.object(tray_ui.sys, "argv", ["tray_ui.py"]), \
+             patch.object(tray_ui.os, "name", "posix"), \
+             patch.dict("os.environ", {}, clear=True), \
+             patch.object(tray_ui, "load_settings", return_value={"desktop_app_mode": "auto"}), \
+             patch.object(tray_ui, "find_chromium_browser", return_value="/usr/bin/chromium"):
+            self.assertEqual(tray_ui.get_desktop_app_mode(), "browser")
+
+        with patch.object(tray_ui.sys, "argv", ["tray_ui.py"]), \
+             patch.object(tray_ui.os, "name", "posix"), \
+             patch.dict("os.environ", {}, clear=True), \
+             patch.object(tray_ui, "load_settings", return_value={"desktop_app_mode": "auto"}), \
+             patch.object(tray_ui, "find_chromium_browser", return_value=None):
+            self.assertEqual(tray_ui.get_desktop_app_mode(), "webview")
+
+        # Linux explicit webview setting overrides Chromium auto-detection
+        with patch.object(tray_ui.sys, "argv", ["tray_ui.py"]), \
+             patch.object(tray_ui.os, "name", "posix"), \
+             patch.dict("os.environ", {}, clear=True), \
+             patch.object(tray_ui, "load_settings", return_value={"desktop_app_mode": "webview"}), \
+             patch.object(tray_ui, "find_chromium_browser", return_value="/usr/bin/chromium"):
+            self.assertEqual(tray_ui.get_desktop_app_mode(), "webview")
+
+        # Windows auto default remains Edge WebView2 ('webview')
+        with patch.object(tray_ui.sys, "argv", ["tray_ui.py"]), \
+             patch.object(tray_ui.os, "name", "nt"), \
+             patch.dict("os.environ", {}, clear=True), \
+             patch.object(tray_ui, "load_settings", return_value={}), \
+             patch.object(tray_ui, "find_chromium_browser", return_value=r"C:\chrome.exe"):
+            self.assertEqual(tray_ui.get_desktop_app_mode(), "webview")
+
+    def test_launch_app_window_passes_isolated_profile_and_class(self):
+        import tray_ui
+        with patch.object(tray_ui.os, "name", "posix"), \
+             patch.object(tray_ui, "find_chromium_browser", return_value="/usr/bin/chromium"), \
+             patch.object(tray_ui, "_get_chromium_app_profile_dir", return_value="/tmp/anibase-chromium-app"), \
+             patch.object(tray_ui, "_get_chromium_app_window_size", return_value=(1440, 900)), \
+             patch.object(tray_ui.subprocess, "Popen") as mock_popen:
+            ok = tray_ui.launch_app_window("http://127.0.0.1:5000/")
+
+        self.assertTrue(ok)
+        mock_popen.assert_called_once()
+        cmd = mock_popen.call_args[0][0]
+        self.assertEqual(cmd[0], "/usr/bin/chromium")
+        self.assertIn("--app=http://127.0.0.1:5000/", cmd)
+        self.assertIn("--user-data-dir=/tmp/anibase-chromium-app", cmd)
+        self.assertIn("--window-size=1440,900", cmd)
+        self.assertIn("--no-first-run", cmd)
+        self.assertIn("--no-default-browser-check", cmd)
+        self.assertIn("--class=anibase", cmd)
 
     def test_configure_linux_webkit_memory_applies_balanced_defaults(self):
         mock_ctx = MagicMock()
