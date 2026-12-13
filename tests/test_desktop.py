@@ -934,7 +934,7 @@ class LinuxDesktopShellCompatibilityTests(unittest.TestCase):
              patch.object(tray_ui, "load_settings", return_value={}):
             self.assertEqual(tray_ui.get_desktop_app_mode(), "webview")
 
-    def test_configure_linux_webkit_memory_applies_low_memory_defaults(self):
+    def test_configure_linux_webkit_memory_applies_balanced_defaults(self):
         mock_ctx = MagicMock()
         mock_settings = MagicMock()
         mock_webview = MagicMock()
@@ -944,19 +944,33 @@ class LinuxDesktopShellCompatibilityTests(unittest.TestCase):
         mock_bv.webview = mock_webview
 
         mock_wk = MagicMock()
-        mock_wk.CacheModel.DOCUMENT_VIEWER = "DOCUMENT_VIEWER"
+        mock_wk.CacheModel.WEB_BROWSER = "WEB_BROWSER"
+        mock_wk.HardwareAccelerationPolicy.ALWAYS = "ALWAYS"
         mock_wk.HardwareAccelerationPolicy.NEVER = "NEVER"
         mock_wk.HardwareAccelerationPolicy.ON_DEMAND = "ON_DEMAND"
 
         with patch("anibase.desktop.shell._import_linux_webkit2", return_value=mock_wk), \
-             patch.dict("os.environ", {"ANIBASE_WEBKIT_HW_ACCEL": "never"}):
+             patch.dict("os.environ", {}, clear=False):
+            os.environ.pop("ANIBASE_WEBKIT_HW_ACCEL", None)
             desktop_shell._configure_linux_webkit_memory(mock_bv)
 
-        mock_ctx.set_cache_model.assert_called_once_with("DOCUMENT_VIEWER")
+        mock_ctx.set_cache_model.assert_called_once_with("WEB_BROWSER")
         mock_ctx.set_web_process_count_limit.assert_called_once_with(1)
-        mock_settings.set_enable_page_cache.assert_called_once_with(False)
+        mock_settings.set_enable_page_cache.assert_called_once_with(True)
         mock_settings.set_enable_offline_web_application_cache.assert_called_once_with(False)
+        mock_settings.set_hardware_acceleration_policy.assert_called_once_with("ALWAYS")
+
+        mock_settings.reset_mock()
+        with patch("anibase.desktop.shell._import_linux_webkit2", return_value=mock_wk), \
+             patch.dict("os.environ", {"ANIBASE_WEBKIT_HW_ACCEL": "never"}):
+            desktop_shell._configure_linux_webkit_memory(mock_bv)
         mock_settings.set_hardware_acceleration_policy.assert_called_once_with("NEVER")
+
+        mock_settings.reset_mock()
+        with patch("anibase.desktop.shell._import_linux_webkit2", return_value=mock_wk), \
+             patch.dict("os.environ", {"ANIBASE_WEBKIT_HW_ACCEL": "on_demand"}):
+            desktop_shell._configure_linux_webkit_memory(mock_bv)
+        mock_settings.set_hardware_acceleration_policy.assert_called_once_with("ON_DEMAND")
 
     def test_hibernate_and_wake_hidden_webview(self):
         class FakeWin:

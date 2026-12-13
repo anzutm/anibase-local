@@ -914,30 +914,36 @@ def _import_linux_webkit2():
 
 
 def _configure_linux_webkit_memory(bv):
-    """Apply conservative WebKit2GTK cache and process limits to reduce RAM footprint."""
+    """Apply balanced WebKit2GTK cache, BFCache, and GPU acceleration settings for Linux."""
     try:
         WebKit2 = _import_linux_webkit2()
         ctx = bv.webview.get_context() if hasattr(bv.webview, "get_context") else None
         if ctx:
             if hasattr(WebKit2, "CacheModel") and hasattr(ctx, "set_cache_model"):
-                ctx.set_cache_model(WebKit2.CacheModel.DOCUMENT_VIEWER)
+                cache_model = getattr(
+                    WebKit2.CacheModel,
+                    "WEB_BROWSER",
+                    getattr(WebKit2.CacheModel, "DOCUMENT_BROWSER", None),
+                )
+                if cache_model is not None:
+                    ctx.set_cache_model(cache_model)
             if hasattr(ctx, "set_web_process_count_limit"):
                 ctx.set_web_process_count_limit(1)
 
         settings = bv.webview.get_settings() if hasattr(bv.webview, "get_settings") else None
         if settings:
             if hasattr(settings, "set_enable_page_cache"):
-                settings.set_enable_page_cache(False)
+                settings.set_enable_page_cache(True)
             if hasattr(settings, "set_enable_offline_web_application_cache"):
                 settings.set_enable_offline_web_application_cache(False)
             if hasattr(WebKit2, "HardwareAccelerationPolicy") and hasattr(settings, "set_hardware_acceleration_policy"):
                 hw_pref = os.environ.get("ANIBASE_WEBKIT_HW_ACCEL", "").strip().lower()
                 if hw_pref == "never":
                     policy = WebKit2.HardwareAccelerationPolicy.NEVER
-                elif hw_pref == "always":
-                    policy = WebKit2.HardwareAccelerationPolicy.ALWAYS
-                else:
+                elif hw_pref in {"on_demand", "ondemand"}:
                     policy = WebKit2.HardwareAccelerationPolicy.ON_DEMAND
+                else:
+                    policy = WebKit2.HardwareAccelerationPolicy.ALWAYS
                 settings.set_hardware_acceleration_policy(policy)
     except Exception as err:
         app_log(f"Linux WebKit2 memory tuning skipped: {err}", "DEBUG")

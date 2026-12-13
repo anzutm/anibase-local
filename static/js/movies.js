@@ -183,6 +183,20 @@
         // Single-fetch coalesced image cache (prevents 16x duplicate requests & ffmpeg 503 busy locks)
         const resolvedUrlCache = new Map();
         const inFlightImageLoads = new Map();
+        const decodedImageRefs = new Map();
+        const MAX_DECODED_IMAGE_REFS = 24;
+
+        function retainDecodedImage(url, img) {
+            if (!url || !img) return;
+            if (decodedImageRefs.has(url)) {
+                decodedImageRefs.delete(url);
+            }
+            decodedImageRefs.set(url, img);
+            while (decodedImageRefs.size > MAX_DECODED_IMAGE_REFS) {
+                const oldestKey = decodedImageRefs.keys().next().value;
+                decodedImageRefs.delete(oldestKey);
+            }
+        }
 
         function loadSingleUrl(url, highPriority) {
             return new Promise((resolve) => {
@@ -195,11 +209,15 @@
                 if (highPriority && 'fetchPriority' in img) {
                     img.fetchPriority = 'high';
                 }
+                let settled = false;
                 const finish = (ok) => {
+                    if (settled) return;
+                    settled = true;
                     if (!ok) {
                         resolve(null);
                         return;
                     }
+                    retainDecodedImage(url, img);
                     if (typeof img.decode === 'function') {
                         img.decode().catch(() => {}).finally(() => resolve(url));
                     } else {
@@ -411,6 +429,7 @@
                 const probe = new Image();
                 probe.src = film.stillUrl;
                 if (probe.complete && probe.naturalWidth > 0) {
+                    retainDecodedImage(film.stillUrl, probe);
                     resolvedUrlCache.set(key, film.stillUrl);
                     slot.el.style.setProperty('--tile-bg', cssBgUrl(film.stillUrl));
                     slot.el.classList.remove('is-loading');
