@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# AniBase Developer Setup Script for Linux (CachyOS / Arch / Ubuntu / Fedora)
+# AniBase Developer Setup Script for Linux (Arch Linux recommended)
 # ==============================================================================
 set -e
 
@@ -51,9 +51,9 @@ if [ ${#MISSING_DEPS[@]} -gt 0 ]; then
     echo "          ${MISSING_DEPS[*]}"
     echo ""
     if cmd_exists pacman; then
-        echo "  [CachyOS / Arch Linux detected]"
+        echo "  [Arch Linux detected]"
         echo "  Install missing packages with:"
-        echo "    sudo pacman -S --needed ffmpeg zenity python-gobject webkit2gtk-4.1 libnotify gnome-shell-extension-appindicator"
+        echo "    sudo pacman -S --needed ffmpeg zenity python-gobject webkit2gtk-4.1 libnotify"
         echo ""
         if [ -t 0 ]; then
             read -r -p "  Would you like to install them now with sudo pacman? [Y/n] " response
@@ -157,7 +157,7 @@ echo "=================================================="
 echo "    AniBase Linux environment is ready!           "
 echo "=================================================="
 echo ""
-echo "To start AniBase on CachyOS / Linux:"
+echo "To start AniBase on Linux:"
 echo "  1. Tray + Desktop UI (Recommended):"
 echo "     ./run_tray.sh"
 echo ""
@@ -167,9 +167,4 @@ echo ""
 echo "  3. Manual activation:"
 echo "     source .venv/bin/activate"
 echo "     python tray_ui.py"
-echo ""
-echo "GNOME Note:"
-echo "  On GNOME Shell, install and enable AppIndicator extension if"
-echo "  you wish to see the tray icon in the top panel:"
-echo "    sudo pacman -S gnome-shell-extension-appindicator"
 echo "=================================================="

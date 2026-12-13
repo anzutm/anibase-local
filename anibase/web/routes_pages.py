@@ -281,9 +281,9 @@ def settings_page():
 
 
 _ABOUT_THEME_LABELS = {
-    "dark-blue": "Dark Blue",
-    "dark-orange": "Dark Orange",
-    "dark-green": "Dark Green",
+    "dark-blue": "Cobalt Blue",
+    "dark-orange": "Amber Gold",
+    "dark-green": "Emerald Jade",
     "dark-rose": "Crimson Rose",
 }
 
@@ -409,7 +409,7 @@ def _build_about_context():
         theme_key = get_current_theme()
     except Exception:
         theme_key = "dark-blue"
-    active_theme_label = _ABOUT_THEME_LABELS.get(theme_key, "Dark Blue")
+    active_theme_label = _ABOUT_THEME_LABELS.get(theme_key, "Cobalt Blue")
 
     anime_count = None
     poster_wall_columns = []

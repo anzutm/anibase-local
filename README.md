@@ -4,10 +4,10 @@
 
 # AniBase
 
-### Your collection. Your own cinema.
+### Local anime library manager and player
 
-Turn local anime and movies into a private streaming library.<br>
-Browse, press play, and pick up right where you left off.
+Scans your local anime and movie folders, fetches metadata from AniList,<br>
+plays with ASS subtitles, and optionally syncs progress to MyAnimeList.
 
 <p>
   <a href="https://github.com/anzutm/anibase-local/releases"><img src="https://img.shields.io/badge/Download-Releases-38d878?style=for-the-badge" alt="Download releases"></a>
@@ -17,7 +17,7 @@ Browse, press play, and pick up right where you left off.
 
 **[Preview](#preview) · [Features](#features) · [Get started](#get-started) · [Develop](#run-from-source) · [Build](#build-a-release)**
 
-<sub>Local media · Windows & Linux (Arch Linux supported) · Fansub ASS playback</sub>
+<sub>Local media · Windows & Linux (Arch Linux recommended) · ASS/SSA subtitles</sub>
 
 </div>
 
@@ -25,16 +25,16 @@ Browse, press play, and pick up right where you left off.
 
 ## Preview
 
-![AniBase Home — your private screening room](static/assets/v1/Home.png)
+![AniBase Home](static/assets/v1/Home.png)
 
 <details>
 <summary><strong>Inside the library: movies, series, player & profile</strong></summary>
 
-| Cinema & Movies | Explore the story |
+| Movies | Anime Detail |
 | :---: | :---: |
 | ![Anime Movies](static/assets/v1/AnimeMovies.png) | ![Anime detail](static/assets/v1/Anime.png) |
 
-| Enjoy the episode | MyAnimeList Profile |
+| Player | MyAnimeList Profile |
 | :---: | :---: |
 | ![Player](static/assets/v1/Player.png) | ![Profile](static/assets/v1/Profile.png) |
 
@@ -42,21 +42,21 @@ Browse, press play, and pick up right where you left off.
 
 ## Features
 
-| Your library, organized | Cinematic playback & styling |
+| Library & discovery | Playback & privacy |
 | :--- | :--- |
-| **Unified collection.** Anime series, dedicated movies theater, multi-season grouping, and automatic background imports. | **Keep watching.** Resumes right where you left off with progress tracking and seek thumbnails. |
-| **Rich metadata & discovery.** AniList & Tenrai metadata, studio archives, voice actor filmographies, relations, and airing schedules. | **Fansub styling.** Advanced ASS/SSA subtitle engine with precise typography, effects, and embedded MKV fonts via WebAssembly. |
-| **Spotlight search (`Ctrl+K`).** Instant fuzzy command palette across titles, voice actors, studios, and quick actions. | **AniSkip integration.** Automatically detect and skip opening/ending sequences. |
-| **MyAnimeList sync & scrobble.** OAuth2 integration, personal profile statistics, and resilient offline watch scrobbling. | **Watch your way.** Built-in cinema web player or launch directly in VLC / external media players. |
-| **Make it yours.** Curated themes, Discord Rich Presence, mobile-optimized GPU throttling, and local token encryption. | **Local-first privacy.** Hardware-backed encrypted credential vault (DPAPI), token protection, and controlled LAN access. |
+| **Unified library.** Anime series and movie folders, multi-season grouping, and an optional background folder watcher. | **Built-in & external playback.** Plyr player with resume tracking, seek thumbnails, mini player, and handoff to VLC or mpv. |
+| **Metadata & discovery.** Posters, synopses, cast, studios, relations, and airing schedules from AniList, with Jikan and Tenrai as fallbacks. | **ASS/SSA subtitles.** SubtitlesOctopus (WebAssembly) rendering with embedded MKV fonts and Inter fallback. |
+| **Spotlight search (`Ctrl+K`).** Search titles, studios, voice actors, and quick actions from any page. | **AniSkip.** Optional opening and ending skip using AniSkip timestamps. |
+| **MyAnimeList sync.** Optional OAuth 2.0 progress sync, profile statistics, and an offline queue that replays updates later. | **Schedule & alerts.** Weekly airing times in your timezone, countdowns, watchlist, and new-episode notifications. |
+| **Desktop & themes.** Native OS window for Linux and Windows, tray app, four accent themes (Cobalt Blue, Amber Gold, Emerald Jade, Crimson Rose), and optional Discord Rich Presence. | **Local & private.** No account or AniBase server. MyAnimeList tokens are encrypted locally (Windows DPAPI or a local Linux vault key), and LAN access is off by default. |
 
-<sub>Metadata: AniList primary with Tenrai fallback · Subtitles: Full ASS/SSA via SubtitlesOctopus (WASM) & Inter font fallback · Tracking: MyAnimeList OAuth2 & Discord RPC · Performance: Gzip compressed, HTTP cached, & mobile throttled</sub>
+<sub>Metadata: AniList with Jikan & Tenrai fallbacks · Subtitles: SubtitlesOctopus (WASM) & Inter fallback · Sync: MyAnimeList OAuth 2.0 & Discord RPC · Storage: SQLite + FTS5</sub>
 
 ## Get started
 
 1. **Download & extract** a package from [Releases](https://github.com/anzutm/anibase-local/releases).
 2. **Launch** `AniBase.exe` on Windows or `./AniBase` on Linux.
-3. **Connect your folders**, choose a theme, and explore your collection.
+3. **Add your folders** during setup, pick a theme, and open your library.
 
 Open the dashboard from the tray or at **http://127.0.0.1:5000/**. Movies, auto-import, external players, and LAN access are configured in Settings.
 
@@ -81,16 +81,22 @@ Set `ANIBASE_USE_PROJECT_RUNTIME=1` before launching to use project-local develo
 <details>
 <summary><strong>Developer setup · Python 3.10+ (release build: 3.12.x)</strong></summary>
 
-### On Linux (CachyOS / Arch / GNOME)
+### On Linux (Arch Linux recommended)
 
-Install recommended system packages:
+Install system dependencies:
 
 ```bash
-# CachyOS / Arch Linux:
-sudo pacman -S --needed python python-pip ffmpeg vlc mpv webkit2gtk-4.1 python-gobject zenity libnotify gnome-shell-extension-appindicator
+# Arch Linux (recommended):
+sudo pacman -S --needed python python-pip ffmpeg vlc mpv webkit2gtk-4.1 python-gobject zenity libnotify
+
+# Debian / Ubuntu:
+sudo apt-get install python3 python3-pip ffmpeg zenity python3-gi python3-gi-cairo gir1.2-webkit2-4.1 libnotify-bin
+
+# Fedora:
+sudo dnf install python3 python3-pip ffmpeg zenity python3-gobject webkit2gtk4.1 libnotify
 ```
 
-Clone and run the automated setup script:
+Clone and run the setup script:
 
 ```bash
 git clone https://github.com/anzutm/anibase-local.git
@@ -102,10 +108,10 @@ chmod +x scripts/setup_dev.sh run_tray.sh run_server.sh
 Launch AniBase:
 
 ```bash
-# Tray + Desktop UI (Recommended):
+# Tray + Desktop window (recommended):
 ./run_tray.sh
 
-# Or Web Server only:
+# Or web server only:
 ./run_server.sh
 ```
 
@@ -130,14 +136,14 @@ The setup script installs dependencies and checks FFmpeg/FFprobe. Development wo
 
 Use the development environment above with Python **3.12.x**, PyInstaller **6.11+ (below 7)**, and FFmpeg/FFprobe on `PATH`. Build on the target operating system.
 
-```powershell
+```bash
 python scripts/build_arch_linux.py --check
-python scripts/build_arch_linux.py v1.5.7           # build Arch Linux folder + ZIP
-python scripts/build_windows.py v1.5.7              # build standalone Windows AniBase.exe ZIP locally
+python scripts/build_arch_linux.py v1.6.0           # build Arch Linux folder + ZIP
+python scripts/build_windows.py v1.6.0              # build standalone Windows AniBase.exe ZIP locally
 python scripts/release_check.py
 ```
 
-Replace `v1.5.7` with your version (or omit it to use `APP_VERSION`). `--check` validates prerequisites without creating output. The release checker inspects the latest executable release; launch it and test playback before distributing.
+Replace `v1.6.0` with your version (or omit it to use `APP_VERSION`). `--check` validates prerequisites without creating output. The release checker inspects the latest executable release; launch it and test playback before distributing.
 
 Output (100% local builds, including `SHA256SUMS.txt` checksum manifests):
 - **Arch Linux** (`scripts/build_arch_linux.py`): `releases/AniBase v<version>/` + `releases/AniBase-<version>-arch-linux-x86_64.zip` + `SHA256SUMS.txt`
@@ -145,9 +151,9 @@ Output (100% local builds, including `SHA256SUMS.txt` checksum manifests):
 
 **Compilation succeeded, but packaging failed?** Reuse `dist/AniBase` without compiling again:
 
-```powershell
-python scripts/build_arch_linux.py v1.5.7 --package-existing --check
-python scripts/build_arch_linux.py v1.5.7 --package-existing
+```bash
+python scripts/build_arch_linux.py v1.6.0 --package-existing --check
+python scripts/build_arch_linux.py v1.6.0 --package-existing
 ```
 
 | Option | Purpose |
@@ -160,36 +166,9 @@ Choose one of `--exe-only`, `--source-only`, or `--package-existing`. Without a 
 
 </details>
 
-## Contributors
-
-<table>
-  <tr>
-    <td align="center">
-      <a href="https://github.com/anzutm">
-        <img src="https://avatars.githubusercontent.com/u/134577778?v=4" width="64" height="64" alt="anzutm"><br>
-        <sub><b>anzutm</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/gemini-code-assist">
-        <img src="https://avatars.githubusercontent.com/u/200291788?v=4" width="64" height="64" alt="gemini-code-assist"><br>
-        <sub><b>gemini-code-assist</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/Copilot">
-        <img src="https://avatars.githubusercontent.com/u/223556219?v=4" width="64" height="64" alt="Copilot"><br>
-        <sub><b>Copilot</b></sub>
-      </a>
-    </td>
-  </tr>
-</table>
-
 ---
 
 <div align="center">
-
-**A little escape. A whole new world.**
 
 AniBase is [MIT licensed](LICENSE). Bundled software retains its own licenses.<br>
 [Third-Party Notices](THIRD_PARTY_NOTICES.md)
