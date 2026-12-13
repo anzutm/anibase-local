@@ -1,15 +1,19 @@
 import argparse
 import datetime as dt
+import hashlib
+import hmac
 import json
 import os
+import platform
 import re
 import shutil
+import stat
 import subprocess
 import sys
-import platform
-import hashlib
+import tarfile
 import tempfile
 import time
+import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -23,6 +27,14 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RELEASES_DIR = PROJECT_ROOT / "releases"
 BUILD_DIR = PROJECT_ROOT / "build"
 DIST_DIR = PROJECT_ROOT / "dist"
+LINUX_CACHE_DIR = PROJECT_ROOT / ".cache" / "linux_build"
+FFMPEG_LINUX_STATIC_VERSION = "7.1"
+FFMPEG_LINUX_STATIC_URL = os.environ.get(
+    "ANIBASE_FFMPEG_LINUX_URL",
+    f"https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/"
+    f"ffmpeg-n{FFMPEG_LINUX_STATIC_VERSION}-latest-linux64-gpl-{FFMPEG_LINUX_STATIC_VERSION}.tar.xz",
+)
+FFMPEG_LINUX_STATIC_SHA256 = os.environ.get("ANIBASE_FFMPEG_LINUX_SHA256", "").strip().lower()
 SOURCE_RELEASE_FILES = (
     "main.py",
     "tray_ui.py",
@@ -34,11 +46,19 @@ SOURCE_RELEASE_FILES = (
 SOURCE_RELEASE_DIRS = ("templates", "static")
 SOURCE_RELEASE_PACKAGES = ("anibase",)
 REQUIRED_ASSETS = (
-    'templates/index.html', 'templates/anime.html', 'templates/player.html',
+    'templates/base.html', 'templates/index.html', 'templates/anime.html', 'templates/player.html',
+    'templates/movies.html', 'templates/schedule.html', 'templates/settings.html',
+    'templates/studio.html', 'templates/seiyuu.html', 'templates/mal_profile.html',
+    'templates/external_anime.html', 'templates/external_anime_error.html',
+    'templates/project-overview.html', 'templates/_topbar_notifications.html',
     'templates/setup.html', 'templates/setup_loading.html', 'templates/_spotlight.html', 'templates/anime_not_found.html',
     'static/css/setup.css', 'static/js/setup.js', 'static/css/setup-loading.css', 'static/js/setup-loading.js',
-    'static/css/core.css', 'static/css/topbar.css',
-    'static/js/home-motion.js', 'static/js/home-scatter.js', 'static/css/home.css', 'static/js/player.js',
+    'static/css/core.css', 'static/css/topbar.css', 'static/css/about.css',
+    'static/css/anime-not-found.css', 'static/css/seiyuu.css', 'static/css/studio-redesign.css', 'static/css/support-pages.css',
+    'static/js/home.js', 'static/js/home-motion.js', 'static/js/home-scatter.js', 'static/css/home.css', 'static/js/player.js',
+    'static/js/movies.js', 'static/js/movie-detail.js', 'static/js/schedule.js', 'static/js/settings.js',
+    'static/js/seiyuu.js', 'static/js/studio.js', 'static/js/studio-canvas.js',
+    'static/js/page-transitions.js', 'static/js/topbar-notifications.js',
     'static/css/anime-redesign.css', 'static/js/anime-hero-motion.js', 'static/css/player-redesign.css', 'static/css/settings.css',
     'static/css/movies-redesign.css', 'static/css/movie-detail.css', 'static/css/schedule-redesign.css',
     'static/css/external-anime.css', 'static/js/external-anime.js', 'static/css/mal-profile.css', 'static/js/mal-profile.js',
@@ -101,8 +121,8 @@ def validate_packaged_assets(release_dir, executable=True):
                     raise ValueError(f'Packaged asset differs from source: {source.relative_to(PROJECT_ROOT)}')
 
 
-def preflight(source_only=False):
-    ensure_supported_build_python()
+def preflight(source_only=False, allow_python=False):
+    ensure_supported_build_python(allow_current=allow_python)
     for filename in SOURCE_RELEASE_FILES:
         if not (PROJECT_ROOT / filename).is_file():
             raise FileNotFoundError(f'Required project file missing: {filename}')
@@ -115,6 +135,8 @@ def preflight(source_only=False):
 
 def default_version():
     try:
+        if str(PROJECT_ROOT) not in sys.path:
+            sys.path.insert(0, str(PROJECT_ROOT))
         from anibase.constants import APP_VERSION
         clean = str(APP_VERSION or "").strip()
         if clean:
@@ -288,13 +310,13 @@ def ensure_supported_build_python(version_info=None, allow_current=False):
     if version[:2] == REQUIRED_BUILD_PYTHON_SERIES:
         return
 
-    if allow_current or os.environ.get("ANIBASE_ALLOW_BUILD_PYTHON", "1") in ("1", "true", "True"):
+    if allow_current or os.environ.get("ANIBASE_ALLOW_BUILD_PYTHON", "0").strip().lower() in ("1", "true", "yes"):
         return
 
     raise RuntimeError(
         f"AniBase build requires Python 3.12.x; active version is "
         f"{format_version(version)}. Recreate .venv with Python 3.12, "
-        "then reinstall requirements."
+        "then reinstall requirements (or set ANIBASE_ALLOW_BUILD_PYTHON=1 to override)."
     )
 
 
@@ -604,9 +626,122 @@ def find_media_tool(name):
     )
 
 
-def bundle_media_tools(release_dir):
+def is_binary_dynamically_linked_to_ffmpeg(binary_path):
+    """Return True if a Linux binary dynamically links against host libav* shared libraries."""
+    if os.name == "nt":
+        return False
+    ldd_bin = shutil.which("ldd")
+    if not ldd_bin or not Path(binary_path).is_file():
+        return False
+    try:
+        res = subprocess.run([ldd_bin, str(binary_path)], capture_output=True, text=True, timeout=10, check=False)
+        out = (res.stdout or "") + "\n" + (res.stderr or "")
+        return any(lib in out for lib in ("libavcodec.so", "libavformat.so", "libavutil.so", "libavfilter.so"))
+    except Exception:
+        return False
+
+
+def download_static_linux_ffmpeg(cache_dir=None, url=None, expected_sha256=None):
+    """Download & cache portable static Linux x86_64 FFmpeg tarball with optional SHA-256 check."""
+    target_cache = Path(cache_dir) if cache_dir is not None else LINUX_CACHE_DIR
+    target_url = str(url or FFMPEG_LINUX_STATIC_URL).strip()
+    expected = str(FFMPEG_LINUX_STATIC_SHA256 if expected_sha256 is None else expected_sha256).strip().lower()
+    target_cache.mkdir(parents=True, exist_ok=True)
+    archive_name = os.path.basename(target_url.split("?", 1)[0]) or f"ffmpeg-linux64-{FFMPEG_LINUX_STATIC_VERSION}.tar.xz"
+    dest = target_cache / archive_name
+
+    if dest.is_file() and dest.stat().st_size > 0:
+        if expected:
+            actual = compute_file_sha256(dest)
+            if hmac.compare_digest(actual, expected):
+                print(f"Using verified cached static Linux FFmpeg: {dest.name}")
+                return dest
+            print(f"Cached {dest.name} failed SHA-256 check; re-downloading...")
+            dest.unlink(missing_ok=True)
+        else:
+            print(f"Using cached static Linux FFmpeg: {dest.name}")
+            return dest
+
+    print(f"Downloading static Linux FFmpeg from {target_url}...")
+    tmp_path = dest.with_suffix(dest.suffix + ".part")
+    try:
+        req = urllib.request.Request(target_url, headers={"User-Agent": "AniBase-Linux-Builder/1.0"})
+        with urllib.request.urlopen(req, timeout=180) as resp, tmp_path.open("wb") as out:
+            shutil.copyfileobj(resp, out, length=256 * 1024)
+        if expected:
+            actual = compute_file_sha256(tmp_path)
+            if not hmac.compare_digest(actual, expected):
+                raise ValueError(
+                    f"SHA-256 mismatch for static Linux FFmpeg: expected {expected[:12]}..., got {actual[:12]}..."
+                )
+        tmp_path.replace(dest)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
+    return dest
+
+
+def extract_linux_ffmpeg_tarball(archive_path, tools_dir):
+    """Safely extract static ffmpeg/ffprobe (and optional ffplay + LICENSE) into tools_dir."""
+    tools_dir = Path(tools_dir)
+    tools_dir.mkdir(parents=True, exist_ok=True)
+    extracted = set()
+    license_written = False
+
+    with tarfile.open(archive_path, "r:*") as tf:
+        for member in tf.getmembers():
+            if not member.isfile():
+                continue
+            member_name = member.name.replace("\\", "/")
+            if member_name.startswith("/") or ".." in Path(member_name).parts:
+                continue
+            base = os.path.basename(member_name)
+            base_low = base.lower()
+            if base_low in ("ffmpeg", "ffprobe", "ffplay") and base_low not in extracted:
+                src = tf.extractfile(member)
+                if src is None:
+                    continue
+                target = tools_dir / base_low
+                with src, target.open("wb") as dst:
+                    shutil.copyfileobj(src, dst, length=256 * 1024)
+                try:
+                    os.chmod(target, 0o755)
+                except OSError:
+                    pass
+                extracted.add(base_low)
+            elif not license_written and base_low in ("license", "license.txt", "copying.gplv3"):
+                src = tf.extractfile(member)
+                if src is not None:
+                    with src, (tools_dir / "FFMPEG_LICENSE.txt").open("wb") as dst:
+                        shutil.copyfileobj(src, dst)
+                    license_written = True
+
+    missing = {"ffmpeg", "ffprobe"} - extracted
+    if missing:
+        raise RuntimeError(f"Static Linux FFmpeg archive missing required binaries: {', '.join(sorted(missing))}")
+    if not license_written:
+        write_text(
+            tools_dir / "FFMPEG_LICENSE.txt",
+            "FFmpeg licensing information: https://ffmpeg.org/legal.html\n",
+        )
+
+
+def bundle_media_tools(release_dir, use_system_ffmpeg=False):
     tools_dir = release_dir / "tools"
     tools_dir.mkdir(exist_ok=True)
+
+    use_sys = bool(use_system_ffmpeg) or os.environ.get("ANIBASE_USE_SYSTEM_FFMPEG", "0").strip().lower() in {"1", "true", "yes"}
+    if os.name != "nt" and not use_sys and platform.machine().lower() in ("x86_64", "amd64"):
+        try:
+            static_tar = download_static_linux_ffmpeg()
+            extract_linux_ffmpeg_tarball(static_tar, tools_dir)
+            return
+        except Exception as err:
+            print(
+                f"[WARN] Could not bundle portable static Linux FFmpeg ({err}); "
+                "falling back to local system FFmpeg.",
+                file=sys.stderr,
+            )
 
     ffmpeg = find_media_tool("ffmpeg")
     ffprobe = find_media_tool("ffprobe")
@@ -621,22 +756,12 @@ def bundle_media_tools(release_dir):
             os.chmod(ffprobe_target, 0o755)
         except OSError:
             pass
-        zenity_src = PROJECT_ROOT / "tools" / "zenity"
-        if zenity_src.is_file():
-            zenity_target = tools_dir / "zenity"
-            shutil.copy2(zenity_src, zenity_target)
-            try:
-                os.chmod(zenity_target, 0o755)
-            except OSError:
-                pass
-        vlc_src = PROJECT_ROOT / "tools" / "vlc"
-        if vlc_src.is_file():
-            vlc_target = tools_dir / "vlc"
-            shutil.copy2(vlc_src, vlc_target)
-            try:
-                os.chmod(vlc_target, 0o755)
-            except OSError:
-                pass
+        if is_binary_dynamically_linked_to_ffmpeg(ffmpeg_target):
+            print(
+                "[WARN] Bundled tools/ffmpeg is dynamically linked against host libav* libraries; "
+                "AniBase will automatically fall back to system ffmpeg if host libraries change.",
+                file=sys.stderr,
+            )
         try:
             ffplay_bin = find_media_tool("ffplay")
             ffplay_target = tools_dir / f"ffplay{suffix}"
@@ -730,10 +855,52 @@ def prune_unused_qt_artifacts(release_dir):
                         pass
 
 
+def make_desktop_installer_script():
+    """Generate install-desktop.sh that writes ~/.local/share/applications/anibase.desktop with absolute paths."""
+    return (
+        "#!/usr/bin/env bash\n"
+        "set -e\n"
+        'INSTALL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"\n'
+        'APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"\n'
+        'mkdir -p "$APPS_DIR"\n'
+        'cat > "$APPS_DIR/anibase.desktop" <<EOF\n'
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        f"Name={APP_NAME}\n"
+        "Comment=Private Anime Streaming & Library Management\n"
+        f'Exec="$INSTALL_DIR/{APP_NAME}"\n'
+        'Icon=$INSTALL_DIR/anibase.png\n'
+        "Terminal=false\n"
+        "Categories=AudioVideo;Video;Player;\n"
+        "Keywords=anime;streaming;player;video;\n"
+        "StartupWMClass=anibase\n"
+        "EOF\n"
+        'chmod 644 "$APPS_DIR/anibase.desktop"\n'
+        'if command -v update-desktop-database >/dev/null 2>&1; then\n'
+        '  update-desktop-database "$APPS_DIR" >/dev/null 2>&1 || true\n'
+        "fi\n"
+        'echo "Installed AniBase launcher to $APPS_DIR/anibase.desktop"\n'
+    )
+
+
+def make_desktop_uninstaller_script():
+    """Generate uninstall-desktop.sh that removes ~/.local/share/applications/anibase.desktop."""
+    return (
+        "#!/usr/bin/env bash\n"
+        "set -e\n"
+        'APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"\n'
+        'rm -f "$APPS_DIR/anibase.desktop"\n'
+        'if command -v update-desktop-database >/dev/null 2>&1; then\n'
+        '  update-desktop-database "$APPS_DIR" >/dev/null 2>&1 || true\n'
+        "fi\n"
+        'echo "Removed AniBase desktop launcher."\n'
+    )
+
+
 def copy_exe_release_files(source_dir, release_dir):
     remove_path(release_dir)
     release_dir.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(source_dir, release_dir)
+    shutil.copytree(source_dir, release_dir, symlinks=True)
     prune_unused_qt_artifacts(release_dir)
 
     for filename in ("README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "requirements.txt"):
@@ -741,17 +908,20 @@ def copy_exe_release_files(source_dir, release_dir):
         if source.exists():
             shutil.copy2(source, release_dir / filename)
 
-    # Linux desktop entry & application icon
+    # Linux desktop entry, application icon & installer scripts
     if not _is_windows_host():
         write_text(release_dir / "anibase.desktop", make_desktop_entry(executable=True), newline="\n")
+        write_text(release_dir / "install-desktop.sh", make_desktop_installer_script(), newline="\n")
+        write_text(release_dir / "uninstall-desktop.sh", make_desktop_uninstaller_script(), newline="\n")
         _write_release_desktop_icon(release_dir)
 
-        exe_file = release_dir / APP_NAME
-        if exe_file.is_file():
-            try:
-                os.chmod(exe_file, 0o755)
-            except OSError:
-                pass
+        for exec_rel in (APP_NAME, "install-desktop.sh", "uninstall-desktop.sh"):
+            exe_file = release_dir / exec_rel
+            if exe_file.is_file():
+                try:
+                    os.chmod(exe_file, 0o755)
+                except OSError:
+                    pass
 
 
 def write_text(path, content, newline=None):
@@ -790,19 +960,17 @@ def create_platform_source_release(release_dir, target_os="all"):
         if source.exists():
             shutil.copy2(source, release_dir / filename)
 
+    _ignore_bytecode = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo")
+
     for dirname in SOURCE_RELEASE_DIRS:
         source = PROJECT_ROOT / dirname
         if source.exists():
-            shutil.copytree(source, release_dir / dirname)
+            shutil.copytree(source, release_dir / dirname, ignore=_ignore_bytecode)
 
     for pkgname in SOURCE_RELEASE_PACKAGES:
         source = PROJECT_ROOT / pkgname
         if source.exists():
-            shutil.copytree(source, release_dir / pkgname)
-
-    docs_dir = PROJECT_ROOT / "docs"
-    if docs_dir.is_dir():
-        shutil.copytree(docs_dir, release_dir / "docs")
+            shutil.copytree(source, release_dir / pkgname, ignore=_ignore_bytecode)
 
     tools_dir = release_dir / "tools"
     tools_dir.mkdir(exist_ok=True)
@@ -813,6 +981,9 @@ def create_platform_source_release(release_dir, target_os="all"):
             if not tool_file.is_file():
                 continue
             ext = tool_file.suffix.lower()
+            # Exclude internal developer probe/helper scripts from release packages
+            if ext in {".py", ".pyc", ".pyo"}:
+                continue
             if target_os == "windows" and ext not in win_suffixes:
                 continue
             if target_os == "linux" and ext in {".exe", ".dll", ".bat", ".cmd"}:
@@ -884,13 +1055,13 @@ def create_platform_source_release(release_dir, target_os="all"):
         )
 
     if include_linux:
-        # Linux shell launcher scripts
+        # Linux shell launcher scripts (use --system-site-packages for system PyGObject/WebKitGTK)
         server_sh = (
             "#!/usr/bin/env bash\n"
             "set -e\n"
             'cd "$(dirname "$0")"\n'
             'if [ ! -d ".venv" ]; then\n'
-            '  python3 -m venv .venv\n'
+            '  python3 -m venv --system-site-packages .venv\n'
             'fi\n'
             'source .venv/bin/activate\n'
             'pip install -r requirements.txt\n'
@@ -901,7 +1072,7 @@ def create_platform_source_release(release_dir, target_os="all"):
             "set -e\n"
             'cd "$(dirname "$0")"\n'
             'if [ ! -d ".venv" ]; then\n'
-            '  python3 -m venv .venv\n'
+            '  python3 -m venv --system-site-packages .venv\n'
             'fi\n'
             'source .venv/bin/activate\n'
             'pip install -r requirements.txt\n'
@@ -925,8 +1096,75 @@ def create_source_release(release_dir):
     create_platform_source_release(release_dir, target_os="all")
 
 
-def build_exe_release(release_dir, version="0.0.0"):
-    preflight()
+def verify_linux_release_binaries(release_dir):
+    """Verify Linux release executable, bundled tools/ffmpeg & tools/ffprobe, and shared library linkage."""
+    release_dir = Path(release_dir)
+    if os.name == "nt":
+        return "skipped on Windows host"
+
+    exe_path = release_dir / APP_NAME
+    if not exe_path.is_file():
+        raise FileNotFoundError(f"Missing Linux executable: {exe_path}")
+    if not os.access(exe_path, os.X_OK):
+        raise PermissionError(f"Linux executable is not marked executable (+x): {exe_path}")
+
+    for stray_script in ("tools/zenity", "tools/vlc"):
+        stray_path = release_dir / stray_script
+        if stray_path.is_file():
+            head = stray_path.read_bytes()[:64]
+            if b"python" in head.lower():
+                raise RuntimeError(f"Python wrapper script must not be bundled in frozen release: {stray_script}")
+
+    clean_env = dict(os.environ)
+    clean_env.pop("LD_LIBRARY_PATH", None)
+    for tool_name in ("ffmpeg", "ffprobe"):
+        tool_path = release_dir / "tools" / tool_name
+        if not tool_path.is_file():
+            raise FileNotFoundError(f"Missing bundled media tool: {tool_path}")
+        if not os.access(tool_path, os.X_OK):
+            raise PermissionError(f"Bundled media tool is not executable (+x): {tool_path}")
+        res = subprocess.run(
+            [str(tool_path), "-version"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            env=clean_env,
+            check=False,
+        )
+        if res.returncode != 0:
+            detail = (res.stderr or res.stdout or "").strip().splitlines()[:2]
+            raise RuntimeError(f"Bundled {tool_name} failed to execute: {' '.join(detail)}")
+
+    ldd_bin = shutil.which("ldd")
+    internal_dir = release_dir / "_internal"
+    if ldd_bin and internal_dir.is_dir():
+        ldd_env = dict(clean_env)
+        ldd_env["LD_LIBRARY_PATH"] = str(internal_dir)
+        ldd_res = subprocess.run(
+            [ldd_bin, str(exe_path)],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            env=ldd_env,
+            check=False,
+        )
+        missing_libs = [
+            line.strip()
+            for line in (ldd_res.stdout or "").splitlines()
+            if "not found" in line
+        ]
+        if missing_libs:
+            raise RuntimeError(
+                f"{APP_NAME} has unresolved shared libraries: {'; '.join(missing_libs[:5])}"
+            )
+    return "AniBase (+x), tools/ffmpeg, tools/ffprobe, and shared libs verified"
+
+
+def build_exe_release(release_dir, version="0.0.0", allow_python=False, use_system_ffmpeg=False):
+    if allow_python:
+        preflight(allow_python=True)
+    else:
+        preflight()
 
     remove_path(BUILD_DIR / APP_NAME)
     remove_path(DIST_DIR / APP_NAME)
@@ -938,8 +1176,10 @@ def build_exe_release(release_dir, version="0.0.0"):
         raise FileNotFoundError(f"Build output not found: {built_app_dir}")
 
     copy_exe_release_files(built_app_dir, release_dir)
-    bundle_media_tools(release_dir)
+    bundle_media_tools(release_dir, use_system_ffmpeg=use_system_ffmpeg)
     validate_packaged_assets(release_dir)
+    if os.name != "nt":
+        verify_linux_release_binaries(release_dir)
     return True
 
 
@@ -999,6 +1239,64 @@ def build_local_companion_zip(version, target_os, platform_name):
         cleanup_output(staging)
 
 
+def compute_file_sha256(file_path):
+    hasher = hashlib.sha256()
+    with open(file_path, "rb") as handle:
+        while True:
+            chunk = handle.read(64 * 1024)
+            if not chunk:
+                break
+            hasher.update(chunk)
+    return hasher.hexdigest().lower()
+
+
+def write_release_sha256_manifest(archive_path):
+    """Write <archive>.sha256 and update SHA256SUMS.txt in archive_path.parent."""
+    archive_path = Path(archive_path)
+    digest = compute_file_sha256(archive_path)
+    entry_line = f"{digest}  {archive_path.name}\n"
+
+    sidecar_path = Path(f"{archive_path}.sha256")
+    write_text(sidecar_path, entry_line, newline="\n")
+
+    manifest_path = archive_path.parent / "SHA256SUMS.txt"
+    entries = {}
+    if manifest_path.is_file():
+        for raw_line in manifest_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            parts = raw_line.strip().split(None, 1)
+            if len(parts) == 2 and re.match(r"^[0-9a-fA-F]{64}$", parts[0]):
+                entries[parts[1].lstrip("*").strip()] = parts[0].lower()
+    entries[archive_path.name] = digest
+    manifest_text = "".join(f"{entries[name]}  {name}\n" for name in sorted(entries))
+    write_text(manifest_path, manifest_text, newline="\n")
+    return manifest_path
+
+
+def _write_release_zip_preserving_modes(release_dir, archive_path):
+    """Write a release ZIP preserving POSIX executable bits while dereferencing symlinks safely (no S_IFLNK entries)."""
+    release_dir = Path(release_dir)
+    base_parent = release_dir.parent
+    with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        for item in sorted(release_dir.rglob("*")):
+            if item.is_dir():
+                continue
+            if not item.is_file():
+                continue
+            arcname = item.relative_to(base_parent).as_posix()
+            st = item.stat()
+            zinfo = zipfile.ZipInfo(arcname)
+            zinfo.date_time = time.localtime(st.st_mtime)[:6]
+            zinfo.compress_type = zipfile.ZIP_DEFLATED
+            mode = stat.S_IMODE(st.st_mode)
+            if os.name == "nt":
+                mode = 0o755 if item.suffix.lower() in {".exe", ".sh", ".bat"} else 0o644
+            else:
+                mode = 0o755 if (mode & 0o111) else 0o644
+            zinfo.external_attr = (stat.S_IFREG | mode) << 16
+            with item.open("rb") as handle:
+                zf.writestr(zinfo, handle.read())
+
+
 def create_release_archive(release_dir, version, archive_format=None, platform_name=None):
     tag = platform_name or platform_tag()
     base = RELEASES_DIR / f"{APP_NAME}-{version}-{tag}"
@@ -1010,7 +1308,8 @@ def create_release_archive(release_dir, version, archive_format=None, platform_n
     else:
         archive_path = Path(f"{base}.zip")
         remove_path(archive_path)
-        shutil.make_archive(str(base), "zip", root_dir=release_dir.parent, base_dir=release_dir.name)
+        _write_release_zip_preserving_modes(release_dir, archive_path)
+    write_release_sha256_manifest(archive_path)
     return archive_path
 
 
@@ -1019,11 +1318,16 @@ def validate_remote_zip_archive(archive_path, target_platform):
     forbidden_names = {
         "settings.json",
         "library.db",
+        "library.db-wal",
+        "library.db-shm",
         "watch_history.json",
         "watch_status.json",
         "anibase.log",
         ".vault_key",
         "mal_auth.json",
+        "version_state.json",
+        "mal_scrobble_cache.json",
+        "mal_profile_cache.json",
     }
     if str(target_platform).startswith("win"):
         required_suffixes = ("AniBase.exe", "tools/ffmpeg.exe", "tools/ffprobe.exe")
@@ -1084,149 +1388,24 @@ def extract_zip_safely(archive_path, dest_dir):
         cleanup_output(temp_dir)
 
 
-def _run_cmd(cmd):
-    return subprocess.run(cmd, cwd=PROJECT_ROOT, capture_output=True, text=True, check=False)
-
-
-def _find_matching_ci_run(gh_bin, workflows, head_sha, artifact_name):
-    for wf in workflows:
-        res = _run_cmd([
-            gh_bin, "run", "list",
-            "--workflow", wf,
-            "--status", "success",
-            "-L", "10",
-            "--json", "databaseId,headSha,createdAt",
-        ])
-        if res.returncode != 0 or not res.stdout.strip():
-            continue
-        try:
-            runs = json.loads(res.stdout)
-        except json.JSONDecodeError:
-            continue
-        for run in runs:
-            if run.get("headSha") != head_sha:
-                continue
-            run_id = run.get("databaseId")
-            art_res = _run_cmd([
-                gh_bin, "api",
-                f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}/artifacts",
-                "--jq", ".artifacts[].name",
-            ])
-            if art_res.returncode == 0 and artifact_name in {line.strip() for line in art_res.stdout.splitlines()}:
-                return run_id
-    return None
-
-
-def build_remote_platform_zip(version, target_platform, workflow="build-release.yml", force_remote=False, remote_ref=None, extract_dir=None):
-    """Build or fetch the real compiled ZIP for the remote OS via GitHub Actions (`gh`)."""
-    gh_bin = shutil.which("gh")
-    if not gh_bin:
+def build_local_windows_zip(version):
+    """Build the standalone Windows Release ZIP 100% locally via scripts/build_windows.py."""
+    if os.name == "nt":
         raise RuntimeError(
-            "GitHub CLI ('gh') not found. Install and authenticate 'gh' to produce a real "
-            f"{target_platform} executable ZIP alongside the local build, or pass --source-only."
+            "Local cross-build for Linux from Windows is not supported. "
+            "Run build_arch_linux.py on Arch Linux or pass --source-only."
         )
-
-    auth_res = _run_cmd([gh_bin, "auth", "status"])
-    if auth_res.returncode != 0:
-        raise RuntimeError(
-            "GitHub CLI ('gh') is not authenticated. Run 'gh auth login' first."
-        )
-
-    sha_res = _run_cmd(["git", "rev-parse", "HEAD"])
-    if sha_res.returncode != 0 or not sha_res.stdout.strip():
-        raise RuntimeError("Could not determine current git HEAD commit for remote CI build.")
-    head_sha = sha_res.stdout.strip()
-
-    artifact_name = f"{APP_NAME}-{version}-{target_platform}"
-    workflows_to_check = (workflow, "build-windows.yml") if str(target_platform).startswith("win") else (workflow,)
-    run_id = None if force_remote else _find_matching_ci_run(gh_bin, workflows_to_check, head_sha, artifact_name)
-
-    if run_id:
-        print(f"Reusing existing green GitHub Actions artifact '{artifact_name}' (run {run_id}, commit {head_sha[:7]})...")
-    else:
-        if not remote_ref:
-            dirty_res = _run_cmd(["git", "status", "--porcelain"])
-            if dirty_res.stdout.strip():
-                raise RuntimeError(
-                    "Working tree has uncommitted changes. Commit and push to GitHub before running "
-                    "--all-platforms so the remote build matches your local build."
-                )
-            branch_res = _run_cmd(["git", "rev-parse", "--abbrev-ref", "HEAD"])
-            ref = branch_res.stdout.strip() or "main"
-            if ref == "HEAD":
-                raise RuntimeError("Detached HEAD; pass --remote-ref <branch-or-tag> for remote CI build.")
-            unpushed = _run_cmd(["git", "rev-list", "--count", f"@{{u}}..HEAD"])
-            if unpushed.returncode == 0 and unpushed.stdout.strip().isdigit() and int(unpushed.stdout.strip()) > 0:
-                raise RuntimeError(
-                    f"Local branch '{ref}' has {unpushed.stdout.strip()} unpushed commit(s). Push first before running --all-platforms."
-                )
-        else:
-            ref = remote_ref
-
-        build_linux_flag = "false" if str(target_platform).startswith("win") else "true"
-        build_win_flag = "true" if str(target_platform).startswith("win") else "false"
-        print(f"Triggering GitHub Actions workflow '{workflow}' on '{ref}' for {target_platform} ({version})...")
-        trigger_res = _run_cmd([
-            gh_bin, "workflow", "run", workflow,
-            "--ref", ref,
-            "-f", f"version={version}",
-            "-f", f"build_linux={build_linux_flag}",
-            "-f", f"build_windows={build_win_flag}",
-        ])
-        if trigger_res.returncode != 0:
-            raise RuntimeError(f"Failed to trigger workflow '{workflow}': {trigger_res.stderr.strip() or trigger_res.stdout.strip()}")
-
-        deadline = time.time() + 30
-        while time.time() < deadline:
-            time.sleep(3)
-            list_res = _run_cmd([
-                gh_bin, "run", "list",
-                "--workflow", workflow,
-                "-L", "5",
-                "--json", "databaseId,headSha,status,event",
-            ])
-            if list_res.returncode == 0 and list_res.stdout.strip():
-                runs = json.loads(list_res.stdout)
-                for r in runs:
-                    if r.get("event") == "workflow_dispatch" and (remote_ref or r.get("headSha") == head_sha):
-                        run_id = r.get("databaseId")
-                        break
-            if run_id:
-                break
-
-        if not run_id:
-            raise RuntimeError("Triggered GitHub Actions workflow, but could not locate the created run ID.")
-
-        print(f"Watching GitHub Actions run {run_id} (https://github.com) until {target_platform} ZIP completes...")
-        watch_res = subprocess.run([gh_bin, "run", "watch", str(run_id), "--exit-status", "--interval", "15"], cwd=PROJECT_ROOT)
-        if watch_res.returncode != 0:
-            raise RuntimeError(f"Remote build failed (run {run_id}). Inspect with: gh run view {run_id} --log-failed")
-
-    dl_dir = Path(tempfile.mkdtemp(prefix=".anibase-remote-dl-", dir=RELEASES_DIR))
     try:
-        dl_res = subprocess.run([gh_bin, "run", "download", str(run_id), "-n", artifact_name, "-D", str(dl_dir)], cwd=PROJECT_ROOT)
-        if dl_res.returncode != 0:
-            raise RuntimeError(f"Failed to download artifact '{artifact_name}' from run {run_id}.")
+        from scripts import build_windows as win_builder
+    except ImportError:
+        import build_windows as win_builder
 
-        zips = list(dl_dir.rglob("*.zip"))
-        if not zips:
-            raise FileNotFoundError(f"No .zip file found inside downloaded artifact '{artifact_name}'.")
-        downloaded_zip = zips[0]
-        validate_remote_zip_archive(downloaded_zip, target_platform)
-
-        dest_zip = RELEASES_DIR / f"{artifact_name}.zip"
-        remove_path(dest_zip)
-        shutil.move(str(downloaded_zip), str(dest_zip))
-        if extract_dir is not None:
-            extract_zip_safely(dest_zip, extract_dir)
-        return dest_zip
-    finally:
-        cleanup_output(dl_dir)
+    return win_builder.build_windows_portable(version)
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Build AniBase and store output in the releases folder."
+        description="Build AniBase locally and store output in the releases folder."
     )
     parser.add_argument(
         "version",
@@ -1251,7 +1430,7 @@ def main():
     parser.add_argument(
         "--all-platforms",
         action="store_true",
-        help="Build .zip release packages for BOTH Arch Linux and Windows (with --exe-only, uses GitHub Actions via 'gh' for the remote OS EXE).",
+        help="Build .zip release packages for BOTH Arch Linux and Windows locally (calls build_windows.py locally for Windows).",
     )
     parser.add_argument(
         "--single-platform",
@@ -1259,14 +1438,9 @@ def main():
         help="Only build the archive for the current host OS instead of producing both Arch Linux and Windows ZIPs.",
     )
     parser.add_argument(
-        "--force-remote",
+        "--system-ffmpeg",
         action="store_true",
-        help="With --all-platforms, force triggering a new remote GitHub Actions build instead of reusing a matching green run.",
-    )
-    parser.add_argument(
-        "--remote-ref",
-        default="",
-        help="Git branch or tag ref to pass to GitHub Actions when triggering a remote build.",
+        help="Copy local system ffmpeg/ffprobe instead of bundling portable static Linux FFmpeg.",
     )
     parser.add_argument(
         "--allow-python",
@@ -1294,15 +1468,21 @@ def main():
     version = normalize_version(args.version)
     release_dir = RELEASES_DIR / f"{APP_NAME} {version}"
 
+    def _run_preflight(source_only=False):
+        if args.allow_python:
+            preflight(source_only=source_only, allow_python=True)
+        else:
+            preflight(source_only=source_only)
+
     if args.check:
-        preflight(source_only=args.source_only or args.package_existing)
+        _run_preflight(source_only=args.source_only or args.package_existing)
         if args.package_existing:
             validate_existing_build()
         print('Checks passed. No build or output modified.')
         return 0
 
     # Validate shared inputs before starting a build or replacing an existing release.
-    preflight(source_only=True)
+    _run_preflight(source_only=True)
 
     if not (PROJECT_ROOT / ENTRYPOINT).exists():
         raise FileNotFoundError(f"Entry point not found: {ENTRYPOINT}")
@@ -1318,11 +1498,19 @@ def main():
         elif args.package_existing:
             validate_existing_build()
             copy_exe_release_files(DIST_DIR / APP_NAME, staged_release)
-            bundle_media_tools(staged_release)
+            bundle_media_tools(staged_release, use_system_ffmpeg=args.system_ffmpeg)
             built_exe = True
         else:
             try:
-                built_exe = build_exe_release(staged_release, version)
+                if args.allow_python or args.system_ffmpeg:
+                    built_exe = build_exe_release(
+                        staged_release,
+                        version,
+                        allow_python=args.allow_python,
+                        use_system_ffmpeg=args.system_ffmpeg,
+                    )
+                else:
+                    built_exe = build_exe_release(staged_release, version)
             except Exception as error:
                 print(f"Executable build failed: {error}", file=sys.stderr)
                 if args.exe_only:
@@ -1358,16 +1546,9 @@ def main():
             )
             print(f"Local Tarball complete: {local_tar}")
 
-        remote_tag = win_tag if os.name != "nt" else "linux-x86_64"
-        remote_archive = build_remote_platform_zip(
-            version,
-            remote_tag,
-            force_remote=args.force_remote,
-            remote_ref=args.remote_ref.strip() or None,
-            extract_dir=None,
-        )
-        print(f"Remote Zip Archive complete: {remote_archive}")
-        outputs.append(("Remote ZIP", remote_archive))
+        win_archive = build_local_windows_zip(version)
+        print(f"Windows Local Zip Archive complete: {win_archive}")
+        outputs.append(("Windows ZIP", win_archive))
     elif args.all_platforms and (args.source_only or not built_exe):
         linux_archive = create_release_archive(
             release_dir, version, archive_format="zip", platform_name=f"{arch_linux_tag}-source"

@@ -74,7 +74,7 @@ class HomeRenderTests(unittest.TestCase):
         self.assertIn('value="37"', html)
         self.assertIn('lang="ja"', html)
         self.assertIn('aria-pressed="true"', html)
-        self.assertIn("this.classList.add('is-broken')", html)
+        self.assertIn('data-poster-fallback=', html)
         self.assertIn('id="homeStatus"', html)
         self.assertIn('role="group" aria-label="Sort library"', html)
 
@@ -169,18 +169,15 @@ class HomeIndexContextTests(unittest.TestCase):
         self.assertTrue(set(names).issubset(library))
 
     def test_featured_slides_reroll_for_a_new_session(self):
+        from datetime import datetime, timezone
+
         anime = [anime_entry(f"Anime {index}") for index in range(8)]
         orders = set()
-        for seed in (
-            "0000000000000001",
-            "0000000000000002",
-            "0000000000000003",
-            "0000000000000004",
-            "0000000000000005",
-        ):
-            context = self._index_context(
-                anime=anime, cookie=f"home_hero_seed={seed}"
-            )
+        for slot in range(5):
+            slot_dt = datetime.fromtimestamp(1_700_000_000 + slot * 1800, tz=timezone.utc)
+            with patch.object(routes_pages, "datetime") as mock_dt:
+                mock_dt.now.return_value = slot_dt
+                context = self._index_context(anime=anime)
             orders.add(tuple(
                 slide["anime"]["name"] for slide in context["featured_slides"]
             ))

@@ -38,7 +38,8 @@ def get_video_duration_seconds(video_path):
     except subprocess.TimeoutExpired:
         app_log(f"Duration detection timed out for {video_path}", "WARN")
         return 0
-    except Exception:
+    except Exception as e:
+        debug_log(f"Duration detection failed for {video_path}: {e}")
         return 0
 
 
@@ -48,69 +49,6 @@ def format_timestamp(seconds):
     minutes = (seconds % 3600) // 60
     secs = seconds % 60
     return f"{hours:02d}:{minutes:02d}:{secs:02d}"
-
-
-def get_video_resolution(video_path):
-    try:
-        result = run_hidden_subprocess(
-            [
-                get_media_tool_path("ffprobe"),
-                "-v",
-                "quiet",
-                "-print_format",
-                "json",
-                "-show_streams",
-                video_path
-            ],
-            capture_output=True,
-            text=True,
-            timeout=_constants.MEDIA_PROBE_TIMEOUT_SECONDS
-        )
-
-        debug_log(f"ffprobe streams for {video_path}: {result.stdout}")
-
-        data = json.loads(result.stdout)
-
-        for stream in data["streams"]:
-            if stream["codec_type"] == "video":
-                debug_log(f"Video height for {video_path}: {stream['height']}")
-                return f'{stream["height"]}p'
-
-    except subprocess.TimeoutExpired:
-        app_log(f"Resolution detection timed out for {video_path}", "WARN")
-    except Exception as e:
-        app_log(f"Resolution detection failed for {video_path}: {e}", "WARN")
-
-    return ""
-
-
-def get_video_duration(video_path):
-    try:
-        result = run_hidden_subprocess(
-            [
-                get_media_tool_path("ffprobe"),
-                "-v",
-                "quiet",
-                "-print_format",
-                "json",
-                "-show_format",
-                video_path
-            ],
-            capture_output=True,
-            text=True,
-            timeout=_constants.MEDIA_PROBE_TIMEOUT_SECONDS
-        )
-
-        data = json.loads(result.stdout)
-        seconds = int(float(data["format"]["duration"]))
-        minutes = seconds // 60
-        return f"{minutes} min"
-
-    except subprocess.TimeoutExpired:
-        app_log(f"Duration detection timed out for {video_path}", "WARN")
-        return ""
-    except Exception:
-        return ""
 
 
 def normalize_episode_number(value):
@@ -485,6 +423,7 @@ def probe_movie_tech_info(video_path):
         "subtitles": "",
     }
 
+    probe_ok = False
     try:
         result = run_hidden_subprocess(
             [
@@ -499,7 +438,9 @@ def probe_movie_tech_info(video_path):
             text=True,
             timeout=_constants.MEDIA_PROBE_TIMEOUT_SECONDS,
         )
-        data = json.loads(result.stdout) if result.stdout else {}
+        if getattr(result, "returncode", 0) != 0 or not result.stdout:
+            raise RuntimeError(f"ffprobe exited with code {getattr(result, 'returncode', 'unknown')}")
+        data = json.loads(result.stdout)
         fmt = data.get("format") or {}
         if fmt.get("duration"):
             try:
@@ -540,10 +481,14 @@ def probe_movie_tech_info(video_path):
             info["audio"] = ", ".join(audio_tracks[:2]) + (f" +{len(audio_tracks) - 2}" if len(audio_tracks) > 2 else "")
         if sub_langs:
             info["subtitles"] = ", ".join(sub_langs[:4]) + (f" +{len(sub_langs) - 4}" if len(sub_langs) > 4 else "")
-    except Exception:
-        pass
+        probe_ok = bool(info["video"] or info["audio"] or info["duration_seconds"] > 0)
+    except Exception as e:
+        debug_log(f"Movie tech probe failed for {video_path}: {e}")
 
-    _MOVIE_TECH_CACHE[cache_key] = info
+    if probe_ok:
+        if len(_MOVIE_TECH_CACHE) >= 512:
+            _MOVIE_TECH_CACHE.pop(next(iter(_MOVIE_TECH_CACHE)), None)
+        _MOVIE_TECH_CACHE[cache_key] = info
     return dict(info)
 
 

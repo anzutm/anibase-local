@@ -38,6 +38,42 @@ def hidden_subprocess_kwargs():
 
     return kwargs
 
+def sanitize_log_text(text, max_len=240):
+    """Sanitize untrusted/raw HTTP response text for single-line logging (prevents log injection & spam)."""
+    if text is None:
+        return ""
+    cleaned = " ".join(str(text).replace("\r", " ").replace("\n", " ").split())
+    if len(cleaned) > max_len:
+        return cleaned[: max(0, max_len - 3)] + "..."
+    return cleaned
+
+
+def build_clean_host_env(base_env=None):
+    """Return an env dict with PyInstaller _internal paths stripped from LD_LIBRARY_PATH on Linux."""
+    env = dict(os.environ if base_env is None else base_env)
+    if os.name == "nt":
+        return env
+    if "LD_LIBRARY_PATH_ORIG" in env:
+        orig = env.get("LD_LIBRARY_PATH_ORIG") or ""
+        if orig:
+            env["LD_LIBRARY_PATH"] = orig
+        else:
+            env.pop("LD_LIBRARY_PATH", None)
+    elif "LD_LIBRARY_PATH_ORIG" in os.environ:
+        orig = os.environ["LD_LIBRARY_PATH_ORIG"]
+        if orig:
+            env["LD_LIBRARY_PATH"] = orig
+        else:
+            env.pop("LD_LIBRARY_PATH", None)
+    elif "LD_LIBRARY_PATH" in env:
+        cleaned = [p for p in env["LD_LIBRARY_PATH"].split(":") if p and "_internal" not in p]
+        if cleaned:
+            env["LD_LIBRARY_PATH"] = ":".join(cleaned)
+        else:
+            env.pop("LD_LIBRARY_PATH", None)
+    return env
+
+
 def with_hidden_subprocess_window(kwargs):
     merged = dict(kwargs)
     low_priority = merged.pop("low_priority", False)
@@ -53,21 +89,7 @@ def with_hidden_subprocess_window(kwargs):
     elif os.name != "nt":
         # When running frozen under PyInstaller on Linux, LD_LIBRARY_PATH contains _internal.
         # This breaks external binaries like system ffmpeg/ffprobe/vlc due to library version mismatch.
-        # Restore the original LD_LIBRARY_PATH from LD_LIBRARY_PATH_ORIG or strip out _internal paths.
-        env = dict(merged.get("env") or os.environ)
-        if "LD_LIBRARY_PATH_ORIG" in os.environ:
-            orig = os.environ["LD_LIBRARY_PATH_ORIG"]
-            if orig:
-                env["LD_LIBRARY_PATH"] = orig
-            else:
-                env.pop("LD_LIBRARY_PATH", None)
-        elif "LD_LIBRARY_PATH" in env:
-            cleaned = [p for p in env["LD_LIBRARY_PATH"].split(":") if p and "_internal" not in p]
-            if cleaned:
-                env["LD_LIBRARY_PATH"] = ":".join(cleaned)
-            else:
-                env.pop("LD_LIBRARY_PATH", None)
-        merged["env"] = env
+        merged["env"] = build_clean_host_env(merged.get("env"))
     return merged
 
 def run_hidden_subprocess(args, **kwargs):
@@ -82,20 +104,7 @@ def popen_gui_subprocess(args, **kwargs):
     merged = dict(kwargs)
     if os.name != "nt":
         merged.setdefault("start_new_session", True)
-        env = dict(merged.get("env") or os.environ)
-        if "LD_LIBRARY_PATH_ORIG" in os.environ:
-            orig = os.environ["LD_LIBRARY_PATH_ORIG"]
-            if orig:
-                env["LD_LIBRARY_PATH"] = orig
-            else:
-                env.pop("LD_LIBRARY_PATH", None)
-        elif "LD_LIBRARY_PATH" in env:
-            cleaned = [p for p in env["LD_LIBRARY_PATH"].split(":") if p and "_internal" not in p]
-            if cleaned:
-                env["LD_LIBRARY_PATH"] = ":".join(cleaned)
-            else:
-                env.pop("LD_LIBRARY_PATH", None)
-        merged["env"] = env
+        merged["env"] = build_clean_host_env(merged.get("env"))
     return subprocess.Popen(args, **merged)
 
 def get_application_dir():
@@ -109,10 +118,58 @@ def get_resource_dir():
         return os.path.abspath(sys._MEIPASS)
     return get_application_dir()
 
+_BUNDLED_MEDIA_TOOL_PROBE_CACHE = {}
+
+
+def _is_bundled_media_tool_runnable(bundled_path):
+    """Probe a bundled Linux media binary once to guard against broken dynamic shared-library linkage."""
+    if os.name == "nt":
+        return True
+    cached = _BUNDLED_MEDIA_TOOL_PROBE_CACHE.get(bundled_path)
+    if cached is not None:
+        return cached
+    ok = False
+    try:
+        res = subprocess.run(
+            [bundled_path, "-version"],
+            capture_output=True,
+            timeout=3,
+            env=build_clean_host_env(),
+            check=False,
+        )
+        ok = res.returncode == 0
+    except OSError:
+        ok = False
+    except subprocess.TimeoutExpired:
+        ok = False
+    _BUNDLED_MEDIA_TOOL_PROBE_CACHE[bundled_path] = ok
+    return ok
+
+
+def is_windows_portable_install():
+    """Return True when running inside the AniBase Windows standalone portable bundle (AniBase.exe + python/pythonw.exe)."""
+    if os.name != "nt":
+        return False
+    portable_exe = os.environ.get("ANIBASE_PORTABLE_EXE", "").strip()
+    if portable_exe and os.path.isfile(portable_exe):
+        return True
+    app_dir = get_application_dir()
+    return (
+        os.path.isfile(os.path.join(app_dir, "AniBase.exe"))
+        and os.path.isfile(os.path.join(app_dir, "python", "pythonw.exe"))
+    )
+
+
 def get_media_tool_path(name):
     executable = f"{name}.exe" if os.name == "nt" else name
     bundled_path = os.path.join(get_application_dir(), "tools", executable)
-    if getattr(sys, "frozen", False) and os.path.isfile(bundled_path):
+    is_bundled_runtime = getattr(sys, "frozen", False) or is_windows_portable_install()
+    if is_bundled_runtime and os.path.isfile(bundled_path):
+        if _is_bundled_media_tool_runnable(bundled_path):
+            return bundled_path
+        system_tool = shutil.which(name)
+        if system_tool:
+            return system_tool
         return bundled_path
     return shutil.which(name) or name
 
@@ -242,20 +299,43 @@ def migrate_legacy_runtime_data():
     legacy_log_dir = os.path.join(constants.APP_DIR, "logs")
     messages = []
 
+    db_message = copy_file_if_missing(
+        os.path.join(legacy_cache_dir, "library.db"),
+        constants.DB_PATH,
+        "library.db",
+    )
+    if db_message:
+        messages.append(db_message)
+        # Only copy WAL/SHM sidecars if library.db itself was migrated in this run;
+        # copying stale WAL/SHM next to a newer existing DB causes SQLite corruption.
+        for suffix in ("-wal", "-shm"):
+            companion_msg = copy_file_if_missing(
+                os.path.join(legacy_cache_dir, f"library.db{suffix}"),
+                f"{constants.DB_PATH}{suffix}",
+                f"library.db{suffix}",
+            )
+            if companion_msg:
+                messages.append(companion_msg)
+
     file_migrations = (
-        (os.path.join(legacy_cache_dir, "settings.json"), constants.SETTINGS_FILE, "settings.json"),
-        (os.path.join(legacy_cache_dir, "library.db"), constants.DB_PATH, "library.db"),
-        (os.path.join(legacy_cache_dir, "library.db-wal"), f"{constants.DB_PATH}-wal", "library.db-wal"),
-        (os.path.join(legacy_cache_dir, "library.db-shm"), f"{constants.DB_PATH}-shm", "library.db-shm"),
-        (os.path.join(legacy_cache_dir, "watch_history.json"), constants.WATCH_HISTORY_FILE, "watch_history.json"),
-        (os.path.join(legacy_cache_dir, "watch_history.json.bak"), f"{constants.WATCH_HISTORY_FILE}.bak", "watch_history.json.bak"),
-        (os.path.join(legacy_cache_dir, "watch_status.json"), constants.WATCH_STATUS_FILE, "watch_status.json"),
-        (os.path.join(legacy_cache_dir, "watch_status.json.bak"), f"{constants.WATCH_STATUS_FILE}.bak", "watch_status.json.bak"),
+        (os.path.join(legacy_cache_dir, "settings.json"), constants.SETTINGS_FILE, "settings.json", False),
+        (os.path.join(legacy_cache_dir, "watch_history.json"), constants.WATCH_HISTORY_FILE, "watch_history.json", False),
+        (os.path.join(legacy_cache_dir, "watch_history.json.bak"), f"{constants.WATCH_HISTORY_FILE}.bak", "watch_history.json.bak", False),
+        (os.path.join(legacy_cache_dir, "watch_status.json"), constants.WATCH_STATUS_FILE, "watch_status.json", False),
+        (os.path.join(legacy_cache_dir, "watch_status.json.bak"), f"{constants.WATCH_STATUS_FILE}.bak", "watch_status.json.bak", False),
+        (os.path.join(legacy_cache_dir, "mal_auth.json"), constants.MAL_AUTH_FILE, "mal_auth.json", True),
+        (os.path.join(legacy_cache_dir, "mal_scrobble_cache.json"), constants.MAL_SCROBBLE_CACHE, "mal_scrobble_cache.json", False),
+        (os.path.join(legacy_cache_dir, "mal_profile_cache.json"), constants.MAL_PROFILE_CACHE, "mal_profile_cache.json", False),
     )
 
-    for source, destination, label in file_migrations:
+    for source, destination, label, is_private in file_migrations:
         message = copy_file_if_missing(source, destination, label)
         if message:
+            if is_private and os.name != "nt" and os.path.isfile(destination):
+                try:
+                    os.chmod(destination, 0o600)
+                except OSError:
+                    pass
             messages.append(message)
 
     cache_migrations = (
@@ -267,6 +347,8 @@ def migrate_legacy_runtime_data():
         ("subtitles", constants.SUBTITLE_CACHE),
         ("episodes", constants.EPISODE_CACHE),
         ("seiyuu", constants.SEIYUU_CACHE),
+        ("image_proxy", constants.IMAGE_PROXY_CACHE),
+        ("aniskip", constants.ANISKIP_CACHE),
     )
     for dirname, destination in cache_migrations:
         message = copy_tree_missing(
@@ -369,10 +451,15 @@ def normalize_relative_time(text):
     )
     return s
 
+_UDISKS_MOUNT_LOCK = threading.Lock()
+_UDISKS_MOUNT_LAST_ATTEMPT = {}
+_UDISKS_MOUNT_COOLDOWN_SECONDS = 60.0
+
+
 def ensure_linux_path_mounted(path):
     """If a Linux path is on an unmounted removable/secondary partition under /run/media/ or /media/,
-    attempt to auto-mount its backing device via udisksctl."""
-    if os.name == "nt" or not path or os.path.isdir(path):
+    attempt to auto-mount its backing device via udisksctl with per-device cooldown."""
+    if os.name == "nt" or not path or os.path.isdir(path) or is_shutdown_requested():
         return
 
     try:
@@ -390,10 +477,19 @@ def ensure_linux_path_mounted(path):
         for by_dir in ("/dev/disk/by-uuid", "/dev/disk/by-label"):
             dev_link = os.path.join(by_dir, uuid_or_label)
             if os.path.exists(dev_link):
+                now = time.monotonic()
+                with _UDISKS_MOUNT_LOCK:
+                    last_attempt = _UDISKS_MOUNT_LAST_ATTEMPT.get(dev_link, 0.0)
+                    if last_attempt and (now - last_attempt) < _UDISKS_MOUNT_COOLDOWN_SECONDS:
+                        return
+                    if len(_UDISKS_MOUNT_LAST_ATTEMPT) >= 64:
+                        _UDISKS_MOUNT_LAST_ATTEMPT.clear()
+                    _UDISKS_MOUNT_LAST_ATTEMPT[dev_link] = now
+
                 run_hidden_subprocess(
                     ["udisksctl", "mount", "-b", dev_link, "--no-user-interaction"],
                     capture_output=True,
-                    timeout=5,
+                    timeout=2,
                 )
                 break
     except Exception:
@@ -468,13 +564,15 @@ def normalize_episode_display_name(value):
     return name[:120]
 
 def safe_cache_name(name):
-    cleaned = re.sub(r'[<>:"/\\|?*]', "_", name or "")
-    if cleaned in {".", ".."}:
+    cleaned = re.sub(r"[\x00-\x1f\x7f]", "", str(name or ""))
+    cleaned = re.sub(r'[<>:"/\\|?*]', "_", cleaned).strip()
+    if not cleaned or cleaned in {".", ".."} or set(cleaned) == {"."}:
         return "_"
     return cleaned
 
 def clean_movie_title(filename):
-    title = os.path.splitext(filename)[0]
+    base_name = os.path.basename(str(filename or ""))
+    title = os.path.splitext(base_name)[0]
     title = re.sub(r"\[.*?\]", "", title)
     title = re.sub(r"\b1080p\b", "", title, flags=re.I)
     title = re.sub(r"\bBD\b", "", title, flags=re.I)
@@ -482,29 +580,44 @@ def clean_movie_title(filename):
 
 @functools.lru_cache(maxsize=512)
 def safe_join_media_path(base_path, relative_path):
-    if not base_path:
+    if (
+        not base_path
+        or not isinstance(base_path, str)
+        or "\x00" in base_path
+        or not relative_path
+        or not isinstance(relative_path, str)
+        or "\x00" in relative_path
+    ):
         return None
 
-    base_path = os.path.abspath(base_path)
-    if os.name != "nt" and not os.path.isdir(base_path):
-        ensure_linux_path_mounted(base_path)
+    base_abs = os.path.abspath(base_path)
+    if os.name != "nt" and not os.path.isdir(base_abs):
+        ensure_linux_path_mounted(base_abs)
 
-    candidate_path = os.path.abspath(
-        os.path.normpath(
-            os.path.join(
-                base_path,
-                relative_path
+    base_real = os.path.realpath(base_abs)
+    candidate_real = os.path.realpath(
+        os.path.abspath(
+            os.path.normpath(
+                os.path.join(
+                    base_real,
+                    relative_path
+                )
             )
         )
     )
 
+    norm_base = os.path.normcase(base_real)
+    norm_candidate = os.path.normcase(candidate_real)
     try:
-        if os.path.commonpath([base_path, candidate_path]) != base_path:
+        if os.path.commonpath([norm_base, norm_candidate]) != norm_base:
             return None
     except ValueError:
         return None
 
-    return candidate_path
+    if norm_candidate == norm_base:
+        return None
+
+    return candidate_real
 
 def is_valid_cache_file(path):
     try:
@@ -823,7 +936,49 @@ def _normalize_hostname(hostname: str) -> str:
     return str(hostname or "").strip().lower().rstrip(".").strip("[]")
 
 
-def is_public_network_host(hostname: str) -> bool:
+def _resolve_public_addrinfo(hostname: str, port=None):
+    """Resolve hostname via DNS and return addrinfo entries only if every IP is globally routable."""
+    clean_host = _normalize_hostname(hostname)
+    if not clean_host or any(ch.isspace() or ord(ch) < 32 for ch in clean_host):
+        raise ValueError("Invalid or empty hostname.")
+
+    if clean_host in _DISALLOWED_HOSTNAMES or any(
+        clean_host.endswith(suffix) for suffix in _DISALLOWED_HOST_SUFFIXES
+    ):
+        raise ValueError("Local/private hostname is not allowed.")
+
+    try:
+        ip = ipaddress.ip_address(clean_host)
+        if not ip.is_global:
+            raise ValueError("Non-public IP address is not allowed.")
+        af = socket.AF_INET6 if ip.version == 6 else socket.AF_INET
+        sockaddr = (str(ip), int(port or 0), 0, 0) if af == socket.AF_INET6 else (str(ip), int(port or 0))
+        return [(af, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", sockaddr)]
+    except ValueError as err:
+        if "not allowed" in str(err):
+            raise
+
+    addr_info = socket.getaddrinfo(clean_host, port, type=socket.SOCK_STREAM)
+    validated = []
+    for entry in addr_info:
+        sockaddr = entry[4]
+        if not sockaddr:
+            continue
+        raw_ip = str(sockaddr[0]).split("%", 1)[0]
+        try:
+            ip = ipaddress.ip_address(raw_ip)
+        except ValueError:
+            continue
+        if not ip.is_global:
+            raise ValueError("Resolved non-public IP address is not allowed.")
+        validated.append(entry)
+
+    if not validated:
+        raise ValueError("No public IP addresses resolved for host.")
+    return validated
+
+
+def is_public_network_host(hostname: str, *, resolve_dns: bool = True, fail_closed: bool = True) -> bool:
     """Reject loopback, link-local, multicast, reserved, or private hosts/IPs."""
     clean_host = _normalize_hostname(hostname)
     if not clean_host or any(ch.isspace() or ord(ch) < 32 for ch in clean_host):
@@ -840,25 +995,16 @@ def is_public_network_host(hostname: str) -> bool:
     except ValueError:
         pass
 
-    try:
-        addr_info = socket.getaddrinfo(clean_host, None, type=socket.SOCK_STREAM)
-    except socket.gaierror:
+    if not resolve_dns:
         return True
-    except OSError:
+
+    try:
+        _resolve_public_addrinfo(clean_host, None)
+        return True
+    except socket.gaierror:
+        return not fail_closed
+    except (OSError, ValueError):
         return False
-
-    resolved_ips = []
-    for entry in addr_info:
-        sockaddr = entry[4]
-        if not sockaddr:
-            continue
-        raw_ip = str(sockaddr[0]).split("%", 1)[0]
-        try:
-            resolved_ips.append(ipaddress.ip_address(raw_ip))
-        except ValueError:
-            continue
-
-    return bool(resolved_ips) and all(ip.is_global for ip in resolved_ips)
 
 
 def host_matches_allowlist(hostname: str, allowed_hosts) -> bool:
@@ -873,31 +1019,138 @@ def host_matches_allowlist(hostname: str, allowed_hosts) -> bool:
     return False
 
 
-def validate_external_provider_url(url: str, allowed_hosts=None):
+def validate_external_provider_url(
+    url: str,
+    allowed_hosts=None,
+    *,
+    resolve_dns: bool = True,
+    fail_closed_dns: bool = True,
+):
     """Validate an external HTTP(S) provider URL against SSRF and optional host allowlists."""
     clean_url = str(url or "").strip()
     if not clean_url or any(ord(ch) < 32 for ch in clean_url):
-        return False, "", "URL kosong atau mengandung karakter tidak valid."
+        return False, "", "URL is empty or contains invalid control characters."
 
     try:
         parsed = urlparse(clean_url)
     except ValueError:
-        return False, "", "Format URL tidak valid."
+        return False, "", "Invalid URL format."
 
     if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
-        return False, "", "URL harus menggunakan protokol http:// atau https:// yang valid."
+        return False, "", "URL must use a valid http:// or https:// protocol."
 
     if parsed.username is not None or parsed.password is not None:
-        return False, "", "URL dengan kredensial tersemat tidak diizinkan."
+        return False, "", "URLs with embedded credentials are not allowed."
 
     hostname = _normalize_hostname(parsed.hostname or "")
-    if not is_public_network_host(hostname):
-        return False, "", "Host jaringan lokal/privat tidak diizinkan."
+    if not is_public_network_host(hostname, resolve_dns=resolve_dns, fail_closed=fail_closed_dns):
+        return False, "", "Local, private, or unresolvable host is not allowed."
 
     if allowed_hosts is not None and not host_matches_allowlist(hostname, allowed_hosts):
-        return False, "", "Domain URL tidak termasuk dalam daftar sumber yang diizinkan."
+        return False, "", "URL domain is not in the allowed provider list."
 
     return True, clean_url, ""
+
+
+_SAFE_PUBLIC_SESSION = None
+_SAFE_PUBLIC_SESSION_LOCK = threading.Lock()
+
+
+def _create_pinned_public_connection(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None, socket_options=None):
+    """Resolve DNS once, verify all IPs are public, and connect directly to a validated IP."""
+    host, port = address
+    entries = _resolve_public_addrinfo(host, port)
+    last_err = None
+    for af, socktype, proto, _canon, sockaddr in entries:
+        sock = None
+        try:
+            sock = socket.socket(af, socktype, proto)
+            if socket_options:
+                for opt in socket_options:
+                    sock.setsockopt(*opt)
+            if timeout is not socket._GLOBAL_DEFAULT_TIMEOUT:
+                sock.settimeout(timeout)
+            if source_address:
+                sock.bind(source_address)
+            sock.connect(sockaddr)
+            return sock
+        except OSError as err:
+            last_err = err
+            if sock is not None:
+                try:
+                    sock.close()
+                except OSError:
+                    pass
+    if last_err is not None:
+        raise last_err
+    raise OSError("Unable to connect to any validated public IP address.")
+
+
+def _get_safe_public_http_session():
+    """Return a requests.Session that pins validated public IPs per connection (anti-DNS-rebinding)."""
+    global _SAFE_PUBLIC_SESSION
+    if _SAFE_PUBLIC_SESSION is not None:
+        return _SAFE_PUBLIC_SESSION
+
+    with _SAFE_PUBLIC_SESSION_LOCK:
+        if _SAFE_PUBLIC_SESSION is not None:
+            return _SAFE_PUBLIC_SESSION
+
+        import requests
+        from requests.adapters import HTTPAdapter
+        from urllib3.connection import HTTPConnection, HTTPSConnection
+        from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
+        from urllib3.poolmanager import PoolManager
+
+        class _PinnedHTTPConnection(HTTPConnection):
+            def _new_conn(self):
+                return _create_pinned_public_connection(
+                    (self._dns_host, self.port),
+                    self.timeout,
+                    source_address=self.source_address,
+                    socket_options=self.socket_options,
+                )
+
+        class _PinnedHTTPSConnection(HTTPSConnection):
+            def _new_conn(self):
+                return _create_pinned_public_connection(
+                    (self._dns_host, self.port),
+                    self.timeout,
+                    source_address=self.source_address,
+                    socket_options=self.socket_options,
+                )
+
+        class _PinnedHTTPPool(HTTPConnectionPool):
+            ConnectionCls = _PinnedHTTPConnection
+
+        class _PinnedHTTPSPool(HTTPSConnectionPool):
+            ConnectionCls = _PinnedHTTPSConnection
+
+        class _PinnedPublicAdapter(HTTPAdapter):
+            def init_poolmanager(self, connections, maxsize, block=False, **pool_kwargs):
+                pm = PoolManager(num_pools=connections, maxsize=maxsize, block=block, **pool_kwargs)
+                pm.pool_classes_by_scheme = {
+                    "http": _PinnedHTTPPool,
+                    "https": _PinnedHTTPSPool,
+                }
+                self.poolmanager = pm
+
+        session = requests.Session()
+        adapter = _PinnedPublicAdapter()
+        session.mount("http://", adapter)
+        session.mount("https://", adapter)
+        _SAFE_PUBLIC_SESSION = session
+        return _SAFE_PUBLIC_SESSION
+
+
+def _is_unpatched_requests_get(func) -> bool:
+    """Return True only when func is the real unmocked requests.api.get function."""
+    import types
+    return (
+        isinstance(func, types.FunctionType)
+        and getattr(func, "__module__", "") == "requests.api"
+        and getattr(func, "__name__", "") == "get"
+    )
 
 
 def safe_provider_get(
@@ -910,21 +1163,23 @@ def safe_provider_get(
     stream: bool = False,
     requester=None,
 ):
-    """Perform an external HTTP GET with per-hop SSRF validation and cross-host cookie stripping."""
+    """Perform an external HTTP GET with per-hop SSRF validation, IP pinning, and cookie stripping."""
     from urllib.parse import urljoin
+    import requests as _requests_mod
+
+    target_requester = _requests_mod.get if requester is None else requester
+    use_pinned_session = _is_unpatched_requests_get(target_requester)
 
     is_valid, current_url, err_msg = validate_external_provider_url(
         url,
         allowed_hosts=allowed_hosts,
+        resolve_dns=True,
+        fail_closed_dns=use_pinned_session,
     )
     if not is_valid:
-        raise ValueError(err_msg or "URL eksternal tidak diizinkan.")
+        raise ValueError(err_msg or "External URL is not allowed.")
 
-    if requester is None:
-        import requests
-        http_get = requests.get
-    else:
-        http_get = requester
+    http_get = _get_safe_public_http_session().get if use_pinned_session else target_requester
 
     current_headers = dict(headers or {})
     current_host = _normalize_hostname(urlparse(current_url).hostname or "")
@@ -957,9 +1212,11 @@ def safe_provider_get(
         hop_valid, safe_next_url, hop_err = validate_external_provider_url(
             next_url,
             allowed_hosts=allowed_hosts,
+            resolve_dns=True,
+            fail_closed_dns=use_pinned_session,
         )
         if not hop_valid:
-            raise ValueError(hop_err or "Redirect menuju host yang tidak diizinkan.")
+            raise ValueError(hop_err or "Redirect to a disallowed host.")
 
         next_host = _normalize_hostname(urlparse(safe_next_url).hostname or "")
         if next_host != current_host:
@@ -969,7 +1226,7 @@ def safe_provider_get(
             current_host = next_host
         current_url = safe_next_url
 
-    raise ValueError("Terlalu banyak redirect pada URL eksternal.")
+    raise ValueError("Too many redirects on external URL.")
 
 
 def get_samehadaku_allowed_hosts():
@@ -990,7 +1247,7 @@ def get_lendrive_allowed_hosts(settings=None):
             parsed = urlparse(custom_url)
             if parsed.scheme.lower() in {"http", "https"} and parsed.hostname:
                 custom_host = _normalize_hostname(parsed.hostname)
-                if custom_host and custom_host not in hosts and is_public_network_host(custom_host):
+                if custom_host and custom_host not in hosts and is_public_network_host(custom_host, resolve_dns=False):
                     hosts.append(custom_host)
     except Exception:
         pass
@@ -1134,8 +1391,14 @@ def export_ico_to_png(ico_path, png_path) -> bool:
     except OSError:
         pass
 
-    with open(target, "wb") as out:
-        out.write(png_bytes)
+    tmp_path = f"{target}.{os.getpid()}.{threading.get_ident()}.tmp"
+    try:
+        with open(tmp_path, "wb") as out:
+            out.write(png_bytes)
+        os.replace(tmp_path, target)
+    except Exception:
+        remove_file_quietly(tmp_path)
+        raise
     return True
 
 

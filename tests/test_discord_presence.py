@@ -220,7 +220,11 @@ class DiscordPresenceBrowserTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get('ANIBASE_BROWSER_TESTS') == '1', 'Opt-in browser test')
     def test_only_playback_publishes_and_lifecycle_is_ordered(self):
         from playwright.sync_api import sync_playwright
-        with sync_playwright() as p, p.chromium.launch(channel='msedge', headless=True) as browser:
+        launch_kwargs = {"headless": True}
+        pw_channel = os.environ.get("PLAYWRIGHT_CHANNEL", "").strip()
+        if pw_channel:
+            launch_kwargs["channel"] = pw_channel
+        with sync_playwright() as p, p.chromium.launch(**launch_kwargs) as browser:
             page = browser.new_page()
             page.set_content('<video id="video"></video>')
             page.evaluate('''() => {

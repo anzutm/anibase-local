@@ -18,7 +18,13 @@ import requests
 from anibase.constants import CACHE_DIR, VIDEO_EXTENSIONS
 from anibase.logging import app_log, debug_log
 from anibase.settings import load_settings, get_settings_library_paths
-from anibase.utils import is_lendrive_provider_url, validate_external_provider_url, is_resolved_path_inside
+from anibase.utils import (
+    is_lendrive_provider_url,
+    validate_external_provider_url,
+    safe_provider_get,
+    host_matches_allowlist,
+    is_resolved_path_inside,
+)
 from anibase.scanner import find_media_path, clear_media_path_cache
 from anibase.watcher import clean_auto_import_folder_name, unique_destination_path
 from anibase.integrations.samehadaku import (
@@ -128,6 +134,9 @@ def _process_download_queue():
                 pause_event = threading.Event()
                 _PAUSE_EVENTS[task_id] = pause_event
 
+            run_id = int(task.get("run_id") or 0) + 1
+            task["run_id"] = run_id
+
             worker = threading.Thread(
                 target=_download_worker,
                 args=(
@@ -138,7 +147,8 @@ def _process_download_queue():
                     cancel_event,
                     pause_event,
                     task.get("anime_name", ""),
-                    task.get("matched_anime")
+                    task.get("matched_anime"),
+                    run_id,
                 ),
                 daemon=True,
                 name=f"DownloadWorker-{task_id}"
@@ -218,6 +228,7 @@ def find_matching_library_anime(
                     }
 
     # 3. Cek riwayat auto-import terakhir
+    from anibase.metadata import titles_have_season_part_conflict
     recent_imports = settings.get("auto_import_recent_imports", [])
     if recent_imports and isinstance(recent_imports, list):
         for item in recent_imports:
@@ -226,6 +237,8 @@ def find_matching_library_anime(
             item_clean = item.get("clean_title") or ""
             item_anime = item.get("anime") or ""
             if item_anime and (get_match_key(item_clean) == key or get_match_key(item_clean) == get_match_key(clean_title)):
+                if titles_have_season_part_conflict(anime_name, item_anime):
+                    continue
                 path = find_media_path(item_anime)
                 if path and os.path.isdir(path):
                     return {
@@ -244,6 +257,8 @@ def find_matching_library_anime(
                 for m in fts_matches:
                     m_name = m.get("name")
                     if m_name:
+                        if titles_have_season_part_conflict(anime_name, m_name):
+                            continue
                         path = find_media_path(m_name)
                         if path and os.path.isdir(path):
                             return {
@@ -265,6 +280,8 @@ def find_matching_library_anime(
 
     for f in folders:
         name = f.get("name") or ""
+        if titles_have_season_part_conflict(anime_name, name):
+            continue
         f_norm = normalize_title_for_match(name)
         f_key = get_match_key(f_norm) or get_match_key(name)
         if not f_key:
@@ -346,17 +363,34 @@ def resolve_download_destination(anime_name: str) -> Dict[str, Any]:
     clean_no_ep = re.sub(r'(?i)\b(?:episode|episodes|eps?|e)\s*\d+.*$', '', clean_raw).strip()
     clean_no_ep = re.sub(r'[\s\-–—:_]+$', '', clean_no_ep).strip()
     folder_basename = clean_auto_import_folder_name(clean_no_ep or clean_raw) or "Unknown Anime"
+    if (
+        folder_basename in {".", ".."}
+        or "/" in folder_basename
+        or "\\" in folder_basename
+        or "\x00" in folder_basename
+    ):
+        folder_basename = "Unknown Anime"
+
+    def _safe_child_dir(root_dir: str) -> str:
+        root_real = os.path.realpath(os.path.abspath(root_dir))
+        candidate = os.path.realpath(os.path.abspath(os.path.join(root_real, folder_basename)))
+        if (
+            not is_resolved_path_inside(root_real, candidate)
+            or os.path.normcase(candidate) == os.path.normcase(root_real)
+        ):
+            candidate = os.path.realpath(os.path.abspath(os.path.join(root_real, "Unknown Anime")))
+        os.makedirs(candidate, exist_ok=True)
+        return candidate
 
     # Prioritas folder baru:
     # 1. ongoing_path
     ongoing = settings.get("ongoing_path", "").strip()
     if ongoing and os.path.isdir(ongoing):
-        target = os.path.join(ongoing, folder_basename)
-        os.makedirs(target, exist_ok=True)
+        target = _safe_child_dir(ongoing)
         return {
             "folder": target,
             "matched": False,
-            "matched_anime": folder_basename,
+            "matched_anime": os.path.basename(target),
             "match_method": "new_ongoing",
             "score": 0.0,
         }
@@ -364,12 +398,11 @@ def resolve_download_destination(anime_name: str) -> Dict[str, Any]:
     # 2. auto_import_destination_root
     dest_root = settings.get("auto_import_destination_root", "").strip()
     if dest_root and os.path.isdir(dest_root):
-        target = os.path.join(dest_root, folder_basename)
-        os.makedirs(target, exist_ok=True)
+        target = _safe_child_dir(dest_root)
         return {
             "folder": target,
             "matched": False,
-            "matched_anime": folder_basename,
+            "matched_anime": os.path.basename(target),
             "match_method": "new_auto_import",
             "score": 0.0,
         }
@@ -378,12 +411,11 @@ def resolve_download_destination(anime_name: str) -> Dict[str, Any]:
     library_paths = get_settings_library_paths(settings)
     for lib_path in library_paths:
         if lib_path and os.path.isdir(lib_path):
-            target = os.path.join(lib_path, folder_basename)
-            os.makedirs(target, exist_ok=True)
+            target = _safe_child_dir(lib_path)
             return {
                 "folder": target,
                 "matched": False,
-                "matched_anime": folder_basename,
+                "matched_anime": os.path.basename(target),
                 "match_method": "new_library",
                 "score": 0.0,
             }
@@ -391,23 +423,23 @@ def resolve_download_destination(anime_name: str) -> Dict[str, Any]:
     # 4. auto_import_downloads_path
     dl_path = settings.get("auto_import_downloads_path", "").strip()
     if dl_path and os.path.isdir(dl_path):
-        target = os.path.join(dl_path, folder_basename)
-        os.makedirs(target, exist_ok=True)
+        target = _safe_child_dir(dl_path)
         return {
             "folder": target,
             "matched": False,
-            "matched_anime": folder_basename,
+            "matched_anime": os.path.basename(target),
             "match_method": "new_downloads_path",
             "score": 0.0,
         }
 
     # 5. Fallback direktori Downloads pengguna
-    fallback = os.path.join(os.path.expanduser("~"), "Downloads", "AniBase", folder_basename)
-    os.makedirs(fallback, exist_ok=True)
+    fallback_root = os.path.join(os.path.expanduser("~"), "Downloads", "AniBase")
+    os.makedirs(fallback_root, exist_ok=True)
+    fallback = _safe_child_dir(fallback_root)
     return {
         "folder": fallback,
         "matched": False,
-        "matched_anime": folder_basename,
+        "matched_anime": os.path.basename(fallback),
         "match_method": "fallback_user_downloads",
         "score": 0.0,
     }
@@ -578,11 +610,18 @@ def start_download(
     total_expected_bytes = 0
 
     # Jika URL Pixeldrain, periksa metadata resmi dari API
-    pd_match = re.search(r'pixeldrain\.com/(?:api/file/|u/)([a-zA-Z0-9]+)', clean_url)
+    from urllib.parse import urlparse
+    parsed_clean = urlparse(clean_url)
+    clean_hostname = (parsed_clean.hostname or "").lower()
+    pd_match = (
+        re.search(r'^/(?:api/file/|u/)([a-zA-Z0-9]+)', parsed_clean.path or "")
+        if host_matches_allowlist(clean_hostname, ("pixeldrain.com",))
+        else None
+    )
     if pd_match:
         pd_id = pd_match.group(1)
         # Pastikan URL download sesuai format API Pixeldrain
-        if "api/file" not in clean_url:
+        if "api/file" not in (parsed_clean.path or ""):
             clean_url = f"https://pixeldrain.com/api/file/{pd_id}?download"
 
         pd_info = get_pixeldrain_file_info(pd_id)
@@ -592,7 +631,7 @@ def start_download(
             total_expected_bytes = pd_info.get("size") or 0
 
     # Jika URL Mediafire, coba ekstraksi direct download URL
-    if "mediafire.com" in clean_url.lower() and "download" not in clean_url.lower():
+    if host_matches_allowlist(clean_hostname, ("mediafire.com",)) and not clean_hostname.startswith("download"):
         try:
             from anibase.integrations.samehadaku import resolve_mediafire_direct_url
             mf_direct = resolve_mediafire_direct_url(clean_url)
@@ -702,11 +741,19 @@ def _download_worker(
     cancel_event: threading.Event,
     pause_event: Optional[threading.Event] = None,
     anime_name: str = "",
-    matched_anime: Optional[str] = None
+    matched_anime: Optional[str] = None,
+    run_id: Optional[int] = None,
 ):
     """Worker fungsi pengunduhan chunk streaming dengan dukungan HTTP Range Request (Resume)."""
     if pause_event is None:
         pause_event = threading.Event()
+
+    def _is_current_run() -> bool:
+        if run_id is None:
+            return True
+        with _TASKS_LOCK:
+            cur = _DOWNLOAD_TASKS.get(task_id)
+            return bool(cur is not None and cur.get("run_id") == run_id)
 
     headers = {
         "User-Agent": (
@@ -737,40 +784,41 @@ def _download_worker(
     is_partial = False
 
     try:
-        is_valid_target, safe_url, url_err = validate_external_provider_url(url)
+        is_valid_target, safe_url, url_err = validate_external_provider_url(url, resolve_dns=False)
         if not is_valid_target:
             raise RuntimeError(url_err or "Download URL is not allowed.")
 
         def _open_safe_stream(target_url, req_headers):
-            current_url = target_url
-            for _ in range(5):
-                r = requests.get(current_url, headers=req_headers, stream=True, timeout=20, allow_redirects=False)
-                if r.status_code in (301, 302, 303, 307, 308):
-                    loc = r.headers.get("Location", "")
-                    r.close()
-                    from urllib.parse import urljoin
-                    next_url = urljoin(current_url, loc)
-                    ok, validated_next, err = validate_external_provider_url(next_url)
-                    if not ok:
-                        raise RuntimeError(err or "Redirect to a disallowed host.")
-                    current_url = validated_next
-                    continue
-                return r
-            raise RuntimeError("Too many redirects on download link.")
+            try:
+                return safe_provider_get(
+                    target_url,
+                    headers=req_headers,
+                    timeout=20,
+                    max_redirects=5,
+                    stream=True,
+                    requester=requests.get,
+                )
+            except ValueError as err:
+                raise RuntimeError(str(err) or "Download URL or redirect is not allowed.") from err
 
-        with _open_safe_stream(safe_url, headers) as resp:
-            # Penanganan HTTP 416 (Range Not Satisfiable)
+        resp = _open_safe_stream(safe_url, headers)
+        try:
+            # Penanganan HTTP 416 (Range Not Satisfiable) — tutup respons pertama sebelum membuka ulang
             if resp.status_code == 416:
                 app_log(f"Task {task_id}: HTTP 416 Range Not Satisfiable. Re-verifying or restarting from 0", "WARN")
                 headers.pop("Range", None)
                 existing_bytes = 0
                 downloaded = 0
-                if os.path.exists(temp_path):
+                if _is_current_run() and os.path.exists(temp_path):
                     try:
                         os.remove(temp_path)
                     except OSError:
                         pass
-                resp.close()
+                try:
+                    resp.close()
+                except Exception:
+                    pass
+                resp = None
                 resp = _open_safe_stream(safe_url, headers)
 
             if resp.status_code not in (200, 206):
@@ -801,7 +849,7 @@ def _download_worker(
                     downloaded = 0
 
             with _TASKS_LOCK:
-                if task_id in _DOWNLOAD_TASKS:
+                if task_id in _DOWNLOAD_TASKS and (run_id is None or _DOWNLOAD_TASKS[task_id].get("run_id") == run_id):
                     t = _DOWNLOAD_TASKS[task_id]
                     if total > 0:
                         t["total_bytes"] = total
@@ -810,12 +858,31 @@ def _download_worker(
                     t["is_resumed"] = bool(existing_bytes > 0 and is_partial)
                     t["updated_at"] = time.time()
 
-            # Mode "ab" jika berhasil resume parsial, mode "wb" jika dari 0
-            file_mode = "ab" if (existing_bytes > 0 and is_partial) else "wb"
+            # Mode "ab" jika berhasil resume parsial, atau buat/tulis baru secara eksklusif jika dari 0
+            if existing_bytes > 0 and is_partial:
+                f_handle = open(temp_path, "ab")
+            else:
+                if not _is_current_run():
+                    return
+                flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                if hasattr(os, "O_BINARY"):
+                    flags |= os.O_BINARY
+                try:
+                    fd = os.open(temp_path, flags, 0o600)
+                except FileExistsError:
+                    if not _is_current_run():
+                        return
+                    try:
+                        os.remove(temp_path)
+                    except OSError:
+                        pass
+                    fd = os.open(temp_path, flags, 0o600)
+                f_handle = os.fdopen(fd, "wb")
+
             first_chunk = True
-            with open(temp_path, file_mode) as f:
+            with f_handle as f:
                 for chunk in resp.iter_content(chunk_size=DEFAULT_CHUNK_SIZE):
-                    if cancel_event.is_set():
+                    if cancel_event.is_set() or not _is_current_run():
                         app_log(f"Download task {task_id} cancelled by user", "INFO")
                         break
 
@@ -846,18 +913,27 @@ def _download_worker(
 
                         # Update task state
                         with _TASKS_LOCK:
-                            if task_id in _DOWNLOAD_TASKS:
+                            if task_id in _DOWNLOAD_TASKS and (run_id is None or _DOWNLOAD_TASKS[task_id].get("run_id") == run_id):
                                 t = _DOWNLOAD_TASKS[task_id]
                                 t["downloaded_bytes"] = downloaded
                                 if total > 0:
                                     t["progress_percent"] = round((downloaded / max(1, total)) * 100, 1)
                                 t["speed_bps"] = current_speed
                                 t["updated_at"] = now
+        finally:
+            if resp is not None:
+                try:
+                    resp.close()
+                except Exception:
+                    pass
+
+        if not _is_current_run():
+            return
 
         # 1. Cek jika dijeda (PAUSED)
         if pause_event.is_set():
             with _TASKS_LOCK:
-                if task_id in _DOWNLOAD_TASKS:
+                if task_id in _DOWNLOAD_TASKS and (run_id is None or _DOWNLOAD_TASKS[task_id].get("run_id") == run_id):
                     t = _DOWNLOAD_TASKS[task_id]
                     t["status"] = "paused"
                     t["speed_bps"] = 0
@@ -870,13 +946,13 @@ def _download_worker(
 
         # 2. Cek jika dibatalkan (CANCELLED)
         if cancel_event.is_set():
-            if os.path.exists(temp_path):
+            if _is_current_run() and os.path.exists(temp_path):
                 try:
                     os.remove(temp_path)
                 except OSError:
                     pass
             with _TASKS_LOCK:
-                if task_id in _DOWNLOAD_TASKS:
+                if task_id in _DOWNLOAD_TASKS and (run_id is None or _DOWNLOAD_TASKS[task_id].get("run_id") == run_id):
                     _DOWNLOAD_TASKS[task_id]["status"] = "cancelled"
                     _DOWNLOAD_TASKS[task_id]["speed_bps"] = 0
                     _DOWNLOAD_TASKS[task_id]["updated_at"] = time.time()
@@ -900,6 +976,8 @@ def _download_worker(
                 t["progress_percent"] = 100.0
                 t["speed_bps"] = 0
                 t["updated_at"] = time.time()
+            _PAUSE_EVENTS.pop(task_id, None)
+            _CANCEL_EVENTS.pop(task_id, None)
 
         dest_folder_name = os.path.basename(os.path.dirname(save_path))
         target_anime = matched_anime or dest_folder_name or anime_name
@@ -931,16 +1009,18 @@ def _download_worker(
         _process_download_queue()
 
     except Exception as error:
+        import errno as _errno
         app_log(f"Download task {task_id} failed: {error}", "ERROR")
-        # Bersihkan berkas .part dan save_path jika gagal karena safelink / halaman HTML / berkas korup
+        # Bersihkan berkas .part dan save_path jika gagal karena safelink / halaman HTML / disk penuh (ENOSPC)
         err_str = str(error).lower()
-        if "html" in err_str or "safelink" in err_str or "terlalu kecil" in err_str:
-            if os.path.exists(temp_path):
+        is_enospc = isinstance(error, OSError) and getattr(error, "errno", None) == _errno.ENOSPC
+        if is_enospc or "html" in err_str or "safelink" in err_str or "terlalu kecil" in err_str:
+            if _is_current_run() and os.path.exists(temp_path):
                 try:
                     os.remove(temp_path)
                 except OSError:
                     pass
-            if os.path.exists(save_path):
+            if not is_enospc and os.path.exists(save_path):
                 try:
                     os.remove(save_path)
                 except OSError:
@@ -962,6 +1042,7 @@ def _download_worker(
 
 def pause_download(task_id: str) -> bool:
     """Menjeda tugas unduhan yang sedang berjalan atau mengantre."""
+    should_process_queue = False
     with _TASKS_LOCK:
         task = _DOWNLOAD_TASKS.get(task_id)
         if not task:
@@ -975,16 +1056,18 @@ def pause_download(task_id: str) -> bool:
             task["status"] = "paused"
             task["speed_bps"] = 0
             task["updated_at"] = time.time()
-            _process_download_queue()
-            return True
-
-        if task.get("status") == "queued":
+            should_process_queue = True
+        elif task.get("status") == "queued":
             task["status"] = "paused"
             task["speed_bps"] = 0
             task["updated_at"] = time.time()
             return True
+        else:
+            return False
 
-        return False
+    if should_process_queue:
+        _process_download_queue()
+    return True
 
 
 def resume_download(task_id: str) -> bool:
@@ -1338,7 +1421,9 @@ def _batch_worker(batch_id: str, cancel_event: threading.Event):
 
         direct_url = link_info["direct_url"]
         quality_found = link_info.get("quality") or pref_quality
-        format_found = (link_info.get("format") or pref_format).lower()
+        raw_format = str(link_info.get("format") or pref_format or "mkv").lower()
+        fmt_match = re.search(r"\b(mkv|mp4|webm|avi|mov|wmv)\b", raw_format)
+        format_found = fmt_match.group(1) if fmt_match else "mkv"
 
         is_lendrive = is_lendrive_provider_url(ep_url) or link_info.get("provider") == "lendrive" or link_info.get("is_hevc")
         provider = "lendrive" if is_lendrive else "samehadaku"

@@ -18,7 +18,12 @@ from typing import Optional, List, Dict, Any
 import requests
 from anibase.constants import CACHE_DIR
 from anibase.logging import app_log
-from anibase.utils import validate_external_provider_url, safe_provider_get, get_samehadaku_allowed_hosts
+from anibase.utils import (
+    validate_external_provider_url,
+    safe_provider_get,
+    host_matches_allowlist,
+    get_samehadaku_allowed_hosts,
+)
 
 SAMEHADAKU_BASE_URL = "https://v2.samehadaku.how"
 DEFAULT_USER_AGENT = (
@@ -56,12 +61,17 @@ def _get_cached_data(cache_key: str) -> Optional[Any]:
 def _set_cached_data(cache_key: str, data: Any) -> None:
     cache_file = os.path.join(_get_cache_dir(), f"{cache_key}.json")
     try:
-        tmp_file = f"{cache_file}.tmp"
-        with open(tmp_file, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False)
-        os.replace(tmp_file, cache_file)
+        from anibase.utils import atomic_write_json_file
+        atomic_write_json_file(cache_file, data, "Samehadaku cache", ensure_ascii=False)
     except Exception as error:
         app_log(f"Failed to write Samehadaku cache: {error}", "DEBUG")
+
+
+def _build_samehadaku_host_regex() -> str:
+    hosts = sorted(get_samehadaku_allowed_hosts())
+    if not hosts:
+        return r"(?:[a-z0-9-]+\.)*samehadaku\.how"
+    return r"(?:[a-z0-9-]+\.)*(?:" + "|".join(re.escape(h) for h in hosts) + ")"
 
 
 def _get_headers() -> Dict[str, str]:
@@ -265,9 +275,10 @@ def get_samehadaku_anime_details(page_url: str, timeout: int = DEFAULT_TIMEOUT, 
             poster = thumb_m.group(1).strip()
 
     # Parse episode thumbnails (dari featured banner di halaman hub & artikel pencarian Samehadaku)
+    host_regex = _build_samehadaku_host_regex()
     ep_thumbs: Dict[str, str] = {}
     banner_m = re.search(
-        r'<a[^>]*href=["\'](https://v2\.samehadaku\.how/[^"\']*episode-[^"\']*)["\'][^>]*style=["\'][^"\']*url\([\'"]?([^\'")]+)[\'"]?\)',
+        rf'<a[^>]*href=["\'](https?://{host_regex}/[^"\']*episode-[^"\']*)["\'][^>]*style=["\'][^"\']*url\([\'"]?([^\'")]+)[\'"]?\)',
         html_text,
         re.I
     )
@@ -305,7 +316,7 @@ def get_samehadaku_anime_details(page_url: str, timeout: int = DEFAULT_TIMEOUT, 
                         re.I
                     )
                     for art in articles:
-                        art_link = re.search(r'<a\s+[^>]*href=["\'](https://v2\.samehadaku\.how/[^"\']+)["\']', art)
+                        art_link = re.search(rf'<a\s+[^>]*href=["\'](https?://{host_regex}/[^"\']+)["\']', art, re.I)
                         art_img = re.search(r'<img[^>]*?\bsrc=["\']([^"\']+)["\']', art)
                         if art_link and art_img:
                             u = art_link.group(1).strip()
@@ -329,7 +340,7 @@ def get_samehadaku_anime_details(page_url: str, timeout: int = DEFAULT_TIMEOUT, 
 
     # Ekstraksi tautan episode dari halaman (hindari /batch/)
     ep_pattern = re.compile(
-        r'<a\s+[^>]*href=["\'](https://v2\.samehadaku\.how/(?!batch/)[^"\']*(?:episode-(\d+(?:\.\d+)?)[^"\']*))["\'][^>]*>([\s\S]*?)</a>',
+        rf'<a\s+[^>]*href=["\'](https?://{host_regex}/(?!batch/)[^"\']*(?:episode-(\d+(?:\.\d+)?)[^"\']*))["\'][^>]*>([\s\S]*?)</a>',
         re.I
     )
 
@@ -520,12 +531,14 @@ def _parse_link_elements(links_html: str) -> List[Dict[str, Any]]:
         if not link_url or not host_name:
             continue
 
-        is_pixeldrain = "pixeldrain.com" in link_url.lower()
+        parsed_link = urllib.parse.urlparse(link_url)
+        link_host = (parsed_link.hostname or "").lower()
+        is_pixeldrain = host_matches_allowlist(link_host, ("pixeldrain.com",))
         pixeldrain_id = None
         direct_download_url = None
 
         if is_pixeldrain:
-            pd_match = re.search(r'pixeldrain\.com/u/([a-zA-Z0-9]+)', link_url)
+            pd_match = re.search(r'^/u/([a-zA-Z0-9]+)', parsed_link.path or "")
             if pd_match:
                 pixeldrain_id = pd_match.group(1)
                 direct_download_url = f"https://pixeldrain.com/api/file/{pixeldrain_id}?download"
@@ -544,11 +557,18 @@ def _parse_link_elements(links_html: str) -> List[Dict[str, Any]]:
 def get_pixeldrain_file_info(file_id: str, timeout: int = 8) -> Optional[Dict[str, Any]]:
     """Ambil informasi metadata file dari Pixeldrain API (nama berkas, ukuran, mime-type)."""
     clean_id = str(file_id or "").strip()
-    if not clean_id:
+    if not clean_id or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", clean_id):
         return None
     url = f"https://pixeldrain.com/api/file/{clean_id}/info"
     try:
-        r = requests.get(url, headers={"User-Agent": DEFAULT_USER_AGENT}, timeout=timeout)
+        r = safe_provider_get(
+            url,
+            headers={"User-Agent": DEFAULT_USER_AGENT},
+            timeout=timeout,
+            allowed_hosts=("pixeldrain.com",),
+            max_redirects=2,
+            requester=requests.get,
+        )
         if r.status_code == 200:
             data = r.json()
             if data.get("success"):
@@ -566,12 +586,23 @@ def get_pixeldrain_file_info(file_id: str, timeout: int = 8) -> Optional[Dict[st
 
 def resolve_mediafire_direct_url(page_url: str, timeout: int = 10) -> Optional[str]:
     """Ekstraksi URL unduhan langsung dari tautan halaman Mediafire."""
-    is_valid, clean_url, _ = validate_external_provider_url(page_url, allowed_hosts=("mediafire.com",))
+    is_valid, clean_url, _ = validate_external_provider_url(
+        page_url,
+        allowed_hosts=("mediafire.com",),
+        resolve_dns=False,
+    )
     if not is_valid:
         return None
 
     try:
-        r = requests.get(clean_url, headers=_get_headers(), timeout=timeout, allow_redirects=False)
+        r = safe_provider_get(
+            clean_url,
+            headers=_get_headers(),
+            timeout=timeout,
+            allowed_hosts=("mediafire.com",),
+            max_redirects=2,
+            requester=requests.get,
+        )
         if r.status_code == 200:
             for pattern in (
                 r'href=[\'"](https?://download\d*\.mediafire\.com/[^\'"]+)[\'"]',
@@ -580,7 +611,11 @@ def resolve_mediafire_direct_url(page_url: str, timeout: int = 10) -> Optional[s
             ):
                 matches = re.findall(pattern, r.text)
                 if matches:
-                    ok, safe_direct, _ = validate_external_provider_url(matches[0].strip())
+                    ok, safe_direct, _ = validate_external_provider_url(
+                        matches[0].strip(),
+                        allowed_hosts=("mediafire.com",),
+                        resolve_dns=False,
+                    )
                     if ok:
                         return safe_direct
     except Exception as error:

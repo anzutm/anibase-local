@@ -42,6 +42,31 @@ def api_desktop_reset_window():
         return jsonify({"status": "error", "ok": False, "error": str(error)}), 500
 
 
+def _trigger_process_shutdown():
+    import sys
+    from anibase.utils import request_shutdown
+    time.sleep(0.3)
+    request_shutdown()
+    tray_mod = sys.modules.get("tray_ui")
+    if tray_mod is not None and hasattr(tray_mod, "request_tray_shutdown"):
+        try:
+            tray_mod.request_tray_shutdown()
+            return
+        except Exception:
+            pass
+    if os.name != "nt":
+        try:
+            os.kill(os.getpid(), signal.SIGTERM)
+            return
+        except Exception:
+            pass
+    try:
+        from anibase.watcher import join_background_workers
+        join_background_workers(timeout=3)
+    except Exception:
+        pass
+
+
 @host_only
 @require_action_token
 def api_desktop_shutdown():
@@ -52,7 +77,7 @@ def api_desktop_shutdown():
     except Exception:
         pass
     threading.Thread(
-        target=lambda: (time.sleep(0.3), os.kill(os.getpid(), signal.SIGTERM)),
+        target=_trigger_process_shutdown,
         daemon=True,
     ).start()
     return jsonify({"status": "success", "ok": True})

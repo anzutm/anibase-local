@@ -1,6 +1,7 @@
 # anibase/web/api/tracking_routes.py
 """MyAnimeList OAuth/scrobbling, watch progress/status, and Discord RPC endpoints."""
 
+import math
 import os
 import secrets
 import time
@@ -17,6 +18,7 @@ from anibase.web.helpers import (
     is_local_request,
     json_error,
     require_action_token,
+    require_playback_action_token,
     validate_action_token,
 )
 
@@ -111,7 +113,8 @@ def mal_oauth_callback():
             timeout=15,
         )
         if resp.status_code != 200:
-            api.app_log(f"MAL token exchange error {resp.status_code}: {resp.text}", "WARN")
+            from anibase.utils import sanitize_log_text
+            api.app_log(f"MAL token exchange error {resp.status_code}: {sanitize_log_text(resp.text)}", "WARN")
             return redirect(f"/settings?mal_error=Token+exchange+failed+{resp.status_code}")
 
         token_data = resp.json()
@@ -147,7 +150,9 @@ def mal_oauth_callback():
 @host_only
 @require_action_token
 def mal_disconnect():
-    _api().clear_mal_auth()
+    api = _api()
+    api.clear_mal_auth()
+    api.clear_mal_profile_cache()
     return redirect("/settings?mal_disconnected=1")
 
 
@@ -390,7 +395,7 @@ def api_mal_rate_review():
     return jsonify({"ok": False, "error": res.get("reason", "Rating update failed")}), 400
 
 
-@require_action_token
+@require_playback_action_token
 def update_progress():
     api = _api()
     data, error_response = get_json_body()
@@ -418,6 +423,8 @@ def update_progress():
                 raise ValueError("invalid episode number")
         last_seconds = float(data.get("last_seconds", 0) or 0)
         duration = float(data.get("duration", 0) or 0)
+        if not (math.isfinite(last_seconds) and math.isfinite(duration)):
+            raise ValueError("non-finite progress value")
     except (TypeError, ValueError):
         return json_error(
             "invalid_progress_data",
@@ -454,7 +461,7 @@ def discord_presence_event():
     return jsonify(ok=True, accepted=accepted)
 
 
-@require_action_token
+@require_playback_action_token
 def api_mark_episode_watched():
     api = _api()
     anime_name, episode, _, error_response = get_watch_status_payload()
@@ -468,11 +475,11 @@ def api_mark_episode_watched():
             400,
         )
 
-    api.mark_episode_watched(anime_name, episode)
+    api.mark_episode_watched(anime_name, episode, allow_scrobble=is_local_request())
     return jsonify({"ok": True, "watched": True})
 
 
-@require_action_token
+@require_playback_action_token
 def api_mark_episode_unwatched():
     api = _api()
     anime_name, episode, _, error_response = get_watch_status_payload()
@@ -486,11 +493,11 @@ def api_mark_episode_unwatched():
             400,
         )
 
-    api.mark_episode_unwatched(anime_name, episode)
+    api.mark_episode_unwatched(anime_name, episode, allow_scrobble=is_local_request())
     return jsonify({"ok": True, "watched": False})
 
 
-@require_action_token
+@require_playback_action_token
 def api_update_watch_status_progress():
     api = _api()
     anime_name, episode, data, error_response = get_watch_status_payload()
@@ -508,16 +515,22 @@ def api_update_watch_status_progress():
 
     try:
         progress = float(data.get("progress", 0))
+        if not math.isfinite(progress):
+            raise ValueError("non-finite progress")
     except (TypeError, ValueError):
         return json_error("invalid_watch_status", "Invalid watch progress value.", 400)
 
     try:
         duration = float(data.get("duration", 0))
+        if not math.isfinite(duration):
+            raise ValueError("non-finite duration")
     except (TypeError, ValueError):
         return json_error("invalid_watch_status", "Invalid watch duration value.", 400)
 
     try:
         current_seconds = float(data.get("current_seconds", 0))
+        if not math.isfinite(current_seconds):
+            raise ValueError("non-finite current_seconds")
     except (TypeError, ValueError):
         return json_error("invalid_watch_status", "Invalid current playback time.", 400)
 
@@ -538,6 +551,7 @@ def api_update_watch_status_progress():
         },
     )
 
+    local_client = is_local_request()
     scrobbled = False
     is_completed = False
 
@@ -559,12 +573,12 @@ def api_update_watch_status_progress():
     if anime_name == "Movies" or (not is_airing and total_episodes > 0 and ep_num and ep_num >= total_episodes):
         is_completed = True
 
-    if watched and not was_watched:
+    if local_client and watched and not was_watched:
         scrobbled = api.trigger_mal_scrobble_if_enabled(anime_name, episode)
 
     user_review = (
         (api.get_user_anime_review(metadata_name) or api.get_user_anime_review(anime_name))
-        if is_completed
+        if (local_client and is_completed)
         else None
     )
 
@@ -579,7 +593,7 @@ def api_update_watch_status_progress():
         "episode": episode,
         "is_completed": is_completed,
         "mal_id": int(mal_id) if mal_id else None,
-        "mal_authenticated": api.is_mal_authenticated(),
+        "mal_authenticated": api.is_mal_authenticated() if local_client else False,
         "ep_num": ep_num,
         "total_episodes": total_episodes,
         "user_score": user_review["score"] if user_review else None,

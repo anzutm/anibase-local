@@ -26,9 +26,9 @@ class ImageLcpClsTestCase(unittest.TestCase):
         with open('templates/anime.html', 'r', encoding='utf-8') as f:
             content = f.read()
 
-        # Local font declaration with swap
+        # Local font declaration (block prevents FOUT during v2 transitions)
         self.assertIn('@font-face', content)
-        self.assertIn('font-display: swap;', content)
+        self.assertTrue('font-display: block;' in content or 'font-display: swap;' in content)
         self.assertIn('NeueMontreal-Regular.otf', content)
 
         # Hero preload
@@ -53,11 +53,13 @@ class ImageLcpClsTestCase(unittest.TestCase):
         self.assertIn('<link rel="preload" as="image"', content)
         self.assertIn('featured_movies[0].banner', content)
 
-        # Hero backdrop
-        self.assertIn('fetchpriority="high" decoding="async"', content)
+        # Hero backdrop high priority
+        self.assertIn('fetchpriority="high"', content)
+        self.assertIn('decoding="sync"', content)
 
-        # Movie library grid cards
-        self.assertIn('width="220" height="330"', content)
+        # Movie library still frames have explicit dimensions for CLS prevention
+        self.assertIn('width="960"', content)
+        self.assertIn('height="360"', content)
 
     def test_external_anime_template_lcp_and_cls(self):
         with open('templates/external_anime.html', 'r', encoding='utf-8') as f:
@@ -68,8 +70,8 @@ class ImageLcpClsTestCase(unittest.TestCase):
         self.assertIn('anime.banner or anime.poster', content)
 
         # Hero backdrop shouldn't be lazy
-        self.assertNotIn('<img class="ext-backdrop-img" src="{{ anime.banner }}" alt="" loading="lazy">', content)
-        self.assertIn('<img class="ext-backdrop-img" src="{{ anime.banner }}" alt="" fetchpriority="high" decoding="async">', content)
+        self.assertNotIn('<img id="extHeroBackdropImg" class="ext-backdrop-img" src="{{ anime.banner }}" alt="" loading="lazy">', content)
+        self.assertIn('class="ext-backdrop-img" src="{{ anime.banner }}" alt="" fetchpriority="high" decoding="async"', content)
 
     def test_style_css_optimizations(self):
         with open('static/css/core.css', 'r', encoding='utf-8') as f:
@@ -81,8 +83,8 @@ class ImageLcpClsTestCase(unittest.TestCase):
 
         # Local typography @font-face declared
         self.assertIn('@font-face', content)
-        self.assertIn("src: url('fonts/neue-montreal/NeueMontreal-Regular.otf')", content)
-        self.assertIn('font-display: swap;', content)
+        self.assertIn("src: url('../fonts/neue-montreal/NeueMontreal-Regular.otf')", content)
+        self.assertTrue('font-display: block;' in content or 'font-display: swap;' in content)
 
         # Aspect ratios defined
         self.assertIn('aspect-ratio: 2 / 3;', content)

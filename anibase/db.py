@@ -19,8 +19,8 @@ def db_connection(path=None):
         conn.execute("PRAGMA synchronous = NORMAL")
         conn.execute("PRAGMA temp_store = MEMORY")
         conn.execute("PRAGMA cache_size = -16000")
-    except Exception:
-        pass
+    except Exception as e:
+        debug_log(f"SQLite PRAGMA initialization warning: {e}")
     try:
         yield conn
         conn.commit()
@@ -191,42 +191,88 @@ def sanitize_fts5_query(raw_query):
     return ' '.join(f'"{w}"*' for w in words)
 
 
+def _format_fts_row(name, title=None, genres=None, synonyms=None, description=None):
+    genres_str = ""
+    if isinstance(genres, (list, tuple, set)):
+        genres_str = ", ".join(str(g) for g in genres if g)
+    elif isinstance(genres, str):
+        genres_str = genres
+
+    synonyms_str = ""
+    if isinstance(synonyms, (list, tuple, set)):
+        synonyms_str = " ".join(str(s) for s in synonyms if s)
+    elif isinstance(synonyms, str):
+        synonyms_str = synonyms
+
+    from anibase.utils import sanitize_anilist_description_text
+    clean_desc = sanitize_anilist_description_text(description)
+
+    return (
+        name,
+        title or name,
+        genres_str,
+        synonyms_str,
+        clean_desc,
+    )
+
+
 def sync_anime_fts(conn, name, title=None, genres=None, synonyms=None, description=None):
     """Menyinkronkan atau memperbarui indeks FTS5 untuk satu anime."""
     if not name:
         return False
     try:
         conn.execute("DELETE FROM anime_fts WHERE name = ?", (name,))
-
-        genres_str = ""
-        if isinstance(genres, (list, tuple, set)):
-            genres_str = ", ".join(str(g) for g in genres if g)
-        elif isinstance(genres, str):
-            genres_str = genres
-
-        synonyms_str = ""
-        if isinstance(synonyms, (list, tuple, set)):
-            synonyms_str = " ".join(str(s) for s in synonyms if s)
-        elif isinstance(synonyms, str):
-            synonyms_str = synonyms
-
-        from anibase.utils import sanitize_anilist_description_text
-        clean_desc = sanitize_anilist_description_text(description)
-
+        row = _format_fts_row(name, title=title, genres=genres, synonyms=synonyms, description=description)
         conn.execute("""
             INSERT INTO anime_fts (name, title, genres, synonyms, description)
             VALUES (?, ?, ?, ?, ?)
-        """, (
-            name,
-            title or name,
-            genres_str,
-            synonyms_str,
-            clean_desc
-        ))
+        """, row)
         return True
     except sqlite3.Error as e:
         debug_log(f"FTS sync error for {name}: {e}")
         return False
+
+
+def sync_anime_fts_batch(conn, items, replace_all=False, chunk_size=400):
+    """Batch-sync FTS5 entries in O(N) instead of O(N^2) per-row FTS deletes."""
+    rows = []
+    names = []
+    for item in (items or ()):
+        if not item:
+            continue
+        name = item[0]
+        if not name:
+            continue
+        names.append(name)
+        rows.append(_format_fts_row(
+            name,
+            title=item[1] if len(item) > 1 else None,
+            genres=item[2] if len(item) > 2 else None,
+            synonyms=item[3] if len(item) > 3 else None,
+            description=item[4] if len(item) > 4 else None,
+        ))
+
+    try:
+        if replace_all:
+            conn.execute("DELETE FROM anime_fts")
+        elif names:
+            for start in range(0, len(names), chunk_size):
+                chunk = names[start:start + chunk_size]
+                placeholders = ",".join(["?"] * len(chunk))
+                conn.execute(f"DELETE FROM anime_fts WHERE name IN ({placeholders})", chunk)
+
+        if rows:
+            conn.executemany(
+                """
+                INSERT INTO anime_fts (name, title, genres, synonyms, description)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                rows,
+            )
+        return len(rows)
+    except sqlite3.Error as e:
+        debug_log(f"Batch FTS sync error: {e}")
+        return 0
 
 
 def delete_anime_fts(conn, name):
@@ -238,6 +284,19 @@ def delete_anime_fts(conn, name):
         return True
     except sqlite3.Error as e:
         debug_log(f"FTS delete error for {name}: {e}")
+        return False
+
+
+def delete_anime_related_rows(conn, anime_name):
+    """Remove orphan tracker, notification, and pending scrobble rows for a deleted anime."""
+    if not anime_name:
+        return False
+    try:
+        for table in ("ongoing_watchlist", "episode_release_notifications", "mal_pending_scrobbles"):
+            conn.execute(f"DELETE FROM {table} WHERE anime_name = ? COLLATE NOCASE", (str(anime_name),))
+        return True
+    except sqlite3.Error as e:
+        debug_log(f"Related rows cleanup error for {anime_name}: {e}")
         return False
 
 
@@ -465,7 +524,7 @@ def save_episode_notification(anime_name, episode_number, episode_title=None, ep
     
     Mengembalikan id notifikasi jika baru dibuat, atau None jika sudah ada (duplikat).
     """
-    if not anime_name or not episode_number:
+    if not anime_name or episode_number is None or str(episode_number).strip() == "":
         return None
     now = time.time()
     sql = """
@@ -564,18 +623,27 @@ def mark_notification_read(notification_id=None, mark_all=False, conn=None):
 
 def mark_notification_downloaded(anime_name, episode_number, conn=None):
     """Menandai episode sebagai sudah diunduh (dan otomatis dibaca)."""
-    if not anime_name or not episode_number:
+    if not anime_name or episode_number is None or str(episode_number).strip() == "":
         return 0
     ep_str = str(episode_number).strip()
+    clean_ep = ep_str
+    try:
+        ep_val = float(ep_str)
+        if ep_val.is_integer():
+            clean_ep = str(int(ep_val))
+        else:
+            clean_ep = format(ep_val, "g")
+    except (TypeError, ValueError):
+        clean_ep = ep_str
+
     sql = """
         UPDATE episode_release_notifications
         SET is_downloaded = 1, is_read = 1
-        WHERE (anime_name = ? OR anime_name LIKE ?) AND (episode_number = ? OR episode_number = ?)
+        WHERE anime_name = ? COLLATE NOCASE AND (episode_number = ? OR episode_number = ?)
     """
-    clean_ep = str(int(float(ep_str))) if ep_str.replace('.', '', 1).isdigit() else ep_str
 
     def _exec(c):
-        cur = c.execute(sql, (anime_name, f"%{anime_name}%", ep_str, clean_ep))
+        cur = c.execute(sql, (anime_name, ep_str, clean_ep))
         return cur.rowcount
 
     try:

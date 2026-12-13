@@ -10,6 +10,7 @@ import anibase.constants as _constants
 from anibase.logging import app_log
 from anibase.utils import (
     safe_cache_name,
+    safe_join_media_path,
     atomic_write_json_file,
 )
 from anibase.metadata import (
@@ -125,13 +126,37 @@ query ($id: Int) {
 """
 
 
-def mark_anilist_unavailable(now=None):
+def _parse_retry_after_seconds(response, max_seconds=300.0):
+    if response is None:
+        return None
+    headers = getattr(response, "headers", None)
+    if not headers or not hasattr(headers, "get"):
+        return None
+    raw = headers.get("Retry-After") or headers.get("retry-after")
+    if raw is None:
+        return None
+    try:
+        delay = float(str(raw).strip())
+    except (TypeError, ValueError):
+        return None
+    if delay <= 0:
+        return None
+    return min(delay, float(max_seconds))
+
+
+def mark_anilist_unavailable(now=None, retry_after=None):
     if now is None:
         now = time.monotonic()
+    cooldown = float(_constants.ANILIST_FAILURE_COOLDOWN_SECONDS)
+    if retry_after is not None:
+        try:
+            cooldown = max(cooldown, min(float(retry_after), 300.0))
+        except (TypeError, ValueError):
+            pass
     with _constants.PROVIDER_REQUEST_STATE_LOCK:
         _constants.ANILIST_UNAVAILABLE_UNTIL = max(
             _constants.ANILIST_UNAVAILABLE_UNTIL,
-            now + _constants.ANILIST_FAILURE_COOLDOWN_SECONDS,
+            now + cooldown,
         )
 
 
@@ -177,7 +202,10 @@ def refresh_anilist_metadata(anime_name, mapped_anilist_id=None):
                 and mapping.get("anilist_id") != mapped_anilist_id
             ):
                 return False
-            cache_file = os.path.join(_constants.METADATA_CACHE, f"{anime_name}.json")
+            safe_name = safe_cache_name(anime_name)
+            cache_file = safe_join_media_path(_constants.METADATA_CACHE, f"{safe_name}.json")
+            if not cache_file:
+                return False
             atomic_write_json_file(cache_file, metadata, "AniList recovery metadata", ensure_ascii=False)
             if original_mapping and original_mapping.get("provider") == _constants.TENRAI_METADATA_PROVIDER:
                 save_metadata_mapping(anime_name, metadata, manual=original_mapping.get("manual") is True)
@@ -355,8 +383,8 @@ def get_anilist_info(anime_name, anilist_id=None, mal_id=None):
             mark_anilist_available()
             return None
         if response.status_code >= 400:
-            mark_anilist_unavailable()
-            app_log(f"AniList metadata request failed with HTTP {response.status_code}: {data}", "ERROR")
+            mark_anilist_unavailable(retry_after=_parse_retry_after_seconds(response))
+            app_log(f"AniList metadata request failed with HTTP {response.status_code}", "ERROR")
             return None
 
         errors = data.get("errors") if isinstance(data, dict) else None
@@ -376,78 +404,97 @@ def get_anilist_info(anime_name, anilist_id=None, mal_id=None):
         studio = None
 
         # Akses nama studio secara aman
-        studios = media.get("studios", {})
-        nodes = studios.get("nodes", [])
-        if nodes and nodes[0]:
+        studios = media.get("studios") or {}
+        nodes = studios.get("nodes") or []
+        if nodes and isinstance(nodes[0], dict):
             studio = nodes[0].get("name")
 
         chars_list = []
-        for edge in media.get("characters", {}).get("edges", []):
+        for edge in (media.get("characters") or {}).get("edges") or []:
+            if not isinstance(edge, dict):
+                continue
             char_node = edge.get("node")
-            if not char_node: continue
-            va = edge.get("voiceActors", [])
-            va_node = va[0] if va else None
-            
+            if not isinstance(char_node, dict):
+                continue
+            char_name = (char_node.get("name") or {}).get("full")
+            if not char_name:
+                continue
+            char_image = (char_node.get("image") or {}).get("large")
+            va_list = edge.get("voiceActors") or []
+            va_node = va_list[0] if va_list and isinstance(va_list[0], dict) else None
+            va_name = (va_node.get("name") or {}).get("full") if va_node else None
+            va_image = (va_node.get("image") or {}).get("large") if va_node else None
+
             chars_list.append({
-                "name": char_node["name"]["full"],
-                "image_url": char_node["image"]["large"],
+                "name": char_name,
+                "image_url": char_image,
                 "role": edge.get("role"),
-                "va_name": va_node["name"]["full"] if va_node else None,
-                "va_image_url": va_node["image"]["large"] if va_node else None,
+                "va_name": va_name,
+                "va_image_url": va_image,
                 "va_staff_id": va_node.get("id") if va_node else None
             })
 
         relations_list = []
-        for edge in media.get("relations", {}).get("edges", []):
+        for edge in (media.get("relations") or {}).get("edges") or []:
+            if not isinstance(edge, dict):
+                continue
             rel_node = edge.get("node")
-            if not rel_node or rel_node.get("type") != "ANIME":
+            if not isinstance(rel_node, dict) or rel_node.get("type") != "ANIME":
                 continue
             rel_titles = rel_node.get("title") or {}
+            rel_cover = rel_node.get("coverImage") or {}
+            rel_type = str(edge.get("relationType") or "").replace("_", " ").title()
             relations_list.append({
                 "id": rel_node.get("id"),
                 "id_mal": rel_node.get("idMal"),
                 "title": rel_titles.get("english") or rel_titles.get("romaji"),
                 "title_romaji": rel_titles.get("romaji") or rel_titles.get("english"),
-                "poster": rel_node["coverImage"]["extraLarge"],
-                "type": edge.get("relationType").replace("_", " ").title(),
+                "poster": rel_cover.get("extraLarge") or rel_cover.get("large"),
+                "type": rel_type,
                 "status": rel_node.get("status")
             })
 
         recommendations_list = []
-        for node in media.get("recommendations", {}).get("nodes", []):
+        for node in (media.get("recommendations") or {}).get("nodes") or []:
+            if not isinstance(node, dict):
+                continue
             rec_media = node.get("mediaRecommendation")
-            if not rec_media or rec_media.get("type") != "ANIME":
+            if not isinstance(rec_media, dict) or rec_media.get("type") != "ANIME":
                 continue
             rec_titles = rec_media.get("title") or {}
+            rec_cover = rec_media.get("coverImage") or {}
+            rec_type = str(rec_media.get("type") or "").replace("_", " ").title()
             recommendations_list.append({
                 "id": rec_media.get("id"),
                 "id_mal": rec_media.get("idMal"),
                 "title": rec_titles.get("english") or rec_titles.get("romaji"),
                 "title_romaji": rec_titles.get("romaji") or rec_titles.get("english"),
-                "poster": rec_media["coverImage"]["extraLarge"],
-                "type": rec_media.get("type").replace("_", " ").title(),
+                "poster": rec_cover.get("extraLarge") or rec_cover.get("large"),
+                "type": rec_type,
                 "status": rec_media.get("status")
             })
 
+        media_titles = media.get("title") or {}
+        media_cover = media.get("coverImage") or {}
         metadata = normalize_anime_metadata_identity({
             "anilist_id": media.get("id"),
             "mal_id": media.get("idMal"),
             "metadata_provider": _constants.ANILIST_METADATA_PROVIDER,
             "fetched_at": datetime.now().astimezone().isoformat(),
-            "title": media["title"]["english"] or media["title"]["romaji"],
-            "description": media["description"],
-            "episodes": media["episodes"],
-            "duration": media["duration"],
-            "format": media["format"],
-            "season": media["season"],
-            "year": media["seasonYear"],
-            "status": media["status"],
+            "title": media_titles.get("english") or media_titles.get("romaji") or anime_name,
+            "description": media.get("description"),
+            "episodes": media.get("episodes"),
+            "duration": media.get("duration"),
+            "format": media.get("format"),
+            "season": media.get("season"),
+            "year": media.get("seasonYear"),
+            "status": media.get("status"),
             "studio": studio,
-            "genres": media["genres"],
-            "score": media["averageScore"],
+            "genres": media.get("genres") or [],
+            "score": media.get("averageScore"),
             "next_airing": media.get("nextAiringEpisode"),
-            "poster": media["coverImage"]["extraLarge"],
-            "banner": media["bannerImage"],
+            "poster": media_cover.get("extraLarge") or media_cover.get("large"),
+            "banner": media.get("bannerImage"),
             "characters": chars_list,
             "relations": relations_list,
             "recommendations": recommendations_list
@@ -594,10 +641,11 @@ def fetch_anilist_studio_projects(studio_name, max_projects=_constants.STUDIO_PR
     projects = []
     studio_info = None
     page = 1
+    max_pages = 10
     per_page = min(50, max_projects)
 
     try:
-        while len(projects) < max_projects:
+        while len(projects) < max_projects and page <= max_pages:
             response = requests.post(
                 _constants.ANILIST_API_URL,
                 json={
@@ -614,13 +662,13 @@ def fetch_anilist_studio_projects(studio_name, max_projects=_constants.STUDIO_PR
             try:
                 data = response.json()
             except ValueError:
-                mark_anilist_unavailable()
+                mark_anilist_unavailable(retry_after=_parse_retry_after_seconds(response))
                 stale = read_studio_project_cache(studio_name, allow_stale=True)
                 return stale, "AniList returned an invalid studio response."
 
             if response.status_code >= 400:
-                mark_anilist_unavailable()
-                app_log(f"Studio AniList HTTP {response.status_code}: {data}", "ERROR")
+                mark_anilist_unavailable(retry_after=_parse_retry_after_seconds(response))
+                app_log(f"Studio AniList HTTP {response.status_code}", "ERROR")
                 stale = read_studio_project_cache(studio_name, allow_stale=True)
                 return stale, f"AniList studio request failed with HTTP {response.status_code}."
 
@@ -631,7 +679,7 @@ def fetch_anilist_studio_projects(studio_name, max_projects=_constants.STUDIO_PR
                 stale = read_studio_project_cache(studio_name, allow_stale=True)
                 return stale, "AniList returned GraphQL errors for the studio request."
 
-            studio_data = data.get("data", {}).get("Studio")
+            studio_data = (data.get("data") or {}).get("Studio") if isinstance(data, dict) else None
             if not studio_data:
                 mark_anilist_available()
                 stale = read_studio_project_cache(studio_name, allow_stale=True)
@@ -720,6 +768,12 @@ def fetch_anilist_seiyuu_detail(staff_id, fallback_name=None):
             cache_tenrai_seiyuu_payload(payload)
             return payload, message
         return None, error or message
+
+    if not can_attempt_anilist():
+        stale = stale_anilist_cache()
+        if stale:
+            return stale, "AniList is temporarily cooling down; showing cached seiyuu data."
+        return return_tenrai_fallback("AniList is temporarily cooling down.")
 
     query = """
     query ($id: Int, $page: Int) {
@@ -811,8 +865,8 @@ def fetch_anilist_seiyuu_detail(staff_id, fallback_name=None):
                 return return_tenrai_fallback("AniList returned invalid seiyuu response.")
 
             if response.status_code >= 400:
-                mark_anilist_unavailable()
-                app_log(f"Seiyuu AniList HTTP {response.status_code}: {data}", "ERROR")
+                mark_anilist_unavailable(retry_after=_parse_retry_after_seconds(response))
+                app_log(f"Seiyuu AniList HTTP {response.status_code}", "ERROR")
                 stale = stale_anilist_cache()
                 if stale:
                     return stale, f"AniList request failed with HTTP {response.status_code}."
@@ -827,7 +881,7 @@ def fetch_anilist_seiyuu_detail(staff_id, fallback_name=None):
                     return stale, "AniList returned errors for the seiyuu request."
                 return return_tenrai_fallback("AniList returned errors for the seiyuu request.")
 
-            staff = data.get("data", {}).get("Staff")
+            staff = (data.get("data") or {}).get("Staff") if isinstance(data, dict) else None
             if not staff:
                 mark_anilist_available()
                 return None, "Seiyuu not found on AniList."

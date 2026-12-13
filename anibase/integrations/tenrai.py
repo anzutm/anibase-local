@@ -185,7 +185,7 @@ def get_next_tenrai_broadcast_at(broadcast, now=None):
         if hour > 23 or minute > 59:
             return None
         source_tz = ZoneInfo(str(broadcast.get("timezone") or "UTC"))
-    except (ValueError, ZoneInfoNotFoundError):
+    except (TypeError, ValueError, KeyError, ZoneInfoNotFoundError):
         return None
 
     now = now or datetime.now().astimezone()
@@ -250,17 +250,24 @@ def adapt_tenrai_anime_metadata(anime_payload, characters_payload=None, recommen
 
 
 def tenrai_wait_for_rate_limit():
-    """Reserve a public Tenrai request slot (4 requests per second)."""
+    """Reserve a public Tenrai request slot (4 requests per second).
+    Returns False if an active Retry-After cooldown exceeds the inline wait budget."""
     with _constants.PROVIDER_REQUEST_STATE_LOCK:
         now = time.monotonic()
-        wait_seconds = min(3.0, max(0.0, _constants.TENRAI_NEXT_REQUEST_AT - now))
+        remaining = max(0.0, _constants.TENRAI_NEXT_REQUEST_AT - now)
+        if remaining > 3.0:
+            return False
+        wait_seconds = remaining
         _constants.TENRAI_NEXT_REQUEST_AT = max(now, _constants.TENRAI_NEXT_REQUEST_AT) + _constants.TENRAI_MIN_REQUEST_INTERVAL_SECONDS
     if wait_seconds:
         time.sleep(wait_seconds)
+    return True
 
 
 def fetch_tenrai_json(path, params=None):
-    tenrai_wait_for_rate_limit()
+    if not tenrai_wait_for_rate_limit():
+        app_log(f"Tenrai request skipped during active Retry-After cooldown: {path}", "DEBUG")
+        return None
     try:
         response = requests.get(
             f"{_constants.TENRAI_BASE_URL}/{str(path).lstrip('/')}",
@@ -640,12 +647,7 @@ def fetch_tenrai_external_anime_metadata(mal_id=None, title_hint=None):
     title_native = anime.get("title_japanese")
     display_name = title_english or title_romaji or title_native or f"Anime MAL #{normalized_mal_id}"
 
-    poster_url = tenrai_image_url(anime.get("images"))
-    if not poster_url:
-        try:
-            poster_url = url_for("static", filename="img/arcana.jpg")
-        except RuntimeError:
-            poster_url = "/static/img/arcana.jpg"
+    poster_url = tenrai_image_url(anime.get("images")) or "/static/img/arcana.jpg"
 
     studios = anime.get("studios") or []
     main_studio = studios[0].get("name") if studios and isinstance(studios[0], dict) else None
