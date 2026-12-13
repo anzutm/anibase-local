@@ -1,5 +1,8 @@
 import os
 import tempfile
+import os
+import re
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -53,8 +56,15 @@ class HomeRenderTests(unittest.TestCase):
         self.anime = [anime_entry("Cowboy Bebop"), anime_entry("進撃の巨人", language="ja")]
         self.movies = [movie_entry()]
         self.history = {}
+        self.banner_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.banner_dir.cleanup)
+        for item in self.anime:
+            safe_name = re.sub(r'[<>:"/\\|?*]', "_", item["name"])
+            with open(os.path.join(self.banner_dir.name, f"{safe_name}.jpg"), "wb") as f:
+                f.write(b"\xff\xd8\xff")
         self.patchers = [
             patch("anibase.web.helpers.is_setup_complete", return_value=True),
+            patch.object(routes_pages.constants, "BANNER_CACHE", self.banner_dir.name),
             patch.object(routes_pages, "get_anime", return_value=(self.anime, None)),
             patch.object(routes_pages, "get_movies", return_value=self.movies),
             patch.object(routes_pages, "load_history_data", side_effect=lambda: self.history),
@@ -136,13 +146,19 @@ class HomeIndexContextTests(unittest.TestCase):
         movies = movies or []
         history = history or {}
         headers = {"Cookie": cookie} if cookie else {}
-        with patch.object(routes_pages, "get_anime", return_value=(anime, None)), \
-             patch.object(routes_pages, "get_movies", return_value=movies), \
-             patch.object(routes_pages, "load_history_data", return_value=history), \
-             patch.object(routes_pages, "get_cached_anilist_info", return_value=None), \
-             patch.object(routes_pages, "render_template", side_effect=capture):
-            with main.app.test_request_context(path, headers=headers):
-                routes_pages.index()
+        with tempfile.TemporaryDirectory() as banner_dir:
+            for item in anime:
+                safe_name = re.sub(r'[<>:"/\\|?*]', "_", item["name"])
+                with open(os.path.join(banner_dir, f"{safe_name}.jpg"), "wb") as f:
+                    f.write(b"\xff\xd8\xff")
+            with patch.object(routes_pages.constants, "BANNER_CACHE", banner_dir), \
+                 patch.object(routes_pages, "get_anime", return_value=(anime, None)), \
+                 patch.object(routes_pages, "get_movies", return_value=movies), \
+                 patch.object(routes_pages, "load_history_data", return_value=history), \
+                 patch.object(routes_pages, "get_cached_anilist_info", return_value=None), \
+                 patch.object(routes_pages, "render_template", side_effect=capture):
+                with main.app.test_request_context(path, headers=headers):
+                    routes_pages.index()
         return captured
 
     def test_featured_slides_are_stable_within_a_session(self):
