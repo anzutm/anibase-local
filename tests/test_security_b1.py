@@ -10,7 +10,6 @@ from unittest.mock import patch
 
 import anibase.constants as constants
 import anibase.desktop.shell as desktop_shell
-import anibase.download_manager as download_manager
 import anibase.integrations.anilist as anilist
 import anibase.integrations.aniskip as aniskip
 import anibase.metadata as metadata
@@ -219,16 +218,6 @@ class BatchB1SecurityTests(unittest.TestCase):
         self.assertEqual(watcher.clean_auto_import_folder_name(".."), "")
         self.assertEqual(watcher.clean_auto_import_folder_name("."), "")
         self.assertEqual(watcher.clean_auto_import_folder_name("..."), "")
-
-        for bad_name in ("..", ".", "../../outside", "../escape"):
-            res = download_manager.resolve_download_destination(bad_name)
-            folder = os.path.realpath(res["folder"])
-            ongoing_real = os.path.realpath(self.ongoing_root)
-            self.assertTrue(
-                utils.is_resolved_path_inside(ongoing_real, folder),
-                f"Escaped ongoing_root for {bad_name!r}: {folder}",
-            )
-            self.assertNotEqual(folder, ongoing_real)
 
     def test_refresh_anilist_metadata_uses_safe_cache_name_inside_cache(self):
         fake_meta = {

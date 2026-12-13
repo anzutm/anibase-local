@@ -421,8 +421,8 @@ _RELATIVE_TIME_ID_RE = re.compile(
 
 
 def normalize_relative_time(text):
-    """Normalize Indonesian scraper relative time strings into natural English
-    matching Lendrive's style (e.g. '15 Jam yang lalu' -> '15 hours ago',
+    """Normalize Indonesian relative time strings into natural English
+    (e.g. '15 Jam yang lalu' -> '15 hours ago',
     '1 Hari yang lalu' -> '1 day ago', 'Baru saja' -> 'Just now')."""
     s = str(text or "").strip()
     if not s:
@@ -928,8 +928,6 @@ def generate_qr_svg(data: str) -> str:
 
 _DISALLOWED_HOSTNAMES = {"localhost", "localhost.localdomain"}
 _DISALLOWED_HOST_SUFFIXES = (".localhost", ".local", ".internal", ".arpa")
-SAMEHADAKU_ALLOWED_HOSTS = ("samehadaku.how", "samehadaku.email")
-LENDRIVE_DEFAULT_HOST = "lendrive.web.id"
 
 
 def _normalize_hostname(hostname: str) -> str:
@@ -1227,43 +1225,6 @@ def safe_provider_get(
         current_url = safe_next_url
 
     raise ValueError("Too many redirects on external URL.")
-
-
-def get_samehadaku_allowed_hosts():
-    """Return allowed host domains for Samehadaku scraping."""
-    return SAMEHADAKU_ALLOWED_HOSTS
-
-
-def get_lendrive_allowed_hosts(settings=None):
-    """Return allowed host domains for Lendrive, including user-configured mirror."""
-    hosts = [LENDRIVE_DEFAULT_HOST]
-    try:
-        cfg = settings if isinstance(settings, dict) else None
-        if cfg is None:
-            from anibase.settings import load_settings
-            cfg = load_settings()
-        custom_url = str((cfg or {}).get("lendrive_base_url") or "").strip()
-        if custom_url:
-            parsed = urlparse(custom_url)
-            if parsed.scheme.lower() in {"http", "https"} and parsed.hostname:
-                custom_host = _normalize_hostname(parsed.hostname)
-                if custom_host and custom_host not in hosts and is_public_network_host(custom_host, resolve_dns=False):
-                    hosts.append(custom_host)
-    except Exception:
-        pass
-    return tuple(hosts)
-
-
-def is_lendrive_provider_url(url: str, settings=None) -> bool:
-    """Return True if URL belongs to Lendrive default or configured custom mirror."""
-    clean_url = str(url or "").strip()
-    if not clean_url:
-        return False
-    try:
-        hostname = urlparse(clean_url).hostname or ""
-    except ValueError:
-        return False
-    return host_matches_allowlist(hostname, get_lendrive_allowed_hosts(settings))
 
 
 def _png_chunk(tag: bytes, payload: bytes) -> bytes:

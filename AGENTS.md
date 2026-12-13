@@ -11,13 +11,13 @@ AniBase is a **local-first personal anime library** (local files, LAN streaming,
 - **Stack:** Python 3.10+ for development (3.12.x required for release builds) + Flask (`create_app()` in `anibase/web/__init__.py`, re-exported by `anibase/__init__.py`), Jinja2 (`templates/`), SQLite + FTS5 (`anibase/db.py`), Vanilla ES6+ JS & CSS (`static/`), Plyr (`static/js/plyr.js`), media pipeline (`anibase/ffmpeg.py`, `anibase/thumbnails.py`, `anibase/subtitles.py`).
 - **Layout:**
   - `main.py` (web server) · `tray_ui.py` (tray app) · `anibase/desktop/` (desktop shell helpers) · `scripts/` (build, release check, dev setup).
-  - `anibase/` core services: `constants.py`, `db.py`, `scanner.py`, `metadata.py`, `media.py`, `player.py`, `watch.py`, `watcher.py`, `watchlist_tracker.py`, `download_manager.py`, `settings.py`, `utils.py`, `crypto.py`.
-  - `anibase/integrations/`: AniList, MyAnimeList, Samehadaku, Lendrive, AniSkip, Discord RPC.
+  - `anibase/` core services: `constants.py`, `db.py`, `scanner.py`, `metadata.py`, `media.py`, `player.py`, `watch.py`, `watcher.py`, `settings.py`, `utils.py`, `crypto.py`.
+  - `anibase/integrations/`: AniList, MyAnimeList, AniSkip, Discord RPC.
   - `anibase/web/`: `routes_pages.py` (HTML), `routes_api.py` (API registry), `helpers.py`, `api/*_routes.py`.
   - `templates/` (views + `_*.html` partials) · `static/` (`css/`, `js/`, `img/`, `vendor/`, offline `fonts/neue-montreal/`, `fonts/Noto_Serif_JP/`) · `tests/` (unittest).
 - **Commands:**
   - Dev server: `./run_server.sh` (or `.venv/bin/python main.py`) · Tray: `./run_tray.sh`
-  - Targeted tests (prefer over full suite): `.venv/bin/python -m unittest tests.<module> -v` — e.g. `test_movie_player`, `test_seo_meta`, `test_settings_paths`, `test_shortcuts`, `test_spotlight`, `test_external_anime`, `test_desktop`, `test_build`, `test_watch_history`, `test_mal_profile`, `test_samehadaku`, `test_lendrive`.
+  - Targeted tests (prefer over full suite): `.venv/bin/python -m unittest tests.<module> -v` — e.g. `test_movie_player`, `test_seo_meta`, `test_settings_paths`, `test_shortcuts`, `test_spotlight`, `test_external_anime`, `test_desktop`, `test_build`, `test_watch_history`, `test_mal_profile`.
   - Static sanity: `node --check static/js/<file>.js`; CSS `{`/`}` balance; bump `?v=N` cache-busters for every edited CSS/JS.
 
 ## 2. Theme Tokens (`static/css/core.css`)
@@ -60,12 +60,12 @@ Four themes: `:root` **Dark Blue** (default), `[data-theme="dark-green"]`, `[dat
 
 ## 4. Data, Language & Interaction
 
-- **English-only UI copy:** labels, placeholders, tooltips, toasts, prompts, empty/error states, and backend-generated strings. Never translate content data (anime titles, folder names, `Samehadaku`/`Lendrive`, `Sub Indo`/`DualSubs`). Use "Movie/Movies" (never "Film/Films") in UI copy, pluralized by count.
+- **English-only UI copy:** labels, placeholders, tooltips, toasts, prompts, empty/error states, and backend-generated strings. Never translate content data (anime titles, folder names, `Sub Indo`/`DualSubs`). Use "Movie/Movies" (never "Film/Films") in UI copy, pluralized by count.
 - **Plain copy, no slogans:** no decorative eyebrows/kickers ("YOUR PRIVATE CINEMA", "Settle in."), no marketing taglines, no fake mockups or filler stats.
 - **Normalize before rendering:** formats (`TV_SHORT` → `TV Short`, `MOVIE` → `Movie`, etc.), statuses (`FINISHED` → `Finished`), scores `0–100` → `★ 7.7`, separators `·` with `margin: 0 5px`, Indonesian relative times via `normalize_relative_time()` (`anibase/utils.py`) / `formatRelativeTimeEn()` (`static/js/topbar-notifications.js`).
 - **Keycaps:** `←`/`→`/`↑`/`↓`, uppercase letters, modifiers as separate `<kbd>` (`Shift` + `S`).
 - **Player shortcuts** (`DEFAULT_PLAYER_SHORTCUTS` in `anibase/constants.py`): `aniskip` = `Shift+S`, `screenshot` = `S`. Listeners in `static/js/player.js` validate modifier keys strictly; legacy `("s","s")` configs auto-migrate in `anibase/utils.py`.
-- **Single source of truth for shared state:** e.g. `syncUnreadState()` in `static/js/topbar-notifications.js` drives `#notificationBadge`, `#epNotifCountBadge`, and `#ongoingNotificationSummary`.
+- **Single source of truth for shared state:** e.g. `syncScheduleBadge()` in `static/js/topbar-notifications.js` drives `#notificationBadge`.
 - **No inline `<script>` or `style="..."` / `onclick` in templates:** extract to `static/js/*.js` and pass server data via `data-*` attributes.
 
 ## 5. Surface Map
@@ -83,8 +83,7 @@ Four themes: `:root` **Dark Blue** (default), `[data-theme="dark-green"]`, `[dat
 | Seiyuu | `seiyuu.html` | `seiyuu.css`, `seiyuu.js` | `/seiyuu/<int:staff_id>` |
 | Studio | `studio.html` | `studio-redesign.css`, `studio.js`, `studio-canvas.js` | `/studio/<path:studio_name>` |
 | Spotlight (`Ctrl+K`) | `_spotlight.html` | `spotlight.css`, `spotlight.js` | `/api/search/spotlight` |
-| Download Hub | via `base.html` / `anime.html` | `samehadaku-downloader.css`, `samehadaku-downloader.js` | `api/downloads_routes.py` |
-| Notifications Popover | `_topbar_notifications.html` | `topbar.css`, `topbar-notifications.js` | `/api/ongoing-tracker/notifications*`, `/api/schedule-alerts` |
+| Notifications Popover | `_topbar_notifications.html` | `topbar.css`, `topbar-notifications.js` | `/api/schedule-alerts` |
 | Match Folder Modal | `anime.html` | `core.css` (`.metadata-match-*`) | `/api/anilist/search`, `/api/anime/metadata-match` |
 | Keyboard Shortcuts | `player.html` (`#playerShortcutsModal`) | `player-redesign.css` | `constants.py`, `utils.py`, `player.js` |
 | Error Pages | `anime_not_found.html`, `external_anime_error.html` | `anime-not-found.css` | `routes_pages.py` |

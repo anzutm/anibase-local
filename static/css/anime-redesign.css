@@ -1864,41 +1864,6 @@ body.anime-detail-body.anime-v2 .rel-type-badge {
     text-transform: uppercase;
 }
 
-/* Single Subtle Circular Download Icon on Hover (Zero Duplicate Text Overlay) */
-body.anime-detail-body.anime-v2 .rel-quick-dl-icon {
-    position: absolute;
-    right: 9px;
-    bottom: 9px;
-    z-index: 4;
-    width: 32px;
-    height: 32px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, .18);
-    background: rgba(11, 14, 17, .82);
-    backdrop-filter: var(--anime-glass-blur);
-    -webkit-backdrop-filter: var(--anime-glass-blur);
-    color: #ffffff;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    opacity: 0;
-    transform: translate3d(0, 4px, 0);
-    transition: opacity .2s ease, transform .22s cubic-bezier(.16, 1, .3, 1), background-color .18s ease, border-color .18s ease, color .18s ease;
-}
-
-body.anime-detail-body.anime-v2 .related-card:hover .rel-quick-dl-icon,
-body.anime-detail-body.anime-v2 .related-card:focus-within .rel-quick-dl-icon {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-}
-
-body.anime-detail-body.anime-v2 .rel-quick-dl-icon:hover {
-    background: var(--anime-cta-hover-bg);
-    border-color: var(--anime-cta-hover-bg);
-    color: var(--anime-cta-hover-ink);
-}
-
 body.anime-detail-body.anime-v2 .rel-info {
     display: flex;
     flex-direction: column;
@@ -2087,8 +2052,7 @@ body.anime-detail-body.anime-v2 .detail-back-to-top:focus-visible svg {
         will-change: auto;
     }
 
-    body.anime-detail-body.anime-v2 .episode-rename-trigger,
-    body.anime-detail-body.anime-v2 .rel-quick-dl-icon {
+    body.anime-detail-body.anime-v2 .episode-rename-trigger {
         opacity: 1;
         transform: none;
     }
@@ -2120,7 +2084,6 @@ body.anime-detail-body.anime-v2 .detail-back-to-top:focus-visible svg {
         .character-image-wrap img,
         .rel-poster-wrapper,
         .rel-poster-wrapper img,
-        .rel-quick-dl-icon,
         .px-reveal
     ) {
         transition: none !important;

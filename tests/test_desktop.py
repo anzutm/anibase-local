@@ -773,15 +773,6 @@ class LinuxDesktopShellCompatibilityTests(unittest.TestCase):
         self.assertIsNotNone(png_data)
         self.assertTrue(png_data.startswith(b"\x89PNG\r\n\x1a\n"))
 
-    def test_tray_start_background_services_starts_watchlist_tracker(self):
-        import tray_ui
-        with patch("tray_ui.threading.Thread"), \
-             patch("tray_ui.start_auto_import_worker"), \
-             patch("tray_ui.start_watchlist_tracker_worker") as mock_tracker, \
-             patch("tray_ui.log_startup_summary"):
-            tray_ui.start_background_services()
-            mock_tracker.assert_called_once()
-
     def test_tray_local_action_headers_include_action_token(self):
         import tray_ui
         with patch("anibase.settings.get_action_token", return_value="tray-secret-token"):

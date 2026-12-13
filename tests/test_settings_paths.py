@@ -119,10 +119,8 @@ class TestSettingsLibraryPaths(unittest.TestCase):
              patch("anibase.web.routes_api.sync_all_library"):
 
             mock_load.return_value = {
-                "lendrive_cookie": "cf_clearance=test_token_123",
-                "lendrive_base_url": "https://lendrive.web.id",
-                "download_max_concurrent": 3,
-                "ongoing_tracker_enabled": True,
+                "discord_rpc_enabled": True,
+                "mal_scrobble_threshold": 90,
                 "action_token": token
             }
 
@@ -135,11 +133,7 @@ class TestSettingsLibraryPaths(unittest.TestCase):
 
             self.assertEqual(res.status_code, 302)
             saved_dict = mock_save.call_args[0][0]
-            # Must preserve lendrive and download settings!
-            self.assertEqual(saved_dict.get("lendrive_cookie"), "cf_clearance=test_token_123")
-            self.assertEqual(saved_dict.get("lendrive_base_url"), "https://lendrive.web.id")
-            self.assertEqual(saved_dict.get("download_max_concurrent"), 3)
-            self.assertTrue(saved_dict.get("ongoing_tracker_enabled"))
+            self.assertEqual(saved_dict.get("mal_scrobble_threshold"), 90)
 
 
     def test_api_settings_detect_players_endpoint(self):
@@ -306,121 +300,6 @@ class TestSettingsLibraryPaths(unittest.TestCase):
             self.assertTrue(data_ok["ok"])
             self.assertTrue(data_ok["connected"])
             self.assertEqual(data_ok["status"], "connected")
-
-    @patch("requests.get")
-    def test_api_settings_test_lendrive_endpoint(self, mock_get):
-        from anibase.settings import get_action_token
-        token = get_action_token()
-
-        # Missing token must be rejected
-        res_unauth = self.client.post("/api/settings/test-lendrive", json={"base_url": "https://lendrive.web.id"})
-        self.assertEqual(res_unauth.status_code, 403)
-
-        mock_resp = mock_get.return_value
-        mock_resp.status_code = 200
-        mock_resp.text = "<html><body><h1>Lendrive Anime</h1></body></html>"
-
-        res = self.client.post(
-            "/api/settings/test-lendrive",
-            headers={"X-Action-Token": token},
-            json={
-                "base_url": "https://lendrive.web.id",
-                "cookie": "wssplashchk=valid_test_cookie"
-            },
-        )
-        self.assertEqual(res.status_code, 200)
-        data = res.get_json()
-        self.assertTrue(data["ok"])
-        self.assertTrue(data["valid"])
-        self.assertFalse(data["challenge"])
-
-        # Test challenge page detection
-        mock_resp.status_code = 403
-        mock_resp.text = "<html><title>Just a moment...</title><body>Checking your browser</body></html>"
-        res2 = self.client.post(
-            "/api/settings/test-lendrive",
-            headers={"X-Action-Token": token},
-            json={
-                "base_url": "https://lendrive.web.id",
-                "cookie": ""
-            },
-        )
-        self.assertEqual(res2.status_code, 200)
-        data2 = res2.get_json()
-        self.assertTrue(data2["ok"])
-        self.assertFalse(data2["valid"])
-        self.assertTrue(data2["challenge"])
-
-        # Reject private/loopback SSRF URLs and never call requests.get
-        mock_get.reset_mock()
-        for bad_url in (
-            "http://127.0.0.1:5000/internal",
-            "http://localhost:8080/admin",
-            "http://169.254.169.254/latest/meta-data/",
-            "file:///etc/passwd",
-        ):
-            res_bad = self.client.post(
-                "/api/settings/test-lendrive",
-                headers={"X-Action-Token": token},
-                json={"base_url": bad_url},
-            )
-            self.assertEqual(res_bad.status_code, 400)
-            self.assertFalse(res_bad.get_json()["ok"])
-        mock_get.assert_not_called()
-
-        # Saved lendrive_cookie must not be leaked to a different untrusted host
-        with patch("anibase.web.routes_api.load_settings", return_value={
-            "lendrive_base_url": "https://lendrive.web.id",
-            "lendrive_cookie": "secret_session_cookie",
-        }):
-            mock_resp.status_code = 200
-            mock_resp.text = "<html>OK</html>"
-            res_other = self.client.post(
-                "/api/settings/test-lendrive",
-                headers={"X-Action-Token": token},
-                json={"base_url": "https://other.public.example"},
-            )
-            self.assertEqual(res_other.status_code, 200)
-            sent_headers = mock_get.call_args.kwargs.get("headers", {})
-            self.assertNotIn("Cookie", sent_headers)
-
-    def test_update_settings_persists_downloader_form_fields(self):
-        from anibase.settings import get_action_token
-        token = get_action_token()
-
-        with patch("anibase.web.routes_api.load_settings") as mock_load, \
-             patch("anibase.web.routes_api.save_settings") as mock_save, \
-             patch("anibase.web.routes_api.apply_settings"), \
-             patch("anibase.web.routes_api.reconfigure_library_observer"), \
-             patch("anibase.web.routes_api.start_auto_import_worker"), \
-             patch("anibase.web.routes_api.sync_all_library"):
-
-            mock_load.return_value = {
-                "action_token": token,
-                "download_max_concurrent": 2,
-                "lendrive_base_url": "https://lendrive.web.id",
-                "lendrive_cookie": ""
-            }
-
-            res = self.client.post("/settings", data={
-                "action_token": token,
-                "downloader_settings_present": "1",
-                "download_max_concurrent": "4",
-                "lendrive_base_url": "https://mirror.lendrive.cc",
-                "lendrive_cookie": "cf_clearance=new_secret_123",
-                "ongoing_tracker_enabled": "on",
-                "ongoing_tracker_interval_minutes": "60",
-                "ongoing_tracker_notify_toast": "on"
-            }, headers={"X-Action-Token": token})
-
-            self.assertEqual(res.status_code, 302)
-            saved_dict = mock_save.call_args[0][0]
-            self.assertEqual(saved_dict.get("download_max_concurrent"), 4)
-            self.assertEqual(saved_dict.get("lendrive_base_url"), "https://mirror.lendrive.cc")
-            self.assertEqual(saved_dict.get("lendrive_cookie"), "cf_clearance=new_secret_123")
-            self.assertTrue(saved_dict.get("ongoing_tracker_enabled"))
-            self.assertEqual(saved_dict.get("ongoing_tracker_interval_minutes"), 60)
-            self.assertTrue(saved_dict.get("ongoing_tracker_notify_toast"))
 
     def test_auto_import_interval_and_stability_persistence(self):
         from anibase.settings import get_action_token
@@ -941,7 +820,7 @@ class TestSettingsLibraryPaths(unittest.TestCase):
         rules = [r for r in main.app.url_map.iter_rules() if r.endpoint != "static"]
         route_keys = [(r.rule, r.endpoint) for r in rules]
         self.assertEqual(len(route_keys), len(set(route_keys)))
-        self.assertGreaterEqual(len(route_keys), 118)
+        self.assertGreaterEqual(len(route_keys), 82)
         self.assertTrue(callable(routes_api.register_api_routes))
 
 

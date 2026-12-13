@@ -521,37 +521,6 @@
         });
     }
 
-    // Quick download action for non-library rows & non-library Spotlight card
-    rows.forEach(row => {
-        if (!row.classList.contains('is-downloadable')) return;
-        const openHub = () => {
-            const title = row.dataset.title || '';
-            if (title && typeof window.openSamehadakuModal === 'function') {
-                window.openSamehadakuModal(title, title);
-            }
-        };
-        row.addEventListener('click', openHub);
-        row.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                openHub();
-            }
-        });
-    });
-
-    if (spotlightCard) {
-        spotlightCard.addEventListener('click', (e) => {
-            const detailUrl = spotlightCard.dataset.activeDetailUrl || spotlightCard.getAttribute('href') || '';
-            if (!detailUrl) {
-                e.preventDefault();
-                const title = spotlightCard.dataset.activeTitle || spotlightTitle?.textContent || '';
-                if (title && typeof window.openSamehadakuModal === 'function') {
-                    window.openSamehadakuModal(title, title);
-                }
-            }
-        });
-    }
-
     // Scope switcher events
     scopeTabs.forEach(tab => {
         tab.addEventListener('click', (e) => {

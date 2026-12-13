@@ -913,11 +913,7 @@ a.sch-spotlight[href]:hover .sch-spotlight-img {
     color: rgba(244, 244, 245, 0.50);
 }
 
-/* Constant 16px Arrow / Quick-Download Slot so non-library rows stay 100% aligned with library rows */
-.sch-row.is-downloadable {
-    cursor: pointer;
-}
-
+/* Constant 16px Arrow Slot so non-library rows stay 100% aligned with library rows */
 .sch-row-arrow-slot {
     width: 16px;
     display: inline-flex;
@@ -930,16 +926,10 @@ a.sch-spotlight[href]:hover .sch-spotlight-img {
     transition: opacity 0.15s ease, transform 0.15s ease, color 0.15s ease;
 }
 
-.sch-row.is-clickable:hover .sch-row-arrow-slot,
-.sch-row.is-downloadable:hover .sch-row-arrow-slot,
-.sch-row.is-downloadable:focus-visible .sch-row-arrow-slot {
+.sch-row.is-clickable:hover .sch-row-arrow-slot {
     opacity: 1;
     transform: translateX(0);
     color: #ffffff;
-}
-
-.sch-row.is-downloadable:hover .sch-row-arrow-slot {
-    color: var(--v2-accent-bright, #60a5fa);
 }
 
 /* Empty State */

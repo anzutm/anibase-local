@@ -51,7 +51,6 @@ sync_all_library = None
 start_scanner = None
 periodic_sync_task = None
 start_auto_import_worker = None
-start_watchlist_tracker_worker = None
 request_shutdown = None
 stop_library_observer = None
 join_background_workers = None
@@ -206,7 +205,6 @@ def acquire_single_instance_guard():
 def load_application_components():
     global app, app_log, RESOURCE_DIR, load_settings, log_startup_summary
     global sync_all_library, start_scanner, periodic_sync_task, start_auto_import_worker
-    global start_watchlist_tracker_worker
     global request_shutdown, stop_library_observer, join_background_workers
 
     from main import (
@@ -219,7 +217,6 @@ def load_application_components():
         start_scanner as main_start_scanner,
         periodic_sync_task as main_periodic_sync_task,
         start_auto_import_worker as main_start_auto_import_worker,
-        start_watchlist_tracker_worker as main_start_watchlist_tracker_worker,
         request_shutdown as main_request_shutdown,
         stop_library_observer as main_stop_library_observer,
         join_background_workers as main_join_background_workers,
@@ -234,7 +231,6 @@ def load_application_components():
     start_scanner = main_start_scanner
     periodic_sync_task = main_periodic_sync_task
     start_auto_import_worker = main_start_auto_import_worker
-    start_watchlist_tracker_worker = main_start_watchlist_tracker_worker
     request_shutdown = main_request_shutdown
     stop_library_observer = main_stop_library_observer
     join_background_workers = main_join_background_workers
@@ -348,8 +344,6 @@ def start_background_services():
     sync_thread.start()
 
     start_auto_import_worker()
-    if callable(start_watchlist_tracker_worker):
-        start_watchlist_tracker_worker()
     log_startup_summary(
         mode="tray",
         host=get_bind_host(),

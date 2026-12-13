@@ -4,7 +4,7 @@
 import os
 import threading
 from datetime import datetime
-from urllib.parse import quote_plus, urljoin, urlparse
+from urllib.parse import quote_plus, urljoin
 
 import requests
 from flask import Response, jsonify, redirect, request
@@ -116,12 +116,6 @@ def update_settings():
     else:
         effective_shortcuts = api.normalize_shortcuts(existing_settings.get("shortcuts"))
 
-    raw_lendrive_url = request.form.get("lendrive_base_url", "").strip()
-    if raw_lendrive_url and api.validate_external_provider_url(raw_lendrive_url, resolve_dns=False)[0]:
-        resolved_lendrive_url = raw_lendrive_url.rstrip("/")
-    else:
-        resolved_lendrive_url = existing_settings.get("lendrive_base_url", "https://lendrive.web.id")
-
     settings = dict(existing_settings)
     settings.update({
         "setup_completed": True,
@@ -209,34 +203,6 @@ def update_settings():
             else existing_settings.get("desktop_run_on_startup", False)
         ),
         "desktop_window": existing_settings.get("desktop_window", {}),
-        "ongoing_tracker_enabled": (
-            "ongoing_tracker_enabled" in request.form
-            if "downloader_settings_present" in request.form
-            else existing_settings.get("ongoing_tracker_enabled", True)
-        ),
-        "ongoing_tracker_interval_minutes": api.normalize_int_setting(
-            request.form.get("ongoing_tracker_interval_minutes"),
-            existing_settings.get("ongoing_tracker_interval_minutes", 30),
-            5,
-            1440,
-        ),
-        "ongoing_tracker_notify_toast": (
-            "ongoing_tracker_notify_toast" in request.form
-            if "downloader_settings_present" in request.form
-            else existing_settings.get("ongoing_tracker_notify_toast", True)
-        ),
-        "download_max_concurrent": api.normalize_int_setting(
-            request.form.get("download_max_concurrent"),
-            existing_settings.get("download_max_concurrent", 2),
-            1,
-            10,
-        ),
-        "lendrive_base_url": resolved_lendrive_url,
-        "lendrive_cookie": (
-            request.form.get("lendrive_cookie", "").strip()
-            if "lendrive_cookie" in request.form
-            else existing_settings.get("lendrive_cookie", "")
-        ),
     })
 
     if settings["theme_preset"] not in api.THEME_PRESETS:
@@ -244,11 +210,6 @@ def update_settings():
 
     api.save_settings(settings)
     api.apply_settings(settings)
-    try:
-        from anibase.download_manager import set_max_concurrent_downloads
-        set_max_concurrent_downloads(settings.get("download_max_concurrent", 2), save=False)
-    except Exception:
-        pass
     api.reconfigure_library_observer()
     api.start_auto_import_worker()
     sync_busy = api.LIBRARY_SYNC_LOCK.locked()
@@ -594,117 +555,6 @@ def api_settings_test_discord():
         if test_client is not None:
             try:
                 test_client.close()
-            except Exception:
-                pass
-
-
-@host_only
-@require_action_token
-def api_settings_test_lendrive():
-    """Menguji koneksi ke server Lendrive dan memvalidasi cookie anti-bot / WAF."""
-    api = _api()
-    from anibase.integrations.lendrive import DEFAULT_USER_AGENT, is_lendrive_challenge_page
-
-    data = request.get_json(silent=True) or {}
-    settings = api.load_settings()
-    raw_base_url = str(
-        data.get("base_url") or settings.get("lendrive_base_url") or "https://lendrive.web.id"
-    ).strip().rstrip("/")
-    is_valid, base_url, err_msg = api.validate_external_provider_url(raw_base_url, resolve_dns=False)
-    if not is_valid:
-        return jsonify({
-            "ok": False,
-            "valid": False,
-            "challenge": False,
-            "error": "invalid_url",
-            "message": err_msg or "Invalid or disallowed Lendrive server URL.",
-        }), 400
-
-    parsed_target = urlparse(base_url)
-    saved_base_url = str(settings.get("lendrive_base_url") or "https://lendrive.web.id").strip().rstrip("/")
-    parsed_saved = urlparse(saved_base_url)
-    trusted_cookie_origins = {
-        (parsed_saved.scheme.lower(), (parsed_saved.hostname or "").lower()),
-        ("https", "lendrive.web.id"),
-    }
-    target_origin = (parsed_target.scheme.lower(), (parsed_target.hostname or "").lower())
-
-    if "cookie" in data:
-        cookie = str(data.get("cookie") or "").strip()
-    elif target_origin in trusted_cookie_origins:
-        cookie = str(settings.get("lendrive_cookie") or "").strip()
-    else:
-        cookie = ""
-
-    headers = {
-        "User-Agent": DEFAULT_USER_AGENT,
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-        "Accept-Language": "id,en-US;q=0.9,en;q=0.8",
-        "Referer": base_url,
-    }
-    if cookie:
-        headers["Cookie"] = f"wssplashchk={cookie}" if "=" not in cookie else cookie
-
-    resp = None
-    try:
-        resp = api.safe_provider_get(
-            base_url,
-            headers=headers,
-            timeout=8,
-            max_redirects=4,
-            requester=api.requests.get,
-        )
-
-        is_challenge = is_lendrive_challenge_page(resp.text, resp.status_code)
-        if is_challenge:
-            return jsonify({
-                "ok": True,
-                "valid": False,
-                "challenge": True,
-                "status_code": resp.status_code,
-                "message": "Cloudflare/WAF protection is active. Cookie is missing or expired.",
-            })
-        if resp.status_code == 200:
-            return jsonify({
-                "ok": True,
-                "valid": True,
-                "challenge": False,
-                "status_code": 200,
-                "message": "Connected to Lendrive! Web access is open without a WAF challenge.",
-            })
-        return jsonify({
-            "ok": True,
-            "valid": False,
-            "challenge": False,
-            "status_code": resp.status_code,
-            "message": f"Lendrive server responded with HTTP {resp.status_code}.",
-        })
-    except ValueError as err:
-        return jsonify({
-            "ok": False,
-            "valid": False,
-            "challenge": False,
-            "error": "invalid_redirect",
-            "message": str(err) or "Redirect to a disallowed host.",
-        }), 400
-    except requests.exceptions.Timeout:
-        return jsonify({
-            "ok": False,
-            "valid": False,
-            "challenge": False,
-            "message": "Waktu koneksi ke server Lendrive habis (Timeout 8s). Pastikan koneksi internet stabil atau coba URL Mirror lain.",
-        })
-    except Exception as e:
-        return jsonify({
-            "ok": False,
-            "valid": False,
-            "challenge": False,
-            "message": f"Failed to reach Lendrive server: {str(e)}",
-        })
-    finally:
-        if resp is not None and hasattr(resp, "close"):
-            try:
-                resp.close()
             except Exception:
                 pass
 

@@ -9,18 +9,14 @@ from unittest.mock import MagicMock, patch
 
 from anibase import constants as _constants
 from anibase import db as _db
-from anibase import download_manager as _dm
 from anibase import metadata as _metadata
 from anibase import settings as _settings
 from anibase import utils as _utils
 from anibase import watch as _watch
 from anibase import watcher as _watcher
-from anibase import watchlist_tracker as _tracker
 from anibase.integrations import anilist as _anilist
 from anibase.integrations import aniskip as _aniskip
-from anibase.integrations import lendrive as _lendrive
 from anibase.integrations import mal as _mal
-from anibase.integrations import samehadaku as _samehadaku
 from anibase.integrations import tenrai as _tenrai
 
 
@@ -79,7 +75,7 @@ class _IsolatedB5Base(unittest.TestCase):
 
 
 class TenraiAndDownloadDeadlockTests(_IsolatedB5Base):
-    """AUD-02 & AUD-03: Tenrai missing images fallback + pause_download non-deadlock."""
+    """AUD-02: Tenrai missing images fallback."""
 
     def test_tenrai_external_anime_without_images_falls_back_to_arcana_without_nameerror(self):
         fake_full = {
@@ -97,52 +93,9 @@ class TenraiAndDownloadDeadlockTests(_IsolatedB5Base):
         self.assertIsNotNone(res)
         self.assertEqual(res["poster"], "/static/img/arcana.jpg")
 
-    def test_pause_download_without_pause_event_does_not_deadlock(self):
-        task_id = "b5-deadlock-test"
-        with _dm._TASKS_LOCK:
-            _dm._DOWNLOAD_TASKS[task_id] = {
-                "task_id": task_id,
-                "status": "downloading",
-                "speed_bps": 1000,
-                "updated_at": 0,
-            }
-            _dm._PAUSE_EVENTS.pop(task_id, None)
 
-        try:
-            finished = threading.Event()
-            result_holder = []
-
-            def run_pause():
-                result_holder.append(_dm.pause_download(task_id))
-                finished.set()
-
-            t = threading.Thread(target=run_pause, daemon=True)
-            t.start()
-            self.assertTrue(finished.wait(timeout=2.0), "pause_download deadlocked on _TASKS_LOCK")
-            self.assertEqual(result_holder, [True])
-            with _dm._TASKS_LOCK:
-                self.assertEqual(_dm._DOWNLOAD_TASKS[task_id]["status"], "paused")
-        finally:
-            with _dm._TASKS_LOCK:
-                _dm._DOWNLOAD_TASKS.pop(task_id, None)
-                _dm._PAUSE_EVENTS.pop(task_id, None)
-
-
-class SeasonPartMatchingAndScraperTests(_IsolatedB5Base):
-    """AUD-05 & AUD-11: Unified season/part guards, numeric/CJK titles, DB & Samehadaku mirror."""
-
-    def test_download_season_2_does_not_match_season_1_folder_even_with_fts(self):
-        s1_dir = os.path.join(self.library, "Jujutsu Kaisen")
-        os.makedirs(s1_dir, exist_ok=True)
-        with _db.db_connection() as conn:
-            conn.execute(
-                "INSERT OR REPLACE INTO anime_library (name, episodes) VALUES (?, ?)",
-                ("Jujutsu Kaisen", 24),
-            )
-            _db.sync_anime_fts(conn, "Jujutsu Kaisen", title="Jujutsu Kaisen")
-
-        match = _dm.find_matching_library_anime("Jujutsu Kaisen Season 2")
-        self.assertIsNone(match)
+class SeasonPartMatchingTests(_IsolatedB5Base):
+    """AUD-05 & AUD-11: Unified season/part guards & numeric/CJK titles."""
 
     def test_watcher_preserves_numeric_cjk_titles_and_blocks_season_and_suffix_conflicts(self):
         self.assertEqual(_watcher.get_match_key(_watcher.normalize_title_for_match("[SubsPlease] 86 - 05 (1080p).mkv")), "86")
@@ -155,12 +108,6 @@ class SeasonPartMatchingAndScraperTests(_IsolatedB5Base):
     def test_schedule_library_match_rejects_season_conflict(self):
         matched, _ = _metadata.find_schedule_library_match(["Oshi no Ko Season 3"], ["Oshi no Ko"])
         self.assertIsNone(matched)
-
-    def test_watchlist_tracker_episode_number_and_part_conflict(self):
-        self.assertEqual(_tracker.extract_episode_number("86 - 05.mkv"), 5.0)
-        self.assertEqual(_tracker.extract_episode_number("[SubsPlease] 86 - 11v2 (1080p).mkv"), 11.0)
-        self.assertTrue(_tracker._titles_have_season_conflict("Re:Zero Season 2 Part 1", "Re:Zero Season 2 Part 2"))
-        self.assertFalse(_tracker._titles_have_season_conflict("Re:Zero Season 2 Part 2", "Re:Zero Season 2 Cour 2"))
 
     def test_macross_7_not_misparsed_as_season_7(self):
         meta_path = os.path.join(_constants.METADATA_CACHE, f"{_utils.safe_cache_name('Macross 7 Season 1')}.json")
@@ -182,50 +129,6 @@ class SeasonPartMatchingAndScraperTests(_IsolatedB5Base):
             info = _metadata.get_season_anilist_info("Macross 7", "Season 1")
         self.assertIsNotNone(info)
         mock_inv.assert_not_called()
-
-    def test_db_notifications_allow_episode_zero_preserve_decimal_and_avoid_like_collision(self):
-        with _db.db_connection() as conn:
-            n0 = _db.save_episode_notification("Frieren", "0", "Episode 0", conn=conn)
-            n_dec = _db.save_episode_notification("Overlord", "12.5", "Recap", conn=conn)
-            n_int = _db.save_episode_notification("Overlord", "12", "Ep 12", conn=conn)
-            n_s2 = _db.save_episode_notification("Overlord II", "12", "S2 Ep 12", conn=conn)
-
-            self.assertIsNotNone(n0)
-            self.assertIsNotNone(n_dec)
-            self.assertIsNotNone(n_int)
-            self.assertIsNotNone(n_s2)
-
-            self.assertEqual(_db.mark_notification_downloaded("Frieren", 0, conn=conn), 1)
-            # Downloading 12.5 must NOT mark Episode 12 or Overlord II
-            self.assertEqual(_db.mark_notification_downloaded("Overlord", "12.5", conn=conn), 1)
-            row_int = conn.execute("SELECT is_downloaded FROM episode_release_notifications WHERE id = ?", (n_int,)).fetchone()
-            row_s2 = conn.execute("SELECT is_downloaded FROM episode_release_notifications WHERE id = ?", (n_s2,)).fetchone()
-            self.assertEqual(row_int[0], 0)
-            self.assertEqual(row_s2[0], 0)
-
-            # Downloading Overlord Ep 12 must NOT mark Overlord II Ep 12
-            self.assertEqual(_db.mark_notification_downloaded("Overlord", "12", conn=conn), 1)
-            row_s2_after = conn.execute("SELECT is_downloaded FROM episode_release_notifications WHERE id = ?", (n_s2,)).fetchone()
-            self.assertEqual(row_s2_after[0], 0)
-
-    def test_samehadaku_mirror_domain_parses_episodes(self):
-        mirror_html = """
-        <html><head><meta property="og:title" content="Test Mirror - Samehadaku"></head>
-        <body>
-            <a href="https://samehadaku.email/test-mirror-episode-1/">Episode 1</a>
-            <a href="https://samehadaku.email/test-mirror-episode-2/">Episode 2</a>
-        </body></html>
-        """
-        fake_resp = MagicMock()
-        fake_resp.status_code = 200
-        fake_resp.text = mirror_html
-        with patch.object(_samehadaku, "safe_provider_get", return_value=fake_resp):
-            details = _samehadaku.get_samehadaku_anime_details(
-                "https://samehadaku.email/anime/test-mirror/",
-                force_refresh=True,
-            )
-        self.assertEqual(len(details["episodes"]), 2)
-        self.assertEqual(details["episodes"][0]["episode"], "1")
 
 
 class GraphQLNullAndWatchScrobbleTests(_IsolatedB5Base):
@@ -334,55 +237,6 @@ class ConcurrencyAndCacheTtlTests(_IsolatedB5Base):
         v2_loaded = _settings.load_settings()
         self.assertEqual(v2_loaded["theme_preset"], "dark-rose")
         self.assertEqual(v2_loaded["mal_client_id"], "v2-client")
-
-    def test_download_http_416_closes_first_and_second_responses(self):
-        task_id = "b5-416-test"
-        save_path = os.path.join(self.library, "ep01.mkv")
-        temp_path = save_path + ".part"
-        with open(temp_path, "wb") as f:
-            f.write(b"stale-partial-bytes")
-
-        resp_416 = MagicMock()
-        resp_416.status_code = 416
-        resp_416.headers = {}
-
-        resp_200 = MagicMock()
-        resp_200.status_code = 200
-        resp_200.headers = {"Content-Type": "video/x-matroska", "Content-Length": "10"}
-        resp_200.iter_content.return_value = [b"0123456789"]
-
-        with _dm._TASKS_LOCK:
-            _dm._DOWNLOAD_TASKS[task_id] = {
-                "task_id": task_id,
-                "status": "downloading",
-                "run_id": 1,
-                "save_path": save_path,
-                "temp_path": temp_path,
-            }
-
-        try:
-            with patch.object(_dm, "validate_external_provider_url", return_value=(True, "https://cdn.example/ep.mkv", "")), \
-                 patch.object(_dm, "safe_provider_get", side_effect=[resp_416, resp_200]), \
-                 patch.object(_dm, "_process_download_queue"), \
-                 patch("anibase.scanner.sync_anime_to_db"), \
-                 patch("anibase.watcher.queue_anime_sync"):
-                _dm._download_worker(
-                    task_id,
-                    "https://cdn.example/ep.mkv",
-                    save_path,
-                    temp_path,
-                    threading.Event(),
-                    threading.Event(),
-                    anime_name="",
-                    matched_anime=None,
-                    run_id=1,
-                )
-            resp_416.close.assert_called_once()
-            resp_200.close.assert_called_once()
-            self.assertTrue(os.path.isfile(save_path))
-        finally:
-            with _dm._TASKS_LOCK:
-                _dm._DOWNLOAD_TASKS.pop(task_id, None)
 
     def test_aniskip_handles_null_interval_times_without_typeerror(self):
         fake_resp = MagicMock()

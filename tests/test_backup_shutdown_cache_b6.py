@@ -11,7 +11,6 @@ from unittest.mock import MagicMock, patch
 import main
 from anibase import constants as _constants
 from anibase import db as _db
-from anibase import download_manager as _dm
 from anibase import logging as _app_logging
 from anibase import settings as _settings
 from anibase import subtitles as _subtitles
@@ -162,18 +161,18 @@ class BackupAtomicRollbackTests(_IsolatedB6Base):
         with _db.db_connection() as conn:
             conn.execute(
                 """
-                INSERT OR REPLACE INTO ongoing_watchlist
-                (anime_name, samehadaku_url, last_known_episode, latest_samehadaku_ep, last_checked_at, is_tracked, source, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT OR REPLACE INTO mal_pending_scrobbles
+                (anime_name, episode, ep_num, mal_id, status, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                ("Frieren", "https://samehadaku.email/anime/frieren", 10, 11, 100.0, 1, "auto", 100.0),
+                ("Frieren", "Ep 10.mkv", 10, 52991, "pending", 100.0),
             )
 
         resp_ok = self.client.get("/settings/backup/export", headers=self.host_headers)
         self.assertEqual(resp_ok.status_code, 200)
         exported = json.loads(resp_ok.data.decode("utf-8"))
         self.assertIn("tracker", exported["included_sections"])
-        self.assertEqual(len(exported["tracker"]["ongoing_watchlist"]), 1)
+        self.assertEqual(len(exported["tracker"]["mal_pending_scrobbles"]), 1)
 
         # Simulate SQLite error during review export -> "reviews" must NOT be in included_sections
         with patch("anibase.web.routes_api.db_connection", side_effect=RuntimeError("db locked")):
@@ -245,42 +244,6 @@ class EnospcFontsThumbnailsAndLoggingTests(_IsolatedB6Base):
 
         self.assertTrue(res["ok"])
         self.assertEqual(mock_patch.call_count, 1)
-
-    def test_download_enospc_removes_part_file(self):
-        task_id = "b6-enospc-test"
-        save_path = os.path.join(self.library, "ep01.mkv")
-        temp_path = save_path + ".part"
-
-        def failing_chunks(chunk_size=65536):
-            yield b"initial-video-bytes"
-            raise OSError(errno.ENOSPC, "No space left on device")
-
-        fake_resp = MagicMock()
-        fake_resp.status_code = 200
-        fake_resp.headers = {"Content-Type": "video/x-matroska", "Content-Length": "100000"}
-        fake_resp.iter_content.side_effect = failing_chunks
-
-        with _dm._TASKS_LOCK:
-            _dm._DOWNLOAD_TASKS[task_id] = {
-                "task_id": task_id,
-                "status": "downloading",
-                "run_id": 1,
-                "save_path": save_path,
-                "temp_path": temp_path,
-            }
-        try:
-            with patch.object(_dm, "validate_external_provider_url", return_value=(True, "https://cdn.example/a.mkv", "")), \
-                 patch.object(_dm, "safe_provider_get", return_value=fake_resp), \
-                 patch.object(_dm, "_process_download_queue"):
-                _dm._download_worker(
-                    task_id, "https://cdn.example/a.mkv", save_path, temp_path,
-                    MagicMock(is_set=lambda: False), MagicMock(is_set=lambda: False),
-                    anime_name="", matched_anime=None, run_id=1,
-                )
-            self.assertFalse(os.path.exists(temp_path))
-        finally:
-            with _dm._TASKS_LOCK:
-                _dm._DOWNLOAD_TASKS.pop(task_id, None)
 
     def test_ass_font_extraction_failure_cleans_up_temp_font_files(self):
         video_path = os.path.join(self.library, "ep01.mkv")
@@ -364,23 +327,17 @@ class EnospcFontsThumbnailsAndLoggingTests(_IsolatedB6Base):
             _app_logging.LOGGING_CONFIGURED = orig_configured
             _app_logging.LOGGING_CONFIG = orig_config
 
-    def test_delete_anime_related_rows_cleans_tracker_notifications_and_pending_scrobbles(self):
+    def test_delete_anime_related_rows_cleans_pending_scrobbles(self):
         with _db.db_connection() as conn:
-            conn.execute("INSERT INTO ongoing_watchlist (anime_name, created_at) VALUES ('GoneAnime', 1.0)")
-            conn.execute(
-                "INSERT INTO episode_release_notifications (anime_name, episode_number, created_at) VALUES ('GoneAnime', '1', 1.0)"
-            )
             conn.execute(
                 "INSERT INTO mal_pending_scrobbles (anime_name, episode, ep_num, created_at) VALUES ('GoneAnime', 'Ep 01.mkv', 1, 1.0)"
             )
             _db.delete_anime_related_rows(conn, "GoneAnime")
-            self.assertEqual(conn.execute("SELECT COUNT(*) FROM ongoing_watchlist WHERE anime_name = 'GoneAnime'").fetchone()[0], 0)
-            self.assertEqual(conn.execute("SELECT COUNT(*) FROM episode_release_notifications WHERE anime_name = 'GoneAnime'").fetchone()[0], 0)
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM mal_pending_scrobbles WHERE anime_name = 'GoneAnime'").fetchone()[0], 0)
 
 
 class UncoveredRoutesB6Tests(_IsolatedB6Base):
-    """B6 route coverage: /api/desktop/update/install, /api/mal/disconnect, /api/lendrive/cookie."""
+    """B6 route coverage: /api/desktop/update/install, /api/mal/disconnect."""
 
     def test_desktop_update_install_route_requires_token_and_calls_start_auto_update(self):
         resp_unauth = self.client.post("/api/desktop/update/install")
@@ -402,18 +359,6 @@ class UncoveredRoutesB6Tests(_IsolatedB6Base):
         self.assertIn(resp.status_code, (200, 302))
         self.assertFalse(os.path.exists(_constants.MAL_AUTH_FILE))
         self.assertFalse(os.path.exists(_constants.MAL_PROFILE_CACHE))
-
-    def test_lendrive_cookie_route_saves_cookie_and_requires_token(self):
-        resp_no_tok = self.client.post("/api/lendrive/cookie", json={"cookie": "cf=abc"})
-        self.assertEqual(resp_no_tok.status_code, 403)
-
-        resp = self.client.post(
-            "/api/lendrive/cookie",
-            json={"cookie": "cf_clearance=xyz123"},
-            headers=self.host_headers,
-        )
-        self.assertEqual(resp.status_code, 200)
-        self.assertEqual(_settings.load_settings()["lendrive_cookie"], "cf_clearance=xyz123")
 
 
 if __name__ == "__main__":

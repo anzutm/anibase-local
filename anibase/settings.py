@@ -60,12 +60,6 @@ def get_default_settings():
         "desktop_start_minimized": False,
         "desktop_run_on_startup": False,
         "desktop_window": {},
-        "ongoing_tracker_enabled": True,
-        "ongoing_tracker_interval_minutes": 30,
-        "ongoing_tracker_notify_toast": True,
-        "download_max_concurrent": 2,
-        "lendrive_base_url": "https://lendrive.web.id",
-        "lendrive_cookie": ""
     }
 
 def get_settings_library_paths(settings):
@@ -212,34 +206,6 @@ def load_settings():
         merged.get("desktop_run_on_startup"),
         defaults["desktop_run_on_startup"]
     )
-    merged["ongoing_tracker_enabled"] = normalize_bool_setting(
-        merged.get("ongoing_tracker_enabled"),
-        defaults["ongoing_tracker_enabled"]
-    )
-    merged["ongoing_tracker_interval_minutes"] = normalize_int_setting(
-        merged.get("ongoing_tracker_interval_minutes"),
-        defaults["ongoing_tracker_interval_minutes"],
-        5,
-        1440
-    )
-    merged["ongoing_tracker_notify_toast"] = normalize_bool_setting(
-        merged.get("ongoing_tracker_notify_toast"),
-        defaults["ongoing_tracker_notify_toast"]
-    )
-    merged["download_max_concurrent"] = normalize_int_setting(
-        merged.get("download_max_concurrent"),
-        defaults["download_max_concurrent"],
-        1,
-        10
-    )
-    custom_lendrive = str(merged.get("lendrive_base_url") or "").strip()
-    if custom_lendrive:
-        from anibase.utils import validate_external_provider_url
-        ok_lendrive, safe_lendrive, _ = validate_external_provider_url(custom_lendrive, resolve_dns=False)
-        merged["lendrive_base_url"] = safe_lendrive.rstrip("/") if ok_lendrive else defaults["lendrive_base_url"]
-    else:
-        merged["lendrive_base_url"] = defaults["lendrive_base_url"]
-    merged["lendrive_cookie"] = str(merged.get("lendrive_cookie") or "").strip()
     if not isinstance(merged.get("desktop_window"), dict):
         merged["desktop_window"] = {}
     with constants.SETTINGS_LOCK:

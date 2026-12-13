@@ -206,34 +206,6 @@ class UncoveredRoutesB8Tests(_IsolatedB8Base):
         self.assertEqual(r_resync.status_code, 200)
         self.assertTrue(r_resync.get_json().get("ok"))
 
-    def test_samehadaku_and_lendrive_download_control_routes(self):
-        # Status GET routes
-        for url in (
-            "/api/lendrive/download/status",
-            "/api/lendrive/download/batch/status",
-        ):
-            r = self.client.get(url)
-            self.assertEqual(r.status_code, 200, url)
-            self.assertTrue(r.get_json().get("ok"), url)
-
-        # Control POST routes require token & respond cleanly
-        for url, payload in (
-            ("/api/samehadaku/download/cancel", {"task_id": "missing-task"}),
-            ("/api/samehadaku/download/clear", {}),
-            ("/api/samehadaku/download/batch/cancel", {"batch_id": "missing-batch"}),
-            ("/api/lendrive/download/cancel", {"task_id": "missing-task"}),
-            ("/api/lendrive/download/clear", {}),
-            ("/api/lendrive/download/pause", {"task_id": "missing-task"}),
-            ("/api/lendrive/download/resume", {"task_id": "missing-task"}),
-            ("/api/lendrive/download/batch/cancel", {"batch_id": "missing-batch"}),
-            ("/api/lendrive/download/queue/settings", {"max_concurrent": 2}),
-        ):
-            r_no_tok = self.client.post(url, json=payload)
-            self.assertEqual(r_no_tok.status_code, 403, f"Expected 403 without token on {url}")
-
-            r_ok = self.client.post(url, json=payload, headers=self.host_headers)
-            self.assertIn(r_ok.status_code, (200, 404), f"Unexpected {r_ok.status_code} on {url}")
-
 
 class HygieneFixesB8Tests(_IsolatedB8Base):
     """AUD-13, AUD-40, AUD-41, AUD-42 verification tests."""

@@ -37,7 +37,7 @@ from anibase.scanner import (
 def normalize_title_for_match(value):
     value = os.path.splitext(os.path.basename(value or ""))[0]
     value = re.sub(r'[\[\(【].*?[\]\)】]', ' ', value)
-    value = re.sub(r'(?i)\b(?:lendrive|kusonime|samehadaku|dualsubs?|multi subs?|hevc|x264|x265|h264|h265|aac|flac|web-dl|webdl|bd|bluray|1080p|720p|480p|2160p|4k)\b', ' ', value)
+    value = re.sub(r'(?i)\b(?:dualsubs?|multi subs?|hevc|x264|x265|h264|h265|aac|flac|web-dl|webdl|bd|bluray|1080p|720p|480p|2160p|4k)\b', ' ', value)
     value = re.sub(r'(?i)\b(?:episode|episodes|eps?|e)\s*\d+(?:\.\d+)?(?:v\d+)?\b', ' ', value)
     # Strip trailing episode markers (e.g. " - 01", " - 05v2", " S02E03") without destroying numeric titles like "86" or "Steins;Gate 0"
     value = re.sub(r'(?i)\bs\d{1,2}e\d{1,3}(?:v\d+)?\b', ' ', value)
@@ -917,10 +917,6 @@ def join_background_workers(threads=None, timeout=5):
 
     auto_thread = get_auto_import_thread()
     all_stopped = join_thread_with_timeout(auto_thread, timeout, "auto-import") and all_stopped
-
-    with _constants.WATCHLIST_TRACKER_THREAD_LOCK:
-        tracker_thread = _constants.WATCHLIST_TRACKER_THREAD
-    all_stopped = join_thread_with_timeout(tracker_thread, timeout, "ongoing-tracker") and all_stopped
 
     with _constants.RPC_LOCK:
         rpc_thread = _constants.RPC_MONITOR_THREAD

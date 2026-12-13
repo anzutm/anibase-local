@@ -630,7 +630,6 @@
             if (!(target instanceof Element)) return false;
             if (
                 document.body.classList.contains('metadata-modal-open') ||
-                document.body.classList.contains('samehadaku-modal-open') ||
                 document.querySelector('.spotlight-overlay.open, #spotlightOverlay.active')
             ) {
                 return true;

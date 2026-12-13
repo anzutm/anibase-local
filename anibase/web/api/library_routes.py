@@ -411,8 +411,6 @@ def image_proxy():
         "cdn.myanimelist.net",
         "s4.anilist.co",
         "img.anili.st",
-        "v2.samehadaku.how",
-        "samehadaku.email",
     }
     host = (parsed.hostname or "").casefold()
     if host not in allowed_hosts:

@@ -80,9 +80,8 @@
     {% endif %}
     <link rel="expect" href="#v2RenderReady" blocking="render">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='23') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/samehadaku-downloader.css', v='17') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/topbar.css', v='28') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/anime-redesign.css', v='139') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/topbar.css', v='29') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/anime-redesign.css', v='140') }}">
     {% if is_movie %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/movie-detail.css', v='40') }}">
     {% endif %}
@@ -130,20 +129,6 @@
         <span class="home-micro-sep" aria-hidden="true"></span>
 
         <div class="home-micro-utils">
-            <button
-                type="button"
-                class="home-micro-icon"
-                data-samehadaku-trigger
-                data-anime-title="{{ (anime_info.title or anime_name) if anime_info else anime_name }}"
-                aria-label="{{ 'Download Hub' if is_movie else 'Download episodes' }}"
-                title="{{ 'Download Hub' if is_movie else 'Download episodes' }}"
-            >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="7 10 12 15 17 10"></polyline>
-                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>
-            </button>
             {% include "_topbar_notifications.html" %}
             <a href="{{ url_for('settings_page') }}" class="home-micro-icon" aria-label="Settings" title="Settings">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -733,17 +718,6 @@
                         </svg>
                     </button>
                 </div>
-
-                <button
-                    type="button"
-                    class="episode-tool-icon episode-download-btn"
-                    data-samehadaku-trigger
-                    data-anime-title="{{ (anime_info.title or anime_name) if anime_info else anime_name }}"
-                    title="Download episodes"
-                    aria-label="Download episodes"
-                >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                </button>
             </div>
         </div>
 
@@ -898,9 +872,6 @@
             <p>No episodes found in this folder.</p>
             <div style="display: flex; gap: 8px; justify-content: center; align-items: center; margin-top: 10px; flex-wrap: wrap;">
                 <a href="{{ url_for('settings_page') }}" class="empty-inline-action">Go to Settings</a>
-                <button type="button" class="empty-inline-action" data-samehadaku-trigger data-anime-title="{{ (anime_info.title or anime_name) if anime_info else anime_name }}">
-                    Download Episodes
-                </button>
             </div>
         </div>
         {% endif %}
@@ -1011,16 +982,6 @@
                         {% if rec_ext_url %}<a href="{{ rec_ext_url }}" class="rel-poster-link" title="View {{ rec_display }} info">{% endif %}
                         <img src="{{ url_for('poster', anime_name=rec.title) }}" alt="{{ rec_display }}" loading="lazy" decoding="async" width="188" height="282">
                         {% if rec_ext_url %}</a>{% endif %}
-                        <button
-                            type="button"
-                            class="rel-quick-dl-icon"
-                            data-anime-title="{{ rec_display | e }}"
-                            onclick="if (window.openSamehadakuModal) window.openSamehadakuModal(this.dataset.animeTitle)"
-                            title="Search &amp; download {{ rec_display }}"
-                            aria-label="Download {{ rec_display }}"
-                        >
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                        </button>
                     </div>
                     <div class="rel-info">
                         {% if rec_ext_url %}
@@ -1057,16 +1018,6 @@
                         {% if rel.type %}
                         <div class="rel-type-badge">{{ rel.type }}</div>
                         {% endif %}
-                        <button
-                            type="button"
-                            class="rel-quick-dl-icon"
-                            data-anime-title="{{ rel_display | e }}"
-                            onclick="if (window.openSamehadakuModal) window.openSamehadakuModal(this.dataset.animeTitle)"
-                            title="Search &amp; download {{ rel_display }}"
-                            aria-label="Download {{ rel_display }}"
-                        >
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                        </button>
                     </div>
                     <div class="rel-info">
                         {% if rel_ext_url %}
@@ -2092,16 +2043,15 @@ window.initializeMetadataMatch();
     }
 })();
 </script>
-<script src="{{ url_for('static', filename='js/topbar-notifications.js', v='4') }}"></script>
+<script src="{{ url_for('static', filename='js/topbar-notifications.js', v='7') }}"></script>
 <script src="{{ url_for('static', filename='js/episode-thumbnails.js', v='2') }}"></script>
-<script src="{{ url_for('static', filename='js/anime-hero-motion.js', v='27') }}"></script>
+<script src="{{ url_for('static', filename='js/anime-hero-motion.js', v='28') }}"></script>
 {% include "_spotlight.html" %}
 <script src="{{ url_for('static', filename='js/spotlight.js', v='7') }}"></script>
 {% include "_global_mini_player.html" %}
 <script src="{{ url_for('static', filename='js/global-mini-player.js', v='5') }}"></script>
 <script src="{{ url_for('static', filename='js/desktop-shell.js', v='1') }}"></script>
 <script src="{{ url_for('static', filename='js/page-transitions.js', v='5') }}"></script>
-<script src="{{ url_for('static', filename='js/samehadaku-downloader.js', v='11') }}" defer></script>
 <script type="speculationrules">
 {
   "prefetch": [

@@ -76,14 +76,10 @@ def _snapshot_restore_state(api):
         for anime, eps in (api.load_watch_status() or {}).items()
     }
     snap_reviews = []
-    snap_ongoing = []
     try:
         with api.db_connection() as conn:
             snap_reviews = conn.execute(
                 "SELECT anime_name, mal_id, score, comments, updated_at FROM anime_user_reviews"
-            ).fetchall()
-            snap_ongoing = conn.execute(
-                "SELECT anime_name, samehadaku_url, last_known_episode, latest_samehadaku_ep, last_checked_at, is_tracked, source, created_at FROM ongoing_watchlist"
             ).fetchall()
     except Exception:
         pass
@@ -92,12 +88,11 @@ def _snapshot_restore_state(api):
         "watch_history": snap_history,
         "watch_status": snap_status,
         "reviews": snap_reviews,
-        "ongoing_watchlist": snap_ongoing,
     }
 
 
 def _rollback_restore_state(api, snapshot):
-    """Best-effort rollback of settings, watch data, reviews, and ongoing tracker tables."""
+    """Best-effort rollback of settings, watch data, and reviews."""
     try:
         api.save_settings(snapshot["settings"])
         api.apply_settings(api.load_settings())
@@ -122,16 +117,6 @@ def _rollback_restore_state(api, snapshot):
                     VALUES (?, ?, ?, ?, ?)
                     """,
                     snapshot["reviews"],
-                )
-            conn.execute("DELETE FROM ongoing_watchlist")
-            if snapshot["ongoing_watchlist"]:
-                conn.executemany(
-                    """
-                    INSERT OR REPLACE INTO ongoing_watchlist
-                    (anime_name, samehadaku_url, last_known_episode, latest_samehadaku_ep, last_checked_at, is_tracked, source, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    snapshot["ongoing_watchlist"],
                 )
     except Exception as err:
         api.app_log(f"Backup rollback failed for database tables: {err}", "ERROR")
@@ -164,7 +149,6 @@ def export_settings_backup():
     raw_settings = api.load_settings()
     backup_settings = dict(raw_settings)
     backup_settings.pop("action_token", None)
-    backup_settings.pop("lendrive_cookie", None)
     backup_settings.pop("vlc_path", None)
 
     anilist_mappings = backup_settings.get("anilist_mappings", {})
@@ -237,21 +221,6 @@ def export_settings_backup():
         tracker_data = {}
         try:
             with api.db_connection() as conn:
-                tracker_data["ongoing_watchlist"] = [
-                    {
-                        "anime_name": r[0],
-                        "samehadaku_url": r[1] or "",
-                        "last_known_episode": r[2] or 0,
-                        "latest_samehadaku_ep": r[3] or 0,
-                        "last_checked_at": r[4] or 0,
-                        "is_tracked": bool(r[5]),
-                        "source": r[6] or "auto",
-                        "created_at": r[7] or 0,
-                    }
-                    for r in conn.execute(
-                        "SELECT anime_name, samehadaku_url, last_known_episode, latest_samehadaku_ep, last_checked_at, is_tracked, source, created_at FROM ongoing_watchlist"
-                    ).fetchall()
-                ]
                 tracker_data["mal_pending_scrobbles"] = [
                     {
                         "anime_name": r[0],
@@ -346,7 +315,11 @@ def inspect_settings_backup():
     review_count = len(user_reviews) if isinstance(user_reviews, list) else 0
 
     tracker_dict = payload.get("tracker") if isinstance(payload.get("tracker"), dict) else {}
-    ongoing_count = len(tracker_dict.get("ongoing_watchlist") or []) if isinstance(tracker_dict.get("ongoing_watchlist"), list) else 0
+    pending_scrobbles = tracker_dict.get("mal_pending_scrobbles") or []
+    has_tracker = bool(
+        (isinstance(pending_scrobbles, list) and pending_scrobbles)
+        or (isinstance(tracker_dict.get("mal_scrobble_cache"), dict) and tracker_dict.get("mal_scrobble_cache"))
+    )
 
     return jsonify({
         "ok": True,
@@ -366,8 +339,7 @@ def inspect_settings_backup():
             "watch_status_count": status_episode_count,
             "has_reviews": bool(review_count),
             "review_count": review_count,
-            "has_tracker": bool(ongoing_count),
-            "ongoing_watchlist_count": ongoing_count,
+            "has_tracker": has_tracker,
         },
     })
 
@@ -410,7 +382,7 @@ def import_settings_backup():
     try:
         if do_settings and "settings" in payload and isinstance(payload["settings"], dict):
             defaults = api.get_default_settings()
-            allowed_keys = set(defaults.keys()) - {"action_token", "lendrive_cookie", "vlc_path"}
+            allowed_keys = set(defaults.keys()) - {"action_token", "vlc_path"}
             imported = {k: v for k, v in payload["settings"].items() if k in allowed_keys}
             current = api.load_settings()
             if not do_mappings:
@@ -496,36 +468,6 @@ def import_settings_backup():
                         reviews_count += 1
             if reviews_count > 0:
                 stats.append(f"{reviews_count} Reviews")
-
-        if do_tracker and isinstance(payload.get("tracker"), dict):
-            tracker_payload = payload["tracker"]
-            ongoing_rows = tracker_payload.get("ongoing_watchlist")
-            restored_tracker = 0
-            if isinstance(ongoing_rows, list) and ongoing_rows:
-                with api.db_connection() as conn:
-                    for item in ongoing_rows:
-                        if not isinstance(item, dict) or not item.get("anime_name"):
-                            continue
-                        conn.execute(
-                            """
-                            INSERT OR REPLACE INTO ongoing_watchlist
-                            (anime_name, samehadaku_url, last_known_episode, latest_samehadaku_ep, last_checked_at, is_tracked, source, created_at)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                            """,
-                            (
-                                str(item["anime_name"]),
-                                str(item.get("samehadaku_url") or ""),
-                                float(item.get("last_known_episode") or 0),
-                                float(item.get("latest_samehadaku_ep") or 0),
-                                float(item.get("last_checked_at") or 0),
-                                1 if item.get("is_tracked", True) else 0,
-                                str(item.get("source") or "backup"),
-                                float(item.get("created_at") or datetime.now(timezone.utc).timestamp()),
-                            ),
-                        )
-                        restored_tracker += 1
-            if restored_tracker > 0:
-                stats.append(f"{restored_tracker} Tracker Items")
     except Exception as exc:
         api.app_log(f"Backup restore failed; rolling back to pre-restore state: {exc}", "ERROR")
         _rollback_restore_state(api, snapshot)

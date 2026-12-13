@@ -17,7 +17,6 @@ from anibase import settings as _settings
 from anibase import thumbnails as _thumbnails
 from anibase import utils as _utils
 from anibase import watch as _watch
-from anibase import watchlist_tracker as _tracker
 from anibase.integrations import mal as _mal
 
 
@@ -245,17 +244,17 @@ class HeroFrameFastFailTests(_IsolatedB4Base):
 
 
 class HotPathNonBlockingTests(_IsolatedB4Base):
-    """AUD-29: No DNS in load_settings, udisksctl cooldown, and unlocked HTTP in ongoing tracker."""
+    """AUD-29: No DNS in load_settings and udisksctl cooldown."""
 
     def test_load_settings_does_not_perform_dns_lookup(self):
         with open(_constants.SETTINGS_FILE, "w", encoding="utf-8") as f:
-            json.dump({"lendrive_base_url": "https://lendrive.web.id", "setup_completed": True}, f)
+            json.dump({"theme_preset": "dark-blue", "setup_completed": True}, f)
         _settings._SETTINGS_CACHE_KEY = None
         _settings._SETTINGS_CACHE_VALUE = None
 
         with patch.object(socket, "getaddrinfo", side_effect=AssertionError("DNS must not run in load_settings")):
             loaded = _settings.load_settings()
-        self.assertEqual(loaded["lendrive_base_url"], "https://lendrive.web.id")
+        self.assertEqual(loaded["theme_preset"], "dark-blue")
 
     def test_ensure_linux_path_mounted_applies_per_device_cooldown(self):
         if os.name == "nt":
@@ -271,32 +270,6 @@ class HotPathNonBlockingTests(_IsolatedB4Base):
             _utils.ensure_linux_path_mounted(fake_path)
             _utils.ensure_linux_path_mounted(fake_path)
             self.assertEqual(mock_sub.call_count, 1)
-
-    def test_check_ongoing_releases_releases_state_lock_during_http_scrape(self):
-        lock_free_during_http = []
-
-        def fake_scrape(page=1, timeout=15, force_refresh=True):
-            # Another thread trying to acquire WATCHLIST_TRACKER_STATE_LOCK must succeed immediately!
-            acquired_in_worker = []
-
-            def probe_lock():
-                got = _constants.WATCHLIST_TRACKER_STATE_LOCK.acquire(blocking=False)
-                if got:
-                    _constants.WATCHLIST_TRACKER_STATE_LOCK.release()
-                acquired_in_worker.append(got)
-
-            t = threading.Thread(target=probe_lock)
-            t.start()
-            t.join(timeout=2)
-            lock_free_during_http.append(bool(acquired_in_worker and acquired_in_worker[0]))
-            return []
-
-        with patch.object(_tracker, "scan_ongoing_anime", return_value=[]), \
-             patch.object(_tracker, "get_samehadaku_latest_episodes", side_effect=fake_scrape):
-            res = _tracker.check_ongoing_releases(deep=False, settings={"library_paths": [self.library]})
-
-        self.assertEqual(lock_free_during_http, [True])
-        self.assertEqual(res["checked_count"], 0)
 
 
 class WatchHeartbeatBatchFtsAndMalIndexTests(_IsolatedB4Base):

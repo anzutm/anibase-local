@@ -12,7 +12,6 @@ from unittest.mock import MagicMock, patch
 
 import anibase.constants as constants
 import anibase.crypto as crypto_mod
-import anibase.integrations.samehadaku as samehadaku
 import anibase.metadata as metadata
 import anibase.scanner as scanner
 import anibase.settings as settings_mod
@@ -278,20 +277,6 @@ class BatchB2SecurityTests(unittest.TestCase):
         with patch.object(metadata, "safe_provider_get", return_value=big_resp):
             self.assertFalse(metadata._download_metadata_image("https://s4.anilist.co/big.jpg", dest, max_bytes=1024))
         self.assertFalse(os.path.exists(dest))
-
-    def test_samehadaku_pixeldrain_id_validation_and_strict_host_match(self):
-        with patch.object(samehadaku, "safe_provider_get") as mock_get:
-            self.assertIsNone(samehadaku.get_pixeldrain_file_info("../admin"))
-            self.assertIsNone(samehadaku.get_pixeldrain_file_info("abc/def"))
-            mock_get.assert_not_called()
-
-        # Spoofed URL containing pixeldrain.com in path must NOT be treated as Pixeldrain
-        links = samehadaku._parse_link_elements(
-            '<a href="https://evil.example/pixeldrain.com/u/abc123">FakePD</a>'
-        )
-        self.assertEqual(len(links), 1)
-        self.assertFalse(links[0]["is_pixeldrain"])
-        self.assertIsNone(links[0]["direct_download_url"])
 
     # ------------------------------------------------------------------
     # AUD-21: crypto.py isolated temp USER_DATA_DIR, no silent downgrade, O_EXCL

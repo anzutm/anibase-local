@@ -78,12 +78,11 @@
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="expect" href="#v2RenderReady" blocking="render">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='23') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/samehadaku-downloader.css', v='17') }}">
     {% if request.endpoint in ['studio_page', 'seiyuu_page', 'schedule'] %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/support-pages.css', v='9') }}">
     {% endif %}
     {% block extra_head %}{% endblock %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/topbar.css', v='28') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/topbar.css', v='29') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/spotlight.css', v='10') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/global-mini-player.css', v='8') }}">
 </head>
@@ -123,9 +122,6 @@
             </button>
             <span class="home-micro-sep" aria-hidden="true"></span>
             <div class="home-micro-utils">
-                <button type="button" class="home-micro-icon" data-samehadaku-trigger aria-label="Download Anime" title="Download Anime">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                </button>
                 {% include "_topbar_notifications.html" %}
                 <a href="{{ url_for('settings_page') }}" class="home-micro-icon {% if request.path == '/settings' %}active{% endif %}" aria-label="Settings" title="Settings" {% if request.path == '/settings' %}aria-current="page"{% endif %}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
@@ -156,9 +152,8 @@
 
     <script>
         window.ANIBASE_ACTION_TOKEN = "{{ action_token }}";
-        window.ANIBASE_LENDRIVE_BASE_URL = JSON.parse('{{ (lendrive_base_url or "https://lendrive.web.id") | tojson }}');
     </script>
-    <script src="{{ url_for('static', filename='js/topbar-notifications.js', v='6') }}"></script>
+    <script src="{{ url_for('static', filename='js/topbar-notifications.js', v='7') }}"></script>
     {% include "_spotlight.html" %}
     <script src="{{ url_for('static', filename='js/spotlight.js', v='7') }}"></script>
     {% include "_global_mini_player.html" %}
@@ -184,7 +179,6 @@
       ]
     }
     </script>
-    <script src="{{ url_for('static', filename='js/samehadaku-downloader.js', v='12') }}" defer></script>
     {% block scripts %}{% endblock %}
     <span id="v2RenderReady" hidden></span>
 </body>

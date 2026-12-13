@@ -62,9 +62,6 @@ from anibase.utils import (
     is_public_network_host,
     host_matches_allowlist,
     validate_external_provider_url,
-    get_samehadaku_allowed_hosts,
-    get_lendrive_allowed_hosts,
-    is_lendrive_provider_url,
 )
 from anibase.settings import (
     get_default_settings,
@@ -394,13 +391,6 @@ from anibase.watcher import (
     join_thread_with_timeout,
     join_background_workers,
     should_start_background_workers,
-)
-from anibase.watchlist_tracker import (
-    scan_ongoing_anime,
-    check_ongoing_releases,
-    on_download_completed,
-    quick_download_episode_alert,
-    start_watchlist_tracker_worker,
 )
 from anibase.web import (
     setup_web_app,

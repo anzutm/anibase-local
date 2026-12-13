@@ -99,18 +99,6 @@
                         <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
                         <span>Open &amp; Watch in Library</span>
                     </a>
-                    {% else %}
-                    <button
-                        type="button"
-                        class="ext-btn ext-btn-primary"
-                        data-samehadaku-trigger
-                        data-anime-title="{{ anime.name }}"
-                        data-query="{{ anime.name }}"
-                        title="Search and download episodes"
-                    >
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                        <span>Download Episodes</span>
-                    </button>
                     {% endif %}
 
                     <button type="button" class="ext-btn ext-btn-secondary" id="extCopyTitleBtn" data-title="{{ anime.name }}">
@@ -384,5 +372,4 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/external-anime.js', v='3') }}" defer></script>
-<script src="{{ url_for('static', filename='js/samehadaku-downloader.js', v='11') }}" defer></script>
 {% endblock %}

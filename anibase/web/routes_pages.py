@@ -576,8 +576,6 @@ _STUDIO_PROXY_HOSTS = {
     "cdn.myanimelist.net",
     "s4.anilist.co",
     "img.anili.st",
-    "v2.samehadaku.how",
-    "samehadaku.email",
 }
 
 
