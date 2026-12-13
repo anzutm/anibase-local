@@ -30,13 +30,17 @@ plays with ASS subtitles, and optionally syncs progress to MyAnimeList.
 <details>
 <summary><strong>Inside the library: movies, series, player & profile</strong></summary>
 
-|                      Movies                       |                Anime Detail                 |
-| :-----------------------------------------------: | :-----------------------------------------: |
-| ![Anime Movies](static/assets/v1/AnimeMovies.png) | ![Anime detail](static/assets/v1/Anime.png) |
+|                 Player                 |
+| :------------------------------------: |
+| ![Player](static/assets/v2/Player.png) |
 
-|                 Player                 |           MyAnimeList Profile            |
-| :------------------------------------: | :--------------------------------------: |
-| ![Player](static/assets/v2/Player.png) | ![Profile](static/assets/v1/Profile.png) |
+|                Anime Detail                 |                      Movies                       |
+| :-----------------------------------------: | :-----------------------------------------------: |
+| ![Anime detail](static/assets/v2/Anime.png) | ![Anime Movies](static/assets/v2/AnimeMovies.png) |
+
+|                     Movie Detail                     |           MyAnimeList Profile            |
+| :--------------------------------------------------: | :--------------------------------------: |
+| ![Movie Detail](static/assets/v2/AnimeMovieDetail.png) | ![Profile](static/assets/v2/Profile.png) |
 
 </details>
 
