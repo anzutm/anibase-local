@@ -1514,7 +1514,7 @@ def main():
             if os.name != "nt":
                 try:
                     from anibase.desktop.shell import ensure_linux_desktop_entry
-                    threading.Thread(target=ensure_linux_desktop_entry, daemon=True).start()
+                    ensure_linux_desktop_entry()
                 except Exception:
                     pass
             start_minimized = False

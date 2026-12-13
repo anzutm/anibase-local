@@ -990,6 +990,25 @@ class LinuxDesktopShellCompatibilityTests(unittest.TestCase):
         self.assertIn("--no-default-browser-check", cmd)
         self.assertIn("--class=anibase", cmd)
 
+    def test_ensure_linux_desktop_entry_writes_chromium_app_icon_entry(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with patch("anibase.desktop.shell.os.name", "posix"), \
+                 patch("anibase.desktop.shell.os.path.expanduser", return_value=tmpdir), \
+                 patch("anibase.desktop.shell.ensure_kde_kwin_rule"), \
+                 patch("shutil.which", return_value=None):
+                desktop_shell.ensure_linux_desktop_entry()
+
+            apps_dir = os.path.join(tmpdir, ".local", "share", "applications")
+            main_entry = os.path.join(apps_dir, "anibase.desktop")
+            chromium_entry = os.path.join(apps_dir, "chrome-127.0.0.1___-Default.desktop")
+            self.assertTrue(os.path.isfile(main_entry))
+            self.assertTrue(os.path.isfile(chromium_entry))
+            with open(chromium_entry, encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("Name=AniBase", text)
+            self.assertIn("NoDisplay=true", text)
+            self.assertIn("StartupWMClass=chrome-127.0.0.1___-Default", text)
+
     def test_configure_linux_webkit_memory_applies_balanced_defaults(self):
         mock_ctx = MagicMock()
         mock_settings = MagicMock()

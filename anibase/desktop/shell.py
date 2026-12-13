@@ -415,29 +415,49 @@ def _ensure_linux_desktop_entry_locked():
             else:
                 exec_cmd = f'"{sys.executable}" "{os.path.join(app_dir, "tray_ui.py")}"'
 
+        resolved_icon = dest_icon if os.path.isfile(dest_icon) else (icon_path or "anibase")
         entry_content = (
             "[Desktop Entry]\n"
             "Type=Application\n"
             "Name=AniBase\n"
             "Comment=Private Anime Streaming & Library Management\n"
             f"Exec={exec_cmd}\n"
-            f"Icon={dest_icon if os.path.isfile(dest_icon) else (icon_path or 'anibase')}\n"
+            f"Icon={resolved_icon}\n"
             "Terminal=false\n"
             "Categories=AudioVideo;Video;Player;\n"
             "Keywords=anime;streaming;player;video;\n"
             "StartupWMClass=anibase\n"
         )
-        should_write = True
-        if os.path.isfile(desktop_file):
-            try:
-                with open(desktop_file, "r", encoding="utf-8") as rf:
-                    if rf.read() == entry_content:
-                        should_write = False
-            except OSError:
-                pass
-        if should_write:
-            with open(desktop_file, "w", encoding="utf-8") as f:
-                f.write(entry_content)
+        chromium_app_wm_class = "chrome-127.0.0.1___-Default"
+        chromium_desktop_file = os.path.join(apps_dir, f"{chromium_app_wm_class}.desktop")
+        chromium_entry_content = (
+            "[Desktop Entry]\n"
+            "Type=Application\n"
+            "Name=AniBase\n"
+            "Comment=Private Anime Streaming & Library Management\n"
+            f"Exec={exec_cmd}\n"
+            f"Icon={resolved_icon}\n"
+            "Terminal=false\n"
+            "NoDisplay=true\n"
+            f"StartupWMClass={chromium_app_wm_class}\n"
+        )
+        should_write = False
+        for target_path, target_content in (
+            (desktop_file, entry_content),
+            (chromium_desktop_file, chromium_entry_content),
+        ):
+            needs_update = True
+            if os.path.isfile(target_path):
+                try:
+                    with open(target_path, "r", encoding="utf-8") as rf:
+                        if rf.read() == target_content:
+                            needs_update = False
+                except OSError:
+                    pass
+            if needs_update:
+                with open(target_path, "w", encoding="utf-8") as f:
+                    f.write(target_content)
+                should_write = True
         if should_write or icon_updated:
             try:
                 update_desktop_db = shutil.which("update-desktop-database")

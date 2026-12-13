@@ -873,7 +873,18 @@ def make_desktop_installer_script():
         "Keywords=anime;streaming;player;video;\n"
         "StartupWMClass=anibase\n"
         "EOF\n"
-        'chmod 644 "$APPS_DIR/anibase.desktop"\n'
+        'cat > "$APPS_DIR/chrome-127.0.0.1___-Default.desktop" <<EOF\n'
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        f"Name={APP_NAME}\n"
+        "Comment=Private Anime Streaming & Library Management\n"
+        f'Exec="$INSTALL_DIR/{APP_NAME}"\n'
+        'Icon=$INSTALL_DIR/anibase.png\n'
+        "Terminal=false\n"
+        "NoDisplay=true\n"
+        "StartupWMClass=chrome-127.0.0.1___-Default\n"
+        "EOF\n"
+        'chmod 644 "$APPS_DIR/anibase.desktop" "$APPS_DIR/chrome-127.0.0.1___-Default.desktop"\n'
         'if command -v update-desktop-database >/dev/null 2>&1; then\n'
         '  update-desktop-database "$APPS_DIR" >/dev/null 2>&1 || true\n'
         "fi\n"
@@ -887,7 +898,7 @@ def make_desktop_uninstaller_script():
         "#!/usr/bin/env bash\n"
         "set -e\n"
         'APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"\n'
-        'rm -f "$APPS_DIR/anibase.desktop"\n'
+        'rm -f "$APPS_DIR/anibase.desktop" "$APPS_DIR/chrome-127.0.0.1___-Default.desktop"\n'
         'if command -v update-desktop-database >/dev/null 2>&1; then\n'
         '  update-desktop-database "$APPS_DIR" >/dev/null 2>&1 || true\n'
         "fi\n"
