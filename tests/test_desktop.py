@@ -1000,13 +1000,11 @@ class LinuxDesktopShellCompatibilityTests(unittest.TestCase):
 
             apps_dir = os.path.join(tmpdir, ".local", "share", "applications")
             main_entry = os.path.join(apps_dir, "anibase.desktop")
-            chromium_entry = os.path.join(apps_dir, "chrome-127.0.0.1___-Default.desktop")
             self.assertTrue(os.path.isfile(main_entry))
-            self.assertTrue(os.path.isfile(chromium_entry))
-            with open(chromium_entry, encoding="utf-8") as f:
+            with open(main_entry, encoding="utf-8") as f:
                 text = f.read()
             self.assertIn("Name=AniBase", text)
-            self.assertIn("NoDisplay=true", text)
+            self.assertNotIn("NoDisplay=true", text)
             self.assertIn("StartupWMClass=chrome-127.0.0.1___-Default", text)
 
     def test_configure_linux_webkit_memory_applies_balanced_defaults(self):
