@@ -1,320 +1,334 @@
 {% extends "base.html" %}
-{% block body_class %}support-page about-body{% endblock %}
+{% block body_class %}about-body{% endblock %}
 
-{% block title %}Project Overview - AniBase{% endblock %}
-{% block meta_description %}AniBase turns your local video files into a private, cinematic anime streaming experience with smart metadata, MAL sync, download automation, and a floating mini player.{% endblock %}
+{% block title %}About - AniBase{% endblock %}
+{% block meta_description %}Local anime library manager and player with AniList metadata, subtitle support, MyAnimeList sync, and optional LAN streaming.{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/about.css', v='5') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/about.css', v='14') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/about.css', v='18') }}">
 {% endblock %}
 
 {% block content %}
-<div class="about-page">
-    <div class="about-ambient" aria-hidden="true"></div>
-
-    <!-- Hero Showcase -->
-    <section class="about-hero" aria-labelledby="about-title">
-        <div class="about-hero-copy">
-            <span class="about-eyebrow-pill">
-                <span class="about-eyebrow-dot" aria-hidden="true"></span>
-                <span>Local-First Anime Cinema</span>
+<div class="about-page" id="aboutTop">
+    <!-- Bottom-Right Scroll Progress Bar (Desktop, hides cleanly inside Closing Curtain) -->
+    <aside class="about-scroll-hud" id="aboutScrollHud" aria-hidden="true">
+        <div class="about-hud-progress">
+            <span class="about-hud-label">Scroll</span>
+            <span class="about-hud-track">
+                <span class="about-hud-fill" id="aboutHudFill"></span>
             </span>
-            <h1 id="about-title">Your anime library,<br><em>made cinematic.</em></h1>
-            <p class="about-lede">
-                AniBase transforms the folders on your drive into a private, obsidian-glass streaming workspace—complete with smart metadata, MyAnimeList scrobbling, live airing schedules, built-in downloads, and a persistent mini player.
-            </p>
-            <div class="about-actions">
-                <a class="about-button about-button--primary" href="{{ url_for('index') }}">
-                    <span>Explore Library</span>
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
-                </a>
-                <a class="about-button" href="{{ url_for('schedule') }}">
-                    <span>Airing Schedule</span>
-                </a>
-                <a class="about-button" href="{{ url_for('settings_page') }}">
-                    <span>Open Settings</span>
-                </a>
-            </div>
+            <span class="about-hud-counter" id="aboutHudCounter">01 / 04</span>
         </div>
+    </aside>
 
-        <div class="about-product-preview" aria-hidden="true">
-            <div class="about-preview-frame">
-                <div class="about-preview-bar">
-                    <strong class="about-preview-wordmark">Ani<span>Base</span></strong>
-                    <div class="about-preview-nav">
-                        <span class="is-active">Home</span>
-                        <span>Movies</span>
-                        <span>Schedule</span>
-                        <span>MAL</span>
+    <!-- ================================================================
+         CURTAIN 01 — OPENING HERO (100svh Clip-Path Curtain Stage)
+         ================================================================ -->
+    <div class="about-curtain-wrap about-curtain-wrap--hero about-chapter" id="about-overview" data-chapter="1" data-curtain="hero">
+        <section class="about-curtain-stage about-curtain-stage--hero" aria-labelledby="about-title">
+            {% if poster_wall_columns %}
+            <div class="about-poster-wall" aria-hidden="true">
+                <div class="about-poster-columns">
+                    {% set parallax_speeds = ['0.12', '0.22', '0.32'] %}
+                    {% for col in poster_wall_columns %}
+                    <div class="about-poster-col" data-parallax="{{ parallax_speeds[loop.index0] if loop.index0 < 3 else '0.18' }}">
+                        {% for item in col %}
+                        <div class="about-poster-tile">
+                            <img src="{{ item.url }}" alt="" loading="lazy" decoding="async">
+                        </div>
+                        {% endfor %}
                     </div>
-                    <i class="about-preview-search"></i>
+                    {% endfor %}
                 </div>
-                <div class="about-preview-hero">
-                    <div class="about-preview-copy">
-                        <small>CONTINUE WATCHING</small>
-                        <b>Pick up your story.</b>
-                        <span>Seamless episode switching, AniSkip OP/ED, and instant MAL sync.</span>
-                        <span class="about-preview-button">
-                            <svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-                            Resume Ep 08
-                        </span>
+                <div class="about-poster-mask"></div>
+            </div>
+            {% endif %}
+            <div class="about-spotlight" aria-hidden="true" data-about-spotlight></div>
+
+            <div class="about-hero-inner">
+                <header class="about-masthead" data-curtain-item="0">
+                    <p class="about-eyebrow">About</p>
+                    <div class="about-wordmark-row">
+                        <h1 id="about-title" class="about-wordmark">AniBase</h1>
+                        <span class="about-version">v{{ app_version }}</span>
+                    </div>
+                    <p class="about-lead">
+                        Local anime library manager and player for desktop and LAN. AniBase never re-encodes or alters video content. Renaming and importing happen only when you start them.
+                    </p>
+                    <div class="about-actions">
+                        <a class="about-btn about-btn-primary" href="{{ url_for('index') }}">
+                            <span>Open Library</span>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                        </a>
+                        {% if is_local_client %}
+                        <a class="about-btn about-btn-secondary" href="{{ url_for('settings_page') }}">
+                            <span>Settings</span>
+                        </a>
+                        {% endif %}
+                    </div>
+                </header>
+
+                <div class="about-hero-bottom">
+                    <div class="about-stat-strip" aria-label="Local runtime summary">
+                        <div class="about-stat">
+                            <span class="about-stat-label">Version</span>
+                            <strong class="about-stat-value">v{{ app_version }}</strong>
+                            <span class="about-stat-sub">{{ active_theme_label }}</span>
+                        </div>
+
+                        <div class="about-stat">
+                            <span class="about-stat-label">Library</span>
+                            {% if anime_count is not none %}
+                            <strong class="about-stat-value">{{ anime_count }} anime</strong>
+                            {% if is_local_client and library_paths_count is not none %}
+                            <span class="about-stat-sub">
+                                {% if library_paths_count == 0 %}No folders configured{% elif library_paths_count == 1 %}1 folder{% else %}{{ library_paths_count }} folders{% endif %}
+                            </span>
+                            {% endif %}
+                            {% else %}
+                            <strong class="about-stat-value">&mdash;</strong>
+                            <span class="about-stat-sub">Unavailable</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="about-stat">
+                            <span class="about-stat-label">Runtime</span>
+                            {% if is_local_client %}
+                            <strong class="about-stat-value">Localhost</strong>
+                            <span class="about-stat-sub">
+                                {% if lan_enabled is true %}LAN on{% elif lan_enabled is false %}LAN off{% else %}&mdash;{% endif %}
+                            </span>
+                            {% else %}
+                            <strong class="about-stat-value">LAN Client</strong>
+                            <span class="about-stat-sub">Remote network view</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="about-stat">
+                            <span class="about-stat-label">Integrations</span>
+                            <div class="about-stat-statuses">
+                                <span class="about-status-item{% if mal_connected is true %} is-active{% endif %}">
+                                    {% if mal_connected is true %}
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    <span>MAL connected</span>
+                                    {% elif mal_connected is false %}
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                                    <span>MAL not connected</span>
+                                    {% else %}
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                                    <span>MAL &mdash;</span>
+                                    {% endif %}
+                                </span>
+                                <span class="about-status-item{% if ffmpeg_ready is true %} is-active{% endif %}">
+                                    {% if ffmpeg_ready is true %}
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    <span>FFmpeg ready</span>
+                                    {% elif ffmpeg_ready is false %}
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                                    <span>FFmpeg not found</span>
+                                    {% else %}
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                                    <span>FFmpeg &mdash;</span>
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="about-scroll-cue-wrap">
+                        <a href="#about-privacy" class="about-scroll-cue" id="aboutScrollCue">
+                            <span>Scroll down</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+                        </a>
                     </div>
                 </div>
-                <div class="about-preview-row">
-                    <i></i><i></i><i></i><i></i><i></i>
+            </div>
+        </section>
+    </div>
+
+    <!-- ================================================================
+         CURTAIN 02 — LOCAL & PRIVACY (Borderless Editorial Curtain Reveal)
+         ================================================================ -->
+    <div class="about-curtain-wrap about-curtain-wrap--privacy about-chapter" id="about-privacy" data-chapter="2" data-curtain="reveal">
+        <section class="about-curtain-stage about-curtain-stage--surface" aria-labelledby="about-privacy-title">
+            <div class="about-spotlight" aria-hidden="true" data-about-spotlight></div>
+            <div class="about-privacy-inner">
+                <div class="about-privacy-head" data-curtain-item="0">
+                    <p class="about-eyebrow">Local &amp; Privacy</p>
+                    <h2 id="about-privacy-title" class="about-privacy-title">Local by default</h2>
+                </div>
+
+                <div class="about-statement-grid" data-curtain-item="1">
+                    <article class="about-statement">
+                        <span class="about-statement-idx" aria-hidden="true">01</span>
+                        <h3>No account, no AniBase server.</h3>
+                        <p>Library data, thumbnails, and watch history live in the AniBase data folder on this computer. Outside requests are metadata lookups, update checks, and services you turn on.</p>
+                    </article>
+
+                    <article class="about-statement">
+                        <span class="about-statement-idx" aria-hidden="true">02</span>
+                        <h3>LAN access is optional.</h3>
+                        <p>LAN access is off by default. Phones, tablets, and other computers on your network can watch when enabled. Settings and folder changes stay on this computer.</p>
+                    </article>
+
+                    <article class="about-statement">
+                        <span class="about-statement-idx" aria-hidden="true">03</span>
+                        <h3>Sign-ins stay local.</h3>
+                        <p>MyAnimeList tokens are encrypted on this computer (Windows DPAPI on Windows, local vault key on Linux) and stored with private file permissions.</p>
+                    </article>
                 </div>
             </div>
+        </section>
+    </div>
 
-            <div class="about-preview-float about-preview-float--progress">
-                <span>MINI PLAYER &middot; SYNCED</span>
-                <strong>Episode 08 &bull; 14:40</strong>
-                <i><b></b></i>
+    <!-- ================================================================
+         EDITORIAL SHEET — CAPABILITIES & ARCHITECTURE (Sticky Left Rail)
+         ================================================================ -->
+    <div class="about-editorial-sheet" id="aboutEditorialSheet">
+        <div class="about-sections">
+            <!-- Capabilities -->
+            <section class="about-section about-chapter" id="about-capabilities" data-chapter="3" aria-labelledby="about-capabilities-title">
+                <div class="about-section-head">
+                    <p class="about-eyebrow">Capabilities</p>
+                    <h2 id="about-capabilities-title">What AniBase includes</h2>
+                </div>
+
+                <ol class="about-cap-list">
+                    <li class="about-cap-item">
+                        <span class="about-cap-num" aria-hidden="true">01</span>
+                        <div class="about-cap-body">
+                            <h3>Library &amp; Playback</h3>
+                            <p>Reads your anime and movie folders as they are. Plays with subtitles, intro and ending skip, a mini player, and handoff to VLC or mpv.</p>
+                            <p class="about-cap-tags">Plyr<span aria-hidden="true">&middot;</span>FFmpeg<span aria-hidden="true">&middot;</span>AniSkip</p>
+                        </div>
+                    </li>
+
+                    <li class="about-cap-item">
+                        <span class="about-cap-num" aria-hidden="true">02</span>
+                        <div class="about-cap-body">
+                            <h3>Metadata &amp; Discovery</h3>
+                            <p>Posters, synopses, cast, studios, and trailers from AniList, with Jikan and Tenrai as fallbacks. Studio, Seiyuu, Movies, and External Anime pages, plus Ctrl+K search.</p>
+                            <p class="about-cap-tags">AniList<span aria-hidden="true">&middot;</span>Jikan<span aria-hidden="true">&middot;</span>Tenrai</p>
+                        </div>
+                    </li>
+
+                    <li class="about-cap-item">
+                        <span class="about-cap-num" aria-hidden="true">03</span>
+                        <div class="about-cap-body">
+                            <h3>MyAnimeList Sync</h3>
+                            <p>Optional. Updates your episode progress as you watch, holds updates while offline, and matches your list against local folders.</p>
+                            <p class="about-cap-tags">OAuth 2.0<span aria-hidden="true">&middot;</span>Offline queue</p>
+                        </div>
+                    </li>
+
+                    <li class="about-cap-item">
+                        <span class="about-cap-num" aria-hidden="true">04</span>
+                        <div class="about-cap-body">
+                            <h3>Schedule &amp; Alerts</h3>
+                            <p>Weekly airing times in your timezone, with countdowns, library matching, a watchlist, and new-episode notifications.</p>
+                        </div>
+                    </li>
+
+                    <li class="about-cap-item">
+                        <span class="about-cap-num" aria-hidden="true">05</span>
+                        <div class="about-cap-body">
+                            <h3>Download Hub</h3>
+                            <p>Searches configured providers, downloads episodes, and files them into matching anime folders. A folder watcher imports files you add yourself.</p>
+                        </div>
+                    </li>
+
+                    <li class="about-cap-item">
+                        <span class="about-cap-num" aria-hidden="true">06</span>
+                        <div class="about-cap-body">
+                            <h3>Backup &amp; Maintenance</h3>
+                            <p>Cache cleanup, database vacuum, and JSON export and restore for settings, history, mappings, and reviews.</p>
+                        </div>
+                    </li>
+
+                    <li class="about-cap-item">
+                        <span class="about-cap-num" aria-hidden="true">07</span>
+                        <div class="about-cap-body">
+                            <h3>Desktop &amp; Appearance</h3>
+                            <p>Native window for Linux and Windows with tray and update checks. Four accent themes. Optional Discord Rich Presence.</p>
+                        </div>
+                    </li>
+                </ol>
+            </section>
+
+            <!-- Architecture -->
+            <section class="about-section about-chapter" id="about-architecture" data-chapter="4" aria-labelledby="about-arch-title">
+                <div class="about-section-head">
+                    <p class="about-eyebrow">Architecture</p>
+                    <h2 id="about-arch-title">Technical stack</h2>
+                </div>
+
+                <dl class="about-kv-table">
+                    <div class="about-kv-row">
+                        <dt>Backend</dt>
+                        <dd>Python, Flask, Jinja2</dd>
+                    </div>
+                    <div class="about-kv-row">
+                        <dt>Database</dt>
+                        <dd>SQLite, FTS5</dd>
+                    </div>
+                    <div class="about-kv-row">
+                        <dt>Playback &amp; Subtitles</dt>
+                        <dd>Plyr, FFmpeg, ffprobe, SubtitlesOctopus, AniSkip</dd>
+                    </div>
+                    <div class="about-kv-row">
+                        <dt>Metadata</dt>
+                        <dd>AniList, Jikan, Tenrai</dd>
+                    </div>
+                    <div class="about-kv-row">
+                        <dt>Integrations</dt>
+                        <dd>MyAnimeList OAuth 2.0, Discord Rich Presence (pypresence)</dd>
+                    </div>
+                    <div class="about-kv-row">
+                        <dt>Desktop &amp; Tray</dt>
+                        <dd>pywebview (Edge WebView2 on Windows, WebKit2GTK / Qt on Linux), GTK AppIndicator3 / PySide6 tray, GitHub Releases updater</dd>
+                    </div>
+                </dl>
+            </section>
+        </div>
+    </div>
+
+    <!-- ================================================================
+         CURTAIN 03 — QUIET V2 CURTAIN CLOSING & COLOPHON
+         ================================================================ -->
+    <div class="about-curtain-wrap about-curtain-wrap--closing" id="aboutCurtainWrap" data-curtain="reveal">
+        <footer class="about-curtain-stage about-curtain-stage--surface" aria-labelledby="about-closing-title">
+            <div class="about-closing-inner">
+                <div class="about-closing-main">
+                    <p class="about-eyebrow" data-curtain-item="0">Library</p>
+                    <h2 id="about-closing-title" class="about-closing-heading" data-curtain-item="0">Open your library</h2>
+                    <div class="about-actions" data-curtain-item="1">
+                        <a href="{{ url_for('index') }}" class="about-btn about-btn-secondary">
+                            <span>Open Library</span>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                        </a>
+                        {% if is_local_client %}
+                        <a href="{{ url_for('settings_page') }}" class="about-btn about-btn-ghost">
+                            <span>Settings</span>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="about-curtain-bar">
+                    <span class="about-colophon-brand">&copy; 2026 AniBase<span class="about-sep" aria-hidden="true">&middot;</span><span class="about-tabular">v{{ app_version }}</span><span class="about-sep" aria-hidden="true">&middot;</span>MIT License</span>
+
+                    <a href="#aboutTop" class="about-back-top">
+                        <span>Back to top</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+                    </a>
+                </div>
             </div>
-
-            <div class="about-preview-float about-preview-float--local">
-                <i aria-hidden="true"></i>
-                <span><strong>Local &amp; LAN Ready</strong><small>Zero cloud lock-in</small></span>
-            </div>
-        </div>
-    </section>
-
-    <!-- Core Principles Strip -->
-    <section class="about-principles" aria-label="AniBase principles">
-        <article>
-            <strong>01</strong>
-            <span>Local-First</span>
-            <small>Video files stay untouched on your own storage.</small>
-        </article>
-        <article>
-            <strong>02</strong>
-            <span>No Forced Accounts</span>
-            <small>Open and watch immediately; MAL &amp; Discord stay optional.</small>
-        </article>
-        <article>
-            <strong>03</strong>
-            <span>Desktop &amp; LAN</span>
-            <small>Native desktop shell or stream smoothly to nearby devices.</small>
-        </article>
-        <article>
-            <strong>04</strong>
-            <span>Built for Anime</span>
-            <small>Episodes, movies, seiyuu, studios, schedules &amp; AniSkip.</small>
-        </article>
-    </section>
-
-    <!-- Everyday Flow -->
-    <section class="about-story" aria-labelledby="about-story-title">
-        <div class="about-section-intro">
-            <p class="about-kicker">The everyday flow</p>
-            <h2 id="about-story-title">From folder to screen,<br>without the friction.</h2>
-            <p>AniBase keeps every part of your collection fast and transparent while giving local media the polish of a modern streaming platform.</p>
-        </div>
-
-        <div class="about-story-steps">
-            <article>
-                <span class="about-step-number">01</span>
-                <div>
-                    <h3>Connect local folders or download directly</h3>
-                    <p>Point AniBase at one or more anime libraries plus a dedicated movies folder, or grab new episodes straight from the integrated Download Hub and Auto Import watcher.</p>
-                </div>
-                <span class="about-step-tag">Scan &amp; Import</span>
-            </article>
-            <article>
-                <span class="about-step-number">02</span>
-                <div>
-                    <h3>Explore rich anime, studio &amp; seiyuu profiles</h3>
-                    <p>AniList, Jikan, and Tenrai fallback enrich every folder with high-res posters, synopses, trailers, related franchises, studios, voice actors, and weekly broadcast countdowns.</p>
-                </div>
-                <span class="about-step-tag">Smart Metadata</span>
-            </article>
-            <article>
-                <span class="about-step-number">03</span>
-                <div>
-                    <h3>Watch, multitask &amp; auto-scrobble</h3>
-                    <p>Resume from Continue Watching, skip intros with AniSkip, keep watching via the floating Global Mini Player while browsing, and sync progress automatically to MyAnimeList.</p>
-                </div>
-                <span class="about-step-tag">Sync &amp; Resume</span>
-            </article>
-        </div>
-    </section>
-
-    <!-- Capabilities Bento Grid -->
-    <section class="about-capabilities" aria-labelledby="about-capabilities-title">
-        <header class="about-section-heading">
-            <div>
-                <p class="about-kicker">Designed around watching</p>
-                <h2 id="about-capabilities-title">Everything important,<br>nothing in the way.</h2>
-            </div>
-            <p>Purpose-built capabilities covering playback, tracking, discovery, downloads, and long-term library care.</p>
-        </header>
-
-        <div class="about-bento">
-            <article class="about-bento-card about-bento-card--wide">
-                <span class="about-card-index">01 / Cinema Playback</span>
-                <div class="about-player-glyph" aria-hidden="true">
-                    <span class="about-play-disc">
-                        <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-                    </span>
-                </div>
-                <div>
-                    <h3>Cinema Player &amp; Floating Mini Player</h3>
-                    <p>Distraction-free Plyr playback with FFmpeg subtitle extraction, AniSkip OP/ED skip, frame screenshots, custom shortcuts, external player handoff, and a draggable Global Mini Player that follows you across pages.</p>
-                </div>
-                <ul class="about-chip-list">
-                    <li><span></span>AniSkip OP/ED</li>
-                    <li><span></span>Global Mini Player</li>
-                    <li><span></span>FFmpeg Subtitles</li>
-                    <li><span></span>External Players</li>
-                </ul>
-            </article>
-
-            <article class="about-bento-card about-bento-card--narrow">
-                <span class="about-card-index">02 / MyAnimeList &amp; Continuity</span>
-                <div class="about-progress-demo" aria-hidden="true">
-                    <span><i></i></span>
-                    <strong>8 of 12 episodes</strong>
-                    <small>Auto-scrobbled to MAL &bull; Offline queue safe</small>
-                </div>
-                <div>
-                    <h3>Live MAL Sync &amp; Profile</h3>
-                    <p>Connect via OAuth 2.0 for automatic episode scrobbling with offline retry queues, personal watch-time stats, score breakdowns, and quick +1 progress updates.</p>
-                </div>
-            </article>
-
-            <article class="about-bento-card about-bento-card--narrow">
-                <span class="about-card-index">03 / Schedule &amp; Discovery</span>
-                <div class="about-schedule-demo" aria-hidden="true">
-                    <i>MON</i><i>TUE</i><i class="is-current">WED</i><i>THU</i><i>FRI</i>
-                </div>
-                <div>
-                    <h3>Live Schedule &amp; Deep Discovery</h3>
-                    <p>Track weekly broadcasts with live countdowns and watchlist alerts, plus explore dedicated Studio, Seiyuu, Movies, and External Discovery pages.</p>
-                </div>
-            </article>
-
-            <article class="about-bento-card about-bento-card--wide">
-                <span class="about-card-index">04 / Download Hub &amp; Automation</span>
-                <div>
-                    <h3>Built-in Download Hub &amp; Auto Import</h3>
-                    <p>Search and queue episodes directly inside AniBase with background download tracking, paired with an automatic folder watcher that matches, renames, and moves completed downloads into the right anime folder.</p>
-                </div>
-                <ul class="about-chip-list">
-                    <li><span></span>Samehadaku &amp; Lendrive</li>
-                    <li><span></span>Folder Watcher</li>
-                    <li><span></span>Title Mappings</li>
-                    <li><span></span>Manual Resolution</li>
-                </ul>
-            </article>
-
-            <article class="about-bento-card about-bento-card--half">
-                <span class="about-card-index">05 / Maintenance &amp; Backup</span>
-                <div>
-                    <h3>Storage Care &amp; Selective Backup</h3>
-                    <p>Inspect cache sizes, clear orphan thumbnails or subtitles, vacuum SQLite, and export or selectively restore settings, watch history, mappings, and reviews in JSON.</p>
-                </div>
-                <ul class="about-chip-list">
-                    <li><span></span>Orphan Cleanup</li>
-                    <li><span></span>SQLite Vacuum</li>
-                    <li><span></span>JSON Backup v2</li>
-                </ul>
-            </article>
-
-            <article class="about-bento-card about-bento-card--half">
-                <span class="about-card-index">06 / Desktop &amp; Presence</span>
-                <div>
-                    <h3>Native Shell, Themes &amp; Discord RPC</h3>
-                    <p>Run AniBase as a standalone desktop app with built-in release update checks, switch obsidian accent themes live, and optionally share what you're watching on Discord.</p>
-                </div>
-                <ul class="about-chip-list">
-                    <li><span></span>Desktop Updater</li>
-                    <li><span></span>3 Obsidian Themes</li>
-                    <li><span></span>Discord Rich Presence</li>
-                </ul>
-            </article>
-        </div>
-    </section>
-
-    <!-- Private LAN Section -->
-    <section class="about-local" aria-labelledby="about-local-title">
-        <div class="about-local-visual" aria-hidden="true">
-            <div class="about-orbit about-orbit--one"></div>
-            <div class="about-orbit about-orbit--two"></div>
-            <div class="about-local-core"><span>AniBase</span></div>
-            <span class="about-node about-node--desktop">Desktop App</span>
-            <span class="about-node about-node--mobile">LAN Mobile</span>
-            <span class="about-node about-node--player">Mini Player</span>
-        </div>
-        <div class="about-local-copy">
-            <p class="about-kicker">Private by design</p>
-            <h2 id="about-local-title">Your home network.<br>Your collection.</h2>
-            <p>
-                AniBase is crafted for your personal machine and trusted local network—never public cloud hosting. Tokens are encrypted locally, actions are CSRF-protected, and your library remains 100% yours.
-            </p>
-            <div class="about-local-points">
-                <span><i></i> Files remain untouched on your local storage</span>
-                <span><i></i> Smooth streaming across phones, tablets &amp; PCs on LAN</span>
-                <span><i></i> Encrypted local credentials &amp; protected action tokens</span>
-            </div>
-        </div>
-    </section>
-
-    <!-- Under the Surface Architecture -->
-    <section class="about-foundation" aria-labelledby="about-foundation-title">
-        <header class="about-section-heading">
-            <div>
-                <p class="about-kicker">Under the surface</p>
-                <h2 id="about-foundation-title">Pragmatic stack,<br>modular architecture.</h2>
-            </div>
-            <p>Lightweight, inspectable local components engineered to stay responsive even on large multi-drive anime libraries.</p>
-        </header>
-        <div class="about-foundation-grid">
-            <article>
-                <span>CORE</span>
-                <h3>Flask + Jinja2</h3>
-                <p>Modular blueprint routes, fast server-rendered templates, and clean JSON APIs.</p>
-            </article>
-            <article>
-                <span>DATA &amp; SECURITY</span>
-                <h3>SQLite + Crypto</h3>
-                <p>Local watch history, metadata index, selective backups, and encrypted token storage.</p>
-            </article>
-            <article>
-                <span>METADATA</span>
-                <h3>AniList + Jikan + Tenrai</h3>
-                <p>Multi-provider enrichment with automatic fallback for artwork, cast, studios, and schedules.</p>
-            </article>
-            <article>
-                <span>MEDIA ENGINE</span>
-                <h3>Plyr + FFmpeg + AniSkip</h3>
-                <p>Subtitle extraction, thumbnail generation, OP/ED skip markers, and external player handoff.</p>
-            </article>
-            <article>
-                <span>ECOSYSTEM</span>
-                <h3>MAL OAuth + Discord RPC</h3>
-                <p>Resilient auto-scrobbling with offline queue resync and optional Rich Presence.</p>
-            </article>
-            <article>
-                <span>DESKTOP &amp; AUTOMATION</span>
-                <h3>Desktop Shell + Watcher</h3>
-                <p>Native window wrapper, update checker, background Download Hub, and Auto Import.</p>
-            </article>
-        </div>
-    </section>
-
-    <!-- Closing CTA -->
-    <section class="about-closing" aria-labelledby="about-closing-title">
-        <p class="about-kicker">Built for the collection you care about</p>
-        <h2 id="about-closing-title">A personal screening room.<br><em>Not another platform.</em></h2>
-        <p>Fast for everyday watching, rich when you want to explore, and always completely yours.</p>
-        <div class="about-actions about-actions--center">
-            <a class="about-button about-button--primary" href="{{ url_for('index') }}">
-                <span>Enter AniBase</span>
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
-            </a>
-            <a class="about-button" href="{{ url_for('mal_profile_page') }}">
-                <span>MAL Profile</span>
-            </a>
-        </div>
-    </section>
+        </footer>
+    </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/about.js', v='9') }}" defer></script>
 {% endblock %}

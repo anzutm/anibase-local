@@ -177,8 +177,7 @@
         padding-top: 80px;
     }
 
-    .support-page:has(.schedule-page) > main,
-    .support-page.about-body > main {
+    .support-page:has(.schedule-page) > main {
         padding-top: 0;
     }
 }

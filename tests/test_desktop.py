@@ -31,20 +31,6 @@ class DesktopApiTests(unittest.TestCase):
         self.mock_window = MagicMock()
         self.api = DesktopApi(self.mock_window)
 
-    def test_minimize_delegates_to_window(self):
-        self.api.minimize()
-        self.mock_window.minimize.assert_called_once()
-
-    def test_toggle_maximize_restores_when_maximized(self):
-        desktop_shell._window_state["maximized"] = True
-        self.api.toggle_maximize()
-        self.mock_window.restore.assert_called_once()
-
-    def test_toggle_maximize_maximizes_when_not_maximized(self):
-        desktop_shell._window_state["maximized"] = False
-        self.api.toggle_maximize()
-        self.mock_window.maximize.assert_called_once()
-
     def test_toggle_fullscreen(self):
         # toggle_fullscreen now offloads to a background thread to avoid UI-thread deadlock.
         # We patch toggle_desktop_fullscreen and verify it is called (via thread).
@@ -106,49 +92,13 @@ class DesktopApiTests(unittest.TestCase):
         desktop_shell._window_state["fullscreen"] = False
         desktop_shell._window_state["width"] = 1400
         desktop_shell._window_state["height"] = 900
-        desktop_shell._window_state["zoom"] = 1.25
         state = self.api.get_state()
         self.assertEqual(state, {
             "maximized": False,
             "fullscreen": False,
             "width": 1400,
             "height": 900,
-            "zoom": 1.25,
         })
-
-    def test_api_zoom_controls(self):
-        self.api.reset_zoom()
-        self.assertAlmostEqual(self.api.get_zoom(), 1.0)
-
-        # Zoom in step
-        res = self.api.zoom_in()
-        self.assertAlmostEqual(res["factor"], 1.10)
-        self.assertAlmostEqual(self.api.get_zoom(), 1.10)
-
-        # Next zoom in step
-        res = self.api.zoom_in()
-        self.assertAlmostEqual(res["factor"], 1.25)
-
-        # Zoom out step
-        res = self.api.zoom_out()
-        self.assertAlmostEqual(res["factor"], 1.10)
-
-        # Reset zoom
-        res = self.api.reset_zoom()
-        self.assertAlmostEqual(res["factor"], 1.0)
-        self.assertAlmostEqual(self.api.get_zoom(), 1.0)
-
-    def test_api_set_zoom_clamps(self):
-        # Exceeds max (3.0)
-        res = self.api.set_zoom(5.0)
-        self.assertAlmostEqual(res["factor"], 3.0)
-
-        # Below min (0.5)
-        res = self.api.set_zoom(0.1)
-        self.assertAlmostEqual(res["factor"], 0.5)
-
-        # Reset back
-        self.api.reset_zoom()
 
     def test_configure_webview2_settings(self):
         mock_win = MagicMock()
@@ -160,40 +110,27 @@ class DesktopApiTests(unittest.TestCase):
         mock_win.native.webview = mock_webview_ctrl
         mock_win.native.InvokeRequired = False
 
-        desktop_shell._window_state["zoom"] = 1.25
         with patch("os.name", "nt"):
             res = desktop_shell.configure_webview2_settings(mock_win)
         self.assertTrue(res)
         self.assertTrue(mock_settings.AreBrowserAcceleratorKeysEnabled)
-        self.assertFalse(mock_settings.IsZoomControlEnabled)
-        desktop_shell._window_state["zoom"] = 1.0
+        self.assertTrue(mock_settings.IsZoomControlEnabled)
 
-    @patch("anibase.desktop.shell.get_window_hwnd", return_value=12345)
-    def test_set_desktop_fullscreen_win32_thickframe(self, mock_hwnd):
+    def test_set_desktop_fullscreen_toggles_native_state(self):
         mock_win = MagicMock()
-        mock_win.native.InvokeRequired = False
         mock_win.native.is_fullscreen = False
 
-        with patch("anibase.desktop.shell.desktop_window", mock_win), \
-             patch("os.name", "nt"), \
-             patch("ctypes.windll", create=True) as mock_windll, \
-             patch("anibase.desktop.shell.apply_windows_11_attributes") as mock_apply_w11:
-            mock_user32 = MagicMock()
-            # Current style has WS_THICKFRAME (0x00040000)
-            mock_user32.GetWindowLongW.return_value = 0x10040000
-            mock_windll.user32 = mock_user32
-
+        with patch("anibase.desktop.shell.desktop_window", mock_win):
             desktop_shell._window_state["fullscreen"] = False
             desktop_shell.set_desktop_fullscreen(True)
             self.assertTrue(desktop_shell._window_state["fullscreen"])
-            # WS_THICKFRAME cleared
-            mock_user32.SetWindowLongW.assert_called_once_with(12345, -16, 0x10000000)
+            mock_win.toggle_fullscreen.assert_called_once()
 
-            # Exiting fullscreen
             mock_win.native.is_fullscreen = True
+            mock_win.toggle_fullscreen.reset_mock()
             desktop_shell.set_desktop_fullscreen(False)
             self.assertFalse(desktop_shell._window_state["fullscreen"])
-            mock_apply_w11.assert_called_once_with(12345)
+            mock_win.toggle_fullscreen.assert_called_once()
 
 
 class WindowStateTests(unittest.TestCase):
@@ -205,7 +142,6 @@ class WindowStateTests(unittest.TestCase):
                 "width": 1400,
                 "height": 900,
                 "maximized": True,
-                "zoom": 1.25,
             }
         }
         with patch("anibase.desktop.shell.load_settings", return_value=mock_settings), \
@@ -216,7 +152,6 @@ class WindowStateTests(unittest.TestCase):
             self.assertEqual(desktop_shell._window_state["x"], 100)
             self.assertEqual(desktop_shell._window_state["y"], 150)
             self.assertTrue(desktop_shell._window_state["maximized"])
-            self.assertEqual(desktop_shell._window_state["zoom"], 1.25)
 
     def test_save_current_window_state(self):
         saved_dict = {}
@@ -234,14 +169,13 @@ class WindowStateTests(unittest.TestCase):
              patch("anibase.desktop.shell.save_settings", side_effect=fake_save):
             desktop_shell._window_state["maximized"] = False
             desktop_shell._window_state["fullscreen"] = False
-            desktop_shell._window_state["zoom"] = 1.10
             save_current_window_state()
             self.assertIn("desktop_window", saved_dict)
             self.assertEqual(saved_dict["desktop_window"]["width"], 1350)
             self.assertEqual(saved_dict["desktop_window"]["height"], 850)
             self.assertEqual(saved_dict["desktop_window"]["x"], 200)
             self.assertEqual(saved_dict["desktop_window"]["y"], 100)
-            self.assertEqual(saved_dict["desktop_window"]["zoom"], 1.10)
+            self.assertFalse(saved_dict["desktop_window"]["maximized"])
 
     def test_on_window_closing_intercepts_when_tray_enabled(self):
         mock_win = MagicMock()
@@ -273,19 +207,16 @@ class WindowStateTests(unittest.TestCase):
         desktop_shell._is_shutting_down = False
 
     def test_on_window_fullscreened(self):
-        mock_win = MagicMock()
-        with patch("anibase.desktop.shell.desktop_window", mock_win):
-            on_window_fullscreened()
-            self.assertTrue(desktop_shell._window_state["fullscreen"])
-            mock_win.evaluate_js.assert_called_once()
+        desktop_shell._window_state["fullscreen"] = False
+        on_window_fullscreened()
+        self.assertTrue(desktop_shell._window_state["fullscreen"])
 
     def test_on_window_restored(self):
-        mock_win = MagicMock()
-        with patch("anibase.desktop.shell.desktop_window", mock_win):
-            on_window_restored()
-            self.assertFalse(desktop_shell._window_state["maximized"])
-            self.assertFalse(desktop_shell._window_state["fullscreen"])
-            mock_win.evaluate_js.assert_called_once()
+        desktop_shell._window_state["maximized"] = True
+        desktop_shell._window_state["fullscreen"] = True
+        on_window_restored()
+        self.assertFalse(desktop_shell._window_state["maximized"])
+        self.assertFalse(desktop_shell._window_state["fullscreen"])
 
 
 class Windows11DWMTests(unittest.TestCase):
@@ -294,20 +225,13 @@ class Windows11DWMTests(unittest.TestCase):
              patch("ctypes.windll", create=True) as mock_windll:
             mock_dwmapi = MagicMock()
             mock_dwmapi.DwmSetWindowAttribute.return_value = 0
-            mock_user32 = MagicMock()
-            mock_user32.GetWindowLongW.return_value = 0x10000000
             mock_windll.dwmapi = mock_dwmapi
-            mock_windll.user32 = mock_user32
 
             apply_windows_11_attributes(12345)
 
-            # Assert DWM calls for dark mode (20), corner preference (33), border color (34)
+            # Assert DWM dark mode (20) is applied for the native OS title bar
             calls = [c[0][1] for c in mock_dwmapi.DwmSetWindowAttribute.call_args_list]
-            self.assertIn(20, calls)
-            self.assertIn(33, calls)
-            self.assertIn(34, calls)
-            # Assert Win32 SetWindowLongW was called to add WS_THICKFRAME
-            mock_user32.SetWindowLongW.assert_called_once()
+            self.assertEqual(calls, [20])
 
 
 class DesktopWebIntegrationTests(unittest.TestCase):
@@ -398,20 +322,17 @@ class DesktopWebIntegrationTests(unittest.TestCase):
             self.assertEqual(res_shutdown.status_code, 200)
             self.assertTrue(res_shutdown.get_json().get("ok"))
 
-    def test_titlebar_rendered_in_base_template(self):
+    def test_native_titlebar_and_desktop_shell_in_base_template(self):
         resp = self.client.get("/")
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
-        self.assertIn('class="desktop-titlebar pywebview-drag-region"', html)
-        self.assertIn("desktop-titlebar.css", html)
-        self.assertIn("desktop-titlebar.js", html)
-        self.assertIn('id="desktopBtnMin"', html)
-        self.assertIn('id="desktopBtnMax"', html)
-        self.assertIn('id="desktopBtnClose"', html)
-        self.assertIn('id="desktopTitlebarTitle"', html)
-        self.assertIn('id="desktopSplash"', html)
+        self.assertNotIn('class="desktop-titlebar', html)
+        self.assertNotIn("desktop-titlebar.css", html)
+        self.assertNotIn("desktop-titlebar.js", html)
+        self.assertNotIn('id="desktopSplash"', html)
+        self.assertIn("desktop-shell.js", html)
 
-    def test_anime_detail_includes_desktop_titlebar(self):
+    def test_anime_detail_uses_desktop_shell_without_titlebar(self):
         lib_dir = os.path.join(self.temp_dir.name, "Anime")
         anime_dir = os.path.join(lib_dir, "TestAnime")
         os.makedirs(anime_dir, exist_ok=True)
@@ -429,9 +350,9 @@ class DesktopWebIntegrationTests(unittest.TestCase):
         resp = self.client.get("/anime/TestAnime")
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
-        self.assertIn('class="desktop-titlebar pywebview-drag-region"', html)
-        self.assertIn("desktop-titlebar.css", html)
-        self.assertIn("desktop-titlebar.js", html)
+        self.assertNotIn('class="desktop-titlebar', html)
+        self.assertNotIn("desktop-titlebar.css", html)
+        self.assertIn("desktop-shell.js", html)
 
     def test_missing_anime_renders_styled_404(self):
         resp = self.client.get("/anime/NonExistentAnime12345")
@@ -439,7 +360,7 @@ class DesktopWebIntegrationTests(unittest.TestCase):
         html = resp.get_data(as_text=True)
         self.assertIn("Anime Folder Not Found", html)
         self.assertIn("NonExistentAnime12345", html)
-        self.assertIn("desktop-titlebar.css", html)
+        self.assertIn("desktop-shell.js", html)
 
     def test_settings_page_renders_desktop_options(self):
         resp = self.client.get("/settings")
@@ -471,11 +392,12 @@ class DesktopWebIntegrationTests(unittest.TestCase):
         # Preserved desktop_window
         self.assertEqual(updated.get("desktop_window", {}).get("width"), 1400)
 
-    def test_build_assets_include_desktop_titlebar(self):
-        self.assertIn("templates/_desktop_titlebar.html", build.REQUIRED_ASSETS)
+    def test_build_assets_include_desktop_shell_and_exclude_titlebar(self):
+        self.assertNotIn("templates/_desktop_titlebar.html", build.REQUIRED_ASSETS)
+        self.assertNotIn("static/css/desktop-titlebar.css", build.REQUIRED_ASSETS)
+        self.assertNotIn("static/js/desktop-titlebar.js", build.REQUIRED_ASSETS)
+        self.assertIn("static/js/desktop-shell.js", build.REQUIRED_ASSETS)
         self.assertIn("templates/anime_not_found.html", build.REQUIRED_ASSETS)
-        self.assertIn("static/css/desktop-titlebar.css", build.REQUIRED_ASSETS)
-        self.assertIn("static/js/desktop-titlebar.js", build.REQUIRED_ASSETS)
 
     def test_configure_webview2_enhanced_settings(self):
         mock_win = MagicMock()
@@ -491,7 +413,7 @@ class DesktopWebIntegrationTests(unittest.TestCase):
             res = desktop_shell.configure_webview2_settings(mock_win)
         self.assertTrue(res)
         self.assertTrue(mock_settings.AreBrowserAcceleratorKeysEnabled)
-        self.assertFalse(mock_settings.IsZoomControlEnabled)
+        self.assertTrue(mock_settings.IsZoomControlEnabled)
         self.assertFalse(mock_settings.IsStatusBarEnabled)
         self.assertFalse(mock_settings.IsSwipeNavigationEnabled)
         self.assertFalse(mock_settings.AreDefaultContextMenusEnabled)
@@ -517,13 +439,19 @@ class DesktopWebIntegrationTests(unittest.TestCase):
             mock_user32.SetForegroundWindow.assert_called_once_with(54321)
             mock_user32.BringWindowToTop.assert_called_once_with(54321)
 
-    def test_desktop_titlebar_css_spacing_and_spacer(self):
-        css_path = os.path.join(build.PROJECT_ROOT, "static", "css/desktop-titlebar.css")
-        with open(css_path, "r", encoding="utf-8") as f:
-            css_text = f.read()
-        self.assertIn("padding-top: 32px", css_text)
-        self.assertIn("body.is-desktop-app #anibaseTopbar", css_text)
-        self.assertIn("top: 44px", css_text)
+    def test_create_desktop_window_uses_native_frame(self):
+        mock_win = MagicMock()
+        with patch("anibase.desktop.shell.configure_webview2_environment"), \
+             patch("anibase.desktop.shell.load_saved_window_state"), \
+             patch("anibase.desktop.shell.webview.create_window", return_value=mock_win) as mock_create, \
+             patch("anibase.desktop.shell.load_settings", return_value={"desktop_start_minimized": False}):
+            desktop_shell.create_desktop_window("http://127.0.0.1:5000/")
+            mock_create.assert_called_once()
+            kwargs = mock_create.call_args.kwargs
+            self.assertFalse(kwargs.get("frameless"))
+            self.assertNotIn("easy_drag", kwargs)
+            self.assertEqual(kwargs.get("title"), "AniBase")
+            self.assertEqual(kwargs.get("background_color"), "#141414")
 
     def test_reset_desktop_window(self):
         mock_win = MagicMock()
@@ -1091,7 +1019,6 @@ class LinuxDesktopShellCompatibilityTests(unittest.TestCase):
 
         with patch("anibase.desktop.shell.desktop_window", fake_win), \
              patch("anibase.desktop.shell.os.name", "posix"), \
-             patch("anibase.desktop.shell.safe_evaluate_js"), \
              patch.dict("sys.modules", {"webview.platforms.gtk": fake_gtk_mod}):
             desktop_shell._window_state["fullscreen"] = True
             desktop_shell.set_desktop_fullscreen(False)

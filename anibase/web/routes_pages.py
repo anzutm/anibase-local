@@ -15,6 +15,7 @@ from flask import render_template, redirect, url_for, request, abort, send_file,
 
 import anibase.constants as constants
 from anibase.constants import (
+    APP_VERSION,
     RESOURCE_DIR,
     TENRAI_METADATA_PROVIDER,
     ANILIST_METADATA_PROVIDER,
@@ -112,6 +113,7 @@ from anibase.watcher import (
 )
 from anibase.web.helpers import (
     host_only,
+    is_local_request,
     validate_action_token,
     json_error,
     apply_settings,
@@ -277,8 +279,124 @@ def settings_page():
     )
 
 
+_ABOUT_THEME_LABELS = {
+    "dark-blue": "Dark Blue",
+    "dark-orange": "Dark Orange",
+    "dark-green": "Dark Green",
+    "dark-rose": "Crimson Rose",
+}
+
+
+def _build_about_context():
+    """Build read-only local runtime and library context for /about without network calls."""
+    stats_unavailable = False
+
+    try:
+        is_local_client = bool(is_local_request())
+    except Exception:
+        is_local_client = False
+
+    settings = {}
+    settings_ok = False
+    try:
+        loaded = load_settings()
+        if isinstance(loaded, dict):
+            settings = loaded
+            settings_ok = True
+        else:
+            stats_unavailable = True
+    except Exception as exc:
+        app_log(f"About context failed to load settings: {exc}", "WARN")
+        stats_unavailable = True
+
+    if settings_ok:
+        lan_enabled = bool(settings.get("lan_access_enabled", False))
+        discord_enabled = bool(settings.get("discord_rpc_enabled", False))
+        library_paths_count = (
+            len(get_settings_library_paths(settings))
+            if is_local_client
+            else None
+        )
+    else:
+        lan_enabled = None
+        discord_enabled = None
+        library_paths_count = None
+
+    try:
+        theme_key = get_current_theme()
+    except Exception:
+        theme_key = "dark-blue"
+    active_theme_label = _ABOUT_THEME_LABELS.get(theme_key, "Dark Blue")
+
+    anime_count = None
+    poster_wall_columns = []
+    try:
+        anime_result = get_anime(return_error=True)
+        if isinstance(anime_result, tuple):
+            anime_list, library_error = anime_result
+        else:
+            anime_list, library_error = anime_result, None
+
+        if library_error:
+            stats_unavailable = True
+        if isinstance(anime_list, list):
+            if not (library_error and not anime_list):
+                anime_count = len(anime_list)
+            poster_items = []
+            for item in anime_list:
+                name = item.get("name") if isinstance(item, dict) else None
+                if not name:
+                    continue
+                poster_items.append({
+                    "title": name,
+                    "url": url_for("poster", anime_name=name),
+                })
+                if len(poster_items) >= 18:
+                    break
+            if poster_items:
+                poster_wall_columns = [poster_items[i::3] for i in range(3)]
+        else:
+            stats_unavailable = True
+    except Exception as exc:
+        app_log(f"About context failed to load library stats: {exc}", "WARN")
+        stats_unavailable = True
+
+    mal_connected = None
+    try:
+        mal_auth = load_mal_auth()
+        mal_connected = bool(isinstance(mal_auth, dict) and mal_auth.get("access_token"))
+    except Exception as exc:
+        app_log(f"About context failed to load MAL auth state: {exc}", "WARN")
+        stats_unavailable = True
+
+    ffmpeg_ready = None
+    try:
+        diagnostics = get_media_dependency_diagnostics(settings if settings_ok else None)
+        if isinstance(diagnostics, dict) and isinstance(diagnostics.get("ffmpeg"), dict):
+            ffmpeg_ready = bool(diagnostics["ffmpeg"].get("available"))
+        else:
+            stats_unavailable = True
+    except Exception as exc:
+        app_log(f"About context failed to load media diagnostics: {exc}", "WARN")
+        stats_unavailable = True
+
+    return {
+        "app_version": APP_VERSION,
+        "anime_count": anime_count,
+        "library_paths_count": library_paths_count,
+        "poster_wall_columns": poster_wall_columns,
+        "lan_enabled": lan_enabled,
+        "is_local_client": is_local_client,
+        "active_theme_label": active_theme_label,
+        "mal_connected": mal_connected,
+        "ffmpeg_ready": ffmpeg_ready,
+        "discord_enabled": discord_enabled,
+        "stats_unavailable": stats_unavailable,
+    }
+
+
 def about():
-    return render_template("project-overview.html")
+    return render_template("project-overview.html", **_build_about_context())
 
 
 def schedule():

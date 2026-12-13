@@ -88,11 +88,9 @@
     {% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/spotlight.css', v='10') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/global-mini-player.css', v='8') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/desktop-titlebar.css', v='8') }}">
 </head>
 
-<body class="anime-detail-body anime-v2{% if is_movie %} movie-detail-body{% endif %} {% if is_linux %}titlebar-macos{% else %}titlebar-windows{% endif %}">
-{% include "_desktop_titlebar.html" %}
+<body class="anime-detail-body anime-v2{% if is_movie %} movie-detail-body{% endif %}">
 <div class="anime-film-grain" aria-hidden="true"></div>
 <header class="home-micro-nav anime-micro-nav" id="anibaseTopbar" aria-label="Primary navigation">
     <a
@@ -2101,7 +2099,7 @@ window.initializeMetadataMatch();
 <script src="{{ url_for('static', filename='js/spotlight.js', v='7') }}"></script>
 {% include "_global_mini_player.html" %}
 <script src="{{ url_for('static', filename='js/global-mini-player.js', v='5') }}"></script>
-<script src="{{ url_for('static', filename='js/desktop-titlebar.js', v='4') }}"></script>
+<script src="{{ url_for('static', filename='js/desktop-shell.js', v='1') }}"></script>
 <script src="{{ url_for('static', filename='js/page-transitions.js', v='5') }}"></script>
 <script src="{{ url_for('static', filename='js/samehadaku-downloader.js', v='11') }}" defer></script>
 <script type="speculationrules">

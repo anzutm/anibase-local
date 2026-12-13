@@ -41,10 +41,8 @@ _window_state = {
     "height": 800,
     "maximized": False,
     "fullscreen": False,
-    "zoom": 1.0,
 }
 _is_shutting_down = False
-ZOOM_STEPS = [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = (
     "--enable-gpu-rasterization "
     "--autoplay-policy=no-user-gesture-required "
@@ -76,73 +74,6 @@ class DesktopApi:
     def __init__(self, window=None):
         self._window = window
 
-    def minimize(self):
-        """User clicked minimize in titlebar."""
-        win = self._window or desktop_window
-        if not win:
-            return
-        if type(win).__name__ == "MagicMock":
-            win.minimize()
-            return
-
-        def _action():
-            if os.name != "nt":
-                try:
-                    from webview.platforms.gtk import BrowserView
-                    from gi.repository import GLib
-                    bv = BrowserView.instances.get(win.uid)
-                    if bv and getattr(bv, "window", None):
-                        GLib.idle_add(bv.window.iconify)
-                        return
-                except Exception as err:
-                    app_log(f"Linux minimize error: {err}", "WARN")
-            win.minimize()
-        threading.Thread(target=_action, daemon=True).start()
-
-    def toggle_maximize(self):
-        """User clicked maximize/restore in titlebar."""
-        win = self._window or desktop_window
-        if not win:
-            return
-        if type(win).__name__ == "MagicMock":
-            if _window_state.get("maximized"):
-                win.restore()
-            else:
-                win.maximize()
-            return
-
-        def _action():
-            if os.name != "nt":
-                try:
-                    from webview.platforms.gtk import BrowserView
-                    from gi.repository import GLib
-                    bv = BrowserView.instances.get(win.uid)
-                    if bv and getattr(bv, "window", None):
-                        def _toggle_on_gtk():
-                            try:
-                                is_max = bv.window.is_maximized() if hasattr(bv.window, "is_maximized") else bool(_window_state.get("maximized"))
-                                if is_max:
-                                    bv.window.unmaximize()
-                                    _window_state["maximized"] = False
-                                    safe_evaluate_js("window.__anibase_set_maximized && window.__anibase_set_maximized(false);")
-                                else:
-                                    bv.window.maximize()
-                                    _window_state["maximized"] = True
-                                    safe_evaluate_js("window.__anibase_set_maximized && window.__anibase_set_maximized(true);")
-                            except Exception as inner_err:
-                                app_log(f"Linux toggle_maximize GTK error: {inner_err}", "WARN")
-                            return False
-
-                        GLib.idle_add(_toggle_on_gtk)
-                        return
-                except Exception as err:
-                    app_log(f"Linux toggle_maximize error: {err}", "WARN")
-            if _window_state.get("maximized"):
-                win.restore()
-            else:
-                win.maximize()
-        threading.Thread(target=_action, daemon=True).start()
-
     def toggle_fullscreen(self):
         # Run via pywebview's safe thread path, not via our _invoke_on_ui_thread
         # to avoid deadlock with evaluate_js inside the same UI thread call.
@@ -156,7 +87,7 @@ class DesktopApi:
         return bool(_window_state.get("fullscreen"))
 
     def close(self):
-        """User clicked close in titlebar."""
+        """Close the window: hide to tray when enabled, otherwise quit (Ctrl+W)."""
         def _action():
             win = self._window or desktop_window
             if not win:
@@ -188,72 +119,16 @@ class DesktopApi:
         except Exception:
             return False
 
-    def zoom_in(self):
-        return adjust_desktop_zoom_step(1)
-
-    def zoom_out(self):
-        return adjust_desktop_zoom_step(-1)
-
-    def reset_zoom(self):
-        return set_desktop_zoom(1.0)
-
-    def get_zoom(self):
-        return get_desktop_zoom()
-
-    def set_zoom(self, factor):
-        try:
-            return set_desktop_zoom(float(factor))
-        except (ValueError, TypeError):
-            return {"factor": get_desktop_zoom(), "native": False}
-
     def get_state(self):
         return {
             "maximized": bool(_window_state.get("maximized")),
             "fullscreen": bool(_window_state.get("fullscreen")),
             "width": _window_state.get("width", 1280),
             "height": _window_state.get("height", 800),
-            "zoom": float(_window_state.get("zoom", 1.0)),
         }
 
     def reset_window(self):
         return reset_desktop_window()
-
-    def start_drag(self, screen_x=0, screen_y=0):
-        if os.name != "nt":
-            win = self._window or desktop_window
-            if not win:
-                return
-            try:
-                import gi
-                gi.require_version("Gdk", "3.0")
-                gi.require_version("Gtk", "3.0")
-                from gi.repository import Gdk, GLib, Gtk
-                from webview.platforms.gtk import BrowserView
-                bv = BrowserView.instances.get(win.uid)
-                if bv and getattr(bv, "window", None):
-                    def _drag():
-                        try:
-                            t = Gtk.get_current_event_time() or Gdk.CURRENT_TIME
-                            bv.window.begin_move_drag(1, int(screen_x), int(screen_y), t)
-                        except Exception:
-                            pass
-                    GLib.idle_add(_drag)
-            except Exception:
-                pass
-
-    def get_titlebar_style(self):
-        settings = load_settings()
-        default_style = "windows" if os.name == "nt" else "macos"
-        return settings.get("desktop_titlebar_style", default_style)
-
-    def set_titlebar_style(self, style):
-        style = "macos" if str(style).lower() == "macos" else "windows"
-        _window_state["titlebar_style"] = style
-        settings = load_settings()
-        settings["desktop_titlebar_style"] = style
-        save_settings(settings)
-        safe_evaluate_js(f"window.__anibase_set_titlebar_style && window.__anibase_set_titlebar_style('{style}')")
-        return style
 
     def check_for_updates(self, force=True):
         """Checks for new updates via GitHub API."""
@@ -784,7 +659,6 @@ def reset_desktop_window() -> dict:
     _window_state["x"] = x
     _window_state["y"] = y
     _window_state["maximized"] = False
-    _window_state["zoom"] = 1.0
 
     try:
         settings = load_settings()
@@ -794,7 +668,6 @@ def reset_desktop_window() -> dict:
             "width": w,
             "height": h,
             "maximized": False,
-            "zoom": 1.0,
         }
         save_settings(settings)
     except Exception as e:
@@ -847,7 +720,7 @@ def get_window_hwnd():
 
 
 def apply_windows_11_attributes(hwnd=None):
-    """Applies Windows 11 DWM dark mode, rounded corners, subtle border, and Win32 resizing/snap frame."""
+    """Asks Windows to draw the native title bar in dark mode (DWMWA_USE_IMMERSIVE_DARK_MODE)."""
     if os.name != "nt":
         return
     hwnd = hwnd or get_window_hwnd()
@@ -856,37 +729,11 @@ def apply_windows_11_attributes(hwnd=None):
 
     try:
         dwmapi = ctypes.windll.dwmapi
-        user32 = ctypes.windll.user32
-
-        # 1. Dark Mode (DWMWA_USE_IMMERSIVE_DARK_MODE = 20, fallback 19 for older Win10 builds)
+        # DWMWA_USE_IMMERSIVE_DARK_MODE = 20 (19 on older Windows 10 builds)
         dark_mode = ctypes.c_int(1)
         hr = dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(dark_mode), ctypes.sizeof(dark_mode))
         if hr != 0:
             dwmapi.DwmSetWindowAttribute(hwnd, 19, ctypes.byref(dark_mode), ctypes.sizeof(dark_mode))
-
-        # 2. Rounded Corners (DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUND = 2)
-        corner_pref = ctypes.c_int(2)
-        dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(corner_pref), ctypes.sizeof(corner_pref))
-
-        # 3. Subtle Dark Border (DWMWA_BORDER_COLOR = 34, 0x002D231E -> BGR for #1e232d)
-        border_color = ctypes.c_int(0x002D231E)
-        dwmapi.DwmSetWindowAttribute(hwnd, 34, ctypes.byref(border_color), ctypes.sizeof(border_color))
-
-        # 4. Enable Win32 Resizing Frame (WS_THICKFRAME = 0x00040000) and Maximize/Minimize Box
-        # This provides edge-resizing on frameless windows and activates Windows 11 Snap Layouts (Win+Arrows)
-        GWL_STYLE = -16
-        style = user32.GetWindowLongW(hwnd, GWL_STYLE)
-        WS_THICKFRAME = 0x00040000
-        WS_MAXIMIZEBOX = 0x00010000
-        WS_MINIMIZEBOX = 0x00020000
-        new_style = style | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_MINIMIZEBOX
-        if new_style != style:
-            user32.SetWindowLongW(hwnd, GWL_STYLE, new_style)
-            SWP_FRAMECHANGED = 0x0020
-            SWP_NOMOVE = 0x0002
-            SWP_NOSIZE = 0x0001
-            SWP_NOZORDER = 0x0004
-            user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER)
     except Exception:
         pass
 
@@ -922,9 +769,6 @@ def load_saved_window_state():
             _window_state["x"] = x
             _window_state["y"] = y
             _window_state["maximized"] = bool(saved.get("maximized", False))
-            zoom = saved.get("zoom")
-            if zoom is not None:
-                _window_state["zoom"] = max(0.5, min(3.0, round(float(zoom), 2)))
     except Exception:
         pass
 
@@ -965,7 +809,6 @@ def save_current_window_state():
             "width": _window_state.get("width", 1280),
             "height": _window_state.get("height", 800),
             "maximized": bool(_window_state.get("maximized")),
-            "zoom": float(_window_state.get("zoom", 1.0)),
         }
         save_settings(settings)
     except Exception:
@@ -989,59 +832,6 @@ def on_window_closing():
         desktop_window.hide()
         _hibernate_hidden_webview(desktop_window)
     return False
-
-
-def safe_evaluate_js(script: str):
-    """Safely evaluates JavaScript without blocking or deadlocking if webview is not ready."""
-    if not desktop_window:
-        return
-    events = getattr(desktop_window, "events", None)
-    ready = getattr(events, "_pywebviewready", None) if events else None
-    if not ready or not ready.is_set():
-        return
-
-    if type(desktop_window).__name__ == "MagicMock":
-        try:
-            desktop_window.evaluate_js(script)
-        except Exception:
-            pass
-        return
-
-    # On Linux GTK, WebKit2 provides asynchronous evaluate_javascript/run_javascript.
-    # Invoking it via GLib.idle_add guarantees zero semaphore deadlock.
-    if os.name != "nt":
-        try:
-            from webview.platforms.gtk import BrowserView
-            from gi.repository import GLib
-            bv = BrowserView.instances.get(desktop_window.uid)
-            if bv and getattr(bv, "webview", None):
-                def _run_js():
-                    try:
-                        wv = bv.webview
-                        if hasattr(wv, "evaluate_javascript"):
-                            try:
-                                wv.evaluate_javascript(script, -1, None, None, None, None, None)
-                                return False
-                            except TypeError:
-                                wv.evaluate_javascript(script, -1, None, None, None, None)
-                                return False
-                        elif hasattr(wv, "run_javascript"):
-                            wv.run_javascript(script)
-                    except Exception:
-                        pass
-                    return False
-                GLib.idle_add(_run_js)
-                return
-        except Exception:
-            pass
-
-    def _eval():
-        try:
-            desktop_window.evaluate_js(script)
-        except Exception:
-            pass
-
-    threading.Thread(target=_eval, daemon=True).start()
 
 
 def _invoke_on_ui_thread(window_native, callback):
@@ -1071,28 +861,8 @@ def _invoke_on_ui_thread(window_native, callback):
         pass
 
 
-def get_desktop_zoom() -> float:
-    return float(_window_state.get("zoom", 1.0))
-
-
-def set_desktop_zoom(factor: float) -> dict:
-    global _window_state
-    factor = max(0.5, min(3.0, round(float(factor), 2)))
-    _window_state["zoom"] = factor
-    return {"factor": factor, "native": False}
-
-
-def adjust_desktop_zoom_step(direction: int) -> dict:
-    current = get_desktop_zoom()
-    if direction > 0:
-        target = next((s for s in ZOOM_STEPS if s > current + 0.01), ZOOM_STEPS[-1])
-    else:
-        target = next((s for s in reversed(ZOOM_STEPS) if s < current - 0.01), ZOOM_STEPS[0])
-    return set_desktop_zoom(target)
-
-
 def configure_webview2_settings(window=None):
-    """Enables browser accelerator keys, zoom controls, and restores zoom on Edge WebView2."""
+    """Enables browser accelerator keys and native zoom controls on Edge WebView2."""
     if os.name != "nt":
         return False
     win = window or desktop_window
@@ -1112,9 +882,7 @@ def configure_webview2_settings(window=None):
                 settings = getattr(core, "Settings", None)
                 if settings:
                     settings.AreBrowserAcceleratorKeysEnabled = True
-                    # CSS zoom in desktop-titlebar.js manages zoom consistently; disable native
-                    # WebView2 browser zoom controls to avoid double-zooming on Ctrl+Wheel.
-                    settings.IsZoomControlEnabled = False
+                    settings.IsZoomControlEnabled = True
                     if hasattr(settings, "IsStatusBarEnabled"):
                         settings.IsStatusBarEnabled = False
                     if hasattr(settings, "IsSwipeNavigationEnabled"):
@@ -1251,15 +1019,15 @@ def _wake_hidden_webview(win):
         pass
 
 
-def setup_linux_gtk_window_controls(win):
+def setup_linux_gtk_window(win):
+    """Applies icon, opacity, and WebKit memory tuning to the native GTK window."""
     if os.name == "nt" or not win:
         return
     try:
         from webview.platforms.gtk import BrowserView
         import gi
         gi.require_version("Gtk", "3.0")
-        gi.require_version("Gdk", "3.0")
-        from gi.repository import Gdk, Gtk
+        from gi.repository import Gtk
         bv = BrowserView.instances.get(win.uid)
         if not bv or not getattr(bv, "webview", None) or not getattr(bv, "window", None):
             return
@@ -1269,129 +1037,19 @@ def setup_linux_gtk_window_controls(win):
         except Exception:
             pass
         _configure_linux_webkit_memory(bv)
-        if getattr(bv, "_anibase_controls_initialized", False):
+        if getattr(bv, "_anibase_window_initialized", False):
             return
-        bv._anibase_controls_initialized = True
+        bv._anibase_window_initialized = True
 
-        def on_webview_button_press(widget, event):
-            if event.button != 1:
-                return False
-
-            width, height = bv.window.get_size()
-            BORDER = 5
-
-            # Edge resizing detection for frameless window
-            edge = None
-            if event.y <= BORDER:
-                if event.x <= BORDER:
-                    edge = Gdk.WindowEdge.NORTH_WEST
-                elif event.x >= width - BORDER:
-                    edge = Gdk.WindowEdge.NORTH_EAST
-                else:
-                    edge = Gdk.WindowEdge.NORTH
-            elif event.y >= height - BORDER:
-                if event.x <= BORDER:
-                    edge = Gdk.WindowEdge.SOUTH_WEST
-                elif event.x >= width - BORDER:
-                    edge = Gdk.WindowEdge.SOUTH_EAST
-                else:
-                    edge = Gdk.WindowEdge.SOUTH
-            elif event.x <= BORDER:
-                edge = Gdk.WindowEdge.WEST
-            elif event.x >= width - BORDER:
-                edge = Gdk.WindowEdge.EAST
-
-            if edge is not None:
-                try:
-                    bv.window.begin_resize_drag(
-                        edge,
-                        event.button,
-                        int(event.x_root),
-                        int(event.y_root),
-                        event.time
-                    )
-                    return True
-                except Exception:
-                    pass
-
-            # Titlebar height is 36px
-            if event.y <= 36 and event.button == 1:
-                # Double click toggles maximize/restore
-                if event.type == Gdk.EventType._2BUTTON_PRESS:
-                    is_max = bv.window.is_maximized() if hasattr(bv.window, "is_maximized") else bool(_window_state.get("maximized"))
-                    if is_max:
-                        bv.window.unmaximize()
-                        _window_state["maximized"] = False
-                        safe_evaluate_js("window.__anibase_set_maximized && window.__anibase_set_maximized(false);")
-                    else:
-                        bv.window.maximize()
-                        _window_state["maximized"] = True
-                        safe_evaluate_js("window.__anibase_set_maximized && window.__anibase_set_maximized(true);")
-                    return True
-
-                # Direct native titlebar button clicks (Right side: WhiteSur or Windows controls)
-                if event.x >= (width - 132):
-                    rel_x = width - event.x
-                    titlebar_style = _window_state.get("titlebar_style")
-                    if not titlebar_style:
-                        try:
-                            titlebar_style = load_settings().get("desktop_titlebar_style", "macos")
-                            _window_state["titlebar_style"] = titlebar_style
-                        except Exception:
-                            titlebar_style = "macos"
-
-                    api = desktop_api or DesktopApi(win)
-                    if titlebar_style == "macos":
-                        if rel_x <= 28:
-                            # Red Close
-                            api.close()
-                            return True
-                        elif rel_x <= 50:
-                            # Green Maximize / Restore
-                            api.toggle_maximize()
-                            return True
-                        elif rel_x <= 72:
-                            # Yellow Minimize
-                            api.minimize()
-                            return True
-                    else:
-                        if rel_x <= 44:
-                            api.close()
-                            return True
-                        elif rel_x <= 88:
-                            api.toggle_maximize()
-                            return True
-                        elif rel_x <= 132:
-                            api.minimize()
-                            return True
-
-                # Anywhere else on titlebar: Wayland native drag
-                try:
-                    bv.window.begin_move_drag(
-                        event.button,
-                        int(event.x_root),
-                        int(event.y_root),
-                        event.time
-                    )
-                    return True
-                except Exception as err:
-                    app_log(f"Linux begin_move_drag error: {err}", "WARN")
-                    return False
-
-            return False
-
-        bv.webview.connect("button-press-event", on_webview_button_press)
-        if getattr(bv, "window", None):
-            icon_path = _get_linux_icon_path()
-            if icon_path and os.path.isfile(icon_path):
-                try:
-                    bv.window.set_icon_from_file(icon_path)
-                    Gtk.Window.set_default_icon_from_file(icon_path)
-                except Exception:
-                    pass
-        app_log("Linux GTK titlebar native drag and edge resize initialized.", "INFO")
+        icon_path = _get_linux_icon_path()
+        if icon_path and os.path.isfile(icon_path):
+            try:
+                bv.window.set_icon_from_file(icon_path)
+                Gtk.Window.set_default_icon_from_file(icon_path)
+            except Exception:
+                pass
     except Exception as err:
-        app_log(f"Failed to setup Linux GTK window controls: {err}", "WARN")
+        app_log(f"Failed to set up Linux GTK window: {err}", "WARN")
 
 
 def on_window_shown():
@@ -1416,7 +1074,7 @@ def on_window_shown():
                     pass
         except Exception:
             pass
-        setup_linux_gtk_window_controls(desktop_window)
+        setup_linux_gtk_window(desktop_window)
         threading.Thread(target=ensure_linux_desktop_entry, daemon=True).start()
 
 
@@ -1424,7 +1082,6 @@ def on_window_maximized():
     if _window_state.get("maximized") and not _window_state.get("fullscreen"):
         return
     _window_state["maximized"] = True
-    safe_evaluate_js("window.__anibase_set_maximized && window.__anibase_set_maximized(true)")
 
 
 def toggle_desktop_fullscreen() -> bool:
@@ -1467,56 +1124,18 @@ def set_desktop_fullscreen(enable: bool) -> bool:
     except Exception:
         pass
 
-    hwnd = get_window_hwnd()
-    if os.name == "nt" and hwnd:
-        try:
-            user32 = ctypes.windll.user32
-            GWL_STYLE = -16
-            WS_THICKFRAME = 0x00040000
-            style = user32.GetWindowLongW(hwnd, GWL_STYLE)
-            if enable:
-                if style & WS_THICKFRAME:
-                    user32.SetWindowLongW(hwnd, GWL_STYLE, style & ~WS_THICKFRAME)
-                    SWP_FRAMECHANGED = 0x0020
-                    SWP_NOMOVE = 0x0002
-                    SWP_NOSIZE = 0x0001
-                    SWP_NOZORDER = 0x0004
-                    user32.SetWindowPos(
-                        hwnd, 0, 0, 0, 0, 0,
-                        SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER
-                    )
-            else:
-                apply_windows_11_attributes(hwnd)
-        except Exception:
-            pass
-
-    js_val = "true" if enable else "false"
-    safe_evaluate_js(f"window.__anibase_set_fullscreen && window.__anibase_set_fullscreen({js_val});")
     return enable
 
 
 def on_window_fullscreened():
     _window_state["fullscreen"] = True
-    safe_evaluate_js("window.__anibase_set_fullscreen && window.__anibase_set_fullscreen(true);")
 
 
 def on_window_restored():
     if not _window_state.get("maximized") and not _window_state.get("fullscreen"):
         return
-    was_fullscreen = bool(_window_state.get("fullscreen"))
     _window_state["maximized"] = False
     _window_state["fullscreen"] = False
-    if was_fullscreen:
-        hwnd = get_window_hwnd()
-        if hwnd:
-            try:
-                apply_windows_11_attributes(hwnd)
-            except Exception:
-                pass
-    safe_evaluate_js(
-        "window.__anibase_set_maximized && window.__anibase_set_maximized(false);"
-        "window.__anibase_set_fullscreen && window.__anibase_set_fullscreen(false);"
-    )
 
 
 def on_window_resized(width, height):
@@ -1662,8 +1281,7 @@ def create_desktop_window(url):
         title="AniBase",
         url=url,
         js_api=desktop_api,
-        frameless=True,
-        easy_drag=False,
+        frameless=False,
         hidden=start_minimized,
         maximized=start_maximized,
         width=_window_state["width"],

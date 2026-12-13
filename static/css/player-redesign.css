@@ -22,8 +22,7 @@ body.player-body.player-v2 {
     --player-cta-hover-ink: #041022;
     --player-rail-pad: clamp(18px, 4vw, 56px);
     --player-stage-max: 1460px;
-    --player-titlebar-offset: 0px;
-    --player-frame-h: calc(100svh - 148px - var(--player-titlebar-offset));
+    --player-frame-h: calc(100svh - 148px);
     --player-frame-w: min(100%, calc(var(--player-frame-h) * 16 / 9));
     --player-font: 'Neue Montreal', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
@@ -93,15 +92,11 @@ body.player-body.player-v2 .player-film-grain {
    1. Cinema Shell & Minimal 1-Row Header
    ========================================================================== */
 
-body.is-desktop-app.player-body.player-v2:not(.is-desktop-fullscreen) {
-    --player-titlebar-offset: 32px;
-}
-
 body.player-body.player-v2 .player-cinema-shell {
     position: relative;
     z-index: 2;
     width: 100%;
-    min-height: calc(100svh - var(--player-titlebar-offset));
+    min-height: 100svh;
     padding: 14px var(--player-rail-pad) 16px;
     display: flex;
     flex-direction: column;

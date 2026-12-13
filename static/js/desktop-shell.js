@@ -1,0 +1,118 @@
+// AniBase desktop shell hooks (pywebview only).
+// The window uses the native OS titlebar. This file keeps the in-page behavior
+// that needs the desktop bridge: external links, shortcuts, and fullscreen sync.
+(function () {
+    function api() {
+        return window.pywebview && window.pywebview.api ? window.pywebview.api : null;
+    }
+
+    function initDesktopShell() {
+        // Suppress the default context menu on empty space (keep it on inputs and media)
+        document.addEventListener('contextmenu', function (e) {
+            const keep = e.target.closest('input, textarea, [contenteditable="true"], .plyr, video, audio');
+            if (!keep) e.preventDefault();
+        });
+
+        // Open links to other hosts in the default browser
+        document.addEventListener('click', function (e) {
+            const link = e.target.closest('a[href]');
+            if (!link) return;
+            const href = link.getAttribute('href');
+            if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+            try {
+                const targetUrl = new URL(href, window.location.href);
+                if (targetUrl.hostname !== '127.0.0.1' && targetUrl.hostname !== 'localhost') {
+                    e.preventDefault();
+                    const bridge = api();
+                    if (bridge && bridge.open_external) {
+                        bridge.open_external(targetUrl.href);
+                    } else {
+                        window.open(targetUrl.href, '_blank');
+                    }
+                }
+            } catch (_) {}
+        });
+
+        // Shortcuts: Ctrl+W close or hide to tray, Ctrl+F search, F11 fullscreen, Esc leaves fullscreen
+        window.addEventListener('keydown', function (e) {
+            const bridge = api();
+            if (e.ctrlKey || e.metaKey) {
+                const key = e.key.toLowerCase();
+                if (key === 'p') {
+                    e.preventDefault();
+                    return;
+                }
+                if (key === 'w') {
+                    e.preventDefault();
+                    if (bridge && bridge.close) bridge.close();
+                    return;
+                }
+                if (key === 'f') {
+                    const isInput = e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]');
+                    if (!isInput && window.AniBaseSpotlight && window.AniBaseSpotlight.open) {
+                        e.preventDefault();
+                        window.AniBaseSpotlight.open();
+                    }
+                    return;
+                }
+            }
+            if (e.key === 'F11') {
+                e.preventDefault();
+                if (bridge && bridge.toggle_fullscreen) {
+                    bridge.toggle_fullscreen();
+                } else if (document.fullscreenElement) {
+                    document.exitFullscreen().catch(function () {});
+                } else {
+                    document.documentElement.requestFullscreen().catch(function () {});
+                }
+                return;
+            }
+            if (e.key === 'Escape') {
+                const spotlight = document.getElementById('spotlightOverlay');
+                const spotlightOpen = spotlight && spotlight.classList.contains('is-open');
+                const isFull = document.body.classList.contains('is-desktop-fullscreen') || Boolean(document.fullscreenElement);
+                if (!spotlightOpen && isFull) {
+                    e.preventDefault();
+                    if (bridge && bridge.set_fullscreen) {
+                        bridge.set_fullscreen(false);
+                    } else if (document.fullscreenElement) {
+                        document.exitFullscreen().catch(function () {});
+                    }
+                }
+            }
+        }, { capture: true });
+
+        // Keep the fullscreen class and the native window in sync
+        document.addEventListener('fullscreenchange', function () {
+            const isFull = Boolean(document.fullscreenElement);
+            document.body.classList.toggle('is-desktop-fullscreen', isFull);
+            const bridge = api();
+            if (bridge && bridge.set_fullscreen) bridge.set_fullscreen(isFull);
+        });
+
+        const bridge = api();
+        if (bridge && bridge.get_state) {
+            bridge.get_state().then(function (state) {
+                if (state && state.fullscreen) {
+                    document.body.classList.add('is-desktop-fullscreen');
+                }
+            }).catch(function () {});
+        }
+    }
+
+    let initialized = false;
+    function safeInit() {
+        if (initialized || !window.pywebview) return;
+        initialized = true;
+        initDesktopShell();
+    }
+
+    if (window.pywebview && window.pywebview.api) {
+        safeInit();
+    } else {
+        window.addEventListener('pywebviewready', safeInit);
+        window.addEventListener('DOMContentLoaded', function () {
+            setTimeout(safeInit, 100);
+        });
+    }
+})();

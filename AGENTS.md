@@ -74,7 +74,7 @@ Four themes: `:root` **Dark Blue** (default), `[data-theme="dark-green"]`, `[dat
 
 | Surface | Templates | CSS / JS | Backend |
 | --- | --- | --- | --- |
-| Global Shell & Topbar | `base.html`, `_desktop_titlebar.html` | `core.css`, `topbar.css`, `desktop-titlebar.css`, `page-transitions.js` | `web/helpers.py` |
+| Global Shell & Topbar | `base.html` | `core.css`, `topbar.css`, `desktop-shell.js`, `page-transitions.js` | `web/helpers.py` |
 | Home | `index.html` | `home.css`, `home.js`, `home-motion.js`, `home-scatter.js` | `/`, `api/library_routes.py` |
 | Anime & Movie Detail | `anime.html` | `anime-redesign.css`, `movie-detail.css`, `anime-hero-motion.js`, `movie-detail.js` | `/anime/<anime_name>`, `/movie/<filename>`, `anibase/media.py` |
 | Movies Index | `movies.html` | `movies-redesign.css`, `movies.js` | `/movies`, `api/media_routes.py` |
@@ -92,10 +92,11 @@ Four themes: `:root` **Dark Blue** (default), `[data-theme="dark-green"]`, `[dat
 | MAL Profile | `mal_profile.html` | `mal-profile.css`, `mal-profile.js` | `/profile`, `/mal/profile`, `api/tracking_routes.py`, `integrations/mal.py` |
 | External Anime | `external_anime.html` | `external-anime.css`, `external-anime.js` | `/anime/external/<id>`, `/anime/external/mal/<id>`, `routes_pages.py`, `metadata.py` |
 | Setup & Setup Loading | `setup.html`, `setup_loading.html` | `setup.css`, `setup-loading.css`, `setup.js`, `setup-loading.js` | `/setup`, `/setup/sync`, `routes_pages.py`, `api/settings_routes.py`, `scanner.py` |
+| About | `project-overview.html` | `about.css`, `about.js` | `/about`, `routes_pages.py` |
 
 ### Remaining v1 Surfaces — open for v2 redesign
 
-- **About:** `templates/project-overview.html`, `static/css/about.css` | `/about`.
+- None — all surfaces are on v2.
 
 ## 6. `design-taste-frontend` Skill Integration
 
