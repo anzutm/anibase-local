@@ -171,7 +171,7 @@
                     seg.textContent = part;
                     metaLine.appendChild(seg);
                 });
-                if (item.in_library || item.detail_url) {
+                if (item.in_library) {
                     if (metaParts.length > 0) metaLine.appendChild(createNotifSep());
                     const libSpan = document.createElement('span');
                     libSpan.className = 'notification-item-in-library';
