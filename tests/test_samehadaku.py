@@ -268,7 +268,7 @@ class SamehadakuIntegrationTests(unittest.TestCase):
             self.assertEqual(item["episode"], "Episode 5")
             self.assertEqual(item["episode_number"], "5")
             self.assertEqual(item["thumbnail"], "https://v2.samehadaku.how/wp-content/uploads/mock-thumb.jpg")
-            self.assertEqual(item["released_on"], "2 Jam yang lalu")
+            self.assertEqual(item["released_on"], "2 hours ago")
 
             # Second call without force_refresh uses cache (mock_get should not be called again)
             call_count_before = mock_get.call_count
@@ -297,6 +297,18 @@ class DownloadManagerTests(unittest.TestCase):
             p = patch(target)
             p.start()
             self.addCleanup(p.stop)
+        p_dns = patch(
+            "anibase.utils.validate_external_provider_url",
+            side_effect=lambda u, **kw: (True, str(u).strip(), ""),
+        )
+        p_dns.start()
+        self.addCleanup(p_dns.stop)
+        p_lib = patch(
+            "anibase.download_manager.get_settings_library_paths",
+            return_value=[self.dest_folder],
+        )
+        p_lib.start()
+        self.addCleanup(p_lib.stop)
 
     def tearDown(self):
         import threading
@@ -355,7 +367,7 @@ class DownloadManagerTests(unittest.TestCase):
         mock_resp.status_code = 200
         mock_resp.headers = {"Content-Length": "100"}
         mock_resp.iter_content.return_value = [b"A" * 50, b"B" * 50]
-        mock_get.return_value.__enter__.return_value = mock_resp
+        mock_get.return_value = mock_resp
 
         result = start_download(
             url="https://example.com/video.mkv",
@@ -387,7 +399,7 @@ class DownloadManagerTests(unittest.TestCase):
         mock_resp.status_code = 200
         mock_resp.headers = {"Content-Length": "500"}
         mock_resp.iter_content.return_value = [b"A" * 100]
-        mock_get.return_value.__enter__.return_value = mock_resp
+        mock_get.return_value = mock_resp
 
         result = start_download(
             url="https://example.com/truncated.mkv",
@@ -407,7 +419,8 @@ class DownloadManagerTests(unittest.TestCase):
 
         final_status = get_download_task(task_id)
         self.assertEqual(final_status["status"], "error")
-        self.assertIn("terputus", final_status.get("error", "").lower())
+        err_low = final_status.get("error", "").lower()
+        self.assertTrue("incomplete" in err_low or "interrupted" in err_low or "terputus" in err_low, err_low)
         # Pastikan berkas rusak tidak dipertahankan
         self.assertFalse(os.path.isfile(final_status["save_path"]))
 
@@ -475,7 +488,7 @@ class DownloadManagerTests(unittest.TestCase):
         mock_resp.status_code = 200
         mock_resp.headers = {"Content-Length": "10"}
         mock_resp.iter_content.return_value = [b"1234567890"]
-        mock_get.return_value.__enter__.return_value = mock_resp
+        mock_get.return_value = mock_resp
 
         with patch("anibase.download_manager.get_settings_library_paths", return_value=[self.dest_folder]):
             result = start_download(
@@ -551,7 +564,7 @@ class DownloadManagerTests(unittest.TestCase):
         mock_resp.status_code = 200
         mock_resp.headers = {"Content-Length": "10"}
         mock_resp.iter_content.return_value = [b"1234567890"]
-        mock_get.return_value.__enter__.return_value = mock_resp
+        mock_get.return_value = mock_resp
 
         episodes = [
             {"episode": "1", "url": "https://example.com/ep1", "title": "Ep 1"},
@@ -612,7 +625,7 @@ class DownloadManagerTests(unittest.TestCase):
             "Content-Length": "5",
         }
         mock_resp.iter_content.return_value = [b"67890"]
-        mock_get.return_value.__enter__.return_value = mock_resp
+        mock_get.return_value = mock_resp
 
         with patch("anibase.download_manager.get_settings_library_paths", return_value=[self.dest_folder]):
             result = start_download(
@@ -657,7 +670,7 @@ class DownloadManagerTests(unittest.TestCase):
         mock_resp.status_code = 200
         mock_resp.headers = {"Content-Length": "10"}
         mock_resp.iter_content.return_value = [b"abcdefghij"]
-        mock_get.return_value.__enter__.return_value = mock_resp
+        mock_get.return_value = mock_resp
 
         with patch("anibase.download_manager.get_settings_library_paths", return_value=[self.dest_folder]):
             result = start_download(
@@ -747,7 +760,7 @@ class DownloadManagerTests(unittest.TestCase):
             mock_resp.status_code = 200
             mock_resp.headers = {"Content-Length": "5"}
             mock_resp.iter_content.return_value = slow_iter()
-            mock_get.return_value.__enter__.return_value = mock_resp
+            mock_get.return_value = mock_resp
 
             result = start_download(
                 url="https://example.com/slow.mkv",

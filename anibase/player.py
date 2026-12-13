@@ -45,13 +45,23 @@ def diagnose_vlc_path(vlc_path):
             "Media Player path is not a regular file."
         )
 
-    if os.name == "nt" and os.path.splitext(path)[1].lower() not in {".exe", ".bat", ".cmd"}:
+    ext = os.path.splitext(path)[1].lower()
+    if ext in {".bat", ".cmd", ".ps1", ".vbs", ".js", ".jse", ".wsf", ".wsh", ".hta"}:
         return make_dependency_result(
             False,
             path,
             "",
             "path_invalid",
-            "Media Player path should point to a Windows executable."
+            "Script files (.bat, .cmd, etc.) are not allowed as a Media Player executable."
+        )
+
+    if os.name == "nt" and ext != ".exe":
+        return make_dependency_result(
+            False,
+            path,
+            "",
+            "path_invalid",
+            "Media Player path should point to a Windows executable (.exe)."
         )
 
     return make_dependency_result(
@@ -61,23 +71,6 @@ def diagnose_vlc_path(vlc_path):
         "available",
         "Media Player executable path is valid."
     )
-
-
-def _linux_xdg_data_dirs():
-    """Returns a list of XDG data dirs to search for applications."""
-    xdg_data_dirs = os.environ.get("XDG_DATA_DIRS", "").strip()
-    dirs = [d for d in xdg_data_dirs.split(":") if d] if xdg_data_dirs else []
-    if not dirs:
-        dirs = ["/usr/local/share", "/usr/share"]
-    # Also add flatpak user & system dirs
-    home = os.path.expanduser("~")
-    dirs += [
-        os.path.join(home, ".local", "share"),
-        "/var/lib/flatpak/exports/share",
-        os.path.join(home, ".local", "share", "flatpak", "exports", "share"),
-        "/snap",
-    ]
-    return dirs
 
 
 def detect_installed_media_players():
@@ -139,6 +132,8 @@ def detect_installed_media_players():
             "/usr/bin/celluloid",
             "/usr/local/bin/celluloid",
             "/snap/bin/celluloid",
+            "/var/lib/flatpak/exports/bin/io.github.celluloid_player.Celluloid",
+            os.path.join(os.path.expanduser("~"), ".local", "share", "flatpak", "exports", "bin", "io.github.celluloid_player.Celluloid"),
         ]),
         ("Haruna (KDE)", [
             "/usr/bin/haruna",
@@ -154,7 +149,7 @@ def detect_installed_media_players():
 
     # Also try PATH lookup for the main players on Linux/macOS
     if os.name != "nt":
-        for player_name, cmd in [("VLC Media Player", "vlc"), ("MPV Player", "mpv")]:
+        for player_name, cmd in [("VLC Media Player", "vlc"), ("MPV Player", "mpv"), ("Celluloid (GNOME MPV)", "celluloid")]:
             which_path = shutil.which(cmd)
             if which_path:
                 # Prepend to the right candidate list

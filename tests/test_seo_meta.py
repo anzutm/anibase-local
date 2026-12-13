@@ -9,7 +9,7 @@ class SeoMetadataTestCase(unittest.TestCase):
 
         # Title and Meta description
         self.assertIn('<meta name="description" content="{% block meta_description %}', content)
-        self.assertIn('AniBase is your private local anime screening room', content)
+        self.assertIn('AniBase is your local anime library manager', content)
 
         # Open Graph
         self.assertIn('<meta property="og:site_name" content="AniBase">', content)
@@ -67,6 +67,7 @@ class SeoMetadataTestCase(unittest.TestCase):
             'templates/mal_profile.html',
             'templates/settings.html',
             'templates/setup.html',
+            'templates/setup_loading.html',
         ]
         for template_path in templates:
             with open(template_path, 'r', encoding='utf-8') as f:
@@ -82,6 +83,10 @@ class SeoMetadataTestCase(unittest.TestCase):
             'templates/project-overview.html',
             'templates/settings.html',
             'templates/seiyuu.html',
+            'templates/mal_profile.html',
+            'templates/external_anime.html',
+            'templates/setup.html',
+            'templates/setup_loading.html',
         ]
         for path in pages_with_h1:
             with open(path, 'r', encoding='utf-8') as f:

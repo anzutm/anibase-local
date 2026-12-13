@@ -1078,8 +1078,11 @@ class TenraiAdapterTests(unittest.TestCase):
             main.get_tenrai_airing_schedule = original_fallback
 
     def test_schedule_keeps_valid_empty_anilist_window(self):
+        from anibase import constants as _constants
         original_post = main.requests.post
         original_fallback = main.get_tenrai_airing_schedule
+        original_until = _constants.ANILIST_UNAVAILABLE_UNTIL
+        _constants.ANILIST_UNAVAILABLE_UNTIL = 0.0
         try:
             class EmptyResponse:
                 status_code = 200
@@ -1102,6 +1105,7 @@ class TenraiAdapterTests(unittest.TestCase):
             self.assertEqual(entries, [])
             self.assertIsNone(error)
         finally:
+            _constants.ANILIST_UNAVAILABLE_UNTIL = original_until
             main.requests.post = original_post
             main.get_tenrai_airing_schedule = original_fallback
 
@@ -1631,8 +1635,8 @@ class EpisodeNumberingTests(unittest.TestCase):
         self.assertIn("<span>2</span>", body)
         self.assertIn("Episode 13", body)
         self.assertNotIn("Episode 1</strong>", body)
-        self.assertIn("Season%202.jpg", body)
-        self.assertIn("Season%202-banner.jpg", body)
+        self.assertIn("Seasonal Anime Season 2", body)
+        self.assertIn('id="heroSceneBanner"', body)
         self.assertIn(
             "/character_img/Seasonal%20Anime%20Season%202/Season%20Character_char.jpg",
             body,
@@ -1698,7 +1702,7 @@ class EpisodeNumberingTests(unittest.TestCase):
         body = response.get_data(as_text=True)
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn("Match this movie", body)
+        self.assertIn("Fix Metadata Match", body)
         self.assertIn('data-media-type="movie"', body)
         self.assertIn('data-movie-filename="Perfect Blue (1997).mkv"', body)
         self.assertIn("data-metadata-match-open", body)
@@ -1799,7 +1803,7 @@ class EpisodeNumberingTests(unittest.TestCase):
         body = response.get_data(as_text=True)
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn("Episode 5 (1 of 2 available)", body)
+        self.assertIn("Episode 5 &middot; 1 of 2", body)
         self.assertIn('data-episode-num="5"', body)
         self.assertIn('data-episode-num="7"', body)
         self.assertIn('data-list-position="1"', body)
@@ -1815,7 +1819,7 @@ class EpisodeNumberingTests(unittest.TestCase):
         body = response.get_data(as_text=True)
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn("Episode 7 (2 of 2 available)", body)
+        self.assertIn("Episode 7 &middot; 2 of 2", body)
         self.assertIn("Gap%20Anime%20-%2005.mkv", body)
         self.assertNotIn("Episode 6", body)
 
@@ -2256,6 +2260,48 @@ class SeiyuuPageTests(unittest.TestCase):
         self.assertIn("Twitter", body)
         self.assertIn('target="_blank" rel="noopener noreferrer"', body)
 
+    def test_seiyuu_bio_cleans_dangling_pipe_separators(self):
+        description = (
+            "[Profile](https://agency.example/a) | [Twitter](https://twitter.com/a) | [Instagram](https://instagram.com/a)\n"
+            "[Profile](https://agency.example/b)|[Artist Profile](https://artist.example/b)  |  [Twitter](https://x.com/b)  |  [Website](https://site.example/b) |\n"
+            "[Twitter](https://twitter.com/only) | [Instagram](https://instagram.com/only)"
+        )
+        bio = main.build_person_bio_content(description)
+        rendered_lines = ["".join(seg.get("text", "") for seg in para) for para in bio["paragraphs"]]
+
+        self.assertEqual(rendered_lines, [
+            "Profile",
+            "Profile | Artist Profile | Website",
+        ])
+        self.assertNotIn("| |", " ".join(rendered_lines))
+        self.assertNotIn("  ", " ".join(rendered_lines))
+
+    def test_seiyuu_bio_renders_markdown_links_as_safe_anchors(self):
+        description = (
+            "[Profile](http://www.hirata-office.jp/talent_profile/woman/mikako_komatsu.html) | "
+            "[Artist Profile](https://www.toysfactory.co.jp/artist/mikakokomatsu/) | "
+            "[Website](https://www.hirata-office.jp/komatsu_mikako/)"
+        )
+        response = self.request_profile(self.make_profile(description=description))
+        body = response.get_data(as_text=True)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("[Profile](", body)
+        self.assertNotIn("[Artist Profile](", body)
+        self.assertNotIn("[Website](", body)
+        self.assertIn(
+            '<a href="http://www.hirata-office.jp/talent_profile/woman/mikako_komatsu.html" target="_blank" rel="noopener noreferrer">Profile</a>',
+            body,
+        )
+        self.assertIn(
+            '<a href="https://www.toysfactory.co.jp/artist/mikakokomatsu/" target="_blank" rel="noopener noreferrer">Artist Profile</a>',
+            body,
+        )
+        self.assertIn(
+            '<a href="https://www.hirata-office.jp/komatsu_mikako/" target="_blank" rel="noopener noreferrer">Website</a>',
+            body,
+        )
+
     def test_only_local_roles_link_to_local_anime_route(self):
         roles = [
             {"media_title": "Local Show", "media_title_romaji": "Local Show", "character_name": "Local Character", "character_image": "https://img.example/local-character.jpg", "media_poster": "https://img.example/local-poster.jpg"},
@@ -2693,7 +2739,9 @@ class MediaDependencyDiagnosticsTests(unittest.TestCase):
             response = self.local_request("GET", player_url)
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn("Media Player Not Set", response.get_data(as_text=True))
+        html = response.get_data(as_text=True)
+        self.assertIn("External Media Player not configured", html)
+        self.assertIn('data-vlc-available="0"', html)
 
 
 class HttpStatusConsistencyTests(unittest.TestCase):

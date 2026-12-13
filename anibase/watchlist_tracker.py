@@ -77,8 +77,18 @@ def extract_episode_number(raw_value: Any) -> Optional[float]:
         except (ValueError, TypeError):
             pass
 
-    # 2. Coba cari angka mandiri (misal '08', '12.5', dsb)
-    m2 = re.search(r'\b(\d+(?:\.\d+)?)\b', s)
+    # 2. Jika ada format "<judul> - <nomor episode>" (misal "86 - 05.mkv"), ambil nomor setelah tanda hubung
+    s_no_ext = re.sub(r'\.(?:mkv|mp4|avi|webm|mov|wmv)$', '', s, flags=re.IGNORECASE)
+    s_clean = re.sub(r'[\[\(【][^\]\)】]*[\]\)】]', ' ', s_no_ext).strip()
+    m_dash = re.search(r'(?:^|\s)[-–—]\s*(\d+(?:\.\d+)?)(?:v\d+)?(?:\s|$)', s_clean, re.IGNORECASE)
+    if m_dash:
+        try:
+            return float(m_dash.group(1))
+        except (ValueError, TypeError):
+            pass
+
+    # 3. Coba cari angka mandiri (misal '08', '12.5', dsb)
+    m2 = re.search(r'\b(\d+(?:\.\d+)?)\b', s_clean or s)
     if m2:
         try:
             return float(m2.group(1))
@@ -112,42 +122,16 @@ def _has_video_files(dir_path: str) -> bool:
 
 
 def _extract_season_marker(title: str) -> Optional[int]:
-    """Extract explicit season number when present (e.g. 'Season 2', '2nd Season', 'S3', 'Part 2')."""
-    text = str(title or "").strip()
-    if not text:
-        return None
-    patterns = (
-        r'\bseason\s*(\d+)\b',
-        r'\b(\d+)(?:st|nd|rd|th)\s+season\b',
-        r'\bs(\d{1,2})\b',
-        r'\bpart\s*(\d+)\b',
-        r'\bcour\s*(\d+)\b',
-    )
-    for pattern in patterns:
-        match = re.search(pattern, text, re.IGNORECASE)
-        if match:
-            try:
-                return int(match.group(1))
-            except (TypeError, ValueError):
-                pass
-    roman_match = re.search(r'(?:^|\s)(II|III|IV|V)(?:\s*$|\s*[:\-])', text)
-    if roman_match:
-        roman_map = {"II": 2, "III": 3, "IV": 4, "V": 5}
-        return roman_map.get(roman_match.group(1))
-    return None
+    """Extract explicit season number when present (e.g. 'Season 2', '2nd Season', 'S3', 'II')."""
+    from anibase.metadata import extract_season_part_signature
+    season_num, _part_num = extract_season_part_signature(title)
+    return season_num
 
 
 def _titles_have_season_conflict(title_a: str, title_b: str) -> bool:
-    """Return True if two titles explicitly refer to different seasons."""
-    season_a = _extract_season_marker(title_a)
-    season_b = _extract_season_marker(title_b)
-    if season_a == season_b:
-        return False
-    if season_a is not None and season_b is not None:
-        return True
-    # Treat explicit Season 2+ vs unmarked Season 1 title as distinct seasons
-    other = season_a if season_a is not None else season_b
-    return other is not None and other >= 2
+    """Return True if two titles explicitly refer to different seasons or parts/cours."""
+    from anibase.metadata import titles_have_season_part_conflict
+    return titles_have_season_part_conflict(title_a, title_b)
 
 
 def _normalize_title_tokens(title: str) -> List[str]:
@@ -456,66 +440,67 @@ def check_ongoing_releases(
     4. Jika `deep=True`, anime yang belum terdeteksi di rilisan terbaru akan diperiksa
        langsung ke halaman serialnya di Samehadaku.
     """
+    settings = settings or load_settings()
+
     with constants.WATCHLIST_TRACKER_STATE_LOCK:
-        settings = settings or load_settings()
-
         tracked_list = scan_ongoing_anime(settings)
-        active_tracked = {item["anime_name"].lower(): item for item in tracked_list if item.get("is_tracked")}
+    active_tracked = {item["anime_name"].lower(): item for item in tracked_list if item.get("is_tracked")}
 
-        new_alerts: List[Dict[str, Any]] = []
-        matched_anime_names: set = set()
-        fetch_errors: List[str] = []
+    new_alerts: List[Dict[str, Any]] = []
+    matched_anime_names: set = set()
+    fetch_errors: List[str] = []
 
-        # Step A: Cek Rilisan Episode Terbaru di Beranda Samehadaku
-        pages_to_check = [1, 2] if deep else [1]
-        latest_releases: List[Dict[str, Any]] = []
-        for page in pages_to_check:
-            try:
-                releases = get_samehadaku_latest_episodes(page=page, timeout=timeout, force_refresh=True)
-                if not releases and page == 1:
-                    fetch_errors.append(f"Samehadaku halaman {page} tidak mengembalikan daftar rilis.")
-                latest_releases.extend(releases)
-            except Exception as err:
-                app_log(f"Failed to fetch Samehadaku latest page {page}: {err}", "WARN")
-                fetch_errors.append(f"Gagal mengambil rilis Samehadaku halaman {page}: {err}")
+    # Step A: Cek Rilisan Episode Terbaru di Beranda Samehadaku (network I/O outside state lock)
+    pages_to_check = [1, 2] if deep else [1]
+    latest_releases: List[Dict[str, Any]] = []
+    for page in pages_to_check:
+        try:
+            releases = get_samehadaku_latest_episodes(page=page, timeout=timeout, force_refresh=True)
+            if not releases and page == 1:
+                fetch_errors.append(f"Samehadaku halaman {page} tidak mengembalikan daftar rilis.")
+            latest_releases.extend(releases)
+        except Exception as err:
+            app_log(f"Failed to fetch Samehadaku latest page {page}: {err}", "WARN")
+            fetch_errors.append(f"Gagal mengambil rilis Samehadaku halaman {page}: {err}")
 
-        # Track maximum episode seen per DB row key across releases to avoid downward overwrites
-        max_ep_updates: Dict[str, Dict[str, Any]] = {}
+    # Track maximum episode seen per DB row key across releases to avoid downward overwrites
+    max_ep_updates: Dict[str, Dict[str, Any]] = {}
 
-        for release in latest_releases:
-            title = release.get("title", "").strip()
-            ep_raw = release.get("episode_number")
-            if ep_raw is None or ep_raw == "":
-                ep_raw = release.get("episode") or ""
-            ep_num = extract_episode_number(ep_raw)
-            if not title or ep_num is None:
-                continue
+    for release in latest_releases:
+        title = release.get("title", "").strip()
+        ep_raw = release.get("episode_number")
+        if ep_raw is None or ep_raw == "":
+            ep_raw = release.get("episode") or ""
+        ep_num = extract_episode_number(ep_raw)
+        if not title or ep_num is None:
+            continue
 
-            matched_target_name, matched_item = _match_release_to_tracked(title, active_tracked, settings)
-            if not matched_target_name or not matched_item:
-                continue
+        matched_target_name, matched_item = _match_release_to_tracked(title, active_tracked, settings)
+        if not matched_target_name or not matched_item:
+            continue
 
-            matched_anime_names.add(matched_target_name.lower())
-            db_key_name = matched_item.get("original_name") or matched_target_name
+        matched_anime_names.add(matched_target_name.lower())
+        db_key_name = matched_item.get("original_name") or matched_target_name
 
-            prev_update = max_ep_updates.get(db_key_name)
-            prev_best_ep = prev_update["ep"] if prev_update else (matched_item.get("latest_samehadaku_ep") or 0.0)
-            best_ep = max(ep_num, prev_best_ep)
-            best_url = release.get("anime_url") or (prev_update["url"] if prev_update else matched_item.get("samehadaku_url")) or ""
-            max_ep_updates[db_key_name] = {"ep": best_ep, "url": best_url}
+        prev_update = max_ep_updates.get(db_key_name)
+        prev_best_ep = prev_update["ep"] if prev_update else (matched_item.get("latest_samehadaku_ep") or 0.0)
+        best_ep = max(ep_num, prev_best_ep)
+        best_url = release.get("anime_url") or (prev_update["url"] if prev_update else matched_item.get("samehadaku_url")) or ""
+        max_ep_updates[db_key_name] = {"ep": best_ep, "url": best_url}
 
-            # Bandingkan episode rilis dengan koleksi lokal
-            local_info = get_anime_local_episodes(matched_target_name)
-            local_anime_name = local_info.get("anime_name") or ""
-            if local_info.get("matched") and local_anime_name and _titles_have_season_conflict(matched_target_name, local_anime_name):
-                local_eps = []
-                highest_local = 0.0
-            else:
-                local_eps = local_info.get("existing_episodes") or local_info.get("episodes") or []
-                highest_local = max(local_eps) if local_eps else 0.0
+        # Bandingkan episode rilis dengan koleksi lokal
+        local_info = get_anime_local_episodes(matched_target_name)
+        local_anime_name = local_info.get("anime_name") or ""
+        if local_info.get("matched") and local_anime_name and _titles_have_season_conflict(matched_target_name, local_anime_name):
+            local_eps = []
+            highest_local = 0.0
+        else:
+            local_eps = local_info.get("existing_episodes") or local_info.get("episodes") or []
+            highest_local = max(local_eps) if local_eps else 0.0
 
-            if _is_episode_missing_locally(ep_num, local_eps, highest_local):
-                ep_label = str(int(ep_num) if ep_num.is_integer() else ep_num)
+        if _is_episode_missing_locally(ep_num, local_eps, highest_local):
+            ep_label = str(int(ep_num) if ep_num.is_integer() else ep_num)
+            with constants.WATCHLIST_TRACKER_STATE_LOCK:
                 notif_id = save_episode_notification(
                     anime_name=matched_target_name,
                     episode_number=ep_label,
@@ -525,92 +510,95 @@ def check_ongoing_releases(
                     released_on=release.get("released_on") or ""
                 )
 
-                if notif_id is not None:
-                    alert_obj = {
-                        "id": notif_id,
-                        "anime_name": matched_target_name,
-                        "episode_number": ep_label,
-                        "episode_title": title,
-                        "episode_url": release.get("episode_url") or "",
-                        "thumbnail": release.get("thumbnail") or "",
-                        "released_on": release.get("released_on") or "",
-                        "highest_local_ep": highest_local,
-                        "is_new": True,
-                    }
-                    new_alerts.append(alert_obj)
-                    app_log(
-                        f"New episode alert for '{matched_target_name}': Episode {ep_label} released on Samehadaku!",
-                        "INFO"
-                    )
+            if notif_id is not None:
+                alert_obj = {
+                    "id": notif_id,
+                    "anime_name": matched_target_name,
+                    "episode_number": ep_label,
+                    "episode_title": title,
+                    "episode_url": release.get("episode_url") or "",
+                    "thumbnail": release.get("thumbnail") or "",
+                    "released_on": release.get("released_on") or "",
+                    "highest_local_ep": highest_local,
+                    "is_new": True,
+                }
+                new_alerts.append(alert_obj)
+                app_log(
+                    f"New episode alert for '{matched_target_name}': Episode {ep_label} released on Samehadaku!",
+                    "INFO"
+                )
 
-        for db_key_name, upd in max_ep_updates.items():
-            update_ongoing_watchlist_check(
-                anime_name=db_key_name,
-                latest_samehadaku_ep=upd["ep"],
-                samehadaku_url=upd["url"],
-            )
+    if max_ep_updates:
+        with constants.WATCHLIST_TRACKER_STATE_LOCK:
+            for db_key_name, upd in max_ep_updates.items():
+                update_ongoing_watchlist_check(
+                    anime_name=db_key_name,
+                    latest_samehadaku_ep=upd["ep"],
+                    samehadaku_url=upd["url"],
+                )
 
-        # Step B: Jika Deep check aktif, periksa anime aktif yang belum ditemukan di rilisan terbaru
-        if deep:
-            for t_lower, t_item in active_tracked.items():
-                if t_lower in matched_anime_names:
-                    continue
+    # Step B: Jika Deep check aktif, periksa anime aktif yang belum ditemukan di rilisan terbaru
+    if deep:
+        for t_lower, t_item in active_tracked.items():
+            if t_lower in matched_anime_names:
+                continue
 
-                anime_name = t_item["anime_name"]
-                db_key_name = t_item.get("original_name") or anime_name
-                samehadaku_url = t_item.get("samehadaku_url")
+            anime_name = t_item["anime_name"]
+            db_key_name = t_item.get("original_name") or anime_name
+            samehadaku_url = t_item.get("samehadaku_url")
 
-                # Cari URL anime jika belum ada, dan verifikasi skor judul terbaik
-                if not samehadaku_url:
-                    try:
-                        search_results = search_samehadaku(anime_name, timeout=timeout)
-                        best_cand_url = ""
-                        best_cand_score = 0.0
-                        for cand in search_results or []:
-                            cand_title = cand.get("title") or ""
-                            score = _score_title_match(anime_name, cand_title)
-                            if score > best_cand_score:
-                                best_cand_score = score
-                                best_cand_url = cand.get("url") or ""
-                        if best_cand_score >= 0.72:
-                            samehadaku_url = best_cand_url
-                    except Exception as e:
-                        app_log(f"Deep check search failed for '{anime_name}': {e}", "DEBUG")
-
-                if not samehadaku_url:
-                    continue
-
+            # Cari URL anime jika belum ada, dan verifikasi skor judul terbaik (outside state lock)
+            if not samehadaku_url:
                 try:
-                    details = get_samehadaku_anime_details(samehadaku_url, timeout=timeout, force_refresh=True)
-                    if isinstance(details, dict) and details.get("ok") is False:
-                        err_text = details.get("error") or "Unknown error"
-                        fetch_errors.append(f"{anime_name}: {err_text}")
-                        continue
-                    ep_list = details.get("episodes", [])
-                    if not ep_list:
-                        continue
+                    search_results = search_samehadaku(anime_name, timeout=timeout)
+                    best_cand_url = ""
+                    best_cand_score = 0.0
+                    for cand in search_results or []:
+                        cand_title = cand.get("title") or ""
+                        score = _score_title_match(anime_name, cand_title)
+                        if score > best_cand_score:
+                            best_cand_score = score
+                            best_cand_url = cand.get("url") or ""
+                    if best_cand_score >= 0.72:
+                        samehadaku_url = best_cand_url
+                except Exception as e:
+                    app_log(f"Deep check search failed for '{anime_name}': {e}", "DEBUG")
 
-                    local_info = get_anime_local_episodes(anime_name)
-                    local_anime_name = local_info.get("anime_name") or ""
-                    if local_info.get("matched") and local_anime_name and _titles_have_season_conflict(anime_name, local_anime_name):
-                        local_eps = []
-                        highest_local = 0.0
-                    else:
-                        local_eps = local_info.get("existing_episodes") or local_info.get("episodes") or []
-                        highest_local = max(local_eps) if local_eps else 0.0
+            if not samehadaku_url:
+                continue
 
-                    valid_ep_nums = []
-                    for ep_entry in ep_list:
-                        raw_ep = ep_entry.get("episode")
-                        if raw_ep is None or raw_ep == "":
-                            raw_ep = ep_entry.get("episode_number")
-                        if raw_ep is None or raw_ep == "":
-                            raw_ep = ep_entry.get("title")
-                        ep_n = extract_episode_number(raw_ep)
-                        if ep_n is not None:
-                            valid_ep_nums.append(ep_n)
-                        if ep_n is not None and _is_episode_missing_locally(ep_n, local_eps, highest_local):
-                            ep_label = str(int(ep_n) if ep_n.is_integer() else ep_n)
+            try:
+                details = get_samehadaku_anime_details(samehadaku_url, timeout=timeout, force_refresh=True)
+                if isinstance(details, dict) and details.get("ok") is False:
+                    err_text = details.get("error") or "Unknown error"
+                    fetch_errors.append(f"{anime_name}: {err_text}")
+                    continue
+                ep_list = details.get("episodes", [])
+                if not ep_list:
+                    continue
+
+                local_info = get_anime_local_episodes(anime_name)
+                local_anime_name = local_info.get("anime_name") or ""
+                if local_info.get("matched") and local_anime_name and _titles_have_season_conflict(anime_name, local_anime_name):
+                    local_eps = []
+                    highest_local = 0.0
+                else:
+                    local_eps = local_info.get("existing_episodes") or local_info.get("episodes") or []
+                    highest_local = max(local_eps) if local_eps else 0.0
+
+                valid_ep_nums = []
+                for ep_entry in ep_list:
+                    raw_ep = ep_entry.get("episode")
+                    if raw_ep is None or raw_ep == "":
+                        raw_ep = ep_entry.get("episode_number")
+                    if raw_ep is None or raw_ep == "":
+                        raw_ep = ep_entry.get("title")
+                    ep_n = extract_episode_number(raw_ep)
+                    if ep_n is not None:
+                        valid_ep_nums.append(ep_n)
+                    if ep_n is not None and _is_episode_missing_locally(ep_n, local_eps, highest_local):
+                        ep_label = str(int(ep_n) if ep_n.is_integer() else ep_n)
+                        with constants.WATCHLIST_TRACKER_STATE_LOCK:
                             notif_id = save_episode_notification(
                                 anime_name=anime_name,
                                 episode_number=ep_label,
@@ -619,43 +607,45 @@ def check_ongoing_releases(
                                 thumbnail=details.get("poster") or "",
                                 released_on=ep_entry.get("date") or ""
                             )
-                            if notif_id is not None:
-                                new_alerts.append({
-                                    "id": notif_id,
-                                    "anime_name": anime_name,
-                                    "episode_number": ep_label,
-                                    "episode_title": ep_entry.get("title") or f"{anime_name} Episode {ep_label}",
-                                    "episode_url": ep_entry.get("url") or "",
-                                    "thumbnail": details.get("poster") or "",
-                                    "released_on": ep_entry.get("date") or "",
-                                    "highest_local_ep": highest_local,
-                                    "is_new": True,
-                                })
+                        if notif_id is not None:
+                            new_alerts.append({
+                                "id": notif_id,
+                                "anime_name": anime_name,
+                                "episode_number": ep_label,
+                                "episode_title": ep_entry.get("title") or f"{anime_name} Episode {ep_label}",
+                                "episode_url": ep_entry.get("url") or "",
+                                "thumbnail": details.get("poster") or "",
+                                "released_on": ep_entry.get("date") or "",
+                                "highest_local_ep": highest_local,
+                                "is_new": True,
+                            })
 
-                    # Perbarui latest_samehadaku_ep secara monoton menggunakan kunci DB asli
-                    if valid_ep_nums:
+                # Perbarui latest_samehadaku_ep secara monoton menggunakan kunci DB asli
+                if valid_ep_nums:
+                    with constants.WATCHLIST_TRACKER_STATE_LOCK:
                         update_ongoing_watchlist_check(
                             anime_name=db_key_name,
                             latest_samehadaku_ep=max(valid_ep_nums + [t_item.get("latest_samehadaku_ep") or 0.0]),
                             samehadaku_url=samehadaku_url
                         )
-                except Exception as e:
-                    app_log(f"Deep check details failed for '{anime_name}': {e}", "DEBUG")
-                    fetch_errors.append(f"{anime_name}: {e}")
+            except Exception as e:
+                app_log(f"Deep check details failed for '{anime_name}': {e}", "DEBUG")
+                fetch_errors.append(f"{anime_name}: {e}")
 
-        # Ambil ulang data terkini
+    # Ambil ulang data terkini
+    with constants.WATCHLIST_TRACKER_STATE_LOCK:
         refreshed_list = scan_ongoing_anime(settings)
         unread_count = get_unread_notification_count()
 
-        return {
-            "checked_count": len(tracked_list),
-            "new_alerts_count": len(new_alerts),
-            "new_alerts": new_alerts,
-            "unread_notifications_count": unread_count,
-            "tracked_anime": refreshed_list,
-            "checked_at": time.time(),
-            "fetch_errors": fetch_errors,
-        }
+    return {
+        "checked_count": len(tracked_list),
+        "new_alerts_count": len(new_alerts),
+        "new_alerts": new_alerts,
+        "unread_notifications_count": unread_count,
+        "tracked_anime": refreshed_list,
+        "checked_at": time.time(),
+        "fetch_errors": fetch_errors,
+    }
 
 
 def on_download_completed(anime_name: str, file_path_or_filename: str):

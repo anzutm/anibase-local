@@ -53,7 +53,7 @@
 # GitHub Linguist language statistics overrides
 *.html linguist-detectable=false
 *.css linguist-detectable=false
-static/style.css linguist-detectable=false
+static/core.css linguist-detectable=false
 static/plyr.css linguist-vendored
 static/plyr.js linguist-vendored
 static/vendor/** linguist-vendored

@@ -33,7 +33,7 @@ class EpisodeThumbnailBrowserTests(unittest.TestCase):
             )
             return (
                 '<!doctype html><html><body>'
-                f'{cards}<script src="/assets/episode-thumbnails.js"></script>'
+                f'{cards}<script src="/assets/js/episode-thumbnails.js"></script>'
                 '</body></html>'
             )
 
@@ -65,7 +65,11 @@ class EpisodeThumbnailBrowserTests(unittest.TestCase):
         thread.start()
         try:
             with sync_playwright() as playwright:
-                browser = playwright.chromium.launch(channel="msedge", headless=True)
+                launch_kwargs = {"headless": True}
+                pw_channel = os.environ.get("PLAYWRIGHT_CHANNEL", "").strip()
+                if pw_channel:
+                    launch_kwargs["channel"] = pw_channel
+                browser = playwright.chromium.launch(**launch_kwargs)
                 page = browser.new_page(viewport={"width": 900, "height": 700})
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
                 page.wait_for_function(
@@ -88,7 +92,7 @@ class EpisodeThumbnailScriptUnitTests(unittest.TestCase):
         self.project_root = os.path.dirname(os.path.dirname(__file__))
 
     def test_script_exposes_init_and_mutation_observer(self):
-        js_path = os.path.join(self.project_root, "static", "episode-thumbnails.js")
+        js_path = os.path.join(self.project_root, "static", "js/episode-thumbnails.js")
         self.assertTrue(os.path.exists(js_path))
         with open(js_path, "r", encoding="utf-8") as f:
             content = f.read()

@@ -1,7 +1,9 @@
 import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
+from anibase import constants as _constants
 from anibase.crypto import (
     is_dpapi_supported,
     dpapi_encrypt,
@@ -12,6 +14,15 @@ from anibase.crypto import (
 
 
 class CryptoTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp_dir.cleanup)
+        self._orig_user_data_dir = _constants.USER_DATA_DIR
+        _constants.USER_DATA_DIR = self.tmp_dir.name
+        self.addCleanup(setattr, _constants, "USER_DATA_DIR", self._orig_user_data_dir)
+        self.user_dir_patch = patch("anibase.utils.get_user_data_dir", return_value=self.tmp_dir.name)
+        self.user_dir_patch.start()
+        self.addCleanup(self.user_dir_patch.stop)
     def test_dpapi_supported_on_windows(self):
         import sys
         if sys.platform == "win32":

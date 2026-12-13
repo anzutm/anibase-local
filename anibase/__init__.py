@@ -141,8 +141,6 @@ from anibase.player import (
 from anibase.media import (
     get_video_duration_seconds,
     format_timestamp,
-    get_video_resolution,
-    get_video_duration,
     normalize_episode_number,
     format_episode_number,
     parse_episode_identity,
@@ -159,6 +157,9 @@ from anibase.thumbnails import (
     get_thumbnail_cache_path,
     get_thumbnail_result,
     get_thumbnail,
+    get_hero_frame_seek_points,
+    get_hero_frame_cache_path,
+    get_hero_frame_result,
     seek_preview_identity,
     seek_preview_frames,
     read_seek_preview,

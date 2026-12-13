@@ -3,13 +3,15 @@
 
 import os
 import re
+import sys
 import random
+import secrets
 import shutil
 from datetime import datetime, timedelta
 from urllib.parse import urlparse, unquote
 from collections import Counter
 
-from flask import render_template, redirect, url_for, request, abort, send_file
+from flask import render_template, redirect, url_for, request, abort, send_file, make_response
 
 import anibase.constants as constants
 from anibase.constants import (
@@ -50,6 +52,7 @@ from anibase.media import (
     get_episode_sort_key,
     parse_episode_identity,
     get_episode_cache,
+    probe_movie_tech_info,
 )
 from anibase.metadata import (
     get_cached_airing_schedule,
@@ -58,6 +61,10 @@ from anibase.metadata import (
     get_studio_project_identity,
     get_project_title_options,
     normalize_anime_match_name,
+    normalize_season_match_title,
+    extract_season_part_signature,
+    normalize_provider_id,
+    get_cached_metadata_only,
     build_studio_project_item,
     build_local_studio_fallback_projects,
     build_person_bio_content,
@@ -83,7 +90,10 @@ from anibase.integrations.mal import (
     load_mal_auth,
     get_mal_user_full_profile,
     get_mal_user_animelist,
+    load_mal_animelist_cache,
     enrich_mal_list_with_local_library,
+    format_mal_status_label,
+    _list_local_season_folders,
     get_pending_scrobbles,
     get_mal_token_info,
     get_recent_mal_scrobbles,
@@ -108,6 +118,7 @@ from anibase.web.helpers import (
     build_settings_status_cards,
     get_anime,
     get_movies,
+    get_title_language,
     internal_url_for,
     get_current_theme,
 )
@@ -216,11 +227,18 @@ def settings_page():
         }
 
     cache_sizes = get_cache_size_breakdown()
+    theme_preview_posters = [
+        {"title": item["name"], "url": url_for("poster", anime_name=item["name"])}
+        for item in (anime_folders or [])[:3]
+        if item.get("name")
+    ]
 
     return render_template(
         "settings.html",
         settings=settings,
         cache_sizes=cache_sizes,
+        is_linux=sys.platform.startswith("linux"),
+        theme_preview_posters=theme_preview_posters,
         settings_status_cards=build_settings_status_cards(settings, media_diagnostics),
         media_diagnostics=media_diagnostics,
         anime_folders=anime_folders,
@@ -332,6 +350,80 @@ def schedule():
     )
 
 
+_STUDIO_FORMAT_MAP = {
+    "TV": "TV",
+    "TV_SHORT": "TV Short",
+    "MOVIE": "Movie",
+    "SPECIAL": "Special",
+    "OVA": "OVA",
+    "ONA": "ONA",
+    "MUSIC": "Music",
+}
+
+_STUDIO_STATUS_MAP = {
+    "FINISHED": "Finished",
+    "RELEASING": "Releasing",
+    "NOT_YET_RELEASED": "Upcoming",
+    "CANCELLED": "Cancelled",
+    "HIATUS": "Hiatus",
+}
+
+_STUDIO_PROXY_HOSTS = {
+    "cdn.myanimelist.net",
+    "s4.anilist.co",
+    "img.anili.st",
+    "v2.samehadaku.how",
+    "samehadaku.email",
+}
+
+
+def _normalize_studio_format(raw_value):
+    key = str(raw_value or "").strip().upper()
+    if not key:
+        return "", ""
+    return key, _STUDIO_FORMAT_MAP.get(key, key.replace("_", " ").title())
+
+
+def _normalize_studio_status(raw_value):
+    key = str(raw_value or "").strip().upper()
+    if not key:
+        return "", ""
+    return key, _STUDIO_STATUS_MAP.get(key, key.replace("_", " ").title())
+
+
+def _normalize_studio_score(raw_value):
+    if raw_value is None or raw_value == "":
+        return None
+    try:
+        val = float(raw_value)
+    except (TypeError, ValueError):
+        return None
+    if val <= 0:
+        return None
+    if val > 10.0:
+        val = val / 10.0
+    return round(min(10.0, val), 1)
+
+
+def _build_studio_canvas_poster(raw_url):
+    fallback = url_for("static", filename="img/arcana.jpg")
+    url = str(raw_url or "").strip()
+    if not url:
+        return fallback
+    if url.startswith("/"):
+        return url
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").casefold()
+    if parsed.scheme in {"http", "https"} and host in _STUDIO_PROXY_HOSTS:
+        return url_for("image_proxy", url=url)
+    return fallback
+
+
+def _clean_studio_synopsis(raw_desc, max_len=240):
+    from anibase.utils import sanitize_anilist_description_text
+    return sanitize_anilist_description_text(raw_desc, max_len=max_len)
+
+
 def studio_page(studio_name):
     return_to = request.args.get("return_to", "").strip()
     parsed_return_to = urlparse(return_to)
@@ -390,38 +482,113 @@ def studio_page(studio_name):
         studio_projects = build_local_studio_fallback_projects(
             studio_name,
             local_anime,
-            allow_fetch_missing=True
+            allow_fetch_missing=False
         )
+
+    return_path = request.full_path if request.full_path else request.path
+    if return_path.endswith("?"):
+        return_path = return_path[:-1]
+
+    # Enrich each project with normalized display metadata & same-origin canvas poster URL
+    format_counter = Counter()
+    studio_catalog = []
+    for idx, p in enumerate(studio_projects):
+        fmt_key, fmt_label = _normalize_studio_format(p.get("format"))
+        status_key, status_label = _normalize_studio_status(p.get("status"))
+        score_10 = _normalize_studio_score(p.get("score"))
+        season_raw = str(p.get("season") or "").strip()
+        season_label = season_raw.title() if season_raw else ""
+        canvas_poster = _build_studio_canvas_poster(p.get("poster"))
+
+        if p.get("in_library") and p.get("local_detail_url"):
+            detail_url = p["local_detail_url"]
+        elif fallback_used and p.get("mal_id"):
+            detail_url = url_for("external_anime_detail", mal_id=p["mal_id"], return_to=return_path)
+        elif p.get("id"):
+            detail_url = url_for("external_anime_detail", anilist_id=p["id"], return_to=return_path)
+        else:
+            detail_url = ""
+
+        synopsis = _clean_studio_synopsis(p.get("description"))
+
+        p["format_key"] = fmt_key
+        p["format_label"] = fmt_label or "TV"
+        p["status_key"] = status_key
+        p["status_label"] = status_label
+        p["score_10"] = score_10
+        p["score_display"] = f"{score_10:.1f}" if score_10 is not None else ""
+        p["season_label"] = season_label
+        p["canvas_poster"] = canvas_poster
+        p["detail_url"] = detail_url
+        p["synopsis"] = synopsis
+        p["catalog_index"] = idx
+
+        if fmt_key:
+            format_counter[fmt_key] += 1
+
+        search_parts = [
+            p.get("name"),
+            p.get("title_romaji"),
+            p.get("title_english"),
+            p.get("title_native"),
+        ]
+        search_text = " ".join(str(part).strip() for part in search_parts if part).lower()
+
+        studio_catalog.append({
+            "index": idx,
+            "id": p.get("id"),
+            "name": p.get("name") or "Untitled",
+            "search_text": search_text,
+            "poster": p.get("poster") or url_for("static", filename="img/arcana.jpg"),
+            "canvas_poster": canvas_poster,
+            "format_key": fmt_key,
+            "format_label": p["format_label"],
+            "status_key": status_key,
+            "status_label": status_label,
+            "season_label": season_label,
+            "year": int(p.get("year") or 0),
+            "episodes": int(p.get("episodes") or 0),
+            "score": score_10 if score_10 is not None else 0,
+            "score_display": p["score_display"],
+            "popularity": int(p.get("popularity") or 0),
+            "in_library": bool(p.get("in_library")),
+            "detail_url": detail_url,
+            "synopsis": synopsis,
+        })
 
     library_projects = [
         project for project in studio_projects
         if project.get("in_library")
     ]
+    outside_projects_count = len(studio_projects) - len(library_projects)
 
     # Compute additional profile statistics
     years = [p.get("year") for p in studio_projects if p.get("year") and p.get("year") != 0]
     earliest_year = min(years) if years else None
     newest_year = max(years) if years else None
 
-    formats = [p.get("format") for p in studio_projects if p.get("format")]
-    format_counts = Counter(formats)
-    clean_doms = []
-    for fmt, count in format_counts.most_common(2):
-        fmt_upper = fmt.upper()
-        if fmt_upper in ("TV", "OVA", "ONA"):
-            clean_doms.append(fmt_upper)
-        else:
-            clean_doms.append(fmt_upper.title())
-    dominant_formats_str = ", ".join(clean_doms) if clean_doms else "N/A"
+    clean_doms = [
+        _STUDIO_FORMAT_MAP.get(fmt, fmt.replace("_", " ").title())
+        for fmt, _count in format_counter.most_common(2)
+    ]
+    dominant_formats_str = ", ".join(clean_doms) if clean_doms else ""
 
-    # Group projects by year
+    studio_formats = [
+        {
+            "key": fmt,
+            "label": _STUDIO_FORMAT_MAP.get(fmt, fmt.replace("_", " ").title()),
+            "count": count,
+        }
+        for fmt, count in format_counter.most_common()
+    ]
+
+    # Group projects by year (kept for template context parity)
     by_year = {}
     for p in studio_projects:
         year = p.get("year")
         y_key = year if (year and year != 0) else 0
         by_year.setdefault(y_key, []).append(p)
 
-    # Sort years descending, keeping TBA (0) at the end
     sorted_years = sorted([yk for yk in by_year.keys() if yk > 0], reverse=True)
     if 0 in by_year:
         sorted_years.append(0)
@@ -433,10 +600,13 @@ def studio_page(studio_name):
         studio_name=studio_name,
         studio_info=studio_info,
         studio_projects=studio_projects,
+        studio_catalog=studio_catalog,
+        studio_formats=studio_formats,
         projects_by_year=projects_by_year,
         library_projects=library_projects,
         total_projects=len(studio_projects),
         total_in_library=len(library_projects),
+        total_outside_library=outside_projects_count,
         studio_error=studio_error,
         fallback_used=fallback_used,
         studio_provider=(studio_payload or {}).get("provider", ANILIST_METADATA_PROVIDER),
@@ -448,6 +618,58 @@ def studio_page(studio_name):
         studio_return_url=return_to,
         studio_return_label="Back to Anime" if return_to != url_for("index") else "Back to Library"
     )
+
+
+_SEIYUU_MONTH_ABBR = (
+    "", "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+)
+
+_SEIYUU_FORMAT_MAP = {
+    "TV": "TV",
+    "TV_SHORT": "TV Short",
+    "MOVIE": "Movie",
+    "SPECIAL": "Special",
+    "OVA": "OVA",
+    "ONA": "ONA",
+    "MUSIC": "Music",
+    "ANIME": "",
+}
+
+
+def _format_seiyuu_birth_date(raw_value):
+    text = str(raw_value or "").strip()
+    if not text:
+        return ""
+    if text.startswith("--"):
+        parts = text[2:].split("-")
+        if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+            m, d = int(parts[0]), int(parts[1])
+            if 1 <= m <= 12 and 1 <= d <= 31:
+                return f"{_SEIYUU_MONTH_ABBR[m]} {d}"
+        return text
+    parts = text.split("-")
+    if len(parts) == 3 and all(p.isdigit() for p in parts):
+        y, m, d = int(parts[0]), int(parts[1]), int(parts[2])
+        if 1 <= m <= 12 and 1 <= d <= 31:
+            return f"{d} {_SEIYUU_MONTH_ABBR[m]} {y}"
+    return text
+
+
+def _normalize_seiyuu_media_format(raw_format):
+    token = str(raw_format or "").strip().upper()
+    if not token:
+        return ""
+    if token in _SEIYUU_FORMAT_MAP:
+        return _SEIYUU_FORMAT_MAP[token]
+    return token.replace("_", " ").title()
+
+
+def _normalize_seiyuu_language(raw_lang):
+    text = str(raw_lang or "").strip()
+    if not text:
+        return ""
+    return text.replace("_", " ").title()
 
 
 def seiyuu_page(staff_id):
@@ -493,6 +715,9 @@ def seiyuu_page(staff_id):
     library_roles = []
 
     for role in all_roles:
+        role["media_format_label"] = _normalize_seiyuu_media_format(
+            role.get("media_format") or role.get("media_type")
+        )
         media_title = role.get("media_title", "")
         for title in [media_title, role.get("media_title_romaji", "")]:
             if title:
@@ -516,6 +741,8 @@ def seiyuu_page(staff_id):
         (role.get("media_poster") for role in library_roles + other_roles if role.get("media_poster")),
         None
     )
+    formatted_birth_date = _format_seiyuu_birth_date(seiyuu_data.get("date_of_birth"))
+    formatted_language = _normalize_seiyuu_language(seiyuu_data.get("language"))
 
     return render_template(
         "seiyuu.html",
@@ -527,26 +754,101 @@ def seiyuu_page(staff_id):
         bio_paragraphs=bio_content["paragraphs"],
         social_links=social_links,
         backdrop_image=backdrop_image,
+        formatted_birth_date=formatted_birth_date,
+        formatted_language=formatted_language,
         seiyuu_return_url=return_to,
         seiyuu_return_label=return_label
     )
+
+
+def _build_season_aware_local_matcher(local_anime, local_match_index):
+    """Build a matcher resolving (anim, season_name) by MAL ID, AniList ID, or season-safe title."""
+    mal_id_map = {}
+    anilist_id_map = {}
+    season_title_map = {}
+
+    def _register(anim, season_name, meta_key):
+        entry = (anim, season_name)
+        cached = get_cached_metadata_only(meta_key) or {}
+        m_map = get_metadata_mapping(meta_key) or {}
+
+        m_id = normalize_provider_id(cached.get("mal_id")) or normalize_provider_id(m_map.get("mal_id"))
+        if m_id:
+            mal_id_map.setdefault(str(m_id), entry)
+
+        al_id = (
+            normalize_provider_id(cached.get("anilist_id"))
+            or normalize_provider_id(cached.get("id"))
+            or normalize_provider_id(m_map.get("anilist_id"))
+        )
+        if al_id:
+            anilist_id_map.setdefault(str(al_id), entry)
+
+        names = {meta_key}
+        if season_name and anim.get("name"):
+            names.add(f"{anim['name']} {season_name}")
+        if cached.get("title"):
+            names.add(cached["title"])
+        for t in names:
+            norm_s = normalize_season_match_title(t)
+            if norm_s:
+                season_title_map.setdefault(norm_s, []).append((entry, extract_season_part_signature(t)))
+
+    for anim in (local_anime or []):
+        name = anim.get("name")
+        if not name:
+            continue
+        for season_name in _list_local_season_folders(name):
+            _register(anim, season_name, get_season_metadata_name(name, season_name))
+        _register(anim, None, name)
+
+    def _match(anilist_id=None, mal_id=None, title_candidates=None):
+        if mal_id:
+            hit = mal_id_map.get(str(mal_id))
+            if hit:
+                return hit
+        if anilist_id:
+            hit = anilist_id_map.get(str(anilist_id))
+            if hit:
+                return hit
+        for cand in (title_candidates or []):
+            if not cand:
+                continue
+            norm_s = normalize_season_match_title(cand)
+            cand_sig = extract_season_part_signature(cand)
+            if norm_s and norm_s in season_title_map:
+                for entry, entry_sig in season_title_map[norm_s]:
+                    if cand_sig == entry_sig:
+                        return entry
+        for cand in (title_candidates or []):
+            if not cand:
+                continue
+            norm = normalize_anime_match_name(cand)
+            if norm and norm in local_match_index:
+                anim = local_match_index[norm]
+                cand_sig = extract_season_part_signature(cand)
+                anim_sig = extract_season_part_signature(anim.get("name"))
+                if cand_sig == anim_sig or cand_sig == (None, None):
+                    return (anim, None)
+        return (None, None)
+
+    return _match
 
 
 def external_anime_detail(anilist_id=None, mal_id=None):
     """Informational detail page for anime outside user's local library."""
     return_to = request.args.get("return_to", "").strip()
     parsed_return_to = urlparse(return_to)
-    if (
-        parsed_return_to.scheme
-        or parsed_return_to.netloc
-        or not (
-            parsed_return_to.path.startswith("/studio/")
-            or parsed_return_to.path.startswith("/seiyuu/")
-            or parsed_return_to.path.startswith("/anime/")
-            or parsed_return_to.path == "/"
-        )
-    ):
+    allowed_paths = (
+        parsed_return_to.path.startswith("/studio/")
+        or parsed_return_to.path.startswith("/seiyuu/")
+        or parsed_return_to.path.startswith("/anime/")
+        or parsed_return_to.path.startswith("/movie/")
+        or parsed_return_to.path in ("/", "/profile", "/mal/profile", "/schedule", "/movies")
+    )
+    if parsed_return_to.scheme or parsed_return_to.netloc or not allowed_paths:
         return_to = url_for("index")
+        parsed_return_to = urlparse(return_to)
 
     return_label = "Back to Library"
     if parsed_return_to.path.startswith("/studio/"):
@@ -556,8 +858,20 @@ def external_anime_detail(anilist_id=None, mal_id=None):
         return_label = "Back to Seiyuu"
     elif parsed_return_to.path.startswith("/anime/"):
         return_label = "Back to Anime"
+    elif parsed_return_to.path.startswith("/movie/"):
+        return_label = "Back to Movie"
+    elif parsed_return_to.path in ("/profile", "/mal/profile"):
+        return_label = "Back to Profile"
+    elif parsed_return_to.path == "/schedule":
+        return_label = "Back to Schedule"
+    elif parsed_return_to.path == "/movies":
+        return_label = "Back to Movies"
 
-    anime_info = get_cached_external_anime_info(anilist_id=anilist_id, mal_id=mal_id)
+    title_hint = request.args.get("title", "").strip() or None
+    if title_hint:
+        anime_info = get_cached_external_anime_info(anilist_id=anilist_id, mal_id=mal_id, title_hint=title_hint)
+    else:
+        anime_info = get_cached_external_anime_info(anilist_id=anilist_id, mal_id=mal_id)
     if not anime_info:
         return render_template(
             "external_anime_error.html",
@@ -567,69 +881,100 @@ def external_anime_detail(anilist_id=None, mal_id=None):
             current_theme=load_settings().get("theme_preset", "dark-blue")
         ), 404
 
-    # Bridge with local library: check if user already has this anime locally
+    anime_view = dict(anime_info)
+    _, fmt_label = _normalize_studio_format(anime_view.get("format"))
+    status_key, status_label = _normalize_studio_status(anime_view.get("status"))
+    if fmt_label:
+        anime_view["format"] = fmt_label
+    if status_label:
+        anime_view["status"] = status_label
+    anime_view["status_key"] = status_key
+
+    # Bridge with local library (per-season ID + season-safe title matching)
     local_anime = get_anime()
     local_match_index = build_local_anime_match_index(local_anime)
+    match_local = _build_season_aware_local_matcher(local_anime, local_match_index)
 
-    local_match = None
     title_candidates = [
-        anime_info.get("title_english"),
-        anime_info.get("title_romaji"),
-        anime_info.get("name"),
-    ] + (anime_info.get("synonyms") or [])
+        anime_view.get("title_english"),
+        anime_view.get("title_romaji"),
+        anime_view.get("name"),
+    ] + (anime_view.get("synonyms") or [])
 
-    for candidate in title_candidates:
-        if not candidate:
-            continue
-        normalized = normalize_anime_match_name(candidate)
-        if normalized and normalized in local_match_index:
-            local_match = local_match_index[normalized]
-            break
+    local_match, local_match_season = match_local(
+        anilist_id=anime_view.get("id"),
+        mal_id=anime_view.get("id_mal"),
+        title_candidates=title_candidates,
+    )
+    local_match_url = None
+    if local_match:
+        if local_match_season:
+            local_match_url = url_for("anime_detail", anime_name=local_match["name"], season=local_match_season)
+        else:
+            local_match_url = url_for("anime_detail", anime_name=local_match["name"])
 
-    # Enrich relations with local library info or external link
+    # Enrich relations with normalized format/status & local library match
     enriched_relations = []
-    for rel in anime_info.get("relations", []):
+    for rel in anime_view.get("relations", []):
         r_item = dict(rel)
-        rel_match = None
-        for r_cand in [r_item.get("title"), r_item.get("title_romaji")]:
-            if not r_cand:
-                continue
-            norm_rel = normalize_anime_match_name(r_cand)
-            if norm_rel and norm_rel in local_match_index:
-                rel_match = local_match_index[norm_rel]
-                break
+        _, rel_fmt = _normalize_studio_format(r_item.get("format"))
+        _, rel_status = _normalize_studio_status(r_item.get("status"))
+        if rel_fmt:
+            r_item["format"] = rel_fmt
+        if rel_status:
+            r_item["status"] = rel_status
 
+        rel_match, rel_season = match_local(
+            anilist_id=r_item.get("id"),
+            mal_id=r_item.get("id_mal"),
+            title_candidates=[r_item.get("title"), r_item.get("title_romaji")],
+        )
         r_item["in_library"] = rel_match is not None
         if rel_match:
-            r_item["detail_url"] = url_for("anime_detail", anime_name=rel_match["name"])
+            if rel_season:
+                r_item["detail_url"] = url_for("anime_detail", anime_name=rel_match["name"], season=rel_season)
+            else:
+                r_item["detail_url"] = url_for("anime_detail", anime_name=rel_match["name"])
             r_item["local_name"] = rel_match["name"]
         elif r_item.get("id"):
             r_item["detail_url"] = url_for("external_anime_detail", anilist_id=r_item["id"], return_to=request.full_path if hasattr(request, "full_path") else request.path)
+            r_item["local_name"] = None
+        elif r_item.get("id_mal"):
+            r_item["detail_url"] = url_for("external_anime_detail", mal_id=r_item["id_mal"], return_to=request.full_path if hasattr(request, "full_path") else request.path)
             r_item["local_name"] = None
         else:
             r_item["detail_url"] = None
             r_item["local_name"] = None
         enriched_relations.append(r_item)
 
-    # Enrich recommendations with local library info or external link
+    # Enrich recommendations with normalized format/status & local library match
     enriched_recommendations = []
-    for rec in anime_info.get("recommendations", []):
+    for rec in anime_view.get("recommendations", []):
         rec_item = dict(rec)
-        rec_match = None
-        for rec_cand in [rec_item.get("title"), rec_item.get("title_romaji")]:
-            if not rec_cand:
-                continue
-            norm_rec = normalize_anime_match_name(rec_cand)
-            if norm_rec and norm_rec in local_match_index:
-                rec_match = local_match_index[norm_rec]
-                break
+        _, rec_fmt = _normalize_studio_format(rec_item.get("format"))
+        _, rec_status = _normalize_studio_status(rec_item.get("status"))
+        if rec_fmt:
+            rec_item["format"] = rec_fmt
+        if rec_status:
+            rec_item["status"] = rec_status
 
+        rec_match, rec_season = match_local(
+            anilist_id=rec_item.get("id"),
+            mal_id=rec_item.get("id_mal"),
+            title_candidates=[rec_item.get("title"), rec_item.get("title_romaji")],
+        )
         rec_item["in_library"] = rec_match is not None
         if rec_match:
-            rec_item["detail_url"] = url_for("anime_detail", anime_name=rec_match["name"])
+            if rec_season:
+                rec_item["detail_url"] = url_for("anime_detail", anime_name=rec_match["name"], season=rec_season)
+            else:
+                rec_item["detail_url"] = url_for("anime_detail", anime_name=rec_match["name"])
             rec_item["local_name"] = rec_match["name"]
         elif rec_item.get("id"):
             rec_item["detail_url"] = url_for("external_anime_detail", anilist_id=rec_item["id"], return_to=request.full_path if hasattr(request, "full_path") else request.path)
+            rec_item["local_name"] = None
+        elif rec_item.get("id_mal"):
+            rec_item["detail_url"] = url_for("external_anime_detail", mal_id=rec_item["id_mal"], return_to=request.full_path if hasattr(request, "full_path") else request.path)
             rec_item["local_name"] = None
         else:
             rec_item["detail_url"] = None
@@ -638,8 +983,9 @@ def external_anime_detail(anilist_id=None, mal_id=None):
 
     return render_template(
         "external_anime.html",
-        anime=anime_info,
+        anime=anime_view,
         local_match=local_match,
+        local_match_url=local_match_url,
         relations=enriched_relations,
         recommendations=enriched_recommendations,
         return_to=return_to,
@@ -660,6 +1006,27 @@ def movies():
         movies=movie_list,
         featured_movies=featured_movies,
     )
+
+
+def _parse_duration_string_seconds(raw_duration):
+    text = str(raw_duration or "").strip()
+    if not text:
+        return 0
+    if text.lower().endswith("min"):
+        try:
+            return int(float(text[:-3].strip()) * 60)
+        except ValueError:
+            return 0
+    parts = text.split(":")
+    try:
+        nums = [int(p) for p in parts]
+    except ValueError:
+        return 0
+    if len(nums) == 3:
+        return nums[0] * 3600 + nums[1] * 60 + nums[2]
+    if len(nums) == 2:
+        return nums[0] * 60 + nums[1]
+    return 0
 
 
 def movie_detail_page(filename):
@@ -702,6 +1069,52 @@ def movie_detail_page(filename):
     if h_data and h_data.get("episode") == filename:
         resume_time = h_data.get("last_seconds", 0)
 
+    _fmt_key, movie_format_label = _normalize_studio_format(
+        anime_info.get("format") if anime_info else None
+    )
+    movie_format_label = movie_format_label or "Movie"
+    _status_key, movie_status_label = _normalize_studio_status(
+        anime_info.get("status") if anime_info else None
+    )
+    movie_score_10 = _normalize_studio_score(
+        anime_info.get("score") if anime_info else None
+    )
+    movie_score_display = f"{movie_score_10:.1f}" if movie_score_10 is not None else ""
+
+    tech_info = probe_movie_tech_info(video_path)
+    duration_seconds = int(tech_info.get("duration_seconds") or 0)
+    if duration_seconds <= 0:
+        duration_seconds = _parse_duration_string_seconds(episode_info.get("duration"))
+    if duration_seconds <= 0 and anime_info and anime_info.get("duration"):
+        try:
+            duration_seconds = int(anime_info["duration"]) * 60
+        except (TypeError, ValueError):
+            duration_seconds = 0
+
+    watched_min = int(resume_time // 60) if resume_time and resume_time > 0 else 0
+    total_min = int(round(duration_seconds / 60.0)) if duration_seconds > 0 else 0
+    remaining_min = max(0, total_min - watched_min) if total_min > 0 else 0
+    progress_pct = (
+        int(round(min(100.0, (float(resume_time) / float(duration_seconds)) * 100.0)))
+        if resume_time and resume_time > 0 and duration_seconds > 0
+        else 0
+    )
+    video_info = tech_info.get("video") or episode_info.get("resolution") or ""
+
+    movie_film = {
+        "start_over_url": url_for("player", anime_name="Movies", episode=filename, t=0),
+        "has_progress": bool(resume_time and resume_time > 0),
+        "watched_min": watched_min,
+        "total_min": total_min,
+        "remaining_min": remaining_min,
+        "progress_pct": progress_pct,
+        "file_name": filename,
+        "file_size": tech_info.get("file_size") or "",
+        "video": video_info,
+        "audio": tech_info.get("audio") or "",
+        "subtitles": tech_info.get("subtitles") or "",
+    }
+
     return render_template(
         "anime.html",
         anime_name=clean_title,      # Used for metadata/poster
@@ -712,21 +1125,28 @@ def movie_detail_page(filename):
         metadata_mapping=get_metadata_mapping(clean_title),
         metadata_search_name=clean_title,
         is_movie=True,
-        resume_time=resume_time
+        resume_time=resume_time,
+        movie_format_label=movie_format_label,
+        movie_status_label=movie_status_label,
+        movie_score_display=movie_score_display,
+        movie_film=movie_film,
     )
 
 
 def index():
-    status_filter = request.args.get(
-        "status",
-        "ALL"
-    )
+    status_filter = str(request.args.get("status", "ALL") or "ALL").strip().upper()
+    if status_filter not in {"ALL", "RELEASING", "FINISHED"}:
+        status_filter = "ALL"
 
-    anime_list = get_anime()
+    anime_result = get_anime(return_error=True)
+    if isinstance(anime_result, tuple):
+        anime_list, library_error = anime_result
+    else:
+        anime_list, library_error = anime_result, None
     home_movies = get_movies()
 
     all_count = len(anime_list) + len(home_movies)
-    library_is_empty = all_count == 0
+    library_is_empty = all_count == 0 and not library_error
 
     releasing_count = len([
         anime
@@ -742,8 +1162,10 @@ def index():
 
     featured_slides = []
     if anime_list:
-        # Pick up to 5 random anime for the hero slider
-        slider_candidates = random.sample(
+        # Rotate featured hero slides every 30 minutes.
+        hero_seed = int(datetime.now().timestamp() // 1800)
+        slot_rng = random.Random(hero_seed)
+        slider_candidates = slot_rng.sample(
             anime_list,
             min(len(anime_list), 5)
         )
@@ -756,6 +1178,8 @@ def index():
 
     # Helper function to get history could be used here
     history = load_history_data()
+    valid_anime_names = {item.get("name") for item in anime_list if item.get("name")}
+    valid_movie_files = {item.get("file") for item in home_movies if item.get("file")}
 
     continue_watching = []
     for history_key, data in history.items():
@@ -779,6 +1203,12 @@ def index():
             or data.get("media_name") == "Movies"
         )
 
+        if is_movie:
+            if episode not in valid_movie_files:
+                continue
+        elif history_key not in valid_anime_names:
+            continue
+
         media_name = "Movies" if is_movie else data.get("media_name", history_key)
         display_name = (
             data.get("display_name")
@@ -789,6 +1219,7 @@ def index():
             "history_key": history_key,
             "name": media_name,
             "display_name": display_name,
+            "title_lang": get_title_language(display_name),
             "is_movie": is_movie,
             "episode": episode,
             "episode_num": data.get("episode_num"),
@@ -809,18 +1240,20 @@ def index():
     continue_watching.sort(key=lambda x: x["updated_at"], reverse=True)
     continue_watching = continue_watching[:6]
 
-    return render_template(
+    response = make_response(render_template(
         "index.html",
         anime_list=anime_list,
         home_movies=home_movies,
         library_is_empty=library_is_empty,
+        library_error=library_error,
         featured_slides=featured_slides,
         continue_watching=continue_watching,
         status_filter=status_filter,
         all_count=all_count,
         releasing_count=releasing_count,
         finished_count=finished_count
-    )
+    ))
+    return response
 
 
 def anime_detail(anime_name):
@@ -1256,6 +1689,16 @@ def player(anime_name, episode):
         if h_data.get("episode") == episode:
             resume_time = h_data.get("last_seconds", 0)
 
+    initial_seek_time = None
+    raw_start_t = request.args.get("t", "").strip()
+    if raw_start_t:
+        try:
+            parsed_t = float(raw_start_t)
+            if parsed_t >= 0 and parsed_t < 86400:
+                initial_seek_time = parsed_t
+        except (TypeError, ValueError):
+            initial_seek_time = None
+
     if anime_name == "Movies":
         current_episode_number = current_index + 1
         current_episode_label = "Movie"
@@ -1284,6 +1727,7 @@ def player(anime_name, episode):
         previous_episode=previous_episode,
         next_episode=next_episode,
         resume_time=resume_time,
+        initial_seek_time=initial_seek_time,
         watch_history_key=watch_history_key,
         watch_display_name=watch_display_name,
         is_movie=anime_name == "Movies",
@@ -1299,6 +1743,24 @@ def player(anime_name, episode):
     )
 
 
+def _format_mal_cached_at_label(cached_at):
+    if not cached_at:
+        return ""
+    try:
+        ts = float(cached_at)
+    except (TypeError, ValueError):
+        return ""
+    diff = max(0, int(datetime.now().timestamp() - ts))
+    if diff < 60:
+        return "Just now"
+    if diff < 3600:
+        return f"{diff // 60}m ago"
+    if diff < 86400:
+        return f"{diff // 3600}h ago"
+    return datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M")
+
+
+@host_only
 def mal_profile_page():
     auth = load_mal_auth()
     authenticated = bool(auth.get("access_token"))
@@ -1313,7 +1775,14 @@ def mal_profile_page():
             current_theme=theme,
             user=None,
             animelist=[],
-            status_filter="watching"
+            status_filter="watching",
+            status_label=format_mal_status_label("watching"),
+            local_matched_count=0,
+            cached_at=None,
+            cached_at_label="",
+            is_stale=False,
+            list_has_more=False,
+            list_error=False,
         )
 
     force_refresh = request.args.get("refresh") == "1"
@@ -1327,16 +1796,39 @@ def mal_profile_page():
     raw_animelist = get_mal_user_animelist(status=status_filter, force=force_refresh)
     enriched_list = enrich_mal_list_with_local_library(raw_animelist)
 
+    is_stale = bool(profile_data.get("is_stale", False))
+    cached_at = profile_data.get("cached_at")
+    animelist_cache = load_mal_animelist_cache(status_filter) or {}
+    list_has_more = bool((animelist_cache.get("paging") or {}).get("next"))
+
+    stats = user_info.get("anime_statistics") or {}
+    expected_count_map = {
+        "watching": stats.get("num_items_watching", 0),
+        "plan_to_watch": stats.get("num_items_plan_to_watch", 0),
+        "completed": stats.get("num_items_completed", 0),
+        "on_hold": stats.get("num_items_on_hold", 0),
+        "dropped": stats.get("num_items_dropped", 0),
+        "all": stats.get("num_items", 0),
+    }
+    expected_count = expected_count_map.get(status_filter, 0) or 0
+    list_error = bool(is_stale and not enriched_list and expected_count > 0)
+    local_matched_count = sum(1 for item in enriched_list if item.get("in_library"))
+
     return render_template(
         "mal_profile.html",
         authenticated=True,
         client_id_configured=True,
         user=user_info,
         status_filter=status_filter,
+        status_label=format_mal_status_label(status_filter),
         animelist=enriched_list,
+        local_matched_count=local_matched_count,
         current_theme=theme,
-        cached_at=profile_data.get("cached_at"),
-        is_stale=profile_data.get("is_stale", False)
+        cached_at=cached_at,
+        cached_at_label=_format_mal_cached_at_label(cached_at),
+        is_stale=is_stale,
+        list_has_more=list_has_more,
+        list_error=list_error,
     )
 
 
@@ -1366,7 +1858,7 @@ def favicon():
     if os.path.isfile(ico_path):
         return send_file(ico_path, mimetype="image/x-icon")
     return send_file(
-        os.path.join(RESOURCE_DIR, "static", "arcana.jpg"),
+        os.path.join(RESOURCE_DIR, "static", "img/arcana.jpg"),
         mimetype="image/jpeg"
     )
 

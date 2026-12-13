@@ -13,9 +13,12 @@ import logging
 import os
 import secrets
 import sys
+import threading
 import time
 
 from anibase.logging import app_log
+
+_VAULT_KEY_LOCK = threading.Lock()
 
 _IS_WINDOWS = sys.platform == "win32"
 _DPAPI_INITIALIZED = False
@@ -149,35 +152,48 @@ def _get_vault_key_path() -> str:
 def _get_or_create_vault_master_key() -> bytes:
     """
     Memuat atau membuat master key 256-bit untuk enkripsi vault non-Windows.
-    File kunci disimpan dengan permission ketat (0600 pada sistem POSIX).
+    File kunci dibuat secara eksklusif (O_EXCL) dengan permission ketat (0600 pada POSIX).
     """
     key_path = _get_vault_key_path()
-    if os.path.isfile(key_path):
-        try:
+    with _VAULT_KEY_LOCK:
+        if os.path.isfile(key_path):
             with open(key_path, "rb") as handle:
                 existing = handle.read()
             if len(existing) >= 32:
                 return existing[:32]
-        except OSError:
-            pass
 
-    new_key = secrets.token_bytes(32)
-    try:
+        new_key = secrets.token_bytes(32)
         os.makedirs(os.path.dirname(os.path.abspath(key_path)), exist_ok=True)
-        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
         mode = 0o600
-        fd = os.open(key_path, flags, mode)
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(new_key)
-        if hasattr(os, "chmod") and sys.platform != "win32":
+        try:
+            fd = os.open(key_path, flags, mode)
+        except FileExistsError:
+            with open(key_path, "rb") as handle:
+                existing = handle.read()
+            if len(existing) >= 32:
+                return existing[:32]
+            raise OSError("Existing vault key file is invalid or truncated.")
+
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(new_key)
+                handle.flush()
+                os.fsync(handle.fileno())
+            if hasattr(os, "chmod") and sys.platform != "win32":
+                try:
+                    os.chmod(key_path, 0o600)
+                except OSError:
+                    pass
+        except OSError:
             try:
-                os.chmod(key_path, 0o600)
+                if os.path.exists(key_path):
+                    os.remove(key_path)
             except OSError:
                 pass
-    except OSError as e:
-        app_log(f"Gagal menulis vault key file: {e}", level=logging.WARNING)
+            raise
 
-    return new_key
+        return new_key
 
 
 def _derive_keys(master_key: bytes, salt: bytes) -> tuple[bytes, bytes]:
@@ -273,15 +289,8 @@ def encrypt_auth_payload(payload: dict) -> dict:
             "updated_at": int(time.time()),
         }
     except Exception as e:
-        app_log(f"Enkripsi portable gagal: {e}", level=logging.WARNING)
-        # Fallback darurat jika penulisan kunci gagal
-        portable_str = base64.b64encode(raw_bytes).decode("ascii")
-        return {
-            "_format": "portable_v1",
-            "encrypted": True,
-            "payload": portable_str,
-            "updated_at": int(time.time()),
-        }
+        app_log(f"Portable credential encryption failed: {e}", level=logging.ERROR)
+        raise RuntimeError("Unable to encrypt credentials securely.") from e
 
 
 def decrypt_auth_payload(envelope: dict) -> dict:

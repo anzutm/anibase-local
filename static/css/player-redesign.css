@@ -1,0 +1,2874 @@
+/* ==========================================================================
+   AniBase v2 Player — Phase 1: Cinema Canvas, Tokens, Minimal Header & Stage
+   Unified with Home v2 & Anime Detail v2 (#040607, Neue Montreal, Theme Tokens)
+   ========================================================================== */
+
+html:has(body.player-body.player-v2),
+body.player-body.player-v2 {
+    --bg2: var(--v2-canvas);
+    --player-canvas: var(--v2-canvas);
+    --player-glass: rgba(15, 18, 22, 0.72);
+    --player-glass-blur: blur(14px);
+    --player-line: rgba(255, 255, 255, 0.08);
+    --player-line-strong: rgba(255, 255, 255, 0.14);
+    --player-ink: #f4f4f5;
+    --player-ink-dark: #09090b;
+    --player-muted: #98a2b3;
+    --player-accent: var(--v2-accent, #3b82f6);
+    --player-accent-bright: var(--v2-accent-bright, #60a5fa);
+    --player-accent-soft: var(--v2-accent-soft, rgba(59, 130, 246, 0.14));
+    --player-accent-border: var(--v2-accent-border, rgba(59, 130, 246, 0.42));
+    --player-cta-hover-bg: var(--primary-hover, #60a5fa);
+    --player-cta-hover-ink: #041022;
+    --player-rail-pad: clamp(18px, 4vw, 56px);
+    --player-stage-max: 1460px;
+    --player-titlebar-offset: 0px;
+    --player-frame-h: calc(100svh - 148px - var(--player-titlebar-offset));
+    --player-frame-w: min(100%, calc(var(--player-frame-h) * 16 / 9));
+    --player-font: 'Neue Montreal', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+    margin: 0;
+    padding: 0;
+    background: var(--player-canvas);
+    color: var(--player-ink);
+    font-family: var(--player-font);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+}
+
+:root[data-theme="dark-green"] body.player-body.player-v2 {
+    --player-accent: #10b981;
+    --player-accent-bright: #34d399;
+    --player-accent-soft: rgba(16, 185, 129, 0.14);
+    --player-accent-border: rgba(16, 185, 129, 0.40);
+    --player-cta-hover-bg: var(--primary-hover, #22c55e);
+    --player-cta-hover-ink: #031a0c;
+}
+
+:root[data-theme="dark-orange"] body.player-body.player-v2 {
+    --player-accent: #f59e0b;
+    --player-accent-bright: #fbbf24;
+    --player-accent-soft: rgba(245, 158, 11, 0.14);
+    --player-accent-border: rgba(245, 158, 11, 0.40);
+    --player-cta-hover-bg: var(--primary-hover, #f59e0b);
+    --player-cta-hover-ink: #1a0c02;
+}
+
+:root[data-theme="dark-rose"] body.player-body.player-v2 {
+    --player-accent: #e11d48;
+    --player-accent-bright: #fb7185;
+    --player-accent-soft: rgba(225, 29, 72, 0.14);
+    --player-accent-border: rgba(225, 29, 72, 0.40);
+    --player-cta-hover-bg: var(--primary-hover, #fb7185);
+    --player-cta-hover-ink: #1a040a;
+}
+
+body.player-body.player-v2 *,
+body.player-body.player-v2 *::before,
+body.player-body.player-v2 *::after {
+    box-sizing: border-box;
+}
+
+body.player-body.player-v2 [hidden] {
+    display: none !important;
+}
+
+body.player-body.player-v2 :is(a, button, input, textarea):focus-visible {
+    outline: 2px solid var(--player-accent);
+    outline-offset: 2px;
+}
+
+/* Subtle SVG Film Grain Overlay matching Home v2 & Anime Detail v2 */
+body.player-body.player-v2 .player-film-grain {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.024;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+}
+
+/* ==========================================================================
+   1. Cinema Shell & Minimal 1-Row Header
+   ========================================================================== */
+
+body.is-desktop-app.player-body.player-v2:not(.is-desktop-fullscreen) {
+    --player-titlebar-offset: 32px;
+}
+
+body.player-body.player-v2 .player-cinema-shell {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    min-height: calc(100svh - var(--player-titlebar-offset));
+    padding: 14px var(--player-rail-pad) 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+body.player-body.player-v2 .player-page {
+    width: 100%;
+    max-width: var(--player-stage-max);
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+body.player-body.player-v2 .player-header {
+    width: var(--player-frame-w);
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 24px;
+    min-height: 44px;
+}
+
+body.player-body.player-v2 .player-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+body.player-body.player-v2 .player-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--player-line);
+    background: var(--player-glass);
+    backdrop-filter: var(--player-glass-blur);
+    -webkit-backdrop-filter: var(--player-glass-blur);
+    color: rgba(244, 244, 245, 0.90);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.player-body.player-v2 .player-back.player-home {
+    width: 36px;
+    padding: 0;
+    color: rgba(244, 244, 245, 0.78);
+}
+
+body.player-body.player-v2 .player-back:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: var(--player-line-strong);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+body.player-body.player-v2 .player-back:active {
+    transform: scale(0.96);
+}
+
+body.player-body.player-v2 .player-title-stack {
+    min-width: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+body.player-body.player-v2 .player-title-stack h1 {
+    margin: 0;
+    color: #ffffff;
+    font-size: clamp(16px, 1.45vw, 20px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.player-body.player-v2 .player-episode-line {
+    margin: 0;
+    color: var(--player-muted);
+    font-size: 12.5px;
+    font-weight: 400;
+    letter-spacing: -0.005em;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Unified Top-Right Dark-Glass Pill (matching Home & Anime Topbar) */
+body.player-body.player-v2 .player-header-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 40px;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(13, 16, 20, 0.80);
+    backdrop-filter: blur(18px) saturate(145%);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    flex-shrink: 0;
+}
+
+body.player-body.player-v2 .player-header-sep {
+    width: 1px;
+    height: 15px;
+    margin: 0 3px;
+    background: rgba(255, 255, 255, 0.10);
+    flex-shrink: 0;
+}
+
+body.player-body.player-v2 .player-header-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.80);
+    font-family: var(--player-font);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.player-body.player-v2 .player-header-pill svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+body.player-body.player-v2 .player-header-pill:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+body.player-body.player-v2 .player-header-pill:active {
+    transform: scale(0.96);
+}
+
+body.player-body.player-v2 .player-header-pill kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.045);
+    color: rgba(244, 244, 245, 0.66);
+    font-family: var(--player-font);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+body.player-body.player-v2 .player-vlc-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: #10b981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.72);
+    flex-shrink: 0;
+}
+
+body.player-body.player-v2 .vlc-quick-btn.is-warning .player-vlc-dot {
+    background: #f59e0b;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.65);
+}
+
+/* ==========================================================================
+   2. Cinema Stage Frame (16:9 Rounded Container — Reference Aesthetic)
+   ========================================================================== */
+
+body.player-body.player-v2 .main-player-section {
+    position: relative;
+    width: 100%;
+}
+
+body.player-body.player-v2 .video-player-container {
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    animation: playerStageEnter 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes playerStageEnter {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+body.player-body.player-v2 .video-player {
+    position: relative;
+    width: var(--player-frame-w);
+    aspect-ratio: 16 / 9;
+    max-height: var(--player-frame-h);
+    margin: 0 auto;
+    border-radius: 16px;
+    overflow: clip;
+    isolation: isolate;
+    background: #000000;
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    box-shadow:
+        0 28px 68px -18px rgba(0, 0, 0, 0.88),
+        0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+body.player-body.player-v2 .video-player .plyr,
+body.player-body.player-v2 .video-player video {
+    width: 100%;
+    height: 100%;
+}
+
+body.player-body.player-v2 .video-player .plyr {
+    border-radius: 15px;
+    overflow: clip;
+    isolation: isolate;
+    background: #000000;
+    font-family: var(--player-font);
+}
+
+body.player-body.player-v2 .video-player .plyr__video-wrapper {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: #000000;
+    overflow: clip;
+    isolation: isolate;
+}
+
+body.player-body.player-v2 .video-player .plyr--fullscreen-active,
+body.player-body.player-v2 .video-player .plyr--fullscreen-active .plyr__video-wrapper {
+    border-radius: 0;
+}
+
+body.player-body.player-v2 .video-player .plyr video {
+    border-radius: inherit;
+    object-fit: contain;
+    transform: scale(var(--video-zoom, 1));
+    transform-origin: center center;
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ==========================================================================
+   3. Floating Glass Control Dock (Phase 2 — Reference React Adaptation)
+   ========================================================================== */
+
+body.player-body .plyr {
+    --plyr-color-main: var(--player-accent, #10b981);
+    --plyr-video-background: #000000;
+    --plyr-video-control-color: rgba(255, 255, 255, 0.92);
+    --plyr-video-control-color-hover: #ffffff;
+    --plyr-video-control-background-hover: rgba(255, 255, 255, 0.10);
+    --plyr-range-track-height: 4px;
+    --plyr-range-thumb-height: 12px;
+    --plyr-range-thumb-background: #ffffff;
+    --plyr-range-thumb-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    --plyr-range-fill-background: #ffffff;
+    --plyr-video-range-track-background: rgba(255, 255, 255, 0.20);
+    --plyr-video-progress-buffered-background: rgba(255, 255, 255, 0.30);
+    --plyr-tooltip-background: rgba(12, 15, 19, 0.92);
+    --plyr-tooltip-color: #f4f4f5;
+    --plyr-tooltip-radius: 8px;
+    --plyr-menu-background: rgba(12, 15, 19, 0.94);
+    --plyr-menu-color: rgba(244, 244, 245, 0.90);
+    --plyr-menu-radius: 14px;
+    --plyr-menu-shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
+    --plyr-font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    --plyr-control-radius: 10px;
+}
+
+/* Frosted-Glass Center Play Button (matches Anime v2 Episode Cards) */
+body.player-body .plyr--video .plyr__control--overlaid {
+    width: 66px;
+    height: 66px;
+    padding: 0 0 0 3px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(12, 16, 21, 0.52);
+    backdrop-filter: blur(14px) saturate(145%);
+    -webkit-backdrop-filter: blur(14px) saturate(145%);
+    border: 1px solid color-mix(in srgb, var(--player-accent-bright, #34d399) 36%, rgba(255, 255, 255, 0.28));
+    color: #ffffff;
+    box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.26),
+        0 0 26px color-mix(in srgb, var(--player-accent, #10b981) 24%, transparent);
+    transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.22s ease, border-color 0.22s ease, opacity 0.24s ease;
+}
+
+body.player-body .plyr--video .plyr__control--overlaid:hover {
+    background: rgba(16, 20, 26, 0.68);
+    border-color: color-mix(in srgb, var(--player-accent-bright, #34d399) 55%, rgba(255, 255, 255, 0.36));
+    transform: translate(-50%, -50%) scale(1.08);
+}
+
+body.player-body .plyr--video .plyr__control--overlaid:active {
+    transform: translate(-50%, -50%) scale(0.94);
+}
+
+body.player-body .plyr--video .plyr__control--overlaid svg {
+    width: 24px;
+    height: 24px;
+    left: 0;
+}
+
+/* Floating Centered Dark-Glass Control Dock (Compact Rounded-2XL, Blur-Spring Reveal) */
+body.player-body .plyr--video .plyr__controls {
+    position: absolute;
+    left: 50%;
+    right: auto;
+    bottom: 16px;
+    width: min(740px, calc(100% - 28px));
+    padding: 13px 16px 12px;
+    border-radius: 18px;
+    background: rgba(14, 17, 21, 0.74);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow:
+        0 20px 46px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    overflow: visible;
+    transform: translate3d(-50%, 0, 0);
+    opacity: 1;
+    filter: blur(0px);
+    transition:
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.32s ease,
+        filter 0.36s ease;
+    z-index: 6;
+}
+
+body.player-body .plyr--fullscreen-active.plyr--video .plyr__controls {
+    bottom: 24px;
+    width: min(820px, calc(100% - 48px));
+}
+
+body.player-body .plyr--video.plyr--hide-controls .plyr__controls {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(-50%, 18px, 0);
+    filter: blur(8px);
+}
+
+/* Row 1: currentTime — Slim Pill Progress Bar — duration */
+body.player-body .plyr--video .plyr__controls .plyr__time {
+    padding: 0 2px;
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.92);
+    flex: 0 0 auto;
+    user-select: none;
+}
+
+body.player-body .plyr--video .plyr__controls .plyr__time--current {
+    order: 1;
+    min-width: 38px;
+    text-align: left;
+}
+
+body.player-body .plyr--video .plyr__controls .plyr__progress__container {
+    order: 2;
+    flex: 1 1 auto;
+    min-width: 120px;
+    margin: 0 8px;
+    position: relative;
+}
+
+body.player-body .plyr--video .plyr__controls .plyr__time--duration {
+    order: 3;
+    min-width: 38px;
+    text-align: right;
+    color: rgba(255, 255, 255, 0.66);
+}
+
+body.player-body .plyr--video .plyr__controls .plyr__time + .plyr__time::before {
+    content: none;
+    margin: 0;
+}
+
+body.player-body .plyr--video .plyr__controls .player-dock-row-break {
+    order: 4;
+    flex: 0 0 100%;
+    height: 6px;
+}
+
+/* Slim Pill Progress Slider */
+body.player-body .plyr--video .plyr__progress {
+    margin: 0;
+    left: 0;
+    position: relative;
+}
+
+body.player-body .plyr--video .plyr__progress input[type="range"] {
+    height: 16px;
+    color: #ffffff;
+    cursor: pointer;
+}
+
+body.player-body .plyr--video .plyr__progress input[type="range"]:focus-visible {
+    outline: none;
+}
+
+body.player-body .plyr--video .plyr__progress input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    transition: height 0.18s ease;
+}
+
+body.player-body .plyr--video .plyr__progress:hover input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+}
+
+body.player-body .plyr--video .plyr__progress input[type="range"]::-webkit-slider-thumb {
+    width: 12px;
+    height: 12px;
+    margin-top: -4px;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.6);
+    opacity: 0;
+    transform: scale(0.75);
+    transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.player-body .plyr--video .plyr__progress:hover input[type="range"]::-webkit-slider-thumb,
+body.player-body .plyr--video .plyr__progress input[type="range"]:focus-visible::-webkit-slider-thumb {
+    opacity: 1;
+    transform: scale(1);
+    margin-top: -3px;
+}
+
+body.player-body .plyr--video .plyr__progress input[type="range"]::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.20);
+}
+
+body.player-body .plyr--video .plyr__progress input[type="range"]::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 0;
+    border-radius: 999px;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+body.player-body .plyr--video .plyr__progress__buffer {
+    height: 4px;
+    margin-top: -2px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.28);
+}
+
+/* AniSkip OP / ED Timeline Markers on the Slim Slider */
+body.player-body .player-timeline-markers {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 6px;
+    transform: translateY(-50%);
+    pointer-events: none;
+    z-index: 3;
+}
+
+body.player-body .player-timeline-marker {
+    position: absolute;
+    top: 1px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--player-accent-bright, #34d399);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--player-accent, #10b981) 72%, transparent);
+    pointer-events: auto;
+    cursor: pointer;
+    transition: height 0.18s ease, top 0.18s ease, filter 0.18s ease;
+}
+
+body.player-body .player-timeline-marker:hover {
+    top: 0;
+    height: 6px;
+    filter: brightness(1.15);
+}
+
+body.player-body .player-timeline-marker-tag {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    transform: translateX(-50%) translateY(4px);
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--v2-surface) 92%, transparent);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.2s ease;
+}
+
+body.player-body .player-timeline-marker:hover .player-timeline-marker-tag {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* Seek Preview Sprite Tooltip above the Floating Dock (Compact Cinema Proportions) */
+body.player-body .plyr__preview-thumb {
+    bottom: calc(100% + 14px);
+    padding: 3px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--v2-surface) 90%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.80);
+    transform-origin: center bottom;
+    transform: translateY(6px) scale(0.64);
+    transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.player-body .plyr__preview-thumb--is-shown {
+    opacity: 1;
+    transform: translateY(0) scale(0.68);
+}
+
+body.player-body .plyr__preview-thumb::before {
+    display: none;
+}
+
+body.player-body .plyr__preview-thumb__image-container {
+    border-radius: 9px;
+    overflow: hidden;
+    background: var(--v2-canvas);
+}
+
+body.player-body .plyr__preview-thumb__time-container {
+    bottom: 8px;
+    padding: 0;
+    background: none;
+}
+
+body.player-body .plyr__preview-thumb__time-container span {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(6, 9, 12, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+/* Hide redundant plain text tooltip whenever seek preview thumbnail is visible */
+body.player-body .plyr__progress:has(.plyr__preview-thumb--is-shown) .plyr__tooltip {
+    opacity: 0;
+    visibility: hidden;
+}
+
+body.player-body .plyr__tooltip {
+    bottom: calc(100% + 12px);
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: rgba(11, 14, 18, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+}
+
+body.player-body .plyr__tooltip::before {
+    display: none;
+}
+
+/* Row 2: Left (Play + Mute + Slim Volume) | Right (Speed Pills + Captions + Settings + Playlist + Fullscreen) */
+body.player-body .plyr--video .plyr__controls .plyr__control {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.90);
+    background: transparent;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.player-body .plyr--video .plyr__controls .plyr__control:hover {
+    background: rgba(255, 255, 255, 0.11);
+    color: #ffffff;
+    transform: scale(1.08);
+}
+
+body.player-body .plyr--video .plyr__controls .plyr__control:active {
+    transform: scale(0.92);
+}
+
+body.player-body .plyr--video .plyr__controls .plyr__control svg {
+    width: 17px;
+    height: 17px;
+}
+
+body.player-body .plyr--video .plyr__controls [data-plyr="play"] {
+    order: 10;
+}
+
+body.player-body .plyr--video .plyr__controls .plyr__volume {
+    order: 11;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: auto;
+    max-width: 130px;
+    width: auto;
+    margin-left: 4px;
+    margin-right: auto;
+}
+
+body.player-body .plyr--video .plyr__controls .plyr__volume input[type="range"] {
+    width: 82px;
+    min-width: 68px;
+    max-width: 88px;
+    margin: 0;
+    cursor: pointer;
+}
+
+body.player-body .plyr--video .plyr__controls .plyr__volume input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+}
+
+body.player-body .plyr--video .plyr__controls .plyr__volume input[type="range"]::-webkit-slider-thumb {
+    width: 10px;
+    height: 10px;
+    margin-top: -3px;
+    background: #ffffff;
+}
+
+/* Inline Quick Speed Pills (0.5x | 1x | 1.5x | 2x — Reference Feature) */
+body.player-body .plyr--video .plyr__controls .player-speed-group {
+    order: 20;
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+body.player-body .plyr--video .plyr__controls .player-speed-pill {
+    min-width: 32px;
+    height: 28px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.68);
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    font-size: 11.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.player-body .plyr--video .plyr__controls .player-speed-pill:hover {
+    background: rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+    transform: scale(1.06);
+}
+
+body.player-body .plyr--video .plyr__controls .player-speed-pill:active {
+    transform: scale(0.92);
+}
+
+body.player-body .plyr--video .plyr__controls .player-speed-pill.is-active {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--player-accent-bright, #34d399) 38%, rgba(255, 255, 255, 0.12));
+}
+
+body.player-body .plyr--video .plyr__controls .plyr__control--playlist {
+    order: 23;
+    margin-left: 4px;
+}
+
+body.player-body .plyr--video .plyr__controls [data-plyr="fullscreen"] {
+    order: 24;
+}
+
+/* Mobile adaptation for the Floating Glass Dock */
+@media (max-width: 640px) {
+    body.player-body .plyr--video .plyr__controls {
+        bottom: 10px;
+        width: calc(100% - 16px);
+        padding: 10px 12px;
+        border-radius: 14px;
+        gap: 2px 4px;
+    }
+
+    body.player-body .plyr--video .plyr__controls .plyr__volume input[type="range"],
+    body.player-body .plyr--video .plyr__controls .player-speed-group {
+        display: none;
+    }
+
+    body.player-body .plyr--video .plyr__controls .plyr__control--playlist {
+        margin-left: auto;
+    }
+}
+
+/* Basic responsive header wrap */
+@media (max-width: 820px) {
+    body.player-body.player-v2 .player-header {
+        flex-wrap: wrap;
+        gap: 10px 12px;
+    }
+
+    body.player-body.player-v2 .player-title-stack {
+        order: 3;
+        flex-basis: 100%;
+    }
+
+    body.player-body.player-v2 .video-player {
+        width: 100%;
+        border-radius: 12px;
+        max-height: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.player-body.player-v2 .video-player-container {
+        animation: none;
+    }
+}
+
+/* ==========================================================================
+   4. Compact Utility Bar (Subtitles, Auto-Skip, Zoom, PiP, Mini, Prev/Next)
+   ========================================================================== */
+
+body.player-body .player-status-bar {
+    position: relative;
+    z-index: 10;
+    width: var(--player-frame-w);
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 2px 0;
+    border-radius: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+
+body.player-body .status-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    margin-left: -10px;
+}
+
+body.player-body .player-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Ghost / Borderless Bottom-Left Utility Controls (Pill appears only on hover / open / active) */
+body.player-body .player-sub-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.68);
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.player-body .player-sub-btn:hover,
+body.player-body .player-sub-btn[aria-expanded="true"] {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+body.player-body .player-sub-btn:active {
+    transform: scale(0.96);
+}
+
+body.player-body .player-sub-btn .sub-icon {
+    display: inline-flex;
+    align-items: center;
+    opacity: 0.76;
+    transition: opacity 0.18s ease;
+}
+
+body.player-body .player-sub-btn:hover .sub-icon,
+body.player-body .player-sub-btn[aria-expanded="true"] .sub-icon,
+body.player-body .player-sub-btn.is-active .sub-icon,
+body.player-body .player-sub-btn[aria-pressed="true"] .sub-icon {
+    opacity: 1;
+}
+
+body.player-body .player-sub-btn .sub-arrow {
+    font-size: 10px;
+    opacity: 0.58;
+    transition: transform 0.2s ease, opacity 0.18s ease;
+}
+
+body.player-body .player-sub-btn[aria-expanded="true"] .sub-arrow {
+    transform: rotate(180deg);
+    opacity: 0.9;
+}
+
+body.player-body .player-sub-btn.is-active,
+body.player-body .player-sub-btn.active,
+body.player-body .player-sub-btn[aria-pressed="true"] {
+    background: var(--player-accent-soft);
+    border-color: var(--player-accent-border);
+    color: var(--player-accent-bright);
+}
+
+/* Subtitle Picker Dropdown */
+body.player-body .player-subtitle-picker {
+    position: relative;
+}
+
+body.player-body .player-sub-menu {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 10px);
+    min-width: 248px;
+    max-width: min(320px, 86vw);
+    max-height: 290px;
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: 14px;
+    background: rgba(11, 14, 18, 0.96);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 22px 52px rgba(0, 0, 0, 0.82);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+body.player-body .player-sub-item {
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.88);
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    font-size: 12.5px;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+body.player-body .player-sub-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+body.player-body .player-sub-item.active {
+    background: var(--player-accent-soft, rgba(16, 185, 129, 0.14));
+    color: var(--player-accent-bright, #34d399);
+}
+
+body.player-body .sub-item-title {
+    font-weight: 500;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.player-body .sub-item-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    font-size: 11px;
+    color: var(--player-muted, #98a2b3);
+}
+
+body.player-body .sub-item-badge {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(244, 244, 245, 0.78);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+body.player-body .sub-item-check {
+    color: var(--player-accent-bright, #34d399);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+body.player-body .player-sub-loading,
+body.player-body .player-sub-empty {
+    padding: 12px 10px;
+    color: var(--player-muted, #98a2b3);
+    font-size: 12px;
+    text-align: center;
+}
+
+/* Compact Modern Zoom Pill + Glass Popover */
+body.player-body .player-zoom-control {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+body.player-body .player-zoom-trigger {
+    font-variant-numeric: tabular-nums;
+}
+
+body.player-body .player-zoom-menu {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 10px);
+    width: 236px;
+    padding: 12px 13px;
+    border-radius: 14px;
+    background: rgba(11, 14, 18, 0.96);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 22px 52px rgba(0, 0, 0, 0.82);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+body.player-body .player-zoom-menu-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+body.player-body .player-zoom-label {
+    color: var(--player-muted, #98a2b3);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+body.player-body .player-zoom-value {
+    border: 0;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--player-accent-bright);
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+body.player-body .player-zoom-value:hover {
+    background: var(--player-accent-soft);
+    color: #ffffff;
+}
+
+body.player-body .player-zoom-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+body.player-body .player-zoom-step {
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(244, 244, 245, 0.90);
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    font-size: 15px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+body.player-body .player-zoom-step:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+body.player-body .player-zoom-step:disabled {
+    opacity: 0.34;
+    cursor: not-allowed;
+}
+
+body.player-body .player-zoom-slider-row input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1 1 auto;
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(
+        90deg,
+        var(--player-accent-bright) 0%,
+        var(--player-accent-bright) var(--zoom-pct, 0%),
+        rgba(255, 255, 255, 0.18) var(--zoom-pct, 0%),
+        rgba(255, 255, 255, 0.18) 100%
+    );
+    outline: none;
+    cursor: pointer;
+}
+
+body.player-body .player-zoom-slider-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 2px solid var(--player-accent);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+    cursor: pointer;
+    transition: transform 0.16s ease;
+}
+
+body.player-body .player-zoom-slider-row input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+}
+
+body.player-body .player-zoom-slider-row input[type="range"]::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 2px solid var(--player-accent);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+    cursor: pointer;
+}
+
+body.player-body .player-zoom-presets {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+}
+
+body.player-body .player-zoom-preset {
+    height: 26px;
+    padding: 0 4px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(244, 244, 245, 0.78);
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    font-size: 11px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+body.player-body .player-zoom-preset:hover {
+    background: rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+}
+
+body.player-body .player-zoom-preset.is-active {
+    background: var(--player-accent-soft);
+    border-color: var(--player-accent-border);
+    color: var(--player-accent-bright);
+    font-weight: 600;
+}
+
+/* Prev / Next Episode Navigation Pills */
+body.player-body .nav-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+body.player-body .nav-btn:not(.v2-flow-btn) {
+    gap: 6px;
+    padding: 0 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(244, 244, 245, 0.90);
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.player-body .nav-btn:not(.v2-flow-btn):hover {
+    background: rgba(255, 255, 255, 0.11);
+    border-color: rgba(255, 255, 255, 0.20);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+body.player-body .nav-btn:not(.v2-flow-btn):active {
+    transform: scale(0.96);
+}
+
+/* Primary Off-White CTA matching Home v2 & Anime v2 */
+body.player-body .nav-btn.next {
+    font-weight: 600;
+}
+
+body.player-body .nav-btn.next:not(.v2-flow-btn) {
+    background: var(--v2-ink);
+    border-color: var(--v2-ink);
+    color: var(--player-ink-dark, #09090b);
+}
+
+body.player-body .nav-btn.next:not(.v2-flow-btn):hover {
+    background: var(--player-cta-hover-bg, #34d399);
+    border-color: var(--player-cta-hover-bg, #34d399);
+    color: var(--player-cta-hover-ink, #031a0c);
+}
+
+/* ==========================================================================
+   5. In-Video Dynamic Overlays (Aperture Veil, Switch Notice, HUD, Skip, Next)
+   ========================================================================== */
+
+/* Cinema Aperture Rim-Light Veil & Editorial Theater Stamp (Fullscreen Motion) */
+body.player-body .player-fs-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 11;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow:
+        inset 0 0 0 1.5px color-mix(in srgb, var(--player-accent-bright) 52%, rgba(255, 255, 255, 0.42)),
+        inset 0 0 64px color-mix(in srgb, var(--player-accent) 26%, transparent);
+}
+
+body.player-body .player-fs-badge {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    transform: translate3d(-50%, 0, 0);
+    z-index: 13;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(14, 17, 21, 0.74);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow:
+        0 20px 46px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    color: rgba(244, 244, 245, 0.92);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+}
+
+body.player-body .player-fs-badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--player-accent-bright);
+    box-shadow: 0 0 10px var(--player-accent);
+    flex-shrink: 0;
+}
+
+body.player-body .player-switch-notice {
+    position: absolute;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 14;
+    padding: 7px 16px;
+    border-radius: 999px;
+    background: rgba(14, 17, 21, 0.74);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 500;
+    box-shadow:
+        0 20px 46px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    pointer-events: none;
+}
+
+/* Volume & Speed Micro HUD */
+body.player-body .player-hud-volume,
+body.player-body .player-hud-speed {
+    position: absolute;
+    top: 22px;
+    left: 50%;
+    transform: translate3d(-50%, -8px, 0);
+    z-index: 12;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 15px;
+    border-radius: 999px;
+    background: rgba(14, 17, 21, 0.74);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    box-shadow:
+        0 20px 46px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.player-body .player-hud-volume.is-visible,
+body.player-body .player-hud-speed.is-visible {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
+}
+
+body.player-body .player-hud-vol-icon,
+body.player-body .player-hud-speed-icon {
+    display: inline-flex;
+    align-items: center;
+    color: var(--player-accent-bright, #34d399);
+}
+
+body.player-body .player-hud-vol-track {
+    width: 84px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.20);
+    overflow: hidden;
+}
+
+body.player-body .player-hud-vol-fill {
+    height: 100%;
+    width: 0;
+    border-radius: 999px;
+    background: var(--player-accent-bright, #34d399);
+    transition: width 0.08s linear;
+}
+
+/* Skip Opening / Ending Pill Overlay */
+body.player-body .player-skip-overlay {
+    position: absolute;
+    right: 22px;
+    bottom: 112px;
+    z-index: 9;
+    transition: bottom 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+}
+
+body.player-body .plyr--hide-controls .player-skip-overlay {
+    bottom: 28px;
+}
+
+body.player-body .player-skip-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--player-accent-bright, #34d399) 42%, rgba(255, 255, 255, 0.16));
+    background: rgba(14, 17, 21, 0.74);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    color: #ffffff;
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow:
+        0 20px 46px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 0 20px color-mix(in srgb, var(--player-accent, #10b981) 20%, transparent);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.player-body .player-skip-btn:hover {
+    background: var(--v2-ink);
+    border-color: var(--v2-ink);
+    color: var(--player-ink-dark, #09090b);
+    transform: translateY(-2px);
+}
+
+body.player-body .player-skip-btn:active {
+    transform: scale(0.95);
+}
+
+body.player-body .player-skip-icon {
+    display: inline-flex;
+    align-items: center;
+    color: var(--player-accent-bright, #34d399);
+}
+
+body.player-body .player-skip-btn:hover .player-skip-icon {
+    color: var(--player-ink-dark, #09090b);
+}
+
+body.player-body .player-skip-key {
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+body.player-body .player-skip-btn:hover .player-skip-key {
+    background: rgba(9, 9, 11, 0.12);
+}
+
+body.player-body .player-skip-btn.is-pulsing {
+    animation: playerSkipPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes playerSkipPulse {
+    0%, 100% {
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.68), 0 0 18px color-mix(in srgb, var(--player-accent, #10b981) 22%, transparent);
+    }
+    50% {
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.68), 0 0 28px color-mix(in srgb, var(--player-accent-bright, #34d399) 48%, transparent);
+    }
+}
+
+/* Up Next Episode Countdown Card (Top-Right) */
+body.player-body .player-next-overlay {
+    position: absolute;
+    top: 20px;
+    right: 22px;
+    bottom: auto;
+    z-index: 10;
+    width: min(320px, calc(100% - 32px));
+    padding: 16px 18px;
+    border-radius: 16px;
+    background: rgba(14, 17, 21, 0.74);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow:
+        0 20px 46px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.player-body .player-next-label {
+    color: var(--player-accent-bright, #34d399);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.player-body .player-next-title {
+    color: #ffffff;
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.player-body .player-next-countdown {
+    color: var(--player-muted, #98a2b3);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+body.player-body .player-next-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+body.player-body .player-next-play,
+body.player-body .player-next-cancel {
+    height: 34px;
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+body.player-body .player-next-play:not(.v2-flow-btn),
+body.player-body .player-next-cancel {
+    padding: 0 14px;
+    border-radius: 999px;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+body.player-body .player-next-play {
+    flex: 1 1 auto;
+}
+
+body.player-body .player-next-play:not(.v2-flow-btn) {
+    border: 1px solid var(--v2-ink);
+    background: var(--v2-ink);
+    color: var(--player-ink-dark, #09090b);
+}
+
+body.player-body .player-next-play:not(.v2-flow-btn):hover {
+    background: var(--player-cta-hover-bg, #34d399);
+    border-color: var(--player-cta-hover-bg, #34d399);
+    color: var(--player-cta-hover-ink, #031a0c);
+}
+
+body.player-body .player-next-cancel {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(244, 244, 245, 0.86);
+    font-weight: 500;
+}
+
+body.player-body .player-next-cancel:hover {
+    background: rgba(255, 255, 255, 0.11);
+    color: #ffffff;
+}
+
+/* ==========================================================================
+   6. Fullscreen Episode Queue Drawer (#playerEpisodesDrawer)
+   ========================================================================== */
+
+body.player-body .player-episodes-drawer {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    justify-content: flex-end;
+    padding: 14px;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: inherit;
+}
+
+body.player-body .player-episodes-drawer.is-open {
+    pointer-events: auto;
+}
+
+body.player-body .player-drawer-backdrop {
+    position: absolute;
+    inset: 0;
+    background: transparent;
+    opacity: 0;
+    transition: opacity 0.24s ease;
+}
+
+body.player-body .player-episodes-drawer.is-open .player-drawer-backdrop {
+    opacity: 1;
+}
+
+body.player-body .player-drawer-panel {
+    position: relative;
+    z-index: 2;
+    width: min(380px, calc(100vw - 32px));
+    height: 100%;
+    border-radius: 22px;
+    overflow: hidden;
+    background: rgba(7, 9, 13, 0.78);
+    backdrop-filter: blur(26px) saturate(135%);
+    -webkit-backdrop-filter: blur(26px) saturate(135%);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.72),
+        0 4px 16px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.11);
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    transform: translate3d(calc(100% + 28px), 0, 0) scale(0.975);
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+}
+
+body.player-body .player-episodes-drawer.is-open .player-drawer-panel {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+}
+
+body.player-body .player-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 18px 13px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body.player-body .player-drawer-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+body.player-body .player-drawer-eyebrow {
+    color: var(--player-accent-bright, #34d399);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.player-body .player-drawer-title {
+    margin: 0;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+}
+
+body.player-body .player-drawer-close-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(244, 244, 245, 0.85);
+    font-size: 18px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+body.player-body .player-drawer-close-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+body.player-body .player-drawer-search-wrap {
+    position: relative;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: center;
+}
+
+body.player-body .drawer-search-icon {
+    position: absolute;
+    left: 28px;
+    color: var(--player-muted, #98a2b3);
+    pointer-events: none;
+}
+
+body.player-body .player-drawer-search-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 34px 0 34px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+body.player-body .player-drawer-search-input:focus,
+body.player-body .player-drawer-search-input:focus-visible {
+    outline: none;
+    border-color: var(--player-accent-border, rgba(16, 185, 129, 0.45));
+    background: rgba(255, 255, 255, 0.09);
+    box-shadow: 0 0 0 3px var(--player-accent-soft, rgba(16, 185, 129, 0.14));
+}
+
+body.player-body .player-drawer-clear-search {
+    position: absolute;
+    right: 24px;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.player-body .player-drawer-list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 10px 12px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+body.player-body .player-drawer-item {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 8px 10px;
+    border-radius: 13px;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+body.player-body .player-drawer-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+body.player-body .player-drawer-item.active {
+    background: color-mix(in srgb, var(--player-accent, #10b981) 16%, rgba(255, 255, 255, 0.05));
+    border-color: color-mix(in srgb, var(--player-accent, #10b981) 42%, rgba(255, 255, 255, 0.12));
+}
+
+body.player-body .player-drawer-thumb-wrap {
+    position: relative;
+    width: 112px;
+    aspect-ratio: 16 / 9;
+    border-radius: 9px;
+    overflow: hidden;
+    background: #0c1014;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    flex-shrink: 0;
+}
+
+body.player-body .player-drawer-item.active .player-drawer-thumb-wrap {
+    border-color: color-mix(in srgb, var(--player-accent-bright, #34d399) 45%, rgba(255, 255, 255, 0.12));
+}
+
+body.player-body .player-drawer-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.player-body .player-drawer-item:hover .player-drawer-thumb {
+    transform: scale(1.06);
+}
+
+body.player-body .player-drawer-duration {
+    position: absolute;
+    right: 5px;
+    bottom: 5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--v2-canvas) 82%, transparent);
+    color: rgba(244, 244, 245, 0.90);
+    font-size: 9.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+body.player-body .player-drawer-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2.5px;
+    background: color-mix(in srgb, var(--v2-canvas) 60%, transparent);
+}
+
+body.player-body .player-drawer-progress span {
+    display: block;
+    height: 100%;
+    background: var(--player-accent, #10b981);
+}
+
+body.player-body .player-drawer-play-icon {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--v2-canvas) 34%, transparent);
+    color: #ffffff;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+
+body.player-body .player-drawer-play-icon svg {
+    width: 26px;
+    height: 26px;
+    padding: 7px 6px 7px 8px;
+    border-radius: 999px;
+    background: rgba(12, 16, 21, 0.62);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+body.player-body .player-drawer-item:hover .player-drawer-play-icon {
+    opacity: 1;
+}
+
+body.player-body .player-drawer-meta {
+    min-width: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+body.player-body .player-drawer-ep-label {
+    color: var(--player-muted, #98a2b3);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+body.player-body .player-drawer-ep-title {
+    color: color-mix(in srgb, var(--v2-ink) 94%, transparent);
+    font-size: 13.5px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.player-body .player-drawer-item.active .player-drawer-ep-title {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+body.player-body .player-drawer-status-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 0;
+}
+
+body.player-body .player-drawer-status-row:empty {
+    display: none;
+}
+
+body.player-body .player-drawer-now-playing {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--player-accent-soft, rgba(16, 185, 129, 0.16));
+    border: 1px solid var(--player-accent-border, rgba(16, 185, 129, 0.38));
+    color: var(--player-accent-bright, #34d399);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+body.player-body .player-drawer-now-playing::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--player-accent-bright, #34d399);
+}
+
+body.player-body .player-drawer-submeta {
+    color: rgba(152, 162, 179, 0.72);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+body.player-body .player-drawer-empty {
+    padding: 36px 16px;
+    color: var(--player-muted, #98a2b3);
+    font-size: 13px;
+    text-align: center;
+}
+
+/* ==========================================================================
+   7. Desktop Fullscreen & In-Page Mini Floating Player
+   ========================================================================== */
+
+body.player-body.is-desktop-fullscreen {
+    overflow: hidden;
+}
+
+body.player-body.is-desktop-fullscreen .player-header,
+body.player-body.is-desktop-fullscreen .player-status-bar,
+body.player-body.is-desktop-fullscreen .player-episodes {
+    display: none;
+}
+
+body.player-body.is-desktop-fullscreen .player-cinema-shell {
+    padding: 0;
+}
+
+body.player-body.is-desktop-fullscreen .player-page {
+    max-width: none;
+}
+
+body.player-body.is-desktop-fullscreen .video-player {
+    width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    aspect-ratio: auto;
+    border-radius: 0;
+    border: 0;
+}
+
+/* In-Page Mini Floating Player */
+body.player-body .player-placeholder {
+    width: 100%;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px dashed rgba(255, 255, 255, 0.07);
+}
+
+body.player-body .video-player-container.is-mini-floating {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 45;
+    width: min(410px, calc(100vw - 32px));
+    gap: 0;
+    animation: none;
+}
+
+body.player-body .video-player-container.is-mini-floating .player-status-bar {
+    display: none;
+}
+
+body.player-body .video-player-container.is-mini-floating .video-player {
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+}
+
+body.player-body .video-player-container.is-mini-floating .plyr--video .plyr__controls {
+    bottom: 8px;
+    width: calc(100% - 16px);
+    padding: 8px 10px;
+    border-radius: 12px;
+}
+
+body.player-body .video-player-container.is-mini-floating .plyr__volume,
+body.player-body .video-player-container.is-mini-floating .player-speed-group,
+body.player-body .video-player-container.is-mini-floating .plyr__control--playlist {
+    display: none;
+}
+
+body.player-body .video-player-container.is-mini-floating [data-plyr="fullscreen"] {
+    margin-left: auto;
+}
+
+body.player-body .mini-player-overlay {
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: 15;
+    padding: 10px 12px 26px;
+    border-radius: 14px 14px 0 0;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--v2-canvas) 88%, transparent) 0%, color-mix(in srgb, var(--v2-canvas) 0%, transparent) 100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+
+body.player-body .video-player-container.is-mini-floating:hover .mini-player-overlay,
+body.player-body .video-player-container.is-mini-floating:focus-within .mini-player-overlay {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+body.player-body .mini-player-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+body.player-body .mini-player-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+body.player-body .mini-player-title {
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.player-body .mini-player-subtitle {
+    color: rgba(244, 244, 245, 0.68);
+    font-size: 10.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.player-body .mini-player-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+body.player-body .mini-player-action-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(12, 15, 20, 0.78);
+    color: rgba(244, 244, 245, 0.90);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+body.player-body .mini-player-action-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+}
+
+body.player-body .mini-player-action-btn.mini-player-close:hover {
+    background: rgba(239, 68, 68, 0.85);
+    border-color: rgba(239, 68, 68, 0.9);
+}
+
+@media (max-width: 820px) {
+    body.player-body.player-v2 .player-header {
+        width: 100%;
+    }
+
+    body.player-body .player-status-bar {
+        width: 100%;
+        padding: 2px 0;
+    }
+
+    body.player-body .player-navigation {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    body.player-body .player-skip-overlay {
+        right: 12px;
+        bottom: 94px;
+    }
+
+    body.player-body .player-next-overlay {
+        top: 12px;
+        right: 12px;
+        bottom: auto;
+    }
+}
+
+/* ==========================================================================
+   8. Hidden Episode Data Container (Rendered via Slide-In Drawer)
+   ========================================================================== */
+
+body.player-body .player-episodes {
+    display: none;
+}
+
+/* ==========================================================================
+   9. Dark-Glass Modals (Keyboard Shortcuts & Post-Completion Rating)
+   ========================================================================== */
+
+/* Backdrop lives on ::before (sibling) and parent has no opacity/filter/animation so card genuinely blurs live video */
+body.player-body .player-shortcuts-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+}
+
+body.player-body .player-shortcuts-modal-overlay::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: var(--v2-modal-backdrop, color-mix(in srgb, var(--v2-canvas) 56%, transparent));
+    backdrop-filter: var(--v2-modal-backdrop-blur, blur(6px));
+    -webkit-backdrop-filter: var(--v2-modal-backdrop-blur, blur(6px));
+    pointer-events: none;
+    animation: playerModalFade 0.2s ease;
+}
+
+@keyframes playerModalFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes playerModalCardIn {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 8px, 0) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+body.player-body .player-shortcuts-modal-card {
+    position: relative;
+    z-index: 1;
+    width: min(640px, 100%);
+    max-height: min(88svh, 760px);
+    display: flex;
+    flex-direction: column;
+    border-radius: 20px;
+    background: var(--v2-modal-bg, var(--v2-modal-bg));
+    backdrop-filter: var(--v2-modal-blur, blur(28px) saturate(150%));
+    -webkit-backdrop-filter: var(--v2-modal-blur, blur(28px) saturate(150%));
+    border: 1px solid var(--v2-modal-border, color-mix(in srgb, var(--player-accent-border, var(--v2-accent-border)) 34%, rgba(255, 255, 255, 0.11)));
+    box-shadow: var(--v2-modal-shadow,
+        0 32px 96px rgba(0, 0, 0, 0.78),
+        0 8px 24px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12));
+    overflow: hidden;
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    animation: playerModalCardIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.player-body .player-rating-modal-card {
+    width: min(520px, 100%);
+}
+
+body.player-body .player-shortcuts-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 15px 22px 13px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+body.player-body .modal-title-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+body.player-body .modal-kicker {
+    display: inline-flex;
+    align-items: center;
+    color: var(--player-accent-bright, var(--v2-accent-bright, #60a5fa));
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+body.player-body .player-shortcuts-modal-header h3 {
+    margin: 0;
+    color: var(--v2-ink);
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+}
+
+body.player-body .modal-close-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: color-mix(in srgb, var(--v2-ink) 74%, transparent);
+    font-size: 20px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+body.player-body .modal-close-btn:hover {
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--v2-ink);
+}
+
+body.player-body .player-shortcuts-modal-body {
+    overflow-y: auto;
+    padding: 14px 22px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+body.player-body .player-shortcuts-modal-body::-webkit-scrollbar {
+    width: 5px;
+}
+
+body.player-body .player-shortcuts-modal-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+body.player-body .player-shortcuts-modal-body::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+}
+
+body.player-body .modal-shortcuts-category h4 {
+    margin: 0 0 6px;
+    color: color-mix(in srgb, var(--v2-ink) 72%, transparent);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+body.player-body .modal-shortcuts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+    row-gap: 0;
+}
+
+body.player-body .modal-shortcut-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 2px;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+    transition: border-color 0.15s ease;
+}
+
+body.player-body .modal-shortcut-row:hover {
+    border-bottom-color: rgba(255, 255, 255, 0.11);
+}
+
+body.player-body .modal-shortcut-row:last-child,
+body.player-body .modal-shortcut-row:nth-last-child(2):nth-child(odd) {
+    border-bottom-color: transparent;
+}
+
+body.player-body .modal-shortcut-row:hover .modal-shortcut-label {
+    color: #ffffff;
+}
+
+body.player-body .modal-shortcut-label {
+    color: color-mix(in srgb, var(--v2-ink) 88%, transparent);
+    font-size: 12.5px;
+    font-weight: 400;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.15s ease;
+}
+
+body.player-body .modal-shortcut-keys {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+body.player-body .modal-shortcut-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 21px;
+    padding: 0 6px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.045);
+    color: rgba(244, 244, 245, 0.92);
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    font-size: 11px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+body.player-body .player-shortcuts-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 11px 22px;
+    background: color-mix(in srgb, var(--v2-canvas) 28%, transparent);
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    color: color-mix(in srgb, var(--v2-ink) 74%, transparent);
+    font-size: 11.5px;
+}
+
+body.player-body .modal-footer-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+body.player-body .player-shortcuts-modal-footer kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.045);
+    color: rgba(244, 244, 245, 0.86);
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+body.player-body .player-shortcuts-modal-footer a {
+    color: var(--player-accent-bright, var(--v2-accent-bright, #60a5fa));
+    text-decoration: none;
+    font-weight: 500;
+}
+
+body.player-body .player-shortcuts-modal-footer a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+    body.player-body .modal-shortcuts-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Completion Rating Modal */
+body.player-body .player-rating-modal-body {
+    padding: 20px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+body.player-body .rating-modal-intro {
+    margin: 0;
+    color: rgba(244, 244, 245, 0.82);
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+body.player-body .rating-modal-intro strong {
+    color: #ffffff;
+}
+
+body.player-body .rating-stars-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.065);
+}
+
+body.player-body .rating-stars-container {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+}
+
+body.player-body .rating-star-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 2px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.22);
+    cursor: pointer;
+    transition: color 0.16s ease, background-color 0.16s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.player-body .rating-star-btn:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+body.player-body .rating-star-btn.is-active {
+    color: #fbbf24;
+}
+
+body.player-body .rating-star-num {
+    font-size: 10.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, 0.56);
+}
+
+body.player-body .rating-star-btn.is-active .rating-star-num {
+    color: #ffffff;
+}
+
+body.player-body .rating-label-display {
+    color: var(--player-accent-bright, #34d399);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+body.player-body .rating-comment-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.player-body .rating-comment-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: rgba(244, 244, 245, 0.90);
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+body.player-body .rating-comment-hint {
+    color: var(--player-muted, #98a2b3);
+    font-size: 11px;
+    font-weight: 400;
+}
+
+body.player-body .rating-comment-textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.04);
+    color: #ffffff;
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    font-size: 13px;
+    line-height: 1.5;
+    resize: vertical;
+    min-height: 82px;
+}
+
+body.player-body .rating-comment-textarea:focus {
+    outline: none;
+    border-color: var(--player-accent-border, rgba(16, 185, 129, 0.45));
+    background: rgba(255, 255, 255, 0.06);
+}
+
+body.player-body .rating-modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+body.player-body .rating-btn {
+    height: 38px;
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+body.player-body .rating-btn:not(.v2-flow-btn) {
+    padding: 0 18px;
+    border-radius: 999px;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+body.player-body .rating-btn-secondary {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(244, 244, 245, 0.86);
+    font-weight: 500;
+}
+
+body.player-body .rating-btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.11);
+    color: #ffffff;
+}
+
+body.player-body .rating-btn-primary:not(.v2-flow-btn) {
+    border: 1px solid var(--v2-ink);
+    background: var(--v2-ink);
+    color: var(--player-ink-dark, #09090b);
+}
+
+body.player-body .rating-btn-primary:not(.v2-flow-btn):hover {
+    background: var(--player-cta-hover-bg, #34d399);
+    border-color: var(--player-cta-hover-bg, #34d399);
+    color: var(--player-cta-hover-ink, #031a0c);
+}
+
+body.player-body .rating-modal-status {
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(244, 244, 245, 0.90);
+}
+
+body.player-body .rating-modal-status.is-success {
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.34);
+    color: #6ee7b7;
+}
+
+body.player-body .rating-modal-status.is-error {
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.34);
+    color: #fca5a5;
+}
+
+/* ==========================================================================
+   10. Zero-Collision Player Toasts, Seek Feedback, Subtitle Notice & Polish
+   ========================================================================== */
+
+/* Seek +/-5s Feedback Pills (Mid-Left / Mid-Right inside .plyr) */
+body.player-body .player-seek-feedback {
+    position: absolute;
+    top: 50%;
+    z-index: 12;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 68px;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: rgba(14, 17, 21, 0.74);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    box-shadow:
+        0 20px 46px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-50%) scale(0.88);
+    transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.player-body .player-seek-feedback--backward {
+    left: 14%;
+}
+
+body.player-body .player-seek-feedback--forward {
+    right: 14%;
+}
+
+body.player-body .player-seek-feedback span {
+    color: var(--player-accent-bright, #34d399);
+    font-size: 18px;
+    line-height: 1;
+}
+
+body.player-body .player-seek-feedback.is-visible {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+}
+
+body.player-body .player-seek-feedback.is-pulsing {
+    animation: playerSeekPop 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes playerSeekPop {
+    0% { transform: translateY(-50%) scale(0.90); }
+    50% { transform: translateY(-50%) scale(1.08); }
+    100% { transform: translateY(-50%) scale(1); }
+}
+
+/* Subtitle Fallback Notice (below .plyr) */
+body.player-body .subtitle-renderer-notice {
+    margin: 8px 0 0;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    background: rgba(245, 158, 11, 0.09);
+    color: #fcd34d;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+/* In-Player General Toast (#screenshotToast -> Top-Left inside .plyr, never covers dock) */
+body.player-body .player-screenshot-toast {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    right: auto;
+    bottom: auto;
+    z-index: 12000;
+    max-width: min(360px, calc(100% - 40px));
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 15px;
+    border-radius: 999px;
+    background: rgba(14, 17, 21, 0.74);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 500;
+    box-shadow:
+        0 20px 46px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+    transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.player-body .player-screenshot-toast.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate3d(0, 0, 0);
+}
+
+body.player-body .plyr:fullscreen .player-screenshot-toast,
+body.player-body .plyr:-webkit-full-screen .player-screenshot-toast {
+    top: 24px;
+    left: 24px;
+    z-index: 2147483647;
+}
+
+/* External Media Player Toast (#vlcToast -> Fixed Bottom-Right viewport) */
+body.player-body .player-vlc-toast {
+    position: fixed;
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    z-index: 20000;
+    max-width: min(420px, calc(100vw - 32px));
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: rgba(14, 17, 21, 0.74);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow:
+        0 20px 46px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+    transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.player-body .player-vlc-toast.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate3d(0, 0, 0);
+}
+
+body.player-body .player-screenshot-toast .toast-icon,
+body.player-body .player-vlc-toast .toast-icon {
+    display: inline-flex;
+    align-items: center;
+    color: var(--player-accent-bright, #34d399);
+    font-size: 14px;
+}
+
+body.player-body .toast-action-btn {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--player-accent-border, rgba(16, 185, 129, 0.42));
+    background: var(--player-accent-soft, rgba(16, 185, 129, 0.16));
+    color: var(--player-accent-bright, #34d399);
+    font-family: var(--player-font, 'Neue Montreal', system-ui, sans-serif);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+body.player-body .toast-action-btn:hover {
+    background: var(--player-accent, #10b981);
+    color: #ffffff;
+}
+
+/* Ensure MAL Scrobble Toast matches player frosted dark-glass & stays cleanly at Top-Right */
+body.player-body .mal-scrobble-toast {
+    top: 20px;
+    right: 20px;
+    left: auto;
+    border-radius: 16px;
+    background: rgba(14, 17, 21, 0.74);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow:
+        0 20px 46px rgba(0, 0, 0, 0.62),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+@media (max-width: 640px) {
+    body.player-body .player-episode-card {
+        flex: 0 0 212px;
+        width: 212px;
+    }
+
+    body.player-body .modal-shortcuts-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.player-body .rating-stars-container {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    body.player-body .player-screenshot-toast {
+        top: 12px;
+        left: 12px;
+        max-width: calc(100% - 24px);
+    }
+
+    body.player-body .player-vlc-toast {
+        right: 12px;
+        bottom: 14px;
+        max-width: calc(100vw - 24px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.player-body .plyr--video .plyr__controls,
+    body.player-body .player-drawer-panel,
+    body.player-body .player-thumb,
+    body.player-body .player-thumb-wrapper,
+    body.player-body .player-skip-btn.is-pulsing,
+    body.player-body .player-seek-feedback.is-pulsing {
+        transition: none;
+        animation: none;
+    }
+}

@@ -1,0 +1,1223 @@
+/* ==========================================================================
+   AniBase v2 — Schedule ("The Split Broadcast Desk")
+   Obsidian #040607 · Subtle Film Grain · Neue Montreal
+   Asymmetric Sticky Broadcast Desk + Fluid Chronological Timeline
+   100% Theme-Token Driven (--v2-accent*) · Zero Sticky Overlap
+   ========================================================================== */
+
+html:has(body.schedule-v2-body),
+body.schedule-v2-body {
+    background: var(--v2-canvas) !important;
+    background-image: none !important;
+    color: var(--v2-ink);
+    font-family: 'Neue Montreal', var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
+    overflow-x: clip;
+}
+
+body.schedule-v2-body main {
+    padding: 0;
+    background: var(--v2-canvas);
+}
+
+/* Subtle SVG Film Grain matching Home & Movies */
+.sch-film-grain {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+}
+
+/* Full-bleed solid top viewport mask behind fixed #anibaseTopbar (prevents any scroll leak) */
+.sch-top-mask {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 82px;
+    z-index: 20;
+    pointer-events: none;
+    background: linear-gradient(180deg, var(--v2-canvas) 0%, var(--v2-canvas) 74%, color-mix(in srgb, var(--v2-canvas) 0%, transparent) 100%);
+}
+
+.sch-desk-layout [hidden] {
+    display: none !important;
+}
+
+.sch-dot {
+    margin: 0 6px;
+    color: rgba(244, 244, 245, 0.24);
+    user-select: none;
+}
+
+/* ==========================================================================
+   1. Asymmetric Split-Screen Layout (Full Viewport Margins matching Home/Movies)
+   ========================================================================== */
+
+.sch-desk-layout {
+    width: 100%;
+    padding: 0 clamp(24px, 4.5vw, 64px) 104px;
+    display: grid;
+    grid-template-columns: clamp(336px, 26.5vw, 380px) minmax(0, 1fr);
+    column-gap: clamp(32px, 4vw, 64px);
+    align-items: start;
+}
+
+/* ==========================================================================
+   2. Left Sticky Column — "The Broadcast Desk"
+   ========================================================================== */
+
+.sch-desk {
+    position: sticky;
+    top: 0;
+    max-height: 100svh;
+    overflow-y: auto;
+    padding: 98px 0 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.sch-desk::-webkit-scrollbar {
+    display: none;
+}
+
+/* Masthead */
+.sch-masthead {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sch-title {
+    margin: 0;
+    font-size: clamp(26px, 2.5vw, 34px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    color: #ffffff;
+}
+
+.sch-subinfo {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--v2-muted, rgba(244, 244, 245, 0.5));
+    line-height: 1.4;
+}
+
+/* Live Studio Digital Clock */
+.sch-studio-clock {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 12px 0 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.sch-clock-digits {
+    font-size: clamp(32px, 3vw, 40px);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    color: #ffffff;
+}
+
+.sch-clock-sec {
+    color: rgba(244, 244, 245, 0.36);
+    font-weight: 400;
+}
+
+.sch-clock-meta {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, 0.50);
+}
+
+/* Cinematic Portrait "On Air / Up Next" Spotlight Card */
+.sch-spotlight-wrap {
+    width: 100%;
+}
+
+.sch-spotlight {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 100%;
+    height: 278px;
+    padding: 14px 16px 16px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #0a0d11;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow:
+        0 20px 48px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.2s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sch-spotlight.is-clickable,
+a.sch-spotlight[href] {
+    cursor: pointer;
+}
+
+.sch-spotlight.is-clickable:hover,
+a.sch-spotlight[href]:hover {
+    border-color: var(--v2-accent-border, rgba(59, 130, 246, 0.45));
+    transform: translateY(-2px);
+}
+
+.sch-spotlight-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    z-index: 0;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sch-spotlight.is-clickable:hover .sch-spotlight-img,
+a.sch-spotlight[href]:hover .sch-spotlight-img {
+    transform: scale(1.04);
+}
+
+.sch-spotlight-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--v2-canvas) 62%, transparent) 0%,
+        color-mix(in srgb, var(--v2-canvas) 14%, transparent) 30%,
+        color-mix(in srgb, var(--v2-canvas) 68%, transparent) 52%,
+        color-mix(in srgb, var(--v2-canvas) 92%, transparent) 74%,
+        color-mix(in srgb, var(--v2-canvas) 98%, transparent) 100%
+    );
+    pointer-events: none;
+}
+
+.sch-spotlight-top {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sch-spotlight-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(8, 10, 14, 0.68);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--v2-accent-bright, #60a5fa);
+}
+
+/* Micro-dot ONLY when genuinely LIVE NOW */
+.sch-spotlight.is-live .sch-spotlight-badge {
+    color: #4ade80;
+    border-color: rgba(74, 222, 128, 0.3);
+}
+
+.sch-spotlight.is-live .sch-spotlight-badge::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 8px rgba(74, 222, 128, 0.85);
+    animation: schLivePulse 1.8s ease-in-out infinite;
+}
+
+@keyframes schLivePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+.sch-spotlight-countdown {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(8, 10, 14, 0.62);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    font-size: 11px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, 0.86);
+}
+
+.sch-spotlight-bottom {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.sch-spotlight-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: #ffffff;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-wrap: balance;
+}
+
+.sch-spotlight-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, 0.86);
+}
+
+.sch-spotlight-cta {
+    margin-top: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--v2-accent-bright, #60a5fa);
+}
+
+/* Segmented Scope Switcher (All Anime | My Library) */
+.sch-scope-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.075);
+}
+
+.sch-scope-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: rgba(244, 244, 245, 0.56);
+    text-decoration: none;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.sch-scope-btn:hover {
+    color: #ffffff;
+}
+
+.sch-scope-btn.active {
+    background: rgba(255, 255, 255, 0.09);
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.sch-scope-count {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, 0.50);
+}
+
+.sch-scope-btn.active .sch-scope-count {
+    color: var(--v2-accent-bright, #60a5fa);
+}
+
+/* Interactive 3-Day Index with Scroll-Spy */
+.sch-day-index {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sch-day-index-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    text-decoration: none;
+    color: rgba(244, 244, 245, 0.58);
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sch-day-index-item::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    border-radius: 999px;
+    background: var(--v2-accent, #3b82f6);
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+
+.sch-day-index-item:hover {
+    background: rgba(255, 255, 255, 0.038);
+    color: #ffffff;
+}
+
+.sch-day-index-item.is-active {
+    background: rgba(255, 255, 255, 0.055);
+    color: #ffffff;
+}
+
+.sch-day-index-item.is-active::before {
+    opacity: 1;
+}
+
+.sch-day-index-left {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.sch-day-index-name {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+}
+
+.sch-day-index-item.is-active .sch-day-index-name {
+    font-weight: 600;
+}
+
+.sch-day-index-sub {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, 0.50);
+}
+
+.sch-day-index-count {
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, 0.50);
+    flex-shrink: 0;
+}
+
+.sch-day-index-item.is-active .sch-day-index-count {
+    color: var(--v2-accent-bright, #60a5fa);
+}
+
+/* ==========================================================================
+   3. Right Fluid Column — Leak-Proof Sticky Toolbar & Chronological Timeline
+   ========================================================================== */
+
+.sch-timeline-col {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Solid #040607 top mask starting at top: 0 + negative horizontal bleed to cover -10px row edges */
+.sch-timeline-bar {
+    position: sticky;
+    top: 0;
+    z-index: 35;
+    margin: 0 -16px;
+    padding: 96px 16px 0;
+    background: var(--v2-canvas);
+}
+
+.sch-timeline-bar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 20px;
+    background: linear-gradient(180deg, var(--v2-canvas) 0%, color-mix(in srgb, var(--v2-canvas) 72%, transparent) 48%, color-mix(in srgb, var(--v2-canvas) 0%, transparent) 100%);
+    pointer-events: none;
+}
+
+.sch-timeline-bar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 0 0 12px;
+    border-bottom: 0;
+}
+
+.sch-search-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    flex: 1 1 auto;
+    max-width: 340px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.sch-search-field:focus-within {
+    background: rgba(255, 255, 255, 0.065);
+    border-color: var(--v2-accent-border, rgba(59, 130, 246, 0.42));
+}
+
+.sch-search-icon {
+    color: rgba(244, 244, 245, 0.42);
+    flex-shrink: 0;
+}
+
+.sch-search-input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent;
+    color: var(--v2-ink);
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.sch-search-input::placeholder {
+    color: rgba(244, 244, 245, 0.36);
+}
+
+.sch-search-clear {
+    border: 0;
+    padding: 0 2px;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.46);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.sch-search-clear:hover {
+    color: #ffffff;
+}
+
+.sch-toolbar-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.sch-showing-count {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, 0.50);
+    margin-right: 4px;
+    white-space: nowrap;
+}
+
+.sch-ghost-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.095);
+    background: rgba(255, 255, 255, 0.035);
+    color: rgba(244, 244, 245, 0.78);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.sch-ghost-btn:hover {
+    background: rgba(255, 255, 255, 0.085);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+}
+
+.sch-ghost-btn[aria-pressed="true"] {
+    background: var(--v2-accent-soft, rgba(59, 130, 246, 0.14));
+    border-color: var(--v2-accent-border, rgba(59, 130, 246, 0.4));
+    color: var(--v2-accent-bright, #60a5fa);
+}
+
+/* ==========================================================================
+   4. Chronological Broadcast Timeline, Earlier Collapse & NOW Divider
+   ========================================================================== */
+
+.sch-timeline {
+    padding-top: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+}
+
+.sch-day {
+    scroll-margin-top: 158px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sch-day-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 4px;
+    border-bottom: 0;
+}
+
+.sch-day-header-left {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.sch-day-label {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+}
+
+.sch-day-date {
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, 0.50);
+}
+
+.sch-day-count {
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, 0.50);
+}
+
+/* Smart "Earlier Today" Borderless Collapse Strip */
+.sch-earlier-strip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 9px 10px;
+    margin: 4px 0 2px;
+    border: 0;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.026);
+    color: rgba(244, 244, 245, 0.56);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sch-earlier-strip:hover {
+    background: rgba(255, 255, 255, 0.055);
+    color: #ffffff;
+}
+
+.sch-earlier-chevron {
+    transition: transform 0.2s ease;
+    color: rgba(244, 244, 245, 0.46);
+}
+
+.sch-earlier-strip.is-open .sch-earlier-chevron {
+    transform: rotate(180deg);
+}
+
+.sch-day-slots {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Inline Horizontal NOW Divider (zero overlap with text) */
+.sch-now-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    scroll-margin-top: 174px;
+}
+
+.sch-now-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--v2-accent-bright, #60a5fa);
+    flex-shrink: 0;
+}
+
+.sch-now-rule {
+    flex: 1 1 auto;
+    height: 1px;
+    background: linear-gradient(
+        90deg,
+        var(--v2-accent, #3b82f6) 0%,
+        color-mix(in srgb, var(--v2-accent, #3b82f6) 28%, transparent) 60%,
+        transparent 100%
+    );
+}
+
+/* Time-Slot Grouping: Borderless Single Time Rail Left + Grouped Rows Right */
+.sch-slot {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    column-gap: 18px;
+    border-bottom: 0;
+    padding: 2px 0;
+    transition: opacity 0.2s ease;
+    contain: layout style;
+}
+
+.sch-slot.sch-scatter-pending {
+    opacity: 0;
+}
+
+.sch-slot:last-child {
+    border-bottom: 0;
+}
+
+.sch-slot.is-past {
+    opacity: 0.56;
+}
+
+.sch-slot.is-past:hover {
+    opacity: 1;
+}
+
+.sch-time-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 15px 0 12px;
+}
+
+.sch-time {
+    font-size: 13.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: rgba(244, 244, 245, 0.58);
+    letter-spacing: -0.01em;
+}
+
+.sch-slot.is-current .sch-time {
+    color: #4ade80;
+    font-weight: 600;
+}
+
+.sch-slot-live {
+    display: none;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #4ade80;
+}
+
+.sch-slot.is-current .sch-slot-live {
+    display: inline-block;
+}
+
+.sch-entries-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* ==========================================================================
+   5. Borderless Broadcast Row — Fixed-Track Right Alignment
+   ========================================================================== */
+
+.sch-row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto 88px 16px;
+    align-items: center;
+    column-gap: 16px;
+    padding: 10px 14px;
+    margin: 0 -14px;
+    border-radius: 11px;
+    border-bottom: 0;
+    text-decoration: none;
+    color: inherit;
+    transition: background-color 0.16s ease;
+}
+
+.sch-row:hover {
+    background: var(--v2-glass-bg, var(--v2-glass-bg));
+}
+
+.sch-row-poster {
+    width: 44px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 7px;
+    border: 1px solid var(--v2-glass-border, rgba(255, 255, 255, 0.1));
+    background: var(--v2-surface, var(--v2-surface));
+    display: block;
+}
+
+.sch-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.sch-row-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    color: rgba(244, 244, 245, 0.94);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.15s ease;
+}
+
+.sch-row:hover .sch-row-title {
+    color: var(--v2-ink, #f4f4f5);
+}
+
+/* Desktop Tabular Metadata Columns (aligns with Seiyuu editorial list) */
+.sch-row-meta {
+    display: grid;
+    grid-template-columns: 64px 72px 76px;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--v2-muted, #98a2b3);
+}
+
+.sch-meta-dot {
+    display: none;
+}
+
+.sch-meta-ep {
+    color: color-mix(in srgb, var(--v2-ink, #f4f4f5) 72%, var(--v2-muted, #98a2b3));
+    white-space: nowrap;
+}
+
+.sch-meta-fmt {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sch-in-lib-wrap {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.sch-in-lib {
+    color: var(--v2-accent-bright, #60a5fa);
+    font-weight: 500;
+}
+
+/* Hide redundant In Library column when already inside the My Library scope */
+.sch-desk-layout.is-scope-library .sch-row-meta {
+    grid-template-columns: 64px 72px;
+}
+
+.sch-desk-layout.is-scope-library .sch-in-lib-wrap {
+    display: none;
+}
+
+/* Fixed 88px Right-Aligned Status/Countdown Column — Zero Drift Across Rows */
+.sch-row-status {
+    width: 88px;
+    text-align: right;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--v2-ink, #f4f4f5) 68%, var(--v2-muted, #98a2b3));
+    justify-self: end;
+}
+
+.sch-row-status.schedule-status-airing-now {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    color: var(--v2-accent-bright, #60a5fa);
+    font-weight: 600;
+}
+
+.sch-row-status.schedule-status-airing-now::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--v2-accent-bright, #60a5fa);
+    box-shadow: 0 0 8px var(--v2-accent-border, rgba(59, 130, 246, 0.42));
+    flex-shrink: 0;
+}
+
+/* Calm readable neutral tint for distant upcoming episodes; accent reserved for <=2h / next up / In Library */
+.sch-row-status.schedule-status-upcoming {
+    color: color-mix(in srgb, var(--v2-ink, #f4f4f5) 68%, var(--v2-muted, #98a2b3));
+}
+
+.sch-row-status.schedule-status-upcoming.is-soon,
+.sch-row[data-in-library="1"] .sch-row-status.schedule-status-upcoming {
+    color: var(--v2-accent-bright, #60a5fa);
+    font-weight: 600;
+}
+
+.sch-row-status.schedule-status-aired {
+    color: rgba(244, 244, 245, 0.50);
+}
+
+/* Constant 16px Arrow / Quick-Download Slot so non-library rows stay 100% aligned with library rows */
+.sch-row.is-downloadable {
+    cursor: pointer;
+}
+
+.sch-row-arrow-slot {
+    width: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    font-size: 13px;
+    color: rgba(244, 244, 245, 0.34);
+    opacity: 0;
+    transform: translateX(-3px);
+    transition: opacity 0.15s ease, transform 0.15s ease, color 0.15s ease;
+}
+
+.sch-row.is-clickable:hover .sch-row-arrow-slot,
+.sch-row.is-downloadable:hover .sch-row-arrow-slot,
+.sch-row.is-downloadable:focus-visible .sch-row-arrow-slot {
+    opacity: 1;
+    transform: translateX(0);
+    color: #ffffff;
+}
+
+.sch-row.is-downloadable:hover .sch-row-arrow-slot {
+    color: var(--v2-accent-bright, #60a5fa);
+}
+
+/* Empty State */
+.sch-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 64px 20px;
+    text-align: center;
+    color: var(--v2-muted, rgba(244, 244, 245, 0.54));
+    font-size: 13.5px;
+}
+
+.sch-empty-state p {
+    margin: 0;
+}
+
+/* ==========================================================================
+   6. Responsive Breakpoints (Stacks cleanly on tablets & mobile)
+   ========================================================================== */
+
+@media (max-width: 1040px) {
+    .sch-desk-layout {
+        grid-template-columns: 1fr;
+        gap: 24px;
+        padding-top: 96px;
+    }
+
+    .sch-desk {
+        position: static;
+        max-height: none;
+        overflow: visible;
+        padding: 0;
+    }
+
+    .sch-spotlight {
+        height: 240px;
+    }
+
+    .sch-day-index {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .sch-day-index-item::before {
+        display: none;
+    }
+
+    .sch-timeline-bar {
+        margin: 0 -16px;
+        padding: 78px 16px 0;
+    }
+}
+
+@media (max-width: 860px) {
+    .sch-row {
+        grid-template-columns: 44px minmax(0, 1fr) 88px 16px;
+        grid-template-rows: auto auto;
+        column-gap: 12px;
+        row-gap: 2px;
+    }
+
+    .sch-row-poster {
+        grid-row: 1 / 3;
+    }
+
+    .sch-row-main {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .sch-row-meta {
+        grid-column: 2;
+        grid-row: 2;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0;
+        font-size: 11.5px;
+    }
+
+    .sch-desk-layout.is-scope-library .sch-row-meta {
+        display: flex;
+    }
+
+    .sch-meta-dot {
+        display: inline;
+    }
+
+    .sch-row-meta .is-empty {
+        display: none;
+    }
+
+    .sch-in-lib-wrap {
+        text-align: left;
+    }
+
+    .sch-row-status {
+        grid-column: 3;
+        grid-row: 1 / 3;
+    }
+
+    .sch-row-arrow-slot {
+        grid-column: 4;
+        grid-row: 1 / 3;
+    }
+}
+
+@media (max-width: 640px) {
+    .sch-timeline-bar-inner {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .sch-search-field {
+        max-width: none;
+        width: 100%;
+    }
+
+    .sch-toolbar-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .sch-day-index {
+        grid-template-columns: 1fr;
+    }
+
+    .sch-slot {
+        grid-template-columns: 1fr;
+        padding-top: 8px;
+    }
+
+    .sch-time-col {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 0;
+    }
+
+    .sch-row {
+        grid-template-columns: 40px minmax(0, 1fr) 84px;
+        column-gap: 10px;
+    }
+
+    .sch-row-poster {
+        width: 40px;
+        height: 54px;
+    }
+
+    .sch-row-status {
+        width: 84px;
+        font-size: 11.5px;
+    }
+
+    .sch-row-arrow-slot {
+        display: none;
+    }
+}
+
+/* ==========================================================================
+   7. Floating Kinetic Anime Preview Card (Desktop Hover)
+   ========================================================================== */
+
+.sch-preview-card {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 224px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--v2-surface, var(--v2-surface));
+    border: 1px solid var(--v2-glass-border, rgba(255, 255, 255, 0.10));
+    box-shadow:
+        0 24px 54px -12px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+    pointer-events: none;
+    z-index: 950;
+    opacity: 0;
+    visibility: hidden;
+    will-change: transform, opacity;
+    transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.2s ease;
+}
+
+.sch-preview-card.is-visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+.sch-preview-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    contain: layout paint;
+    background: var(--v2-canvas, var(--v2-canvas));
+}
+
+.sch-preview-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+    display: block;
+    font-size: 0;
+    color: transparent;
+}
+
+.sch-preview-media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 58%, color-mix(in srgb, var(--v2-canvas) 72%, transparent) 100%);
+    pointer-events: none;
+}
+
+.sch-preview-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--v2-canvas) 78%, transparent);
+    border: 1px solid var(--v2-glass-border, rgba(255, 255, 255, 0.12));
+    color: var(--v2-ink, #f4f4f5);
+    font-size: 10.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.sch-preview-badge.is-library {
+    border-color: var(--v2-accent-border);
+    color: var(--v2-accent-bright);
+}
+
+.sch-preview-badge:empty {
+    display: none;
+}
+
+.sch-preview-body {
+    padding: 11px 13px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: var(--v2-surface, var(--v2-surface));
+}
+
+.sch-preview-title {
+    color: var(--v2-ink, #f4f4f5);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.012em;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.sch-preview-meta {
+    color: var(--v2-muted, #98a2b3);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 900px) {
+    .sch-preview-card {
+        display: none !important;
+    }
+}

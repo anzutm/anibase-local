@@ -77,10 +77,12 @@ class TestShortcuts(unittest.TestCase):
         self.assertEqual(DEFAULT_PLAYER_SHORTCUTS["seek_forward"], "ArrowRight")
         self.assertEqual(DEFAULT_PLAYER_SHORTCUTS["seek_backward_large"], "Ctrl+ArrowLeft")
         self.assertEqual(DEFAULT_PLAYER_SHORTCUTS["seek_forward_large"], "Ctrl+ArrowRight")
-        self.assertEqual(DEFAULT_PLAYER_SHORTCUTS["previous_episode"], "Shift+P")
+        self.assertEqual(DEFAULT_PLAYER_SHORTCUTS["previous_episode"], "Shift+B")
         self.assertEqual(DEFAULT_PLAYER_SHORTCUTS["next_episode"], "Shift+N")
         self.assertEqual(DEFAULT_PLAYER_SHORTCUTS["toggle_pip"], "p")
         self.assertEqual(DEFAULT_PLAYER_SHORTCUTS["toggle_mini_player"], "i")
+        self.assertEqual(DEFAULT_PLAYER_SHORTCUTS["aniskip"], "Shift+S")
+        self.assertEqual(DEFAULT_PLAYER_SHORTCUTS["screenshot"], "s")
 
     def test_normalize_shortcuts(self):
         # Non-dict fallback
@@ -102,6 +104,17 @@ class TestShortcuts(unittest.TestCase):
         self.assertEqual(normalized["seek_backward"], "j")
         self.assertEqual(normalized["volume_up"], DEFAULT_PLAYER_SHORTCUTS["volume_up"])
         self.assertEqual(normalized["toggle_fullscreen"], DEFAULT_PLAYER_SHORTCUTS["toggle_fullscreen"])
+
+        # Legacy default collision migration (both 's' -> aniskip becomes 'Shift+S')
+        migrated = normalize_shortcuts({"aniskip": "s", "screenshot": "s", "toggle_play": "k"})
+        self.assertEqual(migrated["aniskip"], "Shift+S")
+        self.assertEqual(migrated["screenshot"], "s")
+        self.assertEqual(migrated["toggle_play"], "k")
+
+        old_previous_default = normalize_shortcuts({"previous_episode": "Shift+P"})
+        self.assertEqual(old_previous_default["previous_episode"], "Shift+B")
+        custom_previous = normalize_shortcuts({"previous_episode": "Ctrl+P"})
+        self.assertEqual(custom_previous["previous_episode"], "Ctrl+P")
 
     def test_default_settings_include_shortcuts(self):
         defaults = get_default_settings()
@@ -129,6 +142,8 @@ class TestShortcuts(unittest.TestCase):
         self.assertIn("Play / Pause", html)
         self.assertIn("shortcut_toggle_play", html)
         self.assertIn("shortcut_seek_backward_large", html)
+        self.assertIn('id="shortcut_input_previous_episode"', html)
+        self.assertIn('value="Shift+B"', html)
         self.assertIn("Reset All Defaults", html)
 
     def test_update_settings_saves_custom_shortcuts(self):

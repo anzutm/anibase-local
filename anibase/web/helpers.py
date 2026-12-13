@@ -38,14 +38,17 @@ from anibase.utils import (
     safe_cache_name,
     clean_movie_title,
     safe_join_media_path,
+    sanitize_anilist_description_text,
 )
 from anibase.settings import (
     load_settings,
     get_default_settings,
     get_settings_library_paths,
     get_action_token,
+    get_lan_action_token,
     get_submitted_action_token,
     validate_action_token,
+    validate_lan_action_token,
     is_setup_complete,
     get_effective_mal_client_id,
     apply_settings as core_apply_settings,
@@ -131,9 +134,30 @@ def require_action_token(func):
     return wrapper
 
 
+def require_playback_action_token(func):
+    """Allow host action_token everywhere and scoped LAN playback token on non-local requests."""
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        if validate_action_token():
+            return func(*args, **kwargs)
+        if not is_local_request() and validate_lan_action_token():
+            return func(*args, **kwargs)
+        return json_error(
+            "invalid_action_token",
+            "Invalid or missing action token.",
+            403
+        )
+
+    return wrapper
+
+
 def inject_action_token():
+    if is_local_request():
+        return {
+            "action_token": get_action_token()
+        }
     return {
-        "action_token": get_action_token()
+        "action_token": get_lan_action_token()
     }
 
 
@@ -432,7 +456,9 @@ def build_settings_status_cards(settings, media_diagnostics=None):
     auto_import_enabled = bool(settings.get("auto_import_enabled"))
     lan_access_enabled = bool(settings.get("lan_access_enabled"))
     discord_enabled = bool(settings.get("discord_rpc_enabled"))
-    discord_client_id = str(settings.get("discord_client_id", "")).strip()
+    discord_client_id = str(
+        settings.get("discord_client_id") or constants.DEFAULT_DISCORD_CLIENT_ID
+    ).strip()
 
     if discord_enabled and discord_client_id:
         discord_state = "valid" if constants.rpc_connected else "off"
@@ -662,7 +688,7 @@ def _pick_path_windows(picker_type: str) -> str:
                     "from PySide6.QtCore import Qt; "
                     "app = QApplication(sys.argv); "
                     "p, _ = QFileDialog.getOpenFileName(None, 'Select Player Executable', '', "
-                    "'Executable files (*.exe *.bat *.cmd);;All files (*.*)'); "
+                    "'Executable files (*.exe);;All files (*.*)'); "
                     "sys.stdout.buffer.write((p or '').encode('utf-8'))"
                 )
             else:
@@ -695,7 +721,7 @@ def _pick_path_windows(picker_type: str) -> str:
                 "$owner.TopMost = $true; $owner.StartPosition = 'CenterScreen'; "
                 "$dlg = New-Object System.Windows.Forms.OpenFileDialog; "
                 "$dlg.Title = 'Select Player Executable'; "
-                "$dlg.Filter = 'Executable files (*.exe;*.bat;*.cmd)|*.exe;*.bat;*.cmd|All files (*.*)|*.*'; "
+                "$dlg.Filter = 'Executable files (*.exe)|*.exe|All files (*.*)|*.*'; "
                 "if ($dlg.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { "
                 "[Console]::Write($dlg.FileName) }; "
                 "$owner.Dispose()"
@@ -739,7 +765,7 @@ def _pick_path_windows(picker_type: str) -> str:
             return filedialog.askopenfilename(
                 parent=root,
                 filetypes=[
-                    ("Executable files", "*.exe *.bat *.cmd"),
+                    ("Executable files", "*.exe"),
                     ("All files", "*.*"),
                 ]
             ) or ""
@@ -859,7 +885,14 @@ def _schedule_metadata_refresh(anime_name):
     threading.Thread(target=_worker, name="bg-meta-refresh", daemon=True).start()
 
 
-def get_anime():
+def get_title_language(title):
+    """Return the HTML language tag for a media title (Japanese only when CJK is present)."""
+    if re.search(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff66-\uff9f]", str(title or "")):
+        return "ja"
+    return "en"
+
+
+def get_anime(return_error=False):
     """Mengambil daftar anime dari database SQLite (Instan)."""
     anime_list = []
     status_data = load_watch_status()
@@ -871,6 +904,8 @@ def get_anime():
             rows = [dict(row) for row in cursor]
     except Exception as e:
         app_log(f"Database query error: {e}", "ERROR")
+        if return_error:
+            return anime_list, str(e)
         return anime_list
 
     async_refresh = (get_cached_anilist_info is _DEFAULT_GET_CACHED_ANILIST_INFO)
@@ -903,8 +938,11 @@ def get_anime():
             "status": item["status"],
             "format": metadata.get("format"),
             "next_airing": metadata.get("next_airing"),
+            "title_lang": get_title_language(item["name"]),
             **watch_summary
         })
+    if return_error:
+        return anime_list, None
     return anime_list
 
 
@@ -939,11 +977,15 @@ def get_movies():
                     episode_status = {}
             else:
                 episode_status = get_episode_watch_status("Movies", file)
-            progress = float(episode_status.get("progress", 0) or 0)
+            try:
+                progress = float(episode_status.get("progress", 0) or 0)
+            except (TypeError, ValueError):
+                progress = 0.0
             watched = bool(
                 episode_status.get("watched")
                 or progress >= 90
             )
+            watch_progress_percent = 100 if watched else max(0, min(100, round(progress)))
             watch_progress_label = "1/1" if watched else "0/1"
             if watched:
                 watch_status_label = "COMPLETED"
@@ -962,9 +1004,11 @@ def get_movies():
                 "banner": movie_info.get("banner") if movie_info else None,
                 "score": movie_info.get("score") if movie_info else None,
                 "year": movie_info.get("year") if movie_info else None,
-                "description": movie_info.get("description") if movie_info else None,
+                "description": sanitize_anilist_description_text(movie_info.get("description")) if movie_info else None,
                 "duration": movie_info.get("duration") if movie_info else None,
                 "genres": (movie_info.get("genres") or []) if movie_info else [],
+                "title_lang": get_title_language(clean_title),
+                "watch_progress_percent": watch_progress_percent,
                 "watch_progress_label": watch_progress_label,
                 "watch_status_label": watch_status_label,
                 "watch_status_kind": watch_status_kind
@@ -1233,6 +1277,7 @@ def apply_security_headers(response):
         "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; "
         "object-src 'none'; "
         "base-uri 'self'; "
+        "form-action 'self'; "
         "frame-ancestors 'self'"
     )
     return response
@@ -1244,13 +1289,20 @@ def apply_cache_headers(response):
         return response
 
     path = request.path
+    if response.headers.get("X-AniBase-Placeholder") == "1":
+        response.headers.pop("X-AniBase-Placeholder", None)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
     if path.startswith("/static/"):
         if "v" in request.args:
             response.headers["Cache-Control"] = "public, max-age=2592000, immutable"
         else:
             response.headers["Cache-Control"] = "public, max-age=86400"
-    elif path.startswith(("/poster/", "/banner/", "/thumbnail/", "/character_img/", "/image-proxy", "/seek-preview/")):
+    elif path.startswith(("/poster/", "/banner/", "/thumbnail/", "/hero-frame/", "/character_img/", "/image-proxy", "/seek-preview/")):
         response.headers["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=604800"
+    elif (response.mimetype or "").lower() == "text/html" or path.startswith(("/api/mal/", "/settings")):
+        response.headers.setdefault("Cache-Control", "no-store")
 
     return response
 

@@ -23,6 +23,7 @@ from anibase.settings import load_settings
 from anibase.utils import (
     validate_external_provider_url,
     safe_provider_get,
+    host_matches_allowlist,
     get_lendrive_allowed_hosts,
     is_lendrive_provider_url,
 )
@@ -131,10 +132,8 @@ def _set_cached_data(cache_key: str, data: Any) -> None:
         return
     cache_file = os.path.join(_get_cache_dir(), f"{cache_key}.json")
     try:
-        tmp_file = f"{cache_file}.tmp"
-        with open(tmp_file, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False)
-        os.replace(tmp_file, cache_file)
+        from anibase.utils import atomic_write_json_file
+        atomic_write_json_file(cache_file, data, "Lendrive cache", ensure_ascii=False)
     except Exception as error:
         app_log(f"Failed to write Lendrive cache: {error}", "DEBUG")
 
@@ -427,17 +426,19 @@ def _parse_lendrive_link_elements(links_html: str) -> List[Dict[str, Any]]:
             "sfe.ad", "ouo.io", "ouo.press", "urlwebsite.com", "shorturl", "linkvertise", "adf.ly"
         ))
 
-        is_pixeldrain = not is_safelink and "pixeldrain.com" in link_url.lower()
-        is_mediafire = not is_safelink and "mediafire.com" in link_url.lower()
-        is_gofile = not is_safelink and "gofile.io" in link_url.lower()
-        is_gdrive = not is_safelink and "drive.google.com" in link_url.lower()
-        is_kraken = not is_safelink and "krakenfiles.com" in link_url.lower()
+        parsed_link = urllib.parse.urlparse(link_url)
+        link_host = (parsed_link.hostname or "").lower()
+        is_pixeldrain = not is_safelink and host_matches_allowlist(link_host, ("pixeldrain.com",))
+        is_mediafire = not is_safelink and host_matches_allowlist(link_host, ("mediafire.com",))
+        is_gofile = not is_safelink and host_matches_allowlist(link_host, ("gofile.io",))
+        is_gdrive = not is_safelink and host_matches_allowlist(link_host, ("drive.google.com",))
+        is_kraken = not is_safelink and host_matches_allowlist(link_host, ("krakenfiles.com",))
 
         pixeldrain_id = None
         direct_download_url = None
 
         if is_pixeldrain:
-            pd_match = re.search(r'pixeldrain\.com/(?:u|api/file)/([a-zA-Z0-9]+)', link_url)
+            pd_match = re.search(r'^/(?:u|api/file)/([a-zA-Z0-9]+)', parsed_link.path or "")
             if pd_match:
                 pixeldrain_id = pd_match.group(1)
                 direct_download_url = f"https://pixeldrain.com/api/file/{pixeldrain_id}?download"

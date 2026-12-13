@@ -1,12 +1,16 @@
 """
 anibase.desktop.updater
 Cross-platform update notifier and GitHub release checker for AniBase.
-Specialized for Linux (freedesktop notifications, notify-send, KDE Plasma).
+Specialized for Linux
 """
+import hashlib
+import hmac
 import json
 import os
+import re
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -32,11 +36,19 @@ from anibase.utils import (
 GITHUB_REPO = "anzutm/anibase-local"
 CHECK_INTERVAL_SECONDS = 4 * 3600  # 4 hours
 MAX_UPDATE_ARCHIVE_BYTES = 650 * 1024 * 1024  # 650 MB safety cap
+MAX_UPDATE_UNCOMPRESSED_BYTES = 1500 * 1024 * 1024  # 1.5 GiB decompressed cap
+MAX_UPDATE_ZIP_ENTRIES = 25000
+MAX_CHECKSUM_MANIFEST_BYTES = 1024 * 1024  # 1 MiB checksum manifest cap
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_SHA256_LINE_RE = re.compile(r"(?i)^([0-9a-f]{64})\s+\*?(.+)$")
+_SHA256_NAMED_RE = re.compile(r"(?i)sha-?256\s*\(([^)]+)\)\s*[:=]\s*([0-9a-f]{64})")
 _ALLOWED_ASSET_DOWNLOAD_HOSTS = (
     "github.com",
     "objects.githubusercontent.com",
     "release-assets.githubusercontent.com",
+    "github-releases.githubusercontent.com",
 )
+_BAT_FORBIDDEN_CHARS = set('\r\n\x00"&|<>!^')
 _VERSION_STATE_LOCK = threading.Lock()
 _GITHUB_CHECK_LOCK = threading.Lock()
 _UPDATE_CHECKER_LOCK = threading.Lock()
@@ -138,6 +150,105 @@ def _safe_asset_download_url(candidate: Any) -> str:
     return safe_url if ok else ""
 
 
+def normalize_sha256(value: Any) -> str:
+    """Normalize a SHA-256 hex digest (accepting optional 'sha256:' prefix)."""
+    if not isinstance(value, str):
+        return ""
+    cleaned = value.strip().lower()
+    if cleaned.startswith("sha256:"):
+        cleaned = cleaned[len("sha256:"):].strip()
+    return cleaned if _SHA256_RE.match(cleaned) else ""
+
+
+def parse_sha256_manifest(manifest_text: str, asset_name: str, allow_bare: bool = False) -> str:
+    """Extract the expected SHA-256 hex digest for asset_name from a manifest or release body."""
+    if not isinstance(manifest_text, str) or not manifest_text.strip():
+        return ""
+    target_base = os.path.basename(str(asset_name or "").strip()).lower()
+    bare_candidates: List[str] = []
+
+    for raw_line in manifest_text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        named = _SHA256_NAMED_RE.search(line)
+        if named and target_base:
+            cand_name = os.path.basename(named.group(1).strip().strip("`\"'")).lower()
+            if cand_name == target_base:
+                return named.group(2).lower()
+        match = _SHA256_LINE_RE.match(line)
+        if match:
+            digest = match.group(1).lower()
+            cand_raw = match.group(2).strip().strip("`\"'")
+            cand_base = os.path.basename(cand_raw.replace("\\", "/")).lower()
+            if target_base and cand_base == target_base:
+                return digest
+            continue
+        bare = normalize_sha256(line)
+        if bare:
+            bare_candidates.append(bare)
+
+    if allow_bare and len(bare_candidates) == 1:
+        return bare_candidates[0]
+    return ""
+
+
+def select_checksum_asset(assets: Any, target_asset_name: str) -> Dict[str, Any]:
+    """Select a matching SHA-256 checksum manifest asset from GitHub release assets."""
+    if not isinstance(assets, list) or not target_asset_name:
+        return {}
+    target_low = os.path.basename(str(target_asset_name).strip()).lower()
+    exact_names = {
+        f"{target_low}.sha256",
+        f"{target_low}.sha256sum",
+        f"{target_low}.sha256.txt",
+    }
+    manifest_names = {
+        "sha256sums.txt",
+        "sha256sums",
+        "checksums.txt",
+        "checksums.sha256",
+        "sha256.txt",
+    }
+    candidates: List[Tuple[int, Dict[str, Any]]] = []
+    for asset in assets:
+        if not isinstance(asset, dict):
+            continue
+        name = str(asset.get("name") or "").strip()
+        low = name.lower()
+        url = _safe_asset_download_url(asset.get("browser_download_url"))
+        if not url:
+            continue
+        if low in exact_names:
+            candidates.append((100, {"name": name, "url": url, "is_exact": True}))
+        elif low in manifest_names:
+            candidates.append((80, {"name": name, "url": url, "is_exact": False}))
+    if not candidates:
+        return {}
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    return candidates[0][1]
+
+
+def verify_archive_sha256(archive_path: str | Path, expected_sha256: str) -> str:
+    """Compute SHA-256 of archive_path and verify constant-time equality with expected_sha256."""
+    norm_expected = normalize_sha256(expected_sha256)
+    if not norm_expected:
+        raise ValueError("Invalid expected SHA-256 digest.")
+    hasher = hashlib.sha256()
+    with open(archive_path, "rb") as handle:
+        while True:
+            chunk = handle.read(64 * 1024)
+            if not chunk:
+                break
+            hasher.update(chunk)
+    actual = hasher.hexdigest().lower()
+    if not hmac.compare_digest(actual, norm_expected):
+        raise ValueError(
+            f"SHA-256 checksum mismatch for update archive (expected {norm_expected[:12]}..., got {actual[:12]}...)."
+        )
+    return actual
+
+
 def select_release_asset(assets: Any, target_os: Optional[str] = None) -> Dict[str, Any]:
     """Select the matching standalone release ZIP asset for the current operating system."""
     if not isinstance(assets, list):
@@ -156,6 +267,7 @@ def select_release_asset(assets: Any, target_os: Optional[str] = None) -> Dict[s
         if not url:
             continue
         size = int(asset.get("size") or 0)
+        digest = normalize_sha256(asset.get("digest"))
 
         priority = 0
         if is_windows:
@@ -170,7 +282,10 @@ def select_release_asset(assets: Any, target_os: Optional[str] = None) -> Dict[s
                 priority = 80
 
         if priority > 0:
-            candidates.append((priority, {"name": name, "url": url, "size": size}))
+            entry: Dict[str, Any] = {"name": name, "url": url, "size": size}
+            if digest:
+                entry["sha256"] = digest
+            candidates.append((priority, entry))
 
     if not candidates:
         return {}
@@ -223,6 +338,8 @@ def get_cached_update_status(repo: str = GITHUB_REPO) -> Dict[str, Any]:
     asset_url = _safe_asset_download_url(state.get("latest_asset_url"))
     asset_name = str(state.get("latest_asset_name") or "").strip() if asset_url else ""
     asset_size = int(state.get("latest_asset_size") or 0) if asset_url else 0
+    asset_sha256 = normalize_sha256(state.get("latest_asset_sha256")) if asset_url else ""
+    checksum_url = _safe_asset_download_url(state.get("latest_checksum_url")) if asset_url else ""
     install_dir, can_auto_update, auto_update_reason = detect_install_directory()
     if can_auto_update and update_available and not asset_url:
         can_auto_update = False
@@ -241,6 +358,8 @@ def get_cached_update_status(repo: str = GITHUB_REPO) -> Dict[str, Any]:
         "download_asset_name": asset_name,
         "download_asset_url": asset_url,
         "download_asset_size": asset_size,
+        "download_asset_sha256": asset_sha256,
+        "download_checksum_url": checksum_url,
         "install_dir": install_dir,
         "can_auto_update": can_auto_update,
         "auto_update_reason": auto_update_reason,
@@ -478,7 +597,13 @@ def _check_github_release_locked(
 
             clean_ver = tag_name.lstrip("vV").strip() or APP_VERSION
             update_available = is_version_newer(clean_ver, APP_VERSION)
-            selected_asset = select_release_asset(release.get("assets", []))
+            release_assets = release.get("assets", [])
+            selected_asset = select_release_asset(release_assets)
+            checksum_asset = select_checksum_asset(release_assets, selected_asset.get("name", ""))
+            inline_sha256 = (
+                selected_asset.get("sha256")
+                or parse_sha256_manifest(body, selected_asset.get("name", ""))
+            )
 
             state["last_check_timestamp"] = now
             state["latest_known_release"] = clean_ver
@@ -489,6 +614,8 @@ def _check_github_release_locked(
             state["latest_asset_name"] = selected_asset.get("name", "")
             state["latest_asset_url"] = selected_asset.get("url", "")
             state["latest_asset_size"] = int(selected_asset.get("size") or 0)
+            state["latest_asset_sha256"] = inline_sha256
+            state["latest_checksum_url"] = checksum_asset.get("url", "")
 
             notified = False
             if update_available and notify:
@@ -619,8 +746,14 @@ def get_auto_update_status() -> Dict[str, Any]:
         return dict(_AUTO_UPDATE_STATE)
 
 
-def safe_extract_update_zip(archive_path: str, dest_dir: str, is_windows: Optional[bool] = None) -> Path:
-    """Safely extract a release ZIP into dest_dir (anti Zip-Slip, strips single outer wrapper folder)."""
+def safe_extract_update_zip(
+    archive_path: str,
+    dest_dir: str,
+    is_windows: Optional[bool] = None,
+    max_uncompressed_bytes: int = MAX_UPDATE_UNCOMPRESSED_BYTES,
+    max_entries: int = MAX_UPDATE_ZIP_ENTRIES,
+) -> Path:
+    """Safely extract a release ZIP into dest_dir (anti Zip-Slip, anti zip-bomb, anti symlink)."""
     target_windows = (os.name == "nt") if is_windows is None else bool(is_windows)
     dest_root = Path(dest_dir).resolve()
     dest_root.mkdir(parents=True, exist_ok=True)
@@ -628,20 +761,49 @@ def safe_extract_update_zip(archive_path: str, dest_dir: str, is_windows: Option
     raw_dir.mkdir(parents=True, exist_ok=True)
     raw_root = raw_dir.resolve()
 
+    total_extracted = 0
     with zipfile.ZipFile(archive_path, "r") as zf:
-        for member in zf.infolist():
+        members = zf.infolist()
+        if len(members) > max_entries:
+            raise ValueError(
+                f"Update archive exceeds maximum entry limit ({len(members)} > {max_entries})."
+            )
+        for member in members:
             member_name = member.filename.replace("\\", "/")
-            if not member_name or member_name.startswith("/") or member_name.startswith("../") or "/../" in member_name:
+            if (
+                not member_name
+                or member_name.startswith("/")
+                or member_name.startswith("../")
+                or "/../" in member_name
+                or member_name == ".."
+                or member_name.endswith("/..")
+            ):
                 raise ValueError(f"Unsafe entry in update archive: {member.filename}")
+            unix_mode = (member.external_attr >> 16) & 0o170000
+            if unix_mode == stat.S_IFLNK:
+                raise ValueError(f"Symlink entry not allowed in update archive: {member.filename}")
             target = (raw_root / member_name).resolve()
             if not target.is_relative_to(raw_root):
                 raise ValueError(f"Zip-Slip path detected in update archive: {member.filename}")
             if member.is_dir():
                 target.mkdir(parents=True, exist_ok=True)
             else:
+                if member.file_size < 0 or (total_extracted + member.file_size) > max_uncompressed_bytes:
+                    raise ValueError(
+                        f"Update archive exceeds maximum uncompressed size ({max_uncompressed_bytes} bytes)."
+                    )
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with zf.open(member) as src, target.open("wb") as dst:
-                    shutil.copyfileobj(src, dst, length=256 * 1024)
+                    while True:
+                        chunk = src.read(256 * 1024)
+                        if not chunk:
+                            break
+                        total_extracted += len(chunk)
+                        if total_extracted > max_uncompressed_bytes:
+                            raise ValueError(
+                                f"Update archive exceeds maximum uncompressed size ({max_uncompressed_bytes} bytes)."
+                            )
+                        dst.write(chunk)
 
     top_entries = list(raw_root.iterdir())
     if len(top_entries) == 1 and top_entries[0].is_dir():
@@ -666,8 +828,8 @@ def safe_extract_update_zip(archive_path: str, dest_dir: str, is_windows: Option
     return payload_root
 
 
-def _download_release_archive(download_url: str, dest_zip: Path, expected_size: int = 0) -> Path:
-    """Stream-download a GitHub release ZIP with per-hop HTTPS redirect validation and progress tracking."""
+def _open_verified_github_stream(download_url: str, accept: str = "application/octet-stream", timeout: int = 30):
+    """Open a streaming HTTP GET with per-hop HTTPS + GitHub host allowlist validation."""
     import requests
 
     current_url = _safe_asset_download_url(download_url)
@@ -676,12 +838,12 @@ def _download_release_archive(download_url: str, dest_zip: Path, expected_size: 
 
     headers = {
         "User-Agent": f"AniBase/{APP_VERSION}",
-        "Accept": "application/octet-stream",
+        "Accept": accept,
     }
 
     resp = None
     for _ in range(6):
-        r = requests.get(current_url, headers=headers, stream=True, timeout=30, allow_redirects=False)
+        r = requests.get(current_url, headers=headers, stream=True, timeout=timeout, allow_redirects=False)
         if r.status_code in (301, 302, 303, 307, 308):
             location = r.headers.get("Location", "")
             r.close()
@@ -689,9 +851,12 @@ def _download_release_archive(download_url: str, dest_zip: Path, expected_size: 
                 raise RuntimeError("Redirect kosong dari server unduhan GitHub.")
             next_url = urllib.parse.urljoin(current_url, location.strip())
             parsed_next = urllib.parse.urlparse(next_url)
-            ok, safe_next, err = validate_external_provider_url(next_url)
+            ok, safe_next, err = validate_external_provider_url(
+                next_url,
+                allowed_hosts=_ALLOWED_ASSET_DOWNLOAD_HOSTS,
+            )
             if not ok or parsed_next.scheme.lower() != "https":
-                raise ValueError(err or "Redirect unduhan menuju URL tidak aman.")
+                raise ValueError(err or "Redirect unduhan menuju URL tidak aman atau di luar host GitHub.")
             current_url = safe_next
             continue
         resp = r
@@ -699,20 +864,64 @@ def _download_release_archive(download_url: str, dest_zip: Path, expected_size: 
 
     if resp is None:
         raise RuntimeError("Terlalu banyak redirect saat mengunduh pembaruan.")
+    return resp
 
+
+def _fetch_expected_sha256(checksum_url: str, asset_name: str) -> str:
+    """Download a GitHub checksum manifest asset and extract the SHA-256 digest for asset_name."""
+    resp = _open_verified_github_stream(checksum_url, accept="text/plain,*/*", timeout=15)
+    try:
+        if resp.status_code != 200:
+            raise RuntimeError(f"Failed to download checksum manifest (HTTP {resp.status_code}).")
+        chunks: List[bytes] = []
+        total = 0
+        for chunk in resp.iter_content(chunk_size=16 * 1024):
+            if not chunk:
+                continue
+            total += len(chunk)
+            if total > MAX_CHECKSUM_MANIFEST_BYTES:
+                raise ValueError("Checksum manifest exceeds safety size limit.")
+            chunks.append(chunk)
+        text = b"".join(chunks).decode("utf-8", errors="replace")
+    finally:
+        resp.close()
+
+    parsed_path = urllib.parse.urlparse(checksum_url).path.lower()
+    allow_bare = parsed_path.endswith(".sha256") or parsed_path.endswith(".sha256sum")
+    digest = parse_sha256_manifest(text, asset_name, allow_bare=allow_bare)
+    if not digest:
+        raise ValueError(f"Checksum manifest does not contain a valid SHA-256 entry for {asset_name}.")
+    return digest
+
+
+def _download_release_archive(
+    download_url: str,
+    dest_zip: Path,
+    expected_size: int = 0,
+    expected_sha256: str = "",
+) -> Path:
+    """Stream-download a GitHub release ZIP with per-hop allowlist validation, size check, and SHA-256 verification."""
+    norm_expected_sha256 = normalize_sha256(expected_sha256)
+    if expected_sha256 and not norm_expected_sha256:
+        raise ValueError("Invalid expected SHA-256 digest.")
+
+    resp = _open_verified_github_stream(download_url, accept="application/octet-stream", timeout=30)
+    part_path = dest_zip.with_suffix(".zip.part")
     try:
         if resp.status_code != 200:
             raise RuntimeError(f"Gagal mengunduh pembaruan (HTTP {resp.status_code}).")
 
-        content_length = resp.headers.get("Content-Length")
-        total_bytes = int(content_length) if (content_length and content_length.isdigit()) else int(expected_size or 0)
+        content_length_raw = resp.headers.get("Content-Length")
+        content_length = int(content_length_raw) if (content_length_raw and str(content_length_raw).isdigit()) else 0
+        expected_size_int = int(expected_size or 0)
+        total_bytes = content_length or expected_size_int
         if total_bytes > MAX_UPDATE_ARCHIVE_BYTES:
             raise RuntimeError("Ukuran file pembaruan melebihi batas aman (650 MB).")
 
         dest_zip.parent.mkdir(parents=True, exist_ok=True)
-        part_path = dest_zip.with_suffix(".zip.part")
         downloaded = 0
         last_report = 0.0
+        hasher = hashlib.sha256()
 
         with part_path.open("wb") as out:
             for chunk in resp.iter_content(chunk_size=256 * 1024):
@@ -722,6 +931,7 @@ def _download_release_archive(download_url: str, dest_zip: Path, expected_size: 
                 if downloaded > MAX_UPDATE_ARCHIVE_BYTES:
                     raise RuntimeError("Ukuran file pembaruan melebihi batas aman (650 MB).")
                 out.write(chunk)
+                hasher.update(chunk)
 
                 now = time.time()
                 if now - last_report >= 0.2 or (total_bytes and downloaded >= total_bytes):
@@ -736,10 +946,39 @@ def _download_release_archive(download_url: str, dest_zip: Path, expected_size: 
 
         if downloaded <= 0:
             raise RuntimeError("File unduhan pembaruan kosong.")
+        if content_length > 0 and downloaded != content_length:
+            raise RuntimeError(
+                f"Incomplete update download (received {downloaded} bytes, Content-Length {content_length})."
+            )
+        if expected_size_int > 0 and downloaded != expected_size_int:
+            raise RuntimeError(
+                f"Update archive size mismatch (received {downloaded} bytes, expected {expected_size_int})."
+            )
+        if norm_expected_sha256:
+            actual_sha256 = hasher.hexdigest().lower()
+            if not hmac.compare_digest(actual_sha256, norm_expected_sha256):
+                raise ValueError(
+                    f"SHA-256 checksum mismatch for update archive "
+                    f"(expected {norm_expected_sha256[:12]}..., got {actual_sha256[:12]}...)."
+                )
         part_path.replace(dest_zip)
         return dest_zip
+    except Exception:
+        try:
+            if part_path.exists():
+                part_path.unlink()
+        except OSError:
+            pass
+        raise
     finally:
         resp.close()
+
+
+def _validate_bat_path(val: str) -> str:
+    """Validate and escape a Windows path for safe inclusion in a generated .bat helper."""
+    if not val or any(ch in _BAT_FORBIDDEN_CHARS for ch in val):
+        raise ValueError(f"Unsafe character in update path for batch script: {val!r}")
+    return val.replace("%", "%%")
 
 
 def _write_and_launch_update_helper(
@@ -748,29 +987,31 @@ def _write_and_launch_update_helper(
     staging_root: Path,
     archive_path: Path,
     pid: int,
+    launch: bool = True,
+    target_os: Optional[str] = None,
 ) -> Path:
-    """Create and launch a detached OS helper script that replaces install_dir and restarts AniBase."""
+    """Create and launch a detached OS helper script that backs up, replaces install_dir (with rollback), and restarts AniBase."""
     updates_root = Path(get_user_data_dir()) / "updates"
     updates_root.mkdir(parents=True, exist_ok=True)
+    is_windows = (target_os == "windows") if target_os is not None else (os.name == "nt")
 
-    if os.name == "nt":
-        def _bat_escape(val: str) -> str:
-            return val.replace("%", "%%")
-
-        helper_path = updates_root / f"apply_update_{pid}.bat"
-        src = _bat_escape(str(payload_dir))
-        dst = _bat_escape(str(install_dir))
-        stg = _bat_escape(str(staging_root))
-        arc = _bat_escape(str(archive_path))
-        exe = _bat_escape(str(install_dir / "AniBase.exe"))
+    if is_windows:
+        helper_path = updates_root / f"apply_update_{int(pid)}.bat"
+        src = _validate_bat_path(str(payload_dir))
+        dst = _validate_bat_path(str(install_dir))
+        stg = _validate_bat_path(str(staging_root))
+        bkp = _validate_bat_path(str(staging_root / "_rollback_backup"))
+        arc = _validate_bat_path(str(archive_path))
+        exe = _validate_bat_path(str(install_dir / "AniBase.exe"))
         script = (
             "@echo off\r\n"
             "chcp 65001 >nul\r\n"
             "setlocal\r\n"
-            f'set "TARGET_PID={pid}"\r\n'
+            f'set "TARGET_PID={int(pid)}"\r\n'
             f'set "SRC={src}"\r\n'
             f'set "DST={dst}"\r\n'
             f'set "STG={stg}"\r\n'
+            f'set "BKP={bkp}"\r\n'
             f'set "ARC={arc}"\r\n'
             f'set "EXE={exe}"\r\n'
             "set /a TRIES=0\r\n"
@@ -783,37 +1024,57 @@ def _write_and_launch_update_helper(
             "goto waitloop\r\n"
             ":apply\r\n"
             "timeout /t 1 /nobreak >nul\r\n"
+            'mkdir "%BKP%" >nul 2>&1\r\n'
+            'if exist "%EXE%" copy /Y "%EXE%" "%BKP%\\AniBase.exe" >nul 2>&1\r\n'
+            "for %%D in (_internal python anibase static templates tools) do (\r\n"
+            '  if exist "%DST%\\%%D" (\r\n'
+            '    robocopy "%DST%\\%%D" "%BKP%\\%%D" /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP >nul 2>&1\r\n'
+            "  )\r\n"
+            ")\r\n"
+            "set APPLY_FAILED=0\r\n"
             "for %%D in (_internal python anibase static templates tools) do (\r\n"
             '  if exist "%SRC%\\%%D" (\r\n'
             '    robocopy "%SRC%\\%%D" "%DST%\\%%D" /MIR /R:5 /W:1 /NFL /NDL /NJH /NJS /NP >nul 2>&1\r\n'
+            "    if errorlevel 8 set APPLY_FAILED=1\r\n"
             "  )\r\n"
             ")\r\n"
-            'robocopy "%SRC%" "%DST%" /E /R:5 /W:1 /NFL /NDL /NJH /NJS /NP '
+            'if "%APPLY_FAILED%"=="0" (\r\n'
+            '  robocopy "%SRC%" "%DST%" /E /R:5 /W:1 /NFL /NDL /NJH /NJS /NP '
             '/XD cache logs /XF settings.json library.db library.db-wal library.db-shm '
-            'mal_auth.json .vault_key watch_history.json watch_status.json >nul 2>&1\r\n'
+            'mal_auth.json .vault_key watch_history.json watch_status.json version_state.json '
+            'anibase.log mal_scrobble_cache.json mal_profile_cache.json >nul 2>&1\r\n'
+            "  if errorlevel 8 set APPLY_FAILED=1\r\n"
+            ")\r\n"
+            'if not "%APPLY_FAILED%"=="0" (\r\n'
+            '  robocopy "%BKP%" "%DST%" /E /R:2 /W:1 /NFL /NDL /NJH /NJS /NP >nul 2>&1\r\n'
+            "  goto cleanup\r\n"
+            ")\r\n"
+            ":cleanup\r\n"
             'if exist "%EXE%" start "" /D "%DST%" "%EXE%"\r\n'
             'rmdir /S /Q "%STG%" >nul 2>&1\r\n'
             'del /F /Q "%ARC%" >nul 2>&1\r\n'
             '(goto) 2>nul & del /F /Q "%~f0"\r\n'
         )
         helper_path.write_text(script, encoding="utf-8")
-        flags = (
-            getattr(subprocess, "CREATE_NO_WINDOW", 0)
-            | getattr(subprocess, "DETACHED_PROCESS", 0)
-            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-        )
-        subprocess.Popen(
-            ["cmd.exe", "/c", str(helper_path)],
-            creationflags=flags,
-            close_fds=True,
-        )
+        if launch:
+            flags = (
+                getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                | getattr(subprocess, "DETACHED_PROCESS", 0)
+                | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            )
+            subprocess.Popen(
+                ["cmd.exe", "/c", str(helper_path)],
+                creationflags=flags,
+                close_fds=True,
+            )
         return helper_path
 
     import shlex
-    helper_path = updates_root / f"apply_update_{pid}.sh"
+    helper_path = updates_root / f"apply_update_{int(pid)}.sh"
     src_q = shlex.quote(str(payload_dir))
     dst_q = shlex.quote(str(install_dir))
     stg_q = shlex.quote(str(staging_root))
+    bkp_q = shlex.quote(str(staging_root / "_rollback_backup"))
     arc_q = shlex.quote(str(archive_path))
     exe_q = shlex.quote(str(install_dir / "AniBase"))
     self_q = shlex.quote(str(helper_path))
@@ -836,20 +1097,61 @@ def _write_and_launch_update_helper(
         "  sleep 1\n"
         "done\n"
         "sleep 0.5\n"
+        f"BKP={bkp_q}\n"
+        "mkdir -p \"$BKP\"\n"
+        f"if [ -f {exe_q} ]; then cp -a {exe_q} \"$BKP/AniBase\" 2>/dev/null || true; fi\n"
+        "for SUB in _internal python anibase static templates tools; do\n"
+        f"  if [ -d {dst_q}/\"$SUB\" ]; then\n"
+        f"    cp -a {dst_q}/\"$SUB\" \"$BKP/$SUB\" 2>/dev/null || true\n"
+        "  fi\n"
+        "done\n"
+        "rollback_update() {\n"
+        f"  if [ -f \"$BKP/AniBase\" ]; then cp -a \"$BKP/AniBase\" {exe_q} 2>/dev/null || true; fi\n"
+        "  for SUB in _internal python anibase static templates tools; do\n"
+        "    if [ -d \"$BKP/$SUB\" ]; then\n"
+        f"      rm -rf {dst_q}/\"$SUB\" 2>/dev/null || true\n"
+        f"      cp -a \"$BKP/$SUB\" {dst_q}/\"$SUB\" 2>/dev/null || true\n"
+        "    fi\n"
+        "  done\n"
+        "}\n"
+        "APPLY_OK=1\n"
         "if command -v rsync >/dev/null 2>&1; then\n"
         "  for SUB in _internal python anibase static templates tools; do\n"
         f"    if [ -d {src_q}/\"$SUB\" ]; then\n"
-        f"      mkdir -p {dst_q}/\"$SUB\"\n"
-        f"      rsync -a --delete {src_q}/\"$SUB\"/ {dst_q}/\"$SUB\"/\n"
+        f"      mkdir -p {dst_q}/\"$SUB\" || APPLY_OK=0\n"
+        f"      rsync -a --delete {src_q}/\"$SUB\"/ {dst_q}/\"$SUB\"/ || APPLY_OK=0\n"
         "    fi\n"
         "  done\n"
-        "  rsync -a "
+        "  if [ \"$APPLY_OK\" -eq 1 ]; then\n"
+        "    rsync -a "
         "--exclude='cache' --exclude='logs' --exclude='settings.json' "
         "--exclude='library.db*' --exclude='mal_auth.json' "
         "--exclude='.vault_key' --exclude='watch_*.json' "
-        f"{src_q}/ {dst_q}/\n"
+        "--exclude='version_state.json' --exclude='anibase.log' "
+        "--exclude='mal_*_cache.json' "
+        f"{src_q}/ {dst_q}/ || APPLY_OK=0\n"
+        "  fi\n"
         "else\n"
-        f"  cp -a {src_q}/. {dst_q}/\n"
+        "  for SUB in _internal python anibase static templates tools; do\n"
+        f"    if [ -d {src_q}/\"$SUB\" ]; then\n"
+        f"      rm -rf {dst_q}/\"$SUB\" && cp -a {src_q}/\"$SUB\" {dst_q}/\"$SUB\" || APPLY_OK=0\n"
+        "    fi\n"
+        "  done\n"
+        "  if [ \"$APPLY_OK\" -eq 1 ]; then\n"
+        f"    for ENTRY in {src_q}/* {src_q}/.[!.]* {src_q}/..?*; do\n"
+        "      [ -e \"$ENTRY\" ] || continue\n"
+        "      BASE=$(basename \"$ENTRY\")\n"
+        "      case \"$BASE\" in\n"
+        "        _internal|python|anibase|static|templates|tools|cache|logs|settings.json|library.db|library.db-wal|library.db-shm|mal_auth.json|.vault_key|watch_*.json|version_state.json|anibase.log|mal_*_cache.json)\n"
+        "          continue\n"
+        "          ;;\n"
+        "      esac\n"
+        f"      cp -a \"$ENTRY\" {dst_q}/ || APPLY_OK=0\n"
+        "    done\n"
+        "  fi\n"
+        "fi\n"
+        "if [ \"$APPLY_OK\" -ne 1 ]; then\n"
+        "  rollback_update\n"
         "fi\n"
         f"chmod +x {exe_q} 2>/dev/null || true\n"
         f"rm -rf {stg_q} {arc_q} 2>/dev/null || true\n"
@@ -861,44 +1163,55 @@ def _write_and_launch_update_helper(
     helper_path.write_text(script, encoding="utf-8", newline="\n")
     os.chmod(helper_path, 0o700)
 
-    helper_env = os.environ.copy()
-    if "LD_LIBRARY_PATH_ORIG" in helper_env:
-        orig_lp = helper_env.get("LD_LIBRARY_PATH_ORIG") or ""
-        if orig_lp:
-            helper_env["LD_LIBRARY_PATH"] = orig_lp
-        else:
-            helper_env.pop("LD_LIBRARY_PATH", None)
-    elif "LD_LIBRARY_PATH" in helper_env:
-        cleaned_lp = [p for p in helper_env["LD_LIBRARY_PATH"].split(":") if p and "_internal" not in p]
-        if cleaned_lp:
-            helper_env["LD_LIBRARY_PATH"] = ":".join(cleaned_lp)
-        else:
-            helper_env.pop("LD_LIBRARY_PATH", None)
+    if launch:
+        from anibase.utils import build_clean_host_env
+        helper_env = build_clean_host_env()
 
-    subprocess.Popen(
-        ["/bin/sh", str(helper_path)],
-        start_new_session=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        close_fds=True,
-        env=helper_env,
-    )
+        subprocess.Popen(
+            ["/bin/sh", str(helper_path)],
+            start_new_session=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+            env=helper_env,
+        )
     return helper_path
 
 
 def _trigger_graceful_exit_for_update() -> None:
     """Close desktop window and terminate current process cleanly so the helper can replace files."""
     try:
+        from anibase.utils import request_shutdown
+        request_shutdown()
+    except Exception:
+        pass
+    try:
         from anibase.desktop.shell import close_desktop_window_permanent
         close_desktop_window_permanent()
     except Exception:
         pass
-    time.sleep(0.7)
-    try:
-        os.kill(os.getpid(), signal.SIGTERM)
-    except Exception:
-        pass
-    time.sleep(1.5)
+    time.sleep(0.5)
+
+    # On Windows, os.kill(pid, SIGTERM) calls hard TerminateProcess bypassing WAL checkpoint & graceful cleanup.
+    tray_mod = sys.modules.get("tray_ui")
+    if tray_mod is not None and hasattr(tray_mod, "request_tray_shutdown"):
+        try:
+            tray_mod.request_tray_shutdown()
+            time.sleep(1.5)
+        except Exception:
+            pass
+    elif os.name != "nt":
+        try:
+            os.kill(os.getpid(), signal.SIGTERM)
+            time.sleep(1.5)
+        except Exception:
+            pass
+    else:
+        try:
+            from anibase.watcher import join_background_workers
+            join_background_workers(timeout=3)
+        except Exception:
+            pass
     os._exit(0)
 
 
@@ -906,45 +1219,63 @@ def start_auto_update(repo: str = GITHUB_REPO) -> Dict[str, Any]:
     """Start the 1-click download, verify, replace, and auto-restart workflow in a background thread."""
     with _AUTO_UPDATE_LOCK:
         active_state = _AUTO_UPDATE_STATE.get("state")
-        if active_state in {"downloading", "extracting", "verifying", "applying", "restarting"}:
+        if active_state in {"checking", "downloading", "extracting", "verifying", "applying", "restarting"}:
             return {"ok": True, "already_running": True, **dict(_AUTO_UPDATE_STATE)}
+        _AUTO_UPDATE_STATE.update(
+            state="checking",
+            message="Checking release metadata...",
+            error="",
+            started_at=time.time(),
+            updated_at=time.time(),
+        )
 
-    install_dir_str, can_auto_update, reason = detect_install_directory()
-    if not can_auto_update:
-        return {"ok": False, "error": reason or "Auto-update tidak tersedia pada instalasi ini."}
+    def _abort_preflight(error_msg: str, next_state: str = "idle") -> Dict[str, Any]:
+        _set_auto_update_state(state=next_state, error=error_msg if next_state == "error" else "", message="")
+        return {"ok": False, "error": error_msg}
 
-    status = get_cached_update_status(repo=repo)
-    if not status.get("update_available") or not status.get("download_asset_url"):
-        status = check_github_release(force=True, repo=repo, notify=False)
+    try:
+        install_dir_str, can_auto_update, reason = detect_install_directory()
+        if not can_auto_update:
+            return _abort_preflight(reason or "Auto-update is not available for this installation.")
 
-    if not status.get("update_available"):
-        return {
-            "ok": False,
-            "error": f"AniBase sudah menggunakan versi terbaru (v{APP_VERSION}).",
-        }
+        status = get_cached_update_status(repo=repo)
+        if not status.get("update_available") or not status.get("download_asset_url"):
+            status = check_github_release(force=True, repo=repo, notify=False)
 
-    asset_url = status.get("download_asset_url") or ""
-    asset_name = status.get("download_asset_name") or "update.zip"
-    asset_size = int(status.get("download_asset_size") or 0)
-    target_version = str(status.get("latest_version") or "").strip()
+        if not status.get("update_available"):
+            return _abort_preflight(f"AniBase is already up to date (v{APP_VERSION}).")
 
-    if not asset_url:
-        return {
-            "ok": False,
-            "error": "Aset ZIP untuk sistem operasi ini tidak ditemukan pada rilis GitHub terbaru.",
-        }
+        asset_url = status.get("download_asset_url") or ""
+        asset_name = status.get("download_asset_name") or "update.zip"
+        asset_size = int(status.get("download_asset_size") or 0)
+        asset_sha256 = normalize_sha256(status.get("download_asset_sha256"))
+        checksum_url = _safe_asset_download_url(status.get("download_checksum_url"))
+        target_version = str(status.get("latest_version") or "").strip()
 
-    started_state = _set_auto_update_state(
-        state="downloading",
-        version=target_version,
-        asset_name=asset_name,
-        downloaded_bytes=0,
-        total_bytes=asset_size,
-        progress_percent=0.0,
-        message=f"Memulai unduhan {asset_name}...",
-        error="",
-        started_at=time.time(),
-    )
+        if not asset_url:
+            return _abort_preflight("No compatible release ZIP asset was found for this operating system.")
+
+        allow_unverified = os.environ.get("ANIBASE_ALLOW_UNVERIFIED_UPDATE", "0").strip().lower() in {"1", "true", "yes"}
+        if not asset_sha256 and not checksum_url and not allow_unverified:
+            return _abort_preflight(
+                "Update blocked: release archive has no SHA-256 checksum manifest. "
+                "Download manually from GitHub or set ANIBASE_ALLOW_UNVERIFIED_UPDATE=1.",
+                next_state="error",
+            )
+
+        started_state = _set_auto_update_state(
+            state="downloading",
+            version=target_version,
+            asset_name=asset_name,
+            downloaded_bytes=0,
+            total_bytes=asset_size,
+            progress_percent=0.0,
+            message=f"Starting download of {asset_name}...",
+            error="",
+            started_at=time.time(),
+        )
+    except Exception as pre_err:
+        return _abort_preflight(str(pre_err), next_state="error")
 
     def _run():
         updates_dir = Path(get_user_data_dir()) / "updates"
@@ -952,18 +1283,35 @@ def start_auto_update(repo: str = GITHUB_REPO) -> Dict[str, Any]:
         archive_path = updates_dir / f"anibase-v{target_version}-{os.getpid()}.zip"
         staging_root = Path(tempfile.mkdtemp(prefix=f"staging-v{target_version}-", dir=updates_dir))
         try:
-            _download_release_archive(asset_url, archive_path, expected_size=asset_size)
+            expected_sha256 = asset_sha256
+            if not expected_sha256 and checksum_url:
+                _set_auto_update_state(
+                    state="verifying",
+                    message="Downloading SHA-256 checksum manifest...",
+                )
+                expected_sha256 = _fetch_expected_sha256(checksum_url, asset_name)
+
+            _set_auto_update_state(
+                state="downloading",
+                message=f"Downloading {asset_name}...",
+            )
+            _download_release_archive(
+                asset_url,
+                archive_path,
+                expected_size=asset_size,
+                expected_sha256=expected_sha256,
+            )
 
             _set_auto_update_state(
                 state="extracting",
                 progress_percent=100.0,
-                message="Mengekstrak dan memverifikasi paket pembaruan...",
+                message="Extracting and verifying update package...",
             )
             payload_dir = safe_extract_update_zip(str(archive_path), str(staging_root))
 
             _set_auto_update_state(
                 state="applying",
-                message="Menyiapkan penggantian folder instalasi AniBase...",
+                message="Preparing installation update...",
             )
             _write_and_launch_update_helper(
                 payload_dir=payload_dir,
@@ -975,7 +1323,7 @@ def start_auto_update(repo: str = GITHUB_REPO) -> Dict[str, Any]:
 
             _set_auto_update_state(
                 state="restarting",
-                message=f"Pembaruan v{target_version} siap! Menutup dan menjalankan ulang AniBase...",
+                message=f"Update v{target_version} ready. Restarting AniBase...",
             )
             app_log(f"Auto-update v{target_version} staged; restarting AniBase to apply.", "INFO")
             threading.Thread(
@@ -994,7 +1342,7 @@ def start_auto_update(repo: str = GITHUB_REPO) -> Dict[str, Any]:
             _set_auto_update_state(
                 state="error",
                 error=str(err),
-                message=f"Gagal memperbarui: {err}",
+                message=f"Update failed: {err}",
             )
 
     threading.Thread(target=_run, name="auto-updater-worker", daemon=True).start()
