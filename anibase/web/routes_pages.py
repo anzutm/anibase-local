@@ -482,7 +482,7 @@ def studio_page(studio_name):
         studio_projects = build_local_studio_fallback_projects(
             studio_name,
             local_anime,
-            allow_fetch_missing=True
+            allow_fetch_missing=False
         )
 
     return_path = request.full_path if request.full_path else request.path
@@ -1760,6 +1760,7 @@ def _format_mal_cached_at_label(cached_at):
     return datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M")
 
 
+@host_only
 def mal_profile_page():
     auth = load_mal_auth()
     authenticated = bool(auth.get("access_token"))

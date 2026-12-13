@@ -521,9 +521,9 @@ class DesktopWebIntegrationTests(unittest.TestCase):
         css_path = os.path.join(build.PROJECT_ROOT, "static", "css/desktop-titlebar.css")
         with open(css_path, "r", encoding="utf-8") as f:
             css_text = f.read()
-        self.assertIn(".desktop-titlebar-spacer", css_text)
+        self.assertIn("padding-top: 32px", css_text)
         self.assertIn("body.is-desktop-app #anibaseTopbar", css_text)
-        self.assertIn("top: 42px", css_text)
+        self.assertIn("top: 44px", css_text)
 
     def test_reset_desktop_window(self):
         mock_win = MagicMock()

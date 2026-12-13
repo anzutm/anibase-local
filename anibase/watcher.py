@@ -38,23 +38,33 @@ def normalize_title_for_match(value):
     value = os.path.splitext(os.path.basename(value or ""))[0]
     value = re.sub(r'[\[\(【].*?[\]\)】]', ' ', value)
     value = re.sub(r'(?i)\b(?:lendrive|kusonime|samehadaku|dualsubs?|multi subs?|hevc|x264|x265|h264|h265|aac|flac|web-dl|webdl|bd|bluray|1080p|720p|480p|2160p|4k)\b', ' ', value)
-    value = re.sub(r'(?i)\b(?:episode|episodes|eps?|e)\s*\d+\b', ' ', value)
-    value = re.sub(r'(?i)(?:^|[\s._-])(?:s\d{1,2})?\d{1,3}(?:v\d+)?(?:$|[\s._-])', ' ', value)
+    value = re.sub(r'(?i)\b(?:episode|episodes|eps?|e)\s*\d+(?:\.\d+)?(?:v\d+)?\b', ' ', value)
+    # Strip trailing episode markers (e.g. " - 01", " - 05v2", " S02E03") without destroying numeric titles like "86" or "Steins;Gate 0"
+    value = re.sub(r'(?i)\bs\d{1,2}e\d{1,3}(?:v\d+)?\b', ' ', value)
+    value = re.sub(r'(?i)\s*[-–—]\s*\d{1,3}(?:\.\d+)?(?:v\d+)?\s*$', ' ', value)
     value = re.sub(r'[_\-.]+', ' ', value)
-    value = re.sub(r'[^a-zA-Z0-9\s]', ' ', value)
+    value = re.sub(r'[^\w\s]', ' ', value, flags=re.UNICODE)
     return ' '.join(value.split())
 
 
 def get_match_key(value):
-    return re.sub(r'[^a-z0-9]', '', (value or '').casefold())
+    return re.sub(r'[\W_]+', '', (value or '').casefold(), flags=re.UNICODE)
 
 
 def clean_auto_import_folder_name(clean_title):
-    cleaned = re.sub(r'[<>:"/\\|?*]', ' ', clean_title or '')
-    return ' '.join(cleaned.split())
+    cleaned = re.sub(r'[\x00-\x1f\x7f]', '', str(clean_title or ''))
+    cleaned = re.sub(r'[<>:"/\\|?*]', ' ', cleaned)
+    cleaned = ' '.join(cleaned.split()).strip('. ')
+    if not cleaned or cleaned in {'.', '..'} or set(cleaned) == {'.'}:
+        return ''
+    return cleaned
 
 
 def get_title_similarity(short_title, folder_title):
+    from anibase.metadata import titles_have_season_part_conflict
+    if titles_have_season_part_conflict(short_title, folder_title):
+        return 0
+
     short_key = get_match_key(short_title)
     folder_key = get_match_key(folder_title)
     if not short_key or not folder_key:
@@ -63,11 +73,22 @@ def get_title_similarity(short_title, folder_title):
     if short_key == folder_key:
         return 1
 
-    if short_key in folder_key:
+    # Guard against numeric sequel suffix collisions (e.g. "Steins;Gate" vs "Steins;Gate 0")
+    short_norm_words = normalize_title_for_match(short_title).casefold().split()
+    folder_norm_words = normalize_title_for_match(folder_title).casefold().split()
+    if (
+        short_norm_words
+        and folder_norm_words
+        and (short_norm_words[-1].isdigit() or folder_norm_words[-1].isdigit())
+        and short_norm_words[-1] != folder_norm_words[-1]
+    ):
+        return 0
+
+    if len(short_key) >= 4 and short_key in folder_key:
         return 0.94
 
-    short_words = set(normalize_title_for_match(short_title).casefold().split())
-    folder_words = set(normalize_title_for_match(folder_title).casefold().split())
+    short_words = set(short_norm_words)
+    folder_words = set(folder_norm_words)
     word_score = 0
     if short_words and folder_words:
         word_score = len(short_words & folder_words) / len(short_words)
@@ -138,7 +159,7 @@ def create_auto_import_ongoing_target(clean_title, settings):
         return None
 
     folder_name = clean_auto_import_folder_name(clean_title)
-    if len(get_match_key(folder_name)) < 3:
+    if len(get_match_key(folder_name)) < 2:
         return None
 
     target_path = os.path.join(target_root, folder_name)
@@ -267,7 +288,16 @@ def is_file_stable_for_import(path, stable_seconds):
 
     now = time.time()
     with _constants.AUTO_IMPORT_STATE_LOCK:
+        if len(_constants.AUTO_IMPORT_FILE_STATE) > 1024:
+            stale_keys = [
+                k for k, v in _constants.AUTO_IMPORT_FILE_STATE.items()
+                if (now - float((v or {}).get("last_change") or 0)) > 3600 or not os.path.exists(k)
+            ]
+            for k in stale_keys:
+                _constants.AUTO_IMPORT_FILE_STATE.pop(k, None)
         state = _constants.AUTO_IMPORT_FILE_STATE.get(path)
+        if state and state.get("unlink_failed") and state.get("size") == size and state.get("modified_at") == modified_at:
+            return False, "already copied; awaiting manual source removal"
         if not state or state.get("size") != size or state.get("modified_at") != modified_at:
             _constants.AUTO_IMPORT_FILE_STATE[path] = {
                 "size": size,
@@ -308,12 +338,29 @@ def _move_file_atomically(source_path, destination):
             raise
 
     temp_destination = f"{destination}.part"
+    replaced = False
     try:
         shutil.copy2(source_path, temp_destination)
         os.replace(temp_destination, destination)
-        os.unlink(source_path)
+        replaced = True
+        try:
+            os.unlink(source_path)
+        except OSError as unlink_err:
+            # Destination already holds the verified file; avoid infinite re-copy loop on every 15s scan
+            app_log(
+                f"Auto import copied {os.path.basename(source_path)} to destination but could not remove source: {unlink_err}",
+                "WARN",
+            )
+            with _constants.AUTO_IMPORT_STATE_LOCK:
+                _constants.AUTO_IMPORT_FILE_STATE[source_path] = {
+                    "size": os.path.getsize(destination) if os.path.isfile(destination) else 0,
+                    "modified_at": os.path.getmtime(source_path) if os.path.exists(source_path) else time.time(),
+                    "last_change": time.time(),
+                    "unlink_failed": True,
+                }
+            return
     except Exception:
-        if os.path.exists(temp_destination):
+        if not replaced and os.path.exists(temp_destination):
             try:
                 os.remove(temp_destination)
             except OSError:
@@ -641,8 +688,11 @@ def run_debounced_anime_sync(anime_name):
     try:
         if is_shutdown_requested():
             return
-        sync_anime_to_db(anime_name, trigger_label=f"Watchdog sync for {anime_name}")
-        debug_log(f"Watchdog sync completed: {anime_name}")
+        result = sync_anime_to_db(anime_name, trigger_label=f"Watchdog sync for {anime_name}")
+        if isinstance(result, dict) and result.get("skipped") and result.get("queued"):
+            debug_log(f"Watchdog sync deferred into pending queue: {anime_name}")
+        else:
+            debug_log(f"Watchdog sync completed: {anime_name}")
     except Exception as e:
         app_log(f"Watchdog sync failed: {anime_name}: {e}", "ERROR")
     finally:
@@ -753,6 +803,9 @@ def start_scanner():
 
 
 def stop_library_observer(timeout=5):
+    with _constants.LIBRARY_SYNC_PENDING_LOCK:
+        _constants.LIBRARY_SYNC_PENDING_ANIMES.clear()
+
     with _constants.LIBRARY_OBSERVER_LOCK:
         if _constants.LIBRARY_OBSERVER is None:
             with _constants.LIBRARY_SYNC_DEBOUNCE_LOCK:
@@ -879,6 +932,18 @@ def join_background_workers(threads=None, timeout=5):
     for idx, sync_thread in enumerate(active_sync_threads):
         if sync_thread is not None and sync_thread is not current_thread:
             all_stopped = join_thread_with_timeout(sync_thread, timeout, f"watchdog-sync-{idx + 1}") and all_stopped
+
+    try:
+        from anibase.watch import flush_pending_watch_json_backups
+        flush_pending_watch_json_backups()
+    except Exception:
+        pass
+
+    try:
+        from anibase.metadata import shutdown_metadata_image_executor
+        shutdown_metadata_image_executor(wait=False)
+    except Exception:
+        pass
 
     return all_stopped
 

@@ -391,8 +391,9 @@ class ExternalAnimeTests(unittest.TestCase):
     @patch("anibase.web.routes_pages.get_cached_airing_schedule")
     @patch("main.get_existing_anime_names", return_value=[])
     def test_schedule_links_non_library_anime_to_external_detail(self, _mock_names, mock_schedule):
-        from datetime import datetime
-        future_ts = int(datetime.now().timestamp()) + 3600
+        from datetime import datetime, timezone
+        fixed_now = datetime(2026, 6, 15, 12, 0, 0, tzinfo=timezone.utc)
+        future_ts = int(fixed_now.timestamp()) + 3600
         mock_schedule.return_value = ([
             {
                 "airingAt": future_ts,
@@ -407,7 +408,10 @@ class ExternalAnimeTests(unittest.TestCase):
             }
         ], None)
 
-        resp = self.client.get("/schedule")
+        with patch("anibase.web.routes_pages.datetime") as mock_dt:
+            mock_dt.now.side_effect = lambda tz=None: fixed_now.astimezone(tz) if tz else fixed_now.replace(tzinfo=None)
+            mock_dt.fromtimestamp.side_effect = datetime.fromtimestamp
+            resp = self.client.get("/schedule")
         self.assertEqual(resp.status_code, 200)
         html = resp.data.decode("utf-8")
         self.assertIn('/anime/external/98765?return_to=/schedule', html)

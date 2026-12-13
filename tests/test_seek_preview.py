@@ -212,7 +212,11 @@ class SeekPreviewTests(unittest.TestCase):
         server = make_server("127.0.0.1", 0, fixture, threaded=True)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            with sync_playwright() as p, p.chromium.launch(channel="msedge", headless=True) as browser:
+            launch_kwargs = {"headless": True}
+            pw_channel = os.environ.get("PLAYWRIGHT_CHANNEL", "").strip()
+            if pw_channel:
+                launch_kwargs["channel"] = pw_channel
+            with sync_playwright() as p, p.chromium.launch(**launch_kwargs) as browser:
                 for mobile in (False, True):
                     context = browser.new_context(viewport={"width": 390 if mobile else 900, "height": 700},
                                                   has_touch=mobile, is_mobile=mobile)

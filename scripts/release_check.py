@@ -6,9 +6,9 @@ import argparse
 from pathlib import Path
 
 try:
-    from scripts.build_arch_linux import validate_assets
+    from scripts.build_arch_linux import validate_assets, verify_linux_release_binaries
 except ImportError:
-    from build_arch_linux import validate_assets
+    from build_arch_linux import validate_assets, verify_linux_release_binaries
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -26,9 +26,16 @@ COMPILE_TARGETS = ("main.py", "tray_ui.py", "scripts/build_arch_linux.py", "scri
 PRIVATE_RUNTIME_FILES = {
     "settings.json",
     "library.db",
+    "library.db-wal",
+    "library.db-shm",
     "watch_history.json",
     "watch_status.json",
     "anibase.log",
+    "mal_auth.json",
+    ".vault_key",
+    "version_state.json",
+    "mal_scrobble_cache.json",
+    "mal_profile_cache.json",
 }
 
 
@@ -116,12 +123,21 @@ def check_executable():
 def check_no_private_runtime_files():
     release_dir = latest_release_dir()
     found = []
+    bytecode_found = []
     for path in release_dir.rglob("*"):
         if path.is_file() and path.name in PRIVATE_RUNTIME_FILES:
-            found.append(str(path.relative_to(PROJECT_ROOT)))
+            found.append(str(path.relative_to(release_dir)))
+        elif (path.is_dir() and path.name == "__pycache__") or (
+            path.is_file() and path.suffix.lower() in {".pyc", ".pyo"}
+        ):
+            # PyInstaller's _internal does not ship loose .pyc bytecode under source dirs; flag stray bytecode in source releases
+            if "_internal" not in path.relative_to(release_dir).parts:
+                bytecode_found.append(str(path.relative_to(release_dir)))
     if found:
         raise RuntimeError("private runtime files found in release package: " + ", ".join(found))
-    return "no private runtime files (settings/db/history/status/log) bundled"
+    if bytecode_found:
+        raise RuntimeError("stray Python bytecode found in release package: " + ", ".join(bytecode_found[:10]))
+    return "no private runtime files or stray bytecode bundled"
 
 
 def check_required_release_files():
@@ -157,6 +173,28 @@ def check_release_assets():
     return '_internal runtime assets complete; valid WASM/WOFF2 headers'
 
 
+def check_release_binaries():
+    if os.name == "nt":
+        return "Windows binary check skipped on non-POSIX"
+    return verify_linux_release_binaries(latest_release_dir())
+
+
+def check_release_checksums():
+    if not RELEASES_DIR.is_dir():
+        raise FileNotFoundError(f"releases directory not found: {RELEASES_DIR}")
+    archives = sorted(RELEASES_DIR.glob(f"{APP_NAME}-*.zip"))
+    if not archives:
+        return "no release ZIP archives present yet"
+    manifest = RELEASES_DIR / "SHA256SUMS.txt"
+    if not manifest.is_file():
+        raise FileNotFoundError("SHA256SUMS.txt missing next to release ZIP archives")
+    manifest_text = manifest.read_text(encoding="utf-8", errors="replace")
+    missing = [arc.name for arc in archives if arc.name not in manifest_text]
+    if missing:
+        raise RuntimeError("release archives missing from SHA256SUMS.txt: " + ", ".join(missing))
+    return f"SHA256SUMS.txt covers {len(archives)} release archive(s)"
+
+
 def main():
     parser = argparse.ArgumentParser(description='Validate AniBase project or release package without running a build.')
     parser.add_argument('--project-only', action='store_true',
@@ -175,9 +213,11 @@ def main():
             ("latest release folder", check_latest_release_folder),
             (f"{EXE_NAME} exists", check_executable),
             ("portable FFmpeg/FFprobe exist", check_portable_media_tools),
+            ("release binaries & shared libs", check_release_binaries),
             ("no private runtime files bundled", check_no_private_runtime_files),
             ("release docs/licenses exist", check_required_release_files),
             ("release player/Home assets", check_release_assets),
+            ("release SHA256SUMS manifest", check_release_checksums),
         ]
 
     results = [run_step(label, func) for label, func in checks]

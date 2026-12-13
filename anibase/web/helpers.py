@@ -45,8 +45,10 @@ from anibase.settings import (
     get_default_settings,
     get_settings_library_paths,
     get_action_token,
+    get_lan_action_token,
     get_submitted_action_token,
     validate_action_token,
+    validate_lan_action_token,
     is_setup_complete,
     get_effective_mal_client_id,
     apply_settings as core_apply_settings,
@@ -132,9 +134,30 @@ def require_action_token(func):
     return wrapper
 
 
+def require_playback_action_token(func):
+    """Allow host action_token everywhere and scoped LAN playback token on non-local requests."""
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        if validate_action_token():
+            return func(*args, **kwargs)
+        if not is_local_request() and validate_lan_action_token():
+            return func(*args, **kwargs)
+        return json_error(
+            "invalid_action_token",
+            "Invalid or missing action token.",
+            403
+        )
+
+    return wrapper
+
+
 def inject_action_token():
+    if is_local_request():
+        return {
+            "action_token": get_action_token()
+        }
     return {
-        "action_token": get_action_token()
+        "action_token": get_lan_action_token()
     }
 
 
@@ -665,7 +688,7 @@ def _pick_path_windows(picker_type: str) -> str:
                     "from PySide6.QtCore import Qt; "
                     "app = QApplication(sys.argv); "
                     "p, _ = QFileDialog.getOpenFileName(None, 'Select Player Executable', '', "
-                    "'Executable files (*.exe *.bat *.cmd);;All files (*.*)'); "
+                    "'Executable files (*.exe);;All files (*.*)'); "
                     "sys.stdout.buffer.write((p or '').encode('utf-8'))"
                 )
             else:
@@ -698,7 +721,7 @@ def _pick_path_windows(picker_type: str) -> str:
                 "$owner.TopMost = $true; $owner.StartPosition = 'CenterScreen'; "
                 "$dlg = New-Object System.Windows.Forms.OpenFileDialog; "
                 "$dlg.Title = 'Select Player Executable'; "
-                "$dlg.Filter = 'Executable files (*.exe;*.bat;*.cmd)|*.exe;*.bat;*.cmd|All files (*.*)|*.*'; "
+                "$dlg.Filter = 'Executable files (*.exe)|*.exe|All files (*.*)|*.*'; "
                 "if ($dlg.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { "
                 "[Console]::Write($dlg.FileName) }; "
                 "$owner.Dispose()"
@@ -742,7 +765,7 @@ def _pick_path_windows(picker_type: str) -> str:
             return filedialog.askopenfilename(
                 parent=root,
                 filetypes=[
-                    ("Executable files", "*.exe *.bat *.cmd"),
+                    ("Executable files", "*.exe"),
                     ("All files", "*.*"),
                 ]
             ) or ""
@@ -1254,6 +1277,7 @@ def apply_security_headers(response):
         "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; "
         "object-src 'none'; "
         "base-uri 'self'; "
+        "form-action 'self'; "
         "frame-ancestors 'self'"
     )
     return response
@@ -1277,6 +1301,8 @@ def apply_cache_headers(response):
             response.headers["Cache-Control"] = "public, max-age=86400"
     elif path.startswith(("/poster/", "/banner/", "/thumbnail/", "/hero-frame/", "/character_img/", "/image-proxy", "/seek-preview/")):
         response.headers["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=604800"
+    elif (response.mimetype or "").lower() == "text/html" or path.startswith(("/api/mal/", "/settings")):
+        response.headers.setdefault("Cache-Control", "no-store")
 
     return response
 

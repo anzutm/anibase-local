@@ -86,7 +86,7 @@ class CachingAndCompressionTestCase(unittest.TestCase):
             content = f.read()
         self.assertNotIn('range(1, 9999)', content)
         self.assertNotIn('random', content)
-        self.assertRegex(content, r"url_for\('static',\s*filename='core\.css',\s*v='\d+'\)")
+        self.assertRegex(content, r"url_for\('static',\s*filename='css/core\.css',\s*v='\d+'\)")
 
 
 if __name__ == '__main__':

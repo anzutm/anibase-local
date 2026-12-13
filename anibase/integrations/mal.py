@@ -12,7 +12,7 @@ import requests
 from flask import request, url_for
 import anibase.constants as _constants
 from anibase.logging import app_log
-from anibase.utils import atomic_write_json_file, safe_join_media_path
+from anibase.utils import atomic_write_json_file, safe_join_media_path, sanitize_log_text
 from anibase.settings import load_settings, get_effective_mal_client_id
 from anibase.db import db_connection
 from anibase.media import get_episode_number
@@ -312,11 +312,13 @@ def get_valid_mal_token():
                 app_log(f"MyAnimeList token refreshed successfully for {auth.get('username')}.", "INFO")
                 return auth["access_token"]
             else:
-                app_log(f"Failed to refresh MAL token: {resp.status_code} {resp.text}", "WARN")
+                app_log(f"Failed to refresh MAL token: {resp.status_code} {sanitize_log_text(resp.text)}", "WARN")
                 return None
         except Exception as e:
             app_log(f"MAL token refresh network error: {e}", "WARN")
-            return auth.get("access_token")
+            if time.time() < expires_at:
+                return auth.get("access_token")
+            return None
 
 
 def fetch_mal_user_profile(access_token, fields="id,name,picture"):
@@ -410,13 +412,14 @@ def get_mal_user_full_profile(force=False):
                 "user": user_data
             }
             save_mal_profile_cache(payload)
-            auth = load_mal_auth()
-            pic = user_data.get("picture")
-            uname = user_data.get("name")
-            if (pic and pic != auth.get("picture")) or (uname and uname != auth.get("username")):
-                auth["picture"] = pic
-                auth["username"] = uname
-                save_mal_auth(auth)
+            with _constants.MAL_AUTH_LOCK:
+                auth = load_mal_auth()
+                pic = user_data.get("picture")
+                uname = user_data.get("name")
+                if auth and ((pic and pic != auth.get("picture")) or (uname and uname != auth.get("username"))):
+                    auth["picture"] = pic
+                    auth["username"] = uname
+                    save_mal_auth(auth)
             return payload
     except Exception as e:
         app_log(f"Failed to fetch MAL full profile: {e}", "WARN")
@@ -438,13 +441,17 @@ def get_mal_user_full_profile(force=False):
     }
 
 
-def get_mal_animelist_cache_path(status):
+def get_mal_animelist_cache_path(status, limit=100, offset=0):
     safe_status = "".join(c for c in (status or "all") if c.isalnum() or c in "_-")
-    return os.path.join(_constants.CACHE_DIR, f"mal_animelist_{safe_status}.json")
+    safe_limit = min(max(1, int(limit or 100)), 100)
+    safe_offset = max(0, int(offset or 0))
+    if safe_limit == 100 and safe_offset == 0:
+        return os.path.join(_constants.CACHE_DIR, f"mal_animelist_{safe_status}.json")
+    return os.path.join(_constants.CACHE_DIR, f"mal_animelist_{safe_status}_l{safe_limit}_o{safe_offset}.json")
 
 
-def load_mal_animelist_cache(status):
-    cache_path = get_mal_animelist_cache_path(status)
+def load_mal_animelist_cache(status, limit=100, offset=0):
+    cache_path = get_mal_animelist_cache_path(status, limit=limit, offset=offset)
     with _constants.MAL_ANIMELIST_LOCK:
         if not os.path.exists(cache_path):
             return None
@@ -458,15 +465,17 @@ def load_mal_animelist_cache(status):
         return None
 
 
-def save_mal_animelist_cache(status, items_data):
-    cache_path = get_mal_animelist_cache_path(status)
+def save_mal_animelist_cache(status, items_data, limit=100, offset=0):
+    cache_path = get_mal_animelist_cache_path(status, limit=limit, offset=offset)
     with _constants.MAL_ANIMELIST_LOCK:
         atomic_write_json_file(cache_path, items_data or {}, "MAL Animelist Cache")
 
 
 def get_mal_user_animelist(status="watching", limit=100, offset=0, force=False):
     now = time.time()
-    cached = load_mal_animelist_cache(status)
+    safe_limit = min(max(1, int(limit or 100)), 100)
+    safe_offset = max(0, int(offset or 0))
+    cached = load_mal_animelist_cache(status, limit=safe_limit, offset=safe_offset)
     if not force and cached and (now - cached.get("cached_at", 0) < _constants.MAL_ANIMELIST_CACHE_TTL):
         return cached.get("items", [])
 
@@ -475,8 +484,8 @@ def get_mal_user_animelist(status="watching", limit=100, offset=0, force=False):
         return cached.get("items", []) if cached else []
 
     params = {
-        "limit": min(max(1, limit), 100),
-        "offset": max(0, offset),
+        "limit": safe_limit,
+        "offset": safe_offset,
         "sort": "list_updated_at",
         "fields": "list_status{score,num_episodes_watched,is_rewatching,updated_at,status},num_episodes,mean,media_type,status,genres,main_picture,alternative_titles"
     }
@@ -493,14 +502,19 @@ def get_mal_user_animelist(status="watching", limit=100, offset=0, force=False):
         if resp.status_code == 200:
             data = resp.json()
             items = data.get("data", [])
-            save_mal_animelist_cache(status, {
-                "cached_at": now,
-                "items": items,
-                "paging": data.get("paging", {})
-            })
+            save_mal_animelist_cache(
+                status,
+                {
+                    "cached_at": now,
+                    "items": items,
+                    "paging": data.get("paging", {})
+                },
+                limit=safe_limit,
+                offset=safe_offset,
+            )
             return items
         else:
-            app_log(f"MAL animelist API error {resp.status_code}: {resp.text}", "WARN")
+            app_log(f"MAL animelist API error {resp.status_code}: {sanitize_log_text(resp.text)}", "WARN")
     except Exception as e:
         app_log(f"MAL animelist API exception: {e}", "WARN")
 
@@ -653,21 +667,68 @@ def _list_local_season_folders(anime_name):
     return seasons
 
 
-def enrich_mal_list_with_local_library(items, local_index=None):
-    import main
+_LOCAL_MAL_INDEX_LOCK = threading.Lock()
+_LOCAL_MAL_INDEX_CACHE = {
+    "key": None,
+    "expires_at": 0.0,
+    "value": None,
+}
+_LOCAL_MAL_INDEX_TTL_SECONDS = 15.0
+
+
+def invalidate_local_mal_library_index():
+    with _LOCAL_MAL_INDEX_LOCK:
+        _LOCAL_MAL_INDEX_CACHE["key"] = None
+        _LOCAL_MAL_INDEX_CACHE["expires_at"] = 0.0
+        _LOCAL_MAL_INDEX_CACHE["value"] = None
+
+
+def _build_local_mal_library_index(local_anime, local_index=None):
     from anibase.metadata import (
         get_cached_metadata_only,
         get_season_metadata_name,
         normalize_provider_id,
-        get_metadata_mapping,
-        normalize_anime_match_name,
         normalize_season_match_title,
         extract_season_part_signature,
         build_local_anime_match_index,
     )
-    local_anime = main.get_anime()
+
+    anime_names = tuple(
+        anim.get("name")
+        for anim in (local_anime or ())
+        if isinstance(anim, dict) and anim.get("name")
+    )
+    anime_paths = tuple(getattr(_constants, "ANIME_PATHS", ()) or ())
+    try:
+        st_settings = os.stat(_constants.SETTINGS_FILE)
+        settings_sig = (os.path.abspath(_constants.SETTINGS_FILE), st_settings.st_mtime_ns, st_settings.st_size)
+    except OSError:
+        settings_sig = (os.path.abspath(_constants.SETTINGS_FILE), 0, 0)
+    try:
+        st_meta = os.stat(_constants.METADATA_CACHE)
+        meta_dir_sig = (os.path.abspath(_constants.METADATA_CACHE), st_meta.st_mtime_ns)
+    except OSError:
+        meta_dir_sig = (os.path.abspath(_constants.METADATA_CACHE), 0)
+
+    cache_key = (anime_names, anime_paths, settings_sig, meta_dir_sig)
+    now = time.monotonic()
+
     if local_index is None:
-        local_index = build_local_anime_match_index(local_anime)
+        with _LOCAL_MAL_INDEX_LOCK:
+            if (
+                _LOCAL_MAL_INDEX_CACHE["key"] == cache_key
+                and _LOCAL_MAL_INDEX_CACHE["value"] is not None
+                and now < _LOCAL_MAL_INDEX_CACHE["expires_at"]
+            ):
+                return _LOCAL_MAL_INDEX_CACHE["value"]
+
+    resolved_local_index = local_index if local_index is not None else build_local_anime_match_index(local_anime)
+    try:
+        all_mappings = (load_settings() or {}).get("anilist_mappings") or {}
+    except Exception:
+        all_mappings = {}
+    if not isinstance(all_mappings, dict):
+        all_mappings = {}
 
     mal_id_to_local = {}
     anilist_id_to_local = {}
@@ -676,7 +737,9 @@ def enrich_mal_list_with_local_library(items, local_index=None):
     def _register_candidate(anim, season_name, meta_key):
         entry = (anim, season_name)
         cached_info = get_cached_metadata_only(meta_key) or {}
-        m_map = get_metadata_mapping(meta_key) or {}
+        m_map = all_mappings.get(meta_key) or {}
+        if not isinstance(m_map, dict):
+            m_map = {}
 
         m_id = normalize_provider_id(cached_info.get("mal_id")) or normalize_provider_id(m_map.get("mal_id"))
         if m_id:
@@ -701,7 +764,7 @@ def enrich_mal_list_with_local_library(items, local_index=None):
                 sig = extract_season_part_signature(t)
                 season_title_index.setdefault(norm_s, []).append((entry, sig))
 
-    for anim in local_anime:
+    for anim in (local_anime or ()):
         name = anim.get("name")
         if not name:
             continue
@@ -710,6 +773,29 @@ def enrich_mal_list_with_local_library(items, local_index=None):
             season_meta_key = get_season_metadata_name(name, season_name)
             _register_candidate(anim, season_name, season_meta_key)
         _register_candidate(anim, None, name)
+
+    result = (resolved_local_index, mal_id_to_local, anilist_id_to_local, season_title_index)
+    if local_index is None:
+        with _LOCAL_MAL_INDEX_LOCK:
+            _LOCAL_MAL_INDEX_CACHE["key"] = cache_key
+            _LOCAL_MAL_INDEX_CACHE["expires_at"] = now + _LOCAL_MAL_INDEX_TTL_SECONDS
+            _LOCAL_MAL_INDEX_CACHE["value"] = result
+    return result
+
+
+def enrich_mal_list_with_local_library(items, local_index=None):
+    import main
+    from anibase.metadata import (
+        normalize_anime_match_name,
+        normalize_season_match_title,
+        extract_season_part_signature,
+        titles_have_season_part_conflict,
+    )
+    local_anime = main.get_anime()
+    local_index, mal_id_to_local, anilist_id_to_local, season_title_index = _build_local_mal_library_index(
+        local_anime,
+        local_index=local_index,
+    )
 
     enriched = []
     for item in (items or []):
@@ -756,7 +842,7 @@ def enrich_mal_list_with_local_library(items, local_index=None):
                         candidate_anim = local_index[norm]
                         cand_sig = extract_season_part_signature(cand)
                         anim_sig = extract_season_part_signature(candidate_anim.get("name"))
-                        if cand_sig == anim_sig or cand_sig == (None, None):
+                        if not titles_have_season_part_conflict(cand, candidate_anim.get("name")):
                             matched_entry = (candidate_anim, None)
                             break
 
@@ -1235,7 +1321,14 @@ def scrobble_episode_to_mal(anime_name, episode, ep_num=None, force=False, allow
                         "cached_at": time.time(),
                         "data": resp.json()
                     }
-                record_mal_scrobble(mal_id, ep_num, mal_status, title=metadata_name or anime_name)
+                try:
+                    record_mal_scrobble(mal_id, ep_num, mal_status, title=metadata_name or anime_name)
+                    clear_mal_profile_cache()
+                except OSError as cache_err:
+                    app_log(
+                        f"Scrobbled {metadata_name} Ep {ep_num} to MAL, but failed writing local scrobble cache: {cache_err}",
+                        "WARN",
+                    )
                 rewatch_label = " (Rewatching)" if (was_completed_before and mal_status == "completed" and not is_final_episode) else ""
                 app_log(f"Scrobbled {metadata_name} Ep {ep_num} ({mal_status}{rewatch_label}) to MyAnimeList successfully.", "INFO")
                 return {
@@ -1249,7 +1342,7 @@ def scrobble_episode_to_mal(anime_name, episode, ep_num=None, force=False, allow
                 time.sleep(1.5 * (attempt + 1))
                 continue
             else:
-                app_log(f"MAL scrobble failed ({resp.status_code}) for {anime_name} Ep {ep_num}: {resp.text}", "WARN")
+                app_log(f"MAL scrobble failed ({resp.status_code}) for {anime_name} Ep {ep_num}: {sanitize_log_text(resp.text)}", "WARN")
                 if allow_queue and resp.status_code in {408, 429, 500, 502, 503, 504}:
                     enqueue_pending_scrobble(anime_name, episode, ep_num=ep_num, mal_id=mal_id, status=mal_status, error_message=f"http_{resp.status_code}")
                 return {"ok": False, "status_code": resp.status_code, "reason": resp.text}

@@ -1078,8 +1078,11 @@ class TenraiAdapterTests(unittest.TestCase):
             main.get_tenrai_airing_schedule = original_fallback
 
     def test_schedule_keeps_valid_empty_anilist_window(self):
+        from anibase import constants as _constants
         original_post = main.requests.post
         original_fallback = main.get_tenrai_airing_schedule
+        original_until = _constants.ANILIST_UNAVAILABLE_UNTIL
+        _constants.ANILIST_UNAVAILABLE_UNTIL = 0.0
         try:
             class EmptyResponse:
                 status_code = 200
@@ -1102,6 +1105,7 @@ class TenraiAdapterTests(unittest.TestCase):
             self.assertEqual(entries, [])
             self.assertIsNone(error)
         finally:
+            _constants.ANILIST_UNAVAILABLE_UNTIL = original_until
             main.requests.post = original_post
             main.get_tenrai_airing_schedule = original_fallback
 
@@ -1631,8 +1635,8 @@ class EpisodeNumberingTests(unittest.TestCase):
         self.assertIn("<span>2</span>", body)
         self.assertIn("Episode 13", body)
         self.assertNotIn("Episode 1</strong>", body)
-        self.assertIn("Season%202.jpg", body)
-        self.assertIn("Season%202-banner.jpg", body)
+        self.assertIn("Seasonal Anime Season 2", body)
+        self.assertIn('id="heroSceneBanner"', body)
         self.assertIn(
             "/character_img/Seasonal%20Anime%20Season%202/Season%20Character_char.jpg",
             body,
@@ -1698,7 +1702,7 @@ class EpisodeNumberingTests(unittest.TestCase):
         body = response.get_data(as_text=True)
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn("Match this movie", body)
+        self.assertIn("Fix Metadata Match", body)
         self.assertIn('data-media-type="movie"', body)
         self.assertIn('data-movie-filename="Perfect Blue (1997).mkv"', body)
         self.assertIn("data-metadata-match-open", body)
@@ -1799,7 +1803,7 @@ class EpisodeNumberingTests(unittest.TestCase):
         body = response.get_data(as_text=True)
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn("Episode 5 (1 of 2 available)", body)
+        self.assertIn("Episode 5 &middot; 1 of 2", body)
         self.assertIn('data-episode-num="5"', body)
         self.assertIn('data-episode-num="7"', body)
         self.assertIn('data-list-position="1"', body)
@@ -1815,7 +1819,7 @@ class EpisodeNumberingTests(unittest.TestCase):
         body = response.get_data(as_text=True)
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn("Episode 7 (2 of 2 available)", body)
+        self.assertIn("Episode 7 &middot; 2 of 2", body)
         self.assertIn("Gap%20Anime%20-%2005.mkv", body)
         self.assertNotIn("Episode 6", body)
 
@@ -2735,7 +2739,9 @@ class MediaDependencyDiagnosticsTests(unittest.TestCase):
             response = self.local_request("GET", player_url)
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn("Media Player Not Set", response.get_data(as_text=True))
+        html = response.get_data(as_text=True)
+        self.assertIn("External Media Player not configured", html)
+        self.assertIn('data-vlc-available="0"', html)
 
 
 class HttpStatusConsistencyTests(unittest.TestCase):

@@ -117,6 +117,7 @@ class BuildPackagingTests(unittest.TestCase):
 
     def test_check_mode_never_builds_or_cleans(self):
         with patch.object(build.sys, 'argv', ['build.py', '--check']), \
+             patch.object(build, 'ensure_supported_build_python'), \
              patch.object(build, 'preflight') as preflight, \
              patch.object(build, 'build_exe_release') as compile_app, \
              patch.object(build, 'create_source_release') as source, \
@@ -198,6 +199,7 @@ class BuildPackagingTests(unittest.TestCase):
 
     def test_package_existing_check_does_not_compile_or_copy(self):
         with patch.object(build.sys, 'argv', ['build.py', '--package-existing', '--check']), \
+             patch.object(build, 'ensure_supported_build_python'), \
              patch.object(build, 'preflight') as preflight, \
              patch.object(build, 'validate_existing_build') as validate, \
              patch.object(build, 'run_pyinstaller') as compile_app, \
@@ -391,6 +393,7 @@ class BuildPackagingTests(unittest.TestCase):
 
     def test_all_platforms_argument(self):
         with patch.object(build.sys, "argv", ["build.py", "v1.5.5", "--all-platforms", "--source-only"]), \
+             patch.object(build, "ensure_supported_build_python"), \
              patch.object(build, "preflight"), \
              patch.object(build, "create_source_release"), \
              patch.object(build, "validate_packaged_assets"), \
@@ -402,17 +405,18 @@ class BuildPackagingTests(unittest.TestCase):
             tags = [call.kwargs.get("platform_name") for call in mock_archive.call_args_list]
             self.assertTrue(all(tag and tag.endswith("-source") for tag in tags))
 
-    def test_all_platforms_exe_mode_creates_local_and_fetches_remote_zip(self):
+    def test_all_platforms_exe_mode_creates_local_and_builds_local_windows_zip(self):
         with patch.object(build.sys, "argv", ["build.py", "v1.5.5", "--all-platforms", "--exe-only"]), \
+             patch.object(build, "ensure_supported_build_python"), \
              patch.object(build, "preflight"), \
              patch.object(build, "build_exe_release", return_value=True), \
              patch.object(build, "validate_packaged_assets"), \
              patch.object(build, "publish_release"), \
              patch.object(build, "create_release_archive", return_value=Path("local.zip")) as mock_archive, \
-             patch.object(build, "build_remote_platform_zip", return_value=Path("remote.zip")) as mock_remote:
+             patch.object(build, "build_local_windows_zip", return_value=Path("win64.zip")) as mock_win_local:
             self.assertEqual(build.main(), 0)
             mock_archive.assert_called_once()
-            mock_remote.assert_called_once()
+            mock_win_local.assert_called_once_with("v1.5.5")
 
     def test_default_build_produces_arch_linux_folder_and_zip(self):
         with patch("scripts.build_arch_linux.os.name", "posix"), \
@@ -420,19 +424,20 @@ class BuildPackagingTests(unittest.TestCase):
              patch.object(build.platform, "machine", return_value="x86_64"), \
              patch.object(build.sys, "argv", ["build.py", "v1.5.7"]), \
              patch.object(build, "RELEASES_DIR", self.root), \
+             patch.object(build, "ensure_supported_build_python"), \
              patch.object(build, "preflight"), \
              patch.object(build, "build_exe_release", return_value=True), \
              patch.object(build, "validate_packaged_assets"), \
              patch.object(build, "publish_release") as mock_publish, \
              patch.object(build, "create_release_archive", return_value=self.root / "AniBase-v1.5.7-arch-linux-x86_64.zip") as mock_archive, \
              patch.object(build, "create_platform_source_release") as mock_companion, \
-             patch.object(build, "build_remote_platform_zip") as mock_remote:
+             patch.object(build, "build_local_windows_zip") as mock_win_local:
             self.assertEqual(build.main(), 0)
             mock_publish.assert_called_once()
             mock_archive.assert_called_once()
             self.assertEqual(mock_archive.call_args.kwargs.get("platform_name"), "arch-linux-x86_64")
             mock_companion.assert_not_called()
-            mock_remote.assert_not_called()
+            mock_win_local.assert_not_called()
 
     def test_windows_platform_source_release_excludes_linux_only_files(self):
         rel_dir = self.root / "win_source"

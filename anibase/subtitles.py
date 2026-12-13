@@ -12,6 +12,7 @@ from anibase.logging import app_log, debug_log
 from anibase.utils import (
     is_valid_cache_file,
     is_resolved_path_inside,
+    safe_cache_name,
     run_hidden_subprocess,
     get_media_tool_path,
 )
@@ -30,8 +31,11 @@ from anibase.ffmpeg import (
 
 
 def get_subtitle_vtt_path(anime_name, episode_path, track_id=None):
-    safe_anime = re.sub(r'[<>:"/\\|?*]', '_', anime_name)
-    safe_episode = re.sub(r'[<>:"|?*]', '_', episode_path).replace('/', '_').replace('\\', '_')
+    safe_anime = safe_cache_name(anime_name)
+    cleaned_ep = re.sub(r"[\x00-\x1f\x7f]", "", str(episode_path or ""))
+    safe_episode = re.sub(r'[<>:"|?*]', '_', cleaned_ep).replace('/', '_').replace('\\', '_')
+    if not safe_episode or safe_episode in {".", ".."} or set(safe_episode) == {"."}:
+        safe_episode = "subtitle"
 
     if track_id:
         safe_track = re.sub(r'[^a-zA-Z0-9_-]', '_', track_id)
@@ -43,7 +47,11 @@ def get_subtitle_vtt_path(anime_name, episode_path, track_id=None):
         digest = hashlib.sha256(vtt_filename.encode("utf-8")).hexdigest()[:16]
         stem = safe_episode[:80].rstrip("._- ") or "subtitle"
         vtt_filename = f"{stem}_{digest}.clean-v3.vtt"
-    return os.path.join(_constants.SUBTITLE_CACHE, safe_anime, vtt_filename)
+    candidate = os.path.abspath(os.path.join(_constants.SUBTITLE_CACHE, safe_anime, vtt_filename))
+    root_real = os.path.realpath(os.path.abspath(_constants.SUBTITLE_CACHE))
+    if not is_resolved_path_inside(root_real, os.path.realpath(candidate)):
+        return os.path.join(_constants.SUBTITLE_CACHE, "_", vtt_filename)
+    return candidate
 
 
 def is_non_subtitle_text(text):
@@ -164,8 +172,14 @@ def clean_generated_subtitle_vtt(vtt_path):
             cleaned_lines.append("\n" + cue["timestamp"] + "\n")
             cleaned_lines.append("\n".join(cue_text) + "\n")
 
-    with open(vtt_path, "w", encoding="utf-8") as f:
-        f.writelines(cleaned_lines)
+    tmp_vtt = temporary_media_cache_path(vtt_path, ".vtt")
+    try:
+        with open(tmp_vtt, "w", encoding="utf-8") as f:
+            f.writelines(cleaned_lines)
+        os.replace(tmp_vtt, vtt_path)
+    except Exception:
+        remove_file_quietly(tmp_vtt)
+        raise
     return len(seen_cues)
 
 
@@ -418,6 +432,7 @@ def get_ass_subtitle_assets(video_path, cache_root, track_id=None):
         raise RuntimeError('Subtitle extraction is busy; try again shortly.')
     temp_manifest = ''
     temp_ass = ''
+    font_candidates = []
     staged_fonts = []
     try:
         cached = cached_manifest()
@@ -462,7 +477,6 @@ def get_ass_subtitle_assets(video_path, cache_root, track_id=None):
                 raise RuntimeError('Unable to extract the original ASS subtitle.')
             manifest = {'renderer': 'ass', 'subtitle': 'track.ass', 'fonts': []}
             font_args = []
-            font_candidates = []
             total_font_bytes = 0
             for stream in streams:
                 tags = stream.get('tags') or {}
@@ -505,6 +519,8 @@ def get_ass_subtitle_assets(video_path, cache_root, track_id=None):
     finally:
         remove_file_quietly(temp_manifest)
         remove_file_quietly(temp_ass)
+        for temp_font, _, _ in font_candidates:
+            remove_file_quietly(temp_font)
         for temp_font, _, _ in staged_fonts:
             remove_file_quietly(temp_font)
         release_ffmpeg_media_lock(lock_key, lock)

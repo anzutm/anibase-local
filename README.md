@@ -90,8 +90,6 @@ Install recommended system packages:
 sudo pacman -S --needed python python-pip ffmpeg vlc mpv webkit2gtk-4.1 python-gobject zenity libnotify gnome-shell-extension-appindicator
 ```
 
-See [docs/cachyos-gnome-testing-guide.md](docs/cachyos-gnome-testing-guide.md) for full step-by-step documentation, GNOME Shell AppIndicator configuration, and manual feature verification checklists.
-
 Clone and run the automated setup script:
 
 ```bash

@@ -4,6 +4,8 @@ dan memvalidasi settings.json."""
 
 import os
 import json
+import hmac
+import hashlib
 import secrets
 from flask import request
 
@@ -114,8 +116,8 @@ def load_settings():
 
         try:
             st = os.stat(target)
-            cache_key = (os.path.abspath(target), st.st_mtime_ns, st.st_size)
-            if _SETTINGS_CACHE_KEY == cache_key and isinstance(_SETTINGS_CACHE_VALUE, dict):
+            read_cache_key = (os.path.abspath(target), st.st_mtime_ns, st.st_size)
+            if _SETTINGS_CACHE_KEY == read_cache_key and isinstance(_SETTINGS_CACHE_VALUE, dict):
                 return json.loads(json.dumps(_SETTINGS_CACHE_VALUE))
 
             with open(target, "r", encoding="utf-8") as f:
@@ -233,7 +235,7 @@ def load_settings():
     custom_lendrive = str(merged.get("lendrive_base_url") or "").strip()
     if custom_lendrive:
         from anibase.utils import validate_external_provider_url
-        ok_lendrive, safe_lendrive, _ = validate_external_provider_url(custom_lendrive)
+        ok_lendrive, safe_lendrive, _ = validate_external_provider_url(custom_lendrive, resolve_dns=False)
         merged["lendrive_base_url"] = safe_lendrive.rstrip("/") if ok_lendrive else defaults["lendrive_base_url"]
     else:
         merged["lendrive_base_url"] = defaults["lendrive_base_url"]
@@ -242,9 +244,13 @@ def load_settings():
         merged["desktop_window"] = {}
     with constants.SETTINGS_LOCK:
         try:
-            st = os.stat(constants.SETTINGS_FILE)
-            _SETTINGS_CACHE_KEY = (os.path.abspath(constants.SETTINGS_FILE), st.st_mtime_ns, st.st_size)
-            _SETTINGS_CACHE_VALUE = json.loads(json.dumps(merged))
+            current_target = constants.SETTINGS_FILE
+            st_now = os.stat(current_target)
+            current_key = (os.path.abspath(current_target), st_now.st_mtime_ns, st_now.st_size)
+            # Only populate cache if the settings file did not change during normalization (prevents TOCTOU poisoning)
+            if current_key == read_cache_key:
+                _SETTINGS_CACHE_KEY = current_key
+                _SETTINGS_CACHE_VALUE = json.loads(json.dumps(merged))
         except OSError:
             pass
     return merged
@@ -285,6 +291,27 @@ def get_submitted_action_token():
 
 def validate_action_token():
     expected = get_action_token()
+    submitted = get_submitted_action_token()
+
+    return (
+        isinstance(submitted, str)
+        and bool(submitted)
+        and secrets.compare_digest(submitted, expected)
+    )
+
+
+def get_lan_action_token():
+    """Return a scoped playback-only token for LAN clients, distinct from the host action_token."""
+    host_token = get_action_token()
+    return hmac.new(
+        host_token.encode("utf-8"),
+        b"anibase-lan-playback-token-v1",
+        hashlib.sha256,
+    ).hexdigest()
+
+
+def validate_lan_action_token():
+    expected = get_lan_action_token()
     submitted = get_submitted_action_token()
 
     return (

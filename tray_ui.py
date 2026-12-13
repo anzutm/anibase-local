@@ -30,7 +30,6 @@ if os.name != "nt":
         os.environ.setdefault("QT_QPA_PLATFORM", "wayland;xcb")
 
 
-APP_HOST = "0.0.0.0"
 APP_PORT = 5000
 APP_URL = f"http://127.0.0.1:{APP_PORT}/"
 INSTANCE_MUTEX_NAME = "Local\\AniBaseSingleInstance"
@@ -263,10 +262,23 @@ def get_bind_host():
     return "127.0.0.1"
 
 
+flask_ready_event = threading.Event()
+flask_startup_error = None
+
+
+def request_tray_shutdown():
+    """Signal the tray runtime to exit gracefully without hard TerminateProcess on Windows."""
+    try:
+        _sigterm_event.set()
+    except Exception:
+        pass
+
+
 def run_flask():
-    global flask_server
+    global flask_server, flask_startup_error
     from werkzeug.serving import make_server
 
+    flask_startup_error = None
     try:
         flask_server = make_server(
             host=get_bind_host(),
@@ -274,8 +286,11 @@ def run_flask():
             app=app,
             threaded=True,
         )
+        flask_ready_event.set()
         flask_server.serve_forever()
     except Exception as error:
+        flask_startup_error = str(error)
+        flask_ready_event.set()
         if callable(app_log):
             app_log(f"Flask server failed on port {APP_PORT}: {error}", "ERROR")
         fallback_log(f"Flask server failed on port {APP_PORT}: {error}")
@@ -302,12 +317,21 @@ def shutdown_flask_server():
 def start_background_services():
     global flask_thread, scanner_thread, sync_thread
 
+    flask_ready_event.clear()
     flask_thread = threading.Thread(
         target=run_flask,
         name="tray-server",
         daemon=True,
     )
     flask_thread.start()
+    flask_ready_event.wait(timeout=3.0)
+    if flask_startup_error:
+        if callable(app_log):
+            app_log(
+                f"Background server did not bind port {APP_PORT}: {flask_startup_error}",
+                "ERROR",
+            )
+        fallback_log(f"Background server did not bind port {APP_PORT}: {flask_startup_error}")
 
     scanner_thread = threading.Thread(
         target=start_scanner,

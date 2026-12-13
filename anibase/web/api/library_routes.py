@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import sqlite3
 import sys
 import threading
@@ -27,6 +28,45 @@ from anibase.web.helpers import (
 _POSTER_WARM_LOCK = threading.Lock()
 _POSTER_WARM_INFLIGHT = set()
 _POSTER_WARM_SLOTS = threading.BoundedSemaphore(4)
+_IMAGE_PROXY_CACHE_LOCK = threading.Lock()
+IMAGE_PROXY_MAX_CACHE_BYTES = 128 * 1024 * 1024  # 128 MiB cap
+IMAGE_PROXY_MAX_CACHE_FILES = 500
+
+
+def _prune_image_proxy_cache(cache_dir: str) -> None:
+    """Evict oldest cached proxy images when count or total size exceeds quota."""
+    if not cache_dir or not os.path.isdir(cache_dir):
+        return
+    try:
+        entries = []
+        total_size = 0
+        with os.scandir(cache_dir) as it:
+            for entry in it:
+                if not entry.is_file() or entry.name.startswith("."):
+                    continue
+                try:
+                    st = entry.stat()
+                except OSError:
+                    continue
+                entries.append((st.st_mtime, st.st_size, entry.path))
+                total_size += st.st_size
+
+        if len(entries) <= IMAGE_PROXY_MAX_CACHE_FILES and total_size <= IMAGE_PROXY_MAX_CACHE_BYTES:
+            return
+
+        entries.sort(key=lambda item: item[0])
+        remaining_count = len(entries)
+        for _mtime, size, path in entries:
+            if remaining_count <= IMAGE_PROXY_MAX_CACHE_FILES and total_size <= IMAGE_PROXY_MAX_CACHE_BYTES:
+                break
+            try:
+                os.remove(path)
+                total_size = max(0, total_size - size)
+                remaining_count -= 1
+            except OSError:
+                continue
+    except OSError:
+        pass
 
 
 def _placeholder_image_response():
@@ -194,7 +234,10 @@ def api_update_anime_metadata_match():
 
     api.save_metadata_mapping(metadata_name, metadata, manual=True)
     api.invalidate_anilist_cache(metadata_name)
-    cache_file = os.path.join(api.METADATA_CACHE, f"{metadata_name}.json")
+    safe_meta = api.safe_cache_name(metadata_name)
+    cache_file = api.safe_join_media_path(api.METADATA_CACHE, f"{safe_meta}.json")
+    if not cache_file:
+        return json_error("invalid_metadata_name", "Invalid metadata cache path.", 400)
     api.atomic_write_json_file(cache_file, metadata, f"{provider.title()} metadata", ensure_ascii=False)
 
     try:
@@ -381,6 +424,10 @@ def image_proxy():
         extension = ".img"
     cache_path = os.path.join(api.IMAGE_PROXY_CACHE, cache_key + extension)
     if os.path.isfile(cache_path) and os.path.getsize(cache_path) > 0:
+        try:
+            os.utime(cache_path, None)
+        except OSError:
+            pass
         return send_file(cache_path, max_age=86400)
 
     max_bytes = 8 * 1024 * 1024
@@ -414,8 +461,19 @@ def image_proxy():
             abort(404)
         payload = bytes(chunks)
         os.makedirs(api.IMAGE_PROXY_CACHE, exist_ok=True)
-        with open(cache_path, "wb") as handle:
-            handle.write(payload)
+        tmp_path = os.path.join(api.IMAGE_PROXY_CACHE, f".{cache_key}.{secrets.token_hex(6)}.tmp")
+        try:
+            with open(tmp_path, "wb") as handle:
+                handle.write(payload)
+            os.replace(tmp_path, cache_path)
+            with _IMAGE_PROXY_CACHE_LOCK:
+                _prune_image_proxy_cache(api.IMAGE_PROXY_CACHE)
+        except OSError:
+            try:
+                if os.path.exists(tmp_path):
+                    os.remove(tmp_path)
+            except OSError:
+                pass
         return send_file(BytesIO(payload), mimetype=content_type, max_age=86400)
     except ValueError:
         abort(403)
@@ -436,7 +494,13 @@ def api_delete_anime():
     api = _api()
     payload = request.get_json(silent=True) or request.form or {}
     anime_name = payload.get("anime_name") if isinstance(payload, dict) else None
-    is_movie = payload.get("is_movie", False)
+    raw_is_movie = payload.get("is_movie", False)
+    if isinstance(raw_is_movie, bool):
+        is_movie = raw_is_movie
+    elif isinstance(raw_is_movie, str):
+        is_movie = raw_is_movie.strip().lower() in {"1", "true", "yes", "on"}
+    else:
+        is_movie = bool(raw_is_movie)
     filename = payload.get("filename")
 
     if not anime_name:
@@ -453,6 +517,8 @@ def api_delete_anime():
         target_path = api.safe_join_media_path(movies_dir, filename)
         if not target_path or not os.path.isfile(target_path):
             return json_error("not_found", "Movie file not found on disk.", 404)
+        if not target_path.lower().endswith(api.VIDEO_EXTENSIONS):
+            return json_error("invalid_movie_file", "Only video files can be deleted from the Movies folder.", 400)
 
         try:
             os.remove(target_path)
@@ -503,7 +569,19 @@ def api_delete_anime():
         import stat
 
         def handle_remove_readonly(func, path, exc_info):
-            os.chmod(path, stat.S_IWRITE)
+            if os.name == "nt":
+                os.chmod(path, stat.S_IWRITE)
+            else:
+                abs_target = os.path.abspath(target_path)
+                parent = os.path.dirname(path)
+                if parent and os.path.isdir(parent):
+                    try:
+                        if os.path.commonpath([abs_target, os.path.abspath(parent)]) == abs_target:
+                            os.chmod(parent, 0o700)
+                    except ValueError:
+                        pass
+                mode = 0o700 if os.path.isdir(path) else 0o600
+                os.chmod(path, mode)
             func(path)
 
         if sys.version_info >= (3, 12):

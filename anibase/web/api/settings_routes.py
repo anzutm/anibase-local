@@ -14,6 +14,7 @@ from anibase.web.helpers import (
     host_only,
     json_error,
     require_action_token,
+    validate_action_token,
 )
 
 
@@ -116,7 +117,7 @@ def update_settings():
         effective_shortcuts = api.normalize_shortcuts(existing_settings.get("shortcuts"))
 
     raw_lendrive_url = request.form.get("lendrive_base_url", "").strip()
-    if raw_lendrive_url and api.validate_external_provider_url(raw_lendrive_url)[0]:
+    if raw_lendrive_url and api.validate_external_provider_url(raw_lendrive_url, resolve_dns=False)[0]:
         resolved_lendrive_url = raw_lendrive_url.rstrip("/")
     else:
         resolved_lendrive_url = existing_settings.get("lendrive_base_url", "https://lendrive.web.id")
@@ -470,6 +471,12 @@ def api_get_cache_size():
 @host_only
 def api_settings_detect_players():
     """Mendeteksi instalasi media player eksternal (VLC, MPV, MPC-HC, PotPlayer) di sistem."""
+    if request.method == "POST" and not validate_action_token():
+        return json_error(
+            "invalid_action_token",
+            "Invalid or missing action token.",
+            403,
+        )
     from anibase.player import detect_installed_media_players
     detected = detect_installed_media_players()
     return jsonify({
@@ -603,7 +610,7 @@ def api_settings_test_lendrive():
     raw_base_url = str(
         data.get("base_url") or settings.get("lendrive_base_url") or "https://lendrive.web.id"
     ).strip().rstrip("/")
-    is_valid, base_url, err_msg = api.validate_external_provider_url(raw_base_url)
+    is_valid, base_url, err_msg = api.validate_external_provider_url(raw_base_url, resolve_dns=False)
     if not is_valid:
         return jsonify({
             "ok": False,
@@ -640,40 +647,13 @@ def api_settings_test_lendrive():
 
     resp = None
     try:
-        current_url = base_url
-        current_host = (parsed_target.hostname or "").lower()
-        current_headers = dict(headers)
-        for _ in range(4):
-            resp = api.requests.get(
-                current_url,
-                headers=current_headers,
-                timeout=8,
-                allow_redirects=False,
-            )
-            if resp.status_code not in (301, 302, 303, 307, 308):
-                break
-            location = resp.headers.get("Location") if hasattr(resp.headers, "get") else None
-            try:
-                resp.close()
-            except Exception:
-                pass
-            if not isinstance(location, str) or not location.strip():
-                break
-            next_url = urljoin(current_url, location.strip())
-            hop_valid, safe_next_url, hop_err = api.validate_external_provider_url(next_url)
-            if not hop_valid:
-                return jsonify({
-                    "ok": False,
-                    "valid": False,
-                    "challenge": False,
-                    "error": "invalid_redirect",
-                    "message": hop_err or "Redirect to a disallowed host.",
-                }), 400
-            next_host = (urlparse(safe_next_url).hostname or "").lower()
-            if next_host != current_host:
-                current_headers.pop("Cookie", None)
-                current_host = next_host
-            current_url = safe_next_url
+        resp = api.safe_provider_get(
+            base_url,
+            headers=headers,
+            timeout=8,
+            max_redirects=4,
+            requester=api.requests.get,
+        )
 
         is_challenge = is_lendrive_challenge_page(resp.text, resp.status_code)
         if is_challenge:
@@ -697,8 +677,16 @@ def api_settings_test_lendrive():
             "valid": False,
             "challenge": False,
             "status_code": resp.status_code,
-            "message": f"Server Lendrive merespon dengan kode HTTP {resp.status_code}.",
+            "message": f"Lendrive server responded with HTTP {resp.status_code}.",
         })
+    except ValueError as err:
+        return jsonify({
+            "ok": False,
+            "valid": False,
+            "challenge": False,
+            "error": "invalid_redirect",
+            "message": str(err) or "Redirect to a disallowed host.",
+        }), 400
     except requests.exceptions.Timeout:
         return jsonify({
             "ok": False,

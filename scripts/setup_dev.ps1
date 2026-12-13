@@ -15,31 +15,52 @@ function Test-CommandAvailable {
 }
 
 Write-Host "[1/5] Checking Python..."
-if (-not (Test-CommandAvailable "python")) {
-    throw "Python was not found. Install Python 3.12.x, then run this script again."
+$PythonCmd = $null
+if (Test-CommandAvailable "py") {
+    & py -3.12 -c "import sys; raise SystemExit(0 if sys.version_info[:2] == (3, 12) else 1)" 2>$null
+    if ($LASTEXITCODE -eq 0) {
+        $PythonCmd = @("py", "-3.12")
+    }
+}
+if (-not $PythonCmd) {
+    if (-not (Test-CommandAvailable "python")) {
+        throw "Python was not found. Install Python 3.10+ (Python 3.12.x is required for release builds), then run this script again."
+    }
+    $PythonCmd = @("python")
 }
 
-$PythonVersion = & python -c "import sys; print('.'.join(map(str, sys.version_info[:3])))"
-& python -c "import sys; raise SystemExit(0 if sys.version_info[:2] == (3, 12) else 1)"
+$PythonExe = $PythonCmd[0]
+$PythonPrefixArgs = if ($PythonCmd.Length -gt 1) { $PythonCmd[1..($PythonCmd.Length - 1)] } else { @() }
+
+$PythonVersion = & $PythonExe @PythonPrefixArgs -c "import sys; print('.'.join(map(str, sys.version_info[:3])))"
+$PythonSeries = & $PythonExe @PythonPrefixArgs -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
+& $PythonExe @PythonPrefixArgs -c "import sys; raise SystemExit(0 if sys.version_info[:2] >= (3, 10) else 1)"
 if ($LASTEXITCODE -ne 0) {
-    throw "Python $PythonVersion is not supported. AniBase developer setup requires Python 3.12.x."
+    throw "Python $PythonVersion is not supported. AniBase developer setup requires Python 3.10+ (Python 3.12.x for release builds)."
 }
 Write-Host "      Python $PythonVersion"
+if ($PythonSeries -ne "3.12") {
+    Write-Warning "Release packaging requires Python 3.12.x; Python $PythonSeries is supported for local development only."
+}
 
 Write-Host "[2/5] Preparing virtual environment..."
 if (-not (Test-Path -LiteralPath $VenvPython)) {
-    & python -m venv .venv
+    & $PythonExe @PythonPrefixArgs -m venv .venv
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to create .venv."
     }
 }
 
 $VenvPythonVersion = & $VenvPython -c "import sys; print('.'.join(map(str, sys.version_info[:3])))"
-& $VenvPython -c "import sys; raise SystemExit(0 if sys.version_info[:2] == (3, 12) else 1)"
+$VenvPythonSeries = & $VenvPython -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
+& $VenvPython -c "import sys; raise SystemExit(0 if sys.version_info[:2] >= (3, 10) else 1)"
 if ($LASTEXITCODE -ne 0) {
-    throw ".venv uses Python $VenvPythonVersion. Remove .venv and rerun setup_dev.ps1 with Python 3.12.x."
+    throw ".venv uses Python $VenvPythonVersion. Remove .venv and rerun setup_dev.ps1 with Python 3.10+."
 }
 Write-Host "      .venv Python $VenvPythonVersion"
+if ($VenvPythonSeries -ne "3.12") {
+    Write-Warning ".venv uses Python $VenvPythonSeries (local dev only; release builds require Python 3.12.x)."
+}
 
 Write-Host "[3/5] Installing Python dependencies..."
 & $VenvPython -m pip install --upgrade pip

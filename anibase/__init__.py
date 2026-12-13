@@ -141,8 +141,6 @@ from anibase.player import (
 from anibase.media import (
     get_video_duration_seconds,
     format_timestamp,
-    get_video_resolution,
-    get_video_duration,
     normalize_episode_number,
     format_episode_number,
     parse_episode_identity,

@@ -71,6 +71,7 @@ from anibase.utils import (
     normalize_library_path,
     normalize_episode_path_key,
     clean_movie_title,
+    safe_cache_name,
     safe_join_media_path,
     popen_hidden_subprocess,
     validate_external_provider_url,

@@ -8,6 +8,7 @@ import time
 import shutil
 import hashlib
 import functools
+import threading
 from datetime import datetime
 
 import anibase.constants as _constants
@@ -27,7 +28,9 @@ from anibase.db import (
     db_connection,
     count_library_rows,
     sync_anime_fts,
+    sync_anime_fts_batch,
     delete_anime_fts,
+    delete_anime_related_rows,
 )
 from anibase.watch import (
     load_history_data,
@@ -38,6 +41,25 @@ from anibase.metadata import (
     get_cached_anilist_info,
     get_cached_metadata_only,
 )
+
+
+PROTECTED_SUBTITLE_CACHE_DIRS = frozenset({"movies", "ass-v1"})
+_POSIX_MOUNT_PREFIXES = ("/run/media", "/mnt", "/media", "/Volumes")
+_IGNORED_FSTAB_TARGETS = frozenset({
+    "/",
+    "/boot",
+    "/boot/efi",
+    "/home",
+    "/tmp",
+    "/var",
+    "/usr",
+    "/proc",
+    "/sys",
+    "/dev",
+    "/run",
+    "none",
+    "swap",
+})
 
 
 def get_valid_anime_paths():
@@ -59,7 +81,14 @@ def get_valid_anime_paths():
 def get_configured_anime_paths():
     configured_paths = []
     seen_paths = set()
-    for path in _constants.ANIME_PATHS:
+    base_paths = _constants.ANIME_PATHS
+    if not base_paths:
+        try:
+            from anibase.settings import load_settings, get_settings_library_paths
+            base_paths = get_settings_library_paths(load_settings())
+        except Exception:
+            base_paths = []
+    for path in base_paths:
         normalized_path = normalize_library_path(path)
         if not normalized_path:
             continue
@@ -69,6 +98,67 @@ def get_configured_anime_paths():
         seen_paths.add(path_key)
         configured_paths.append(normalized_path)
     return configured_paths
+
+
+def _read_fstab_mount_targets():
+    if os.name == "nt":
+        return ()
+    fstab_path = "/etc/fstab"
+    if not os.path.isfile(fstab_path):
+        return ()
+    targets = []
+    try:
+        with open(fstab_path, "r", encoding="utf-8", errors="ignore") as handle:
+            for raw_line in handle:
+                line = raw_line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parts = line.split()
+                if len(parts) < 2:
+                    continue
+                target = parts[1].replace("\\040", " ").rstrip("/") or "/"
+                if target in _IGNORED_FSTAB_TARGETS or not target.startswith("/"):
+                    continue
+                targets.append(target)
+    except OSError:
+        return ()
+    return tuple(targets)
+
+
+def is_likely_unmounted_mountpoint(path):
+    """Detect POSIX empty directories sitting under an unmounted mountpoint."""
+    if os.name == "nt" or not path:
+        return False
+
+    abs_path = os.path.abspath(path)
+    norm_path = abs_path.rstrip("/") or "/"
+
+    for prefix in _POSIX_MOUNT_PREFIXES:
+        if norm_path.startswith(prefix + "/"):
+            rel_parts = [p for p in norm_path[len(prefix):].split("/") if p]
+            current = prefix
+            mounted = False
+            for part in rel_parts:
+                current = os.path.join(current, part)
+                try:
+                    if os.path.ismount(current):
+                        mounted = True
+                        break
+                except OSError:
+                    continue
+            if not mounted:
+                return True
+            break
+
+    for target in _read_fstab_mount_targets():
+        if norm_path == target or norm_path.startswith(target + "/"):
+            try:
+                if not os.path.ismount(target):
+                    return True
+            except OSError:
+                return True
+
+    return False
 
 
 def collect_library_scan_roots(configured_paths):
@@ -87,6 +177,12 @@ def collect_library_scan_roots(configured_paths):
             failed_roots.append({
                 "path": base_path,
                 "reason": str(e)
+            })
+            continue
+        if not entries and is_likely_unmounted_mountpoint(base_path):
+            failed_roots.append({
+                "path": base_path,
+                "reason": "mountpoint is empty and appears unmounted"
             })
             continue
         scan_roots.append({
@@ -302,8 +398,70 @@ def add_thumbnail_candidate_paths(candidates, anime_name, episode):
         candidates.add(os.path.abspath(os.path.join(base_path, anime_name, normalized_episode)))
 
 
-def collect_cached_episode_candidates(anime_name, safe_name):
+def _build_safe_variants_lower(name):
+    safe = safe_cache_name(name)
+    if not safe:
+        return set()
+    low = safe.lower()
+    return {
+        low,
+        low.replace(" ", "_"),
+        low.replace("_", " "),
+    }
+
+
+def _get_other_anime_variants_lower(exclude_variants_lower):
+    other_names = set(get_existing_anime_names())
+    try:
+        if os.path.isfile(_constants.DB_PATH):
+            with db_connection() as conn:
+                for row in conn.execute("SELECT name FROM anime_library"):
+                    if row and row[0]:
+                        other_names.add(row[0])
+    except Exception:
+        pass
+
+    other_variants = set()
+    for name in other_names:
+        variants = _build_safe_variants_lower(name)
+        if not variants or (variants & exclude_variants_lower):
+            continue
+        other_variants.update(variants)
+    return other_variants
+
+
+def _longest_prefix_match_len(stem_lower, variants_lower, allow_dot=False):
+    best = 0
+    for variant in variants_lower:
+        if (
+            stem_lower == variant
+            or stem_lower.startswith(f"{variant}_")
+            or (allow_dot and stem_lower.startswith(f"{variant}."))
+        ):
+            if len(variant) > best:
+                best = len(variant)
+    return best
+
+
+def _matches_target_without_other_owner(
+    stem_lower,
+    target_variants_lower,
+    other_variants_lower,
+    allow_dot=False,
+):
+    target_len = _longest_prefix_match_len(stem_lower, target_variants_lower, allow_dot=allow_dot)
+    if target_len == 0:
+        return False
+    other_len = _longest_prefix_match_len(stem_lower, other_variants_lower, allow_dot=allow_dot)
+    return target_len >= other_len
+
+
+def collect_cached_episode_candidates(anime_name, safe_name, other_variants_lower=None):
     candidates = set()
+    target_variants_lower = _build_safe_variants_lower(anime_name)
+    if other_variants_lower is None:
+        other_variants_lower = _get_other_anime_variants_lower(target_variants_lower)
+
     history = load_history_data()
     for history_key, data in history.items():
         if not isinstance(data, dict):
@@ -326,11 +484,18 @@ def collect_cached_episode_candidates(anime_name, safe_name):
             if not filename.lower().endswith(".json"):
                 continue
             stem = os.path.splitext(filename)[0]
-            if stem != safe_name and not stem.startswith(f"{safe_name}_"):
+            stem_lower = stem.lower()
+            if not _matches_target_without_other_owner(
+                stem_lower,
+                target_variants_lower,
+                other_variants_lower,
+                allow_dot=False,
+            ):
                 continue
             season_name = None
-            if stem.startswith(f"{safe_name}_"):
-                season_name = stem[len(safe_name) + 1:].replace("_", os.sep)
+            matched_prefix_len = _longest_prefix_match_len(stem_lower, target_variants_lower, allow_dot=False)
+            if len(stem) > matched_prefix_len and stem[matched_prefix_len:matched_prefix_len + 1] == "_":
+                season_name = stem[matched_prefix_len + 1:].replace("_", os.sep)
             cache_data = load_json_dict_if_exists(os.path.join(_constants.EPISODE_CACHE, filename))
             for episode_file in cache_data.keys():
                 add_thumbnail_candidate_paths(candidates, anime_name, episode_file)
@@ -371,13 +536,13 @@ def cleanup_anime_cache(anime_name, summary=None, include_watch_data=False):
         summary["details"].append("Skipped anime cache cleanup because anime name is empty.")
         return summary
 
-    safe_name_variants = {
+    safe_name_variants_lower = _build_safe_variants_lower(anime_name)
+    other_variants_lower = _get_other_anime_variants_lower(safe_name_variants_lower)
+    thumbnail_candidates = collect_cached_episode_candidates(
+        anime_name,
         safe_name,
-        safe_name.replace(" ", "_"),
-        safe_name.replace("_", " "),
-    }
-    safe_name_variants_lower = {v.lower() for v in safe_name_variants}
-    thumbnail_candidates = collect_cached_episode_candidates(anime_name, safe_name)
+        other_variants_lower=other_variants_lower,
+    )
 
     # 1. Posters & Banners (hapus semua format ekstensi gambar dan variasi spasi/underscore)
     for cache_dir, label in (
@@ -418,21 +583,20 @@ def cleanup_anime_cache(anime_name, summary=None, include_watch_data=False):
     # 4. Subtitles (Pembersihan menyeluruh seluruh subtitle anime)
     if os.path.isdir(_constants.SUBTITLE_CACHE):
         for folder in os.listdir(_constants.SUBTITLE_CACHE):
-            if folder.lower() == "movies":
+            if folder.lower() in PROTECTED_SUBTITLE_CACHE_DIRS:
                 continue
             folder_path = os.path.join(_constants.SUBTITLE_CACHE, folder)
             if os.path.isdir(folder_path):
                 if folder.lower() in safe_name_variants_lower:
                     remove_cache_dir_if_safe(summary, folder_path, f"subtitles/{folder}")
             elif os.path.isfile(folder_path):
-                f_lower = folder.lower()
-                matches_file = any(
-                    f_lower == f"{v}.vtt"
-                    or f_lower.startswith(f"{v}_")
-                    or f_lower.startswith(f"{v}.")
-                    for v in safe_name_variants_lower
-                )
-                if matches_file:
+                stem_lower = os.path.splitext(folder)[0].lower()
+                if _matches_target_without_other_owner(
+                    stem_lower,
+                    safe_name_variants_lower,
+                    other_variants_lower,
+                    allow_dot=True,
+                ):
                     remove_cache_file_if_safe(summary, folder_path, f"subtitles/{folder}")
 
     # 4c. Jika anime Movies: bersihkan file di CACHE_DIR/Movies dan SUBTITLE_CACHE/Movies
@@ -442,10 +606,12 @@ def cleanup_anime_cache(anime_name, summary=None, include_watch_data=False):
     ):
         if os.path.isdir(movie_cache_dir):
             for filename in os.listdir(movie_cache_dir):
-                f_lower = filename.lower()
-                if any(
-                    f_lower.startswith(f"{v}.") or f_lower.startswith(f"{v}_")
-                    for v in safe_name_variants_lower
+                stem_lower = os.path.splitext(filename)[0].lower()
+                if _matches_target_without_other_owner(
+                    stem_lower,
+                    safe_name_variants_lower,
+                    other_variants_lower,
+                    allow_dot=True,
                 ):
                     remove_cache_file_if_safe(
                         summary,
@@ -460,9 +626,11 @@ def cleanup_anime_cache(anime_name, summary=None, include_watch_data=False):
                 continue
             stem = os.path.splitext(filename)[0]
             stem_lower = stem.lower()
-            if any(
-                stem_lower == v or stem_lower.startswith(f"{v}_")
-                for v in safe_name_variants_lower
+            if _matches_target_without_other_owner(
+                stem_lower,
+                safe_name_variants_lower,
+                other_variants_lower,
+                allow_dot=False,
             ):
                 remove_cache_file_if_safe(
                     summary,
@@ -625,14 +793,27 @@ def cleanup_orphan_cache():
         existing_safe_variants_lower.add(s.lower().replace(" ", "_"))
         existing_safe_variants_lower.add(s.lower().replace("_", " "))
 
-    available_base_paths = [
-        path
-        for path in get_valid_anime_paths()
-    ]
+    configured_paths = get_configured_anime_paths()
+    scan_roots, failed_roots = collect_library_scan_roots(configured_paths)
+    available_base_paths = [root["path"] for root in scan_roots]
     if not available_base_paths:
         summary["skipped"] += 1
         summary["details"].append(
             "Skipped cleanup because no configured anime folders are available."
+        )
+        return summary
+    if failed_roots:
+        root_list = "; ".join(
+            f"{item['path']} ({item['reason']})"
+            for item in failed_roots
+        )
+        summary["skipped"] += 1
+        summary["details"].append(
+            f"Skipped cleanup because not every configured anime folder is available: {root_list}"
+        )
+        app_log(
+            f"Orphan cache cleanup skipped because not every configured library root is safely scannable: {root_list}",
+            "WARN"
         )
         return summary
 
@@ -672,7 +853,7 @@ def cleanup_orphan_cache():
         for item_name in os.listdir(_constants.SUBTITLE_CACHE):
             item_path = os.path.join(_constants.SUBTITLE_CACHE, item_name)
             if os.path.isdir(item_path):
-                if item_name.lower() == "movies":
+                if item_name.lower() in PROTECTED_SUBTITLE_CACHE_DIRS:
                     continue
                 if item_name.lower() not in existing_safe_variants_lower:
                     remove_cache_dir_if_safe(summary, item_path, f"subtitles/{item_name}")
@@ -724,21 +905,78 @@ def cleanup_orphan_cache():
             for episode in episodes.keys():
                 add_thumbnail_candidate_paths(candidate_paths, status_key, episode)
 
+        known_watch_names = set()
+        for history_key, data in history.items():
+            if isinstance(data, dict):
+                known_watch_names.add(data.get("media_name") or history_key)
+        for status_key in status_data.keys():
+            known_watch_names.add(status_key)
+        known_watch_safe_pairs = sorted(
+            (
+                (safe_cache_name(name).lower(), name)
+                for name in known_watch_names
+                if name and safe_cache_name(name)
+            ),
+            key=lambda item: len(item[0]),
+            reverse=True,
+        )
+
         if os.path.isdir(_constants.EPISODE_CACHE):
             for filename in os.listdir(_constants.EPISODE_CACHE):
                 if not filename.lower().endswith(".json"):
                     continue
                 stem = os.path.splitext(filename)[0]
-                if any(stem == safe_name or stem.startswith(f"{safe_name}_") for safe_name in existing_safe_names):
+                stem_lower = stem.lower()
+                if any(
+                    stem_lower == safe_lower or stem_lower.startswith(f"{safe_lower}_")
+                    for safe_lower in existing_safe_variants_lower
+                ):
                     continue
-                anime_safe_name = stem.split("_", 1)[0]
-                anime_name = next(
-                    (name for name in existing_anime_names if safe_cache_name(name) == anime_safe_name),
-                    anime_safe_name
-                )
                 cache_data = load_json_dict_if_exists(os.path.join(_constants.EPISODE_CACHE, filename))
+                matched_watch_name = None
+                matched_season = None
+                for safe_watch_lower, raw_watch_name in known_watch_safe_pairs:
+                    for variant in (
+                        safe_watch_lower,
+                        safe_watch_lower.replace(" ", "_"),
+                        safe_watch_lower.replace("_", " "),
+                    ):
+                        if stem_lower == variant:
+                            matched_watch_name = raw_watch_name
+                            break
+                        if stem_lower.startswith(f"{variant}_"):
+                            matched_watch_name = raw_watch_name
+                            matched_season = stem[len(variant) + 1:].replace("_", os.sep)
+                            break
+                    if matched_watch_name:
+                        break
+
+                candidate_anime_names = []
+                if matched_watch_name:
+                    candidate_anime_names.append((matched_watch_name, matched_season))
+                candidate_anime_names.append((stem, None))
+                if "_" in stem:
+                    candidate_anime_names.append((stem.replace("_", " "), None))
+                    season_match = re.match(
+                        r"^(.+?)_((?:season|s\d+|part|cour|ova|specials?).*)$",
+                        stem,
+                        flags=re.IGNORECASE,
+                    )
+                    if season_match:
+                        base_part = season_match.group(1)
+                        season_part = season_match.group(2).replace("_", os.sep)
+                        candidate_anime_names.append((base_part, season_part))
+                        candidate_anime_names.append((base_part.replace("_", " "), season_part))
+
                 for episode_file in cache_data.keys():
-                    add_thumbnail_candidate_paths(candidate_paths, anime_name, episode_file)
+                    for cand_anime, cand_season in candidate_anime_names:
+                        add_thumbnail_candidate_paths(candidate_paths, cand_anime, episode_file)
+                        if cand_season:
+                            add_thumbnail_candidate_paths(
+                                candidate_paths,
+                                cand_anime,
+                                os.path.join(cand_season, episode_file),
+                            )
 
         cleanup_thumbnails_for_video_paths(candidate_paths, summary)
         preview_root = os.path.join(_constants.THUMBNAIL_CACHE, "seek")
@@ -776,13 +1014,86 @@ def cleanup_orphan_cache():
     return summary
 
 
-def make_library_sync_skipped_result(trigger_label):
+def make_library_sync_skipped_result(trigger_label, queued=False):
     return {
         "ok": False,
         "skipped": True,
+        "queued": bool(queued),
         "reason": "sync_in_progress",
         "message": f"{trigger_label} skipped because another library sync is already running."
     }
+
+
+def queue_pending_anime_sync(anime_name):
+    if not anime_name or is_shutdown_requested():
+        return False
+    with _constants.LIBRARY_SYNC_PENDING_LOCK:
+        _constants.LIBRARY_SYNC_PENDING_ANIMES.add(anime_name)
+    # Handle the narrow race where LIBRARY_SYNC_LOCK was released right before we queued.
+    if not _constants.LIBRARY_SYNC_LOCK.locked():
+        _schedule_pending_sync_drain()
+    return True
+
+
+def get_pending_anime_syncs():
+    with _constants.LIBRARY_SYNC_PENDING_LOCK:
+        return sorted(_constants.LIBRARY_SYNC_PENDING_ANIMES)
+
+
+def _drain_pending_anime_syncs():
+    current = threading.current_thread()
+    with _constants.LIBRARY_SYNC_DEBOUNCE_LOCK:
+        _constants.LIBRARY_SYNC_ACTIVE_THREADS.add(current)
+
+    try:
+        while not is_shutdown_requested():
+            with _constants.LIBRARY_SYNC_PENDING_LOCK:
+                if not _constants.LIBRARY_SYNC_PENDING_ANIMES:
+                    if _constants.LIBRARY_SYNC_PENDING_DRAIN_THREAD is current:
+                        _constants.LIBRARY_SYNC_PENDING_DRAIN_THREAD = None
+                    return
+                pending_name = sorted(_constants.LIBRARY_SYNC_PENDING_ANIMES)[0]
+                _constants.LIBRARY_SYNC_PENDING_ANIMES.discard(pending_name)
+
+            try:
+                result = sync_anime_to_db(
+                    pending_name,
+                    trigger_label=f"Queued re-sync for {pending_name}",
+                    queue_if_busy=False,
+                )
+            except Exception as e:
+                app_log(f"Queued re-sync failed for {pending_name}: {e}", "ERROR")
+                continue
+
+            if result.get("skipped") and result.get("reason") == "sync_in_progress":
+                with _constants.LIBRARY_SYNC_PENDING_LOCK:
+                    _constants.LIBRARY_SYNC_PENDING_ANIMES.add(pending_name)
+                if wait_for_shutdown(0.15):
+                    return
+    finally:
+        with _constants.LIBRARY_SYNC_PENDING_LOCK:
+            if _constants.LIBRARY_SYNC_PENDING_DRAIN_THREAD is current:
+                _constants.LIBRARY_SYNC_PENDING_DRAIN_THREAD = None
+        with _constants.LIBRARY_SYNC_DEBOUNCE_LOCK:
+            _constants.LIBRARY_SYNC_ACTIVE_THREADS.discard(current)
+
+
+def _schedule_pending_sync_drain():
+    if is_shutdown_requested():
+        return
+    with _constants.LIBRARY_SYNC_PENDING_LOCK:
+        if not _constants.LIBRARY_SYNC_PENDING_ANIMES:
+            return
+        existing = _constants.LIBRARY_SYNC_PENDING_DRAIN_THREAD
+        if existing is not None and existing.is_alive():
+            return
+        drain_thread = threading.Thread(
+            target=_drain_pending_anime_syncs,
+            name="anibase-pending-sync-drain",
+            daemon=True,
+        )
+        _constants.LIBRARY_SYNC_PENDING_DRAIN_THREAD = drain_thread
+        drain_thread.start()
 
 
 def acquire_library_sync(trigger_label):
@@ -803,11 +1114,14 @@ def acquire_library_sync(trigger_label):
     return False
 
 
-def sync_anime_to_db(anime_name, trigger_label=None):
+def sync_anime_to_db(anime_name, trigger_label=None, queue_if_busy=True):
     """Memindai satu folder anime dan memperbarui database SQLite."""
     trigger_label = trigger_label or f"Anime sync for {anime_name}"
     if not acquire_library_sync(trigger_label):
-        return make_library_sync_skipped_result(trigger_label)
+        queued = False
+        if queue_if_busy and anime_name and not is_shutdown_requested():
+            queued = queue_pending_anime_sync(anime_name)
+        return make_library_sync_skipped_result(trigger_label, queued=queued)
 
     try:
         anime_path = find_anime_path(anime_name)
@@ -835,6 +1149,7 @@ def sync_anime_to_db(anime_name, trigger_label=None):
             with db_connection() as conn:
                 conn.execute("DELETE FROM anime_library WHERE name = ?", (anime_name,))
                 delete_anime_fts(conn, anime_name)
+                delete_anime_related_rows(conn, anime_name)
             summary = cleanup_anime_cache(anime_name)
             app_log(
                 f"Cleaned cache for deleted anime {anime_name}: "
@@ -875,6 +1190,7 @@ def sync_anime_to_db(anime_name, trigger_label=None):
         return {"ok": True, "skipped": False, "anime_name": anime_name}
     finally:
         _constants.LIBRARY_SYNC_LOCK.release()
+        _schedule_pending_sync_drain()
 
 
 def sync_all_library(trigger_label="Full library sync", enrich_metadata=True, progress_callback=None):
@@ -907,13 +1223,16 @@ def sync_all_library(trigger_label="Full library sync", enrich_metadata=True, pr
             return {"ok": True, "skipped": True, "reason": "no_valid_library_paths"}
 
         can_delete_stale = not failed_roots
+        aborted_for_shutdown = False
 
         for root_info in scan_roots:
             if is_shutdown_requested():
+                aborted_for_shutdown = True
                 break
             base_path = root_info["path"]
             for name in root_info["entries"]:
                 if is_shutdown_requested():
+                    aborted_for_shutdown = True
                     break
                 full_path = os.path.join(base_path, name)
                 if is_anime_library_folder(full_path):
@@ -947,6 +1266,7 @@ def sync_all_library(trigger_label="Full library sync", enrich_metadata=True, pr
                         )
                         info = get_cached_anilist_info(name)
                         if not os.path.exists(cache_file) and wait_for_shutdown(0.7):
+                            aborted_for_shutdown = True
                             break
                     else:
                         info = get_cached_metadata_only(name)
@@ -968,6 +1288,17 @@ def sync_all_library(trigger_label="Full library sync", enrich_metadata=True, pr
                             processed_anime,
                             total_anime
                         )
+            if aborted_for_shutdown:
+                break
+
+        if aborted_for_shutdown or is_shutdown_requested():
+            aborted_for_shutdown = True
+            can_delete_stale = False
+            app_log(
+                "Full sync interrupted by shutdown. "
+                "Stale database/cache cleanup was skipped to protect unscanned library entries.",
+                "WARN"
+            )
 
         if scan_errors:
             can_delete_stale = False
@@ -1005,20 +1336,13 @@ def sync_all_library(trigger_label="Full library sync", enrich_metadata=True, pr
         stale_names = []
 
         with db_connection() as conn:
+            found_name_set = set(found_names)
             if can_delete_stale:
-                if found_names:
-                    placeholders = ','.join(['?'] * len(found_names))
-                    stale_rows = conn.execute(
-                        f"SELECT name FROM anime_library WHERE name NOT IN ({placeholders})",
-                        found_names
-                    ).fetchall()
-                else:
-                    stale_rows = conn.execute("SELECT name FROM anime_library").fetchall()
-
+                existing_rows = conn.execute("SELECT name FROM anime_library").fetchall()
                 stale_names = [
                     row[0]
-                    for row in stale_rows
-                    if row and row[0]
+                    for row in existing_rows
+                    if row and row[0] and row[0] not in found_name_set
                 ]
 
             if found_data:
@@ -1026,25 +1350,31 @@ def sync_all_library(trigger_label="Full library sync", enrich_metadata=True, pr
                     INSERT OR REPLACE INTO anime_library (name, episodes, score, genres, year, season, status)
                     VALUES (?, ?, ?, ?, ?, ?, ?)
                 """, found_data)
-                for item in found_data:
-                    a_name = item[0]
-                    a_info = fts_info_by_name.get(a_name)
-                    sync_anime_fts(
-                        conn,
-                        a_name,
-                        title=a_info.get("title") if a_info else a_name,
-                        genres=a_info.get("genres") if a_info else item[3],
-                        synonyms=a_info.get("synonyms") if a_info else None,
-                        description=a_info.get("description") if a_info else None
-                    )
 
-            if can_delete_stale and found_names:
-                placeholders = ','.join(['?'] * len(found_names))
-                conn.execute(f"DELETE FROM anime_library WHERE name NOT IN ({placeholders})", found_names)
-                conn.execute(f"DELETE FROM anime_fts WHERE name NOT IN ({placeholders})", found_names)
-            elif can_delete_stale:
-                conn.execute("DELETE FROM anime_library")
-                conn.execute("DELETE FROM anime_fts")
+            fts_items = []
+            for item in found_data:
+                a_name = item[0]
+                a_info = fts_info_by_name.get(a_name)
+                fts_items.append((
+                    a_name,
+                    a_info.get("title") if a_info else a_name,
+                    a_info.get("genres") if a_info else item[3],
+                    a_info.get("synonyms") if a_info else None,
+                    a_info.get("description") if a_info else None,
+                ))
+
+            if can_delete_stale:
+                if stale_names:
+                    for start in range(0, len(stale_names), 400):
+                        chunk = stale_names[start:start + 400]
+                        placeholders = ",".join(["?"] * len(chunk))
+                        conn.execute(f"DELETE FROM anime_library WHERE name IN ({placeholders})", chunk)
+                elif not found_names:
+                    conn.execute("DELETE FROM anime_library")
+                # Full replace of FTS5 in O(N) rather than per-row O(N^2) deletes
+                sync_anime_fts_batch(conn, fts_items, replace_all=True)
+            elif fts_items:
+                sync_anime_fts_batch(conn, fts_items, replace_all=False)
 
         if not can_delete_stale:
             stale_names = []
@@ -1057,10 +1387,15 @@ def sync_all_library(trigger_label="Full library sync", enrich_metadata=True, pr
                 "watch data preserved."
             )
 
-        app_log(f"Sync complete. Detected {len(found_names)} anime.")
+        app_log(
+            f"Sync interrupted by shutdown after {len(found_names)} anime."
+            if aborted_for_shutdown
+            else f"Sync complete. Detected {len(found_names)} anime."
+        )
         return {
-            "ok": True,
+            "ok": not aborted_for_shutdown,
             "skipped": False,
+            "aborted_for_shutdown": aborted_for_shutdown,
             "anime_count": len(found_names),
             "stale_count": len(stale_names),
             "stale_cleanup_skipped": not can_delete_stale,
@@ -1069,6 +1404,7 @@ def sync_all_library(trigger_label="Full library sync", enrich_metadata=True, pr
         }
     finally:
         _constants.LIBRARY_SYNC_LOCK.release()
+        _schedule_pending_sync_drain()
 
 
 def update_setup_sync_state(**changes):
@@ -1081,7 +1417,7 @@ def get_setup_sync_state():
         return dict(_constants.SETUP_SYNC_STATE)
 
 
-def run_setup_metadata_job(anime_count):
+def run_setup_metadata_job(anime_count, wait_timeout=60.0):
     try:
         def report_progress(stage, current, total):
             update_setup_sync_state(
@@ -1090,18 +1426,60 @@ def run_setup_metadata_job(anime_count):
                 total=total
             )
 
-        sync_all_library(
+        started_at = time.monotonic()
+        result = sync_all_library(
             trigger_label="Setup metadata sync",
             enrich_metadata=True,
             progress_callback=report_progress
         )
+        while (
+            isinstance(result, dict)
+            and result.get("skipped")
+            and result.get("reason") == "sync_in_progress"
+            and not is_shutdown_requested()
+            and (time.monotonic() - started_at) < max(0.0, float(wait_timeout or 0.0))
+        ):
+            if wait_for_shutdown(0.2):
+                break
+            result = sync_all_library(
+                trigger_label="Setup metadata sync",
+                enrich_metadata=True,
+                progress_callback=report_progress
+            )
+
+        if (isinstance(result, dict) and result.get("aborted_for_shutdown")) or is_shutdown_requested():
+            update_setup_sync_state(
+                running=False,
+                done=False,
+                stage="interrupted",
+                error="Setup sync was interrupted by shutdown."
+            )
+            return
+
+        if not isinstance(result, dict) or not result.get("ok") or result.get("skipped"):
+            reason_msg = (
+                result.get("message")
+                if isinstance(result, dict) and result.get("message")
+                else "Setup sync could not complete because another library sync is running. Please try again."
+            )
+            app_log(f"Setup sync did not complete: {reason_msg}", "WARN")
+            update_setup_sync_state(
+                running=False,
+                done=True,
+                stage="error",
+                error=reason_msg
+            )
+            return
+
+        synced_count = result.get("anime_count", anime_count)
         update_setup_sync_state(
             running=False,
             done=True,
+            error="",
             stage="complete",
-            current=anime_count,
-            total=anime_count,
-            anime_count=anime_count
+            current=synced_count,
+            total=synced_count,
+            anime_count=synced_count
         )
     except Exception as e:
         app_log(f"Setup sync failed: {e}", "ERROR")

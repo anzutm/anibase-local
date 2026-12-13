@@ -93,7 +93,7 @@ for candidate in python3.12 python3 python; do
 done
 
 if [ -z "$PYTHON_BIN" ]; then
-    echo "Error: Python 3.12.x was not found. Please install Python 3.12." >&2
+    echo "Error: Python 3.10+ was not found. Please install Python 3.10 or newer (Python 3.12.x is required for release builds)." >&2
     exit 1
 fi
 
