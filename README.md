@@ -62,6 +62,19 @@ plays with ASS subtitles, and optionally syncs progress to MyAnimeList.
 2. **Launch** `AniBase.exe` on Windows or `./AniBase` on Linux.
 3. **Add your folders** during setup, pick a theme, and open your library.
 
+### Linux desktop launcher (optional)
+
+Inside the extracted Linux release folder, run `install-desktop.sh` once to register AniBase in your application menu and dock with its icon:
+
+```bash
+chmod +x AniBase install-desktop.sh uninstall-desktop.sh
+./install-desktop.sh
+```
+
+This writes `~/.local/share/applications/anibase.desktop` pointing to the current folder (re-run it if you move the folder). To remove the launcher later, run `./uninstall-desktop.sh`.
+
+On Linux, AniBase opens in **Chromium App mode** by default when a Chromium-based browser is installed and falls back automatically to **WebKit2GTK**. You can switch engines anytime in **Settings → Desktop Window Engine** (or pass `--browser-app` / `--webview`).
+
 Open the dashboard from the tray or at **http://127.0.0.1:5000/**. Movies, auto-import, external players, and LAN access are configured in Settings.
 
 Executable releases need no separate Python installation. Windows portable packages include FFmpeg/FFprobe. Internet access is needed to fetch metadata; your media stays on your machine.
@@ -141,8 +154,8 @@ The setup script installs dependencies and checks FFmpeg/FFprobe. Development wo
 Use the development environment above with Python **3.12.x**, PyInstaller **6.11+ (below 7)**, and FFmpeg/FFprobe on `PATH`. Build on the target operating system.
 
 ```bash
-python scripts/build_arch_linux.py --check
-python scripts/build_arch_linux.py v1.6.0           # build Arch Linux folder + ZIP
+python -m scripts.build_arch_linux --check
+python -m scripts.build_arch_linux v1.6.0           # build Arch Linux folder + ZIP
 python scripts/build_windows.py v1.6.0              # build standalone Windows AniBase.exe ZIP locally
 python scripts/release_check.py
 ```
@@ -157,8 +170,8 @@ Output (100% local builds, including `SHA256SUMS.txt` checksum manifests):
 **Compilation succeeded, but packaging failed?** Reuse `dist/AniBase` without compiling again:
 
 ```bash
-python scripts/build_arch_linux.py v1.6.0 --package-existing --check
-python scripts/build_arch_linux.py v1.6.0 --package-existing
+python -m scripts.build_arch_linux v1.6.0 --package-existing --check
+python -m scripts.build_arch_linux v1.6.0 --package-existing
 ```
 
 | Option                                           | Purpose                                                                  |
