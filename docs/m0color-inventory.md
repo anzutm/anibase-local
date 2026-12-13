@@ -250,74 +250,6 @@ Seluruh nilai warna literal di luar definisi `--token:` dikelompokkan per file (
 | `#fcd34d` | `#fcd34d` | `static/css/player-redesign.css:2713` | `body.player-body .subtitle-renderer-notice` | 1 | Evaluasi → `--v2-*` / `color-mix()` |
 | `rgba(16, 185, 129, 0.42)` | `#125942` | `static/css/player-redesign.css:2807` | `body.player-body .toast-action-btn` | 1 | Evaluasi → `--v2-*` / `color-mix()` |
 
-### `static/css/samehadaku-downloader.css` (170 pemakaian)
-
-| Nilai Asli | Hex Efektif | Contoh `file:baris` | Konteks / Selector | Jumlah | Rekomendasi Token |
-| --- | --- | --- | --- | ---: | --- |
-| `#ffffff` | `#ffffff` | `static/css/samehadaku-downloader.css:141, static/css/samehadaku-downloader.css:203, static/css/samehadaku-downloader.css:251 (+27)` | `.samehadaku-provider-btn.active` | 30 | Ganti → `--v2-ink` |
-| `#f4f4f5` | `#f4f4f5` | `static/css/samehadaku-downloader.css:53, static/css/samehadaku-downloader.css:607, static/css/samehadaku-downloader.css:608 (+7)` | `.samehadaku-dialog` | 10 | Ganti → `--v2-ink` |
-| `rgba(255, 255, 255, 0.08)` | `#272727` | `static/css/samehadaku-downloader.css:250, static/css/samehadaku-downloader.css:469, static/css/samehadaku-downloader.css:666 (+4)` | `.samehadaku-close-btn:hover` | 7 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(255, 255, 255, 0.045)` | `#1f1f1f` | `static/css/samehadaku-downloader.css:658, static/css/samehadaku-downloader.css:744, static/css/samehadaku-downloader.css:807 (+4)` | `.samehadaku-series-card:hover` | 7 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(255, 255, 255, 0.11)` | `#2e2e2e` | `static/css/samehadaku-downloader.css:45, static/css/samehadaku-downloader.css:1131, static/css/samehadaku-downloader.css:1242 (+3)` | `.samehadaku-dialog` | 6 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(255, 255, 255, 0.12)` | `#303030` | `static/css/samehadaku-downloader.css:52, static/css/samehadaku-downloader.css:372, static/css/samehadaku-downloader.css:1091 (+3)` | `.samehadaku-dialog` | 6 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(244, 244, 245, 0.56)` | `#919192` | `static/css/samehadaku-downloader.css:127, static/css/samehadaku-downloader.css:915, static/css/samehadaku-downloader.css:945 (+3)` | `.samehadaku-provider-btn` | 6 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(255, 255, 255, 0.10)` | `#2c2c2c` | `static/css/samehadaku-downloader.css:225, static/css/samehadaku-downloader.css:318, static/css/samehadaku-downloader.css:742 (+3)` | `.samehadaku-header-sep` | 6 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(255, 255, 255, 0.04)` | `#1d1d1d` | `static/css/samehadaku-downloader.css:468, static/css/samehadaku-downloader.css:597, static/css/samehadaku-downloader.css:667 (+3)` | `.samehadaku-latest-thumb-wrap` | 6 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(255, 255, 255, 0.05)` | `#202020` | `static/css/samehadaku-downloader.css:773, static/css/samehadaku-downloader.css:1232, static/css/samehadaku-downloader.css:1489 (+2)` | `.samehadaku-tracker-group-head` | 5 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `#09090b` | `#09090b` | `static/css/samehadaku-downloader.css:609, static/css/samehadaku-downloader.css:896, static/css/samehadaku-downloader.css:1551 (+1)` | `.samehadaku-btn-download-ep:hover` | 4 | Ganti → `--v2-ink-dark` |
-| `rgba(244, 244, 245, 0.86)` | `#d5d5d6` | `static/css/samehadaku-downloader.css:852, static/css/samehadaku-downloader.css:1233, static/css/samehadaku-downloader.css:1255 (+1)` | `.samehadaku-tracker-row.is-compact .samehadaku-track` | 4 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(255, 255, 255, 0.06)` | `#222222` | `static/css/samehadaku-downloader.css:264, static/css/samehadaku-downloader.css:627, static/css/samehadaku-downloader.css:924` | `.samehadaku-search-row` | 3 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(244, 244, 245, 0.84)` | `#d0d0d1` | `static/css/samehadaku-downloader.css:321, static/css/samehadaku-downloader.css:745, static/css/samehadaku-downloader.css:1463` | `.samehadaku-search-row button` | 3 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(244, 244, 245, 0.94)` | `#e7e7e7` | `static/css/samehadaku-downloader.css:517, static/css/samehadaku-downloader.css:679, static/css/samehadaku-downloader.css:1417` | `.samehadaku-latest-title` | 3 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(255, 255, 255, 0.09)` | `#292929` | `static/css/samehadaku-downloader.css:114, static/css/samehadaku-downloader.css:595` | `.samehadaku-provider-tabs` | 2 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(244, 244, 245, 0.90)` | `#dedede` | `static/css/samehadaku-downloader.css:136, static/css/samehadaku-downloader.css:1539` | `.samehadaku-provider-btn:hover` | 2 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(244, 244, 245, 0.88)` | `#d9d9da` | `static/css/samehadaku-downloader.css:199, static/css/samehadaku-downloader.css:598` | `.samehadaku-modal-tab-btn:hover` | 2 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(244, 244, 245, 0.42)` | `#727272` | `static/css/samehadaku-downloader.css:274, static/css/samehadaku-downloader.css:793` | `.samehadaku-search-icon` | 2 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(255, 255, 255, 0.055)` | `#212121` | `static/css/samehadaku-downloader.css:320, static/css/samehadaku-downloader.css:647` | `.samehadaku-search-row button` | 2 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(255, 255, 255, 0.16)` | `#3a3a3a` | `static/css/samehadaku-downloader.css:343, static/css/samehadaku-downloader.css:351` | `.samehadaku-body` | 2 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(244, 244, 245, 0.72)` | `#b5b5b6` | `static/css/samehadaku-downloader.css:431, static/css/samehadaku-downloader.css:1752` | `.samehadaku-back-to-series` | 2 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(244, 244, 245, 0.68)` | `#acacad` | `static/css/samehadaku-downloader.css:572, static/css/samehadaku-downloader.css:1815` | `.samehadaku-badge-hevc` | 2 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(244, 244, 245, 0.5)` | `#848484` | `static/css/samehadaku-downloader.css:618, static/css/samehadaku-downloader.css:783` | `.samehadaku-btn-view-series` | 2 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `#f59e0b` | `#f59e0b` | `static/css/samehadaku-downloader.css:716, static/css/samehadaku-downloader.css:1787` | `.samehadaku-series-score .score-star` | 2 | Ganti → `--v2-accent` / `--v2-accent-bright` |
-| `rgba(244, 244, 245, 0.92)` | `#e2e2e3` | `static/css/samehadaku-downloader.css:841, static/css/samehadaku-downloader.css:1094` | `.samehadaku-tracker-row-title` | 2 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `#fca5a5` | `#fca5a5` | `static/css/samehadaku-downloader.css:950, static/css/samehadaku-downloader.css:1831` | `.samehadaku-tracker-row-remove:hover` | 2 | Evaluasi → `--v2-*` / `color-mix()` |
-| `rgba(244, 244, 245, 0.82)` | `#cccccc` | `static/css/samehadaku-downloader.css:1174, static/css/samehadaku-downloader.css:1659` | `.samehadaku-dd-option` | 2 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(255, 255, 255, 0.065)` | `#232323` | `static/css/samehadaku-downloader.css:1185, static/css/samehadaku-downloader.css:1626` | `.samehadaku-dd-option:hover` | 2 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `#4ade80` | `#4ade80` | `static/css/samehadaku-downloader.css:1436, static/css/samehadaku-downloader.css:1783` | `.samehadaku-ep-badge-local` | 2 | Evaluasi → `--v2-*` / `color-mix()` |
-| `rgba(255, 255, 255, 0.07)` | `#242424` | `static/css/samehadaku-downloader.css:1721, static/css/samehadaku-downloader.css:1751` | `.samehadaku-batch-tray-card` | 2 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(0, 0, 0, 0.78)` | `#040404` | `static/css/samehadaku-downloader.css:50` | `.samehadaku-dialog` | 1 | Ganti → `color-mix(in srgb, var(--v2-canvas) X%, transparent)` |
-| `rgba(0, 0, 0, 0.45)` | `#0b0b0b` | `static/css/samehadaku-downloader.css:51` | `.samehadaku-dialog` | 1 | Ganti → `color-mix(in srgb, var(--v2-canvas) X%, transparent)` |
-| `rgba(255, 255, 255, 0.035)` | `#1c1c1c` | `static/css/samehadaku-downloader.css:115` | `.samehadaku-provider-tabs` | 1 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(244, 244, 245, 0.52)` | `#888889` | `static/css/samehadaku-downloader.css:176` | `.samehadaku-modal-tab-btn` | 1 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(244, 244, 245, 0.54)` | `#8d8d8e` | `static/css/samehadaku-downloader.css:241` | `.samehadaku-close-btn` | 1 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(255, 255, 255, 0.14)` | `#353535` | `static/css/samehadaku-downloader.css:270` | `.samehadaku-search-row:focus-within` | 1 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(244, 244, 245, 0.34)` | `#606061` | `static/css/samehadaku-downloader.css:306` | `.samehadaku-search-row input::placeholder` | 1 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(244, 244, 245, 0.44)` | `#777777` | `static/css/samehadaku-downloader.css:420` | `.samehadaku-section-badge` | 1 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(244, 244, 245, 0.16)` | `#383838` | `static/css/samehadaku-downloader.css:483` | `.samehadaku-thumb-placeholder` | 1 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(244, 244, 245, 0.24)` | `#4a4a4a` | `static/css/samehadaku-downloader.css:564` | `.samehadaku-meta-dot` | 1 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(0, 0, 0, 0.40)` | `#0c0c0c` | `static/css/samehadaku-downloader.css:668` | `.samehadaku-series-thumb` | 1 | Ganti → `color-mix(in srgb, var(--v2-canvas) X%, transparent)` |
-| `rgba(244, 244, 245, 0.78)` | `#c3c3c4` | `static/css/samehadaku-downloader.css:712` | `.samehadaku-series-score` | 1 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(255, 255, 255, 0.032)` | `#1c1c1c` | `static/css/samehadaku-downloader.css:816` | `.samehadaku-tracker-row:hover` | 1 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(244, 244, 245, 0.28)` | `#535353` | `static/css/samehadaku-downloader.css:934` | `.samehadaku-tracker-row-remove` | 1 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-| `rgba(239, 68, 68, 0.16)` | `#371c1c` | `static/css/samehadaku-downloader.css:949` | `.samehadaku-tracker-row-remove:hover` | 1 | Evaluasi → `--v2-*` / `color-mix()` |
-| `rgba(255, 255, 255, 0.028)` | `#1b1b1b` | `static/css/samehadaku-downloader.css:1010` | `.samehadaku-batch-strip` | 1 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(255, 255, 255, 0.085)` | `#282828` | `static/css/samehadaku-downloader.css:1105` | `.samehadaku-dd.is-open .samehadaku-dd-trigger` | 1 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(255, 255, 255, 0.22)` | `#484848` | `static/css/samehadaku-downloader.css:1106` | `.samehadaku-dd.is-open .samehadaku-dd-trigger` | 1 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(11, 14, 19, 0.94)` | `#0c0e13` | `static/css/samehadaku-downloader.css:1128` | `.samehadaku-dd-menu` | 1 | Evaluasi → `--v2-*` / `color-mix()` |
-| `rgba(0, 0, 0, 0.8)` | `#040404` | `static/css/samehadaku-downloader.css:1133` | `.samehadaku-dd-menu` | 1 | Ganti → `color-mix(in srgb, var(--v2-canvas) X%, transparent)` |
-| `rgba(0, 0, 0, 0.48)` | `#0a0a0a` | `static/css/samehadaku-downloader.css:1134` | `.samehadaku-dd-menu` | 1 | Ganti → `color-mix(in srgb, var(--v2-canvas) X%, transparent)` |
-| `rgba(74, 222, 128, 0.24)` | `#21442e` | `static/css/samehadaku-downloader.css:1253` | `.samehadaku-all-synced-banner` | 1 | Evaluasi → `--v2-*` / `color-mix()` |
-| `rgba(74, 222, 128, 0.06)` | `#17201a` | `static/css/samehadaku-downloader.css:1254` | `.samehadaku-all-synced-banner` | 1 | Evaluasi → `--v2-*` / `color-mix()` |
-| `rgba(255, 255, 255, 0.24)` | `#4c4c4c` | `static/css/samehadaku-downloader.css:1316` | `.samehadaku-batch-checkbox-custom` | 1 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(255, 255, 255, 0.03)` | `#1b1b1b` | `static/css/samehadaku-downloader.css:1567` | `.samehadaku-fallback-box` | 1 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(7, 9, 13, 0.72)` | `#0b0c0f` | `static/css/samehadaku-downloader.css:1627` | `.samehadaku-downloads-tray` | 1 | Evaluasi → `--v2-*` / `color-mix()` |
-| `rgba(255, 255, 255, 0.15)` | `#373737` | `static/css/samehadaku-downloader.css:1711` | `#samehadakuTasksList` | 1 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `rgba(255, 255, 255, 0.025)` | `#1a1a1a` | `static/css/samehadaku-downloader.css:1722` | `.samehadaku-batch-tray-card` | 1 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `#f87171` | `#f87171` | `static/css/samehadaku-downloader.css:1791` | `.samehadaku-progress-bar-fill.error` | 1 | Evaluasi → `--v2-*` / `color-mix()` |
-| `rgba(14, 17, 21, 0.78)` | `#0f1215` | `static/css/samehadaku-downloader.css:1844` | `.samehadaku-ongoing-toast` | 1 | Evaluasi → `--v2-*` / `color-mix()` |
-| `rgba(0, 0, 0, 0.68)` | `#060606` | `static/css/samehadaku-downloader.css:1848` | `.samehadaku-ongoing-toast` | 1 | Ganti → `color-mix(in srgb, var(--v2-canvas) X%, transparent)` |
-| `rgba(244, 244, 245, 0.50)` | `#848484` | `static/css/samehadaku-downloader.css:1890` | `.samehadaku-toast-close` | 1 | Ganti → `color-mix(in srgb, var(--v2-ink) X%, transparent)` |
-
 ### `static/css/movies-redesign.css` (127 pemakaian)
 
 | Nilai Asli | Hex Efektif | Contoh `file:baris` | Konteks / Selector | Jumlah | Rekomendasi Token |
@@ -612,9 +544,6 @@ Seluruh nilai warna literal di luar definisi `--token:` dikelompokkan per file (
 | `rgba(255, 255, 255, .14)` | `#353535` | `static/css/topbar.css:195` | `#anibaseTopbar .home-micro-sep` | 1 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
 | `#090b0d` | `#090b0d` | `static/css/topbar.css:245` | `#anibaseTopbar .home-micro-notif-badge` | 1 | Evaluasi → `--v2-*` / `color-mix()` |
 | `#04101c` | `#04101c` | `static/css/topbar.css:247` | `#anibaseTopbar .home-micro-notif-badge` | 1 | Ganti → `--v2-ink-dark` |
-| `rgba(255, 255, 255, 0.14)` | `#353535` | `static/css/topbar.css:287` | `#anibaseTopbar .topbar-dl-ring-track` | 1 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
-| `#60a5fa` | `#60a5fa` | `static/css/topbar.css:322` | `#anibaseTopbar .home-micro-icon[data-samehadaku-trig` | 1 | Ganti → `--v2-accent` / `--v2-accent-bright` |
-| `rgba(74, 222, 128, 0.12)` | `#1a2c21` | `static/css/topbar.css:345` | `#anibaseTopbar .home-micro-icon[data-samehadaku-trig` | 1 | Evaluasi → `--v2-*` / `color-mix()` |
 | `rgba(255, 255, 255, .22)` | `#484848` | `static/css/topbar.css:386` | `#anibaseTopbar .home-micro-avatar` | 1 | Ganti → `--v2-glass-border` / `color-mix(--v2-ink)` |
 | `rgba(0, 0, 0, .78)` | `#040404` | `static/css/topbar.css:426` | `#anibaseTopbar .notification-panel` | 1 | Ganti → `color-mix(in srgb, var(--v2-canvas) X%, transparent)` |
 | `rgba(0, 0, 0, .45)` | `#0b0b0b` | `static/css/topbar.css:427` | `#anibaseTopbar .notification-panel` | 1 | Ganti → `color-mix(in srgb, var(--v2-canvas) X%, transparent)` |
@@ -871,18 +800,6 @@ Seluruh nilai warna literal di luar definisi `--token:` dikelompokkan per file (
 | `#3a2028` | `#3a2028` | `tray_ui.py:699` | `background: #3a2028;` | 1 | Pengecualian (ikon tray / jendela desktop native) |
 | `#4b2631` | `#4b2631` | `tray_ui.py:702` | `background: #4b2631;` | 1 | Pengecualian (ikon tray / jendela desktop native) |
 | `rgba(255, 255, 255, 0.15)` | `#373737` | `tray_ui.py:772` | `border: 1px solid rgba(255, 255, 255, 0.15);` | 1 | Pengecualian (ikon tray / jendela desktop native) |
-
-### `static/js/samehadaku-downloader.js` (13 pemakaian)
-
-| Nilai Asli | Hex Efektif | Contoh `file:baris` | Konteks / Selector | Jumlah | Rekomendasi Token |
-| --- | --- | --- | --- | ---: | --- |
-| `#f87171` | `#f87171` | `static/js/samehadaku-downloader.js:1395, static/js/samehadaku-downloader.js:1402, static/js/samehadaku-downloader.js:2039 (+1)` | `detailsDiv.innerHTML = `<span style="font-size:12px;` | 4 | Evaluasi → `--v2-*` / `color-mix()` |
-| `#ef4444` | `#ef4444` | `static/js/samehadaku-downloader.js:431, static/js/samehadaku-downloader.js:2122` | `<div class="samehadaku-status-box" style="${isError ` | 2 | Semantik error (standarkan ke `#f97316` agar kontras dgn Crimson Rose) |
-| `#4ade80` | `#4ade80` | `static/js/samehadaku-downloader.js:2027, static/js/samehadaku-downloader.js:2071` | `batchStatusText = `<span style="color:#4ade80; font-` | 2 | Evaluasi → `--v2-*` / `color-mix()` |
-| `#94a3b8` | `#94a3b8` | `static/js/samehadaku-downloader.js:2029, static/js/samehadaku-downloader.js:2108` | `batchStatusText = `<span style="color:var(--v2-muted` | 2 | Ganti → `--v2-muted` |
-| `#f4f4f5` | `#f4f4f5` | `static/js/samehadaku-downloader.js:787` | `<p style="font-size: 14.5px; font-weight: 600; color` | 1 | Ganti → `--v2-ink` |
-| `#fbbf24` | `#fbbf24` | `static/js/samehadaku-downloader.js:2091` | `statusLabel = `<span style="color:#fbbf24; font-weig` | 1 | Ganti → `--v2-accent` / `--v2-accent-bright` |
-| `#fb923c` | `#fb923c` | `static/js/samehadaku-downloader.js:2096` | `statusLabel = '<span style="color:#fb923c; font-weig` | 1 | Evaluasi → `--v2-*` / `color-mix()` |
 
 ### `static/css/support-pages.css` (11 pemakaian)
 
@@ -1148,19 +1065,19 @@ Klaster warna hex yang berdekatan secara visual namun ditulis terpisah di codeba
 | #10 | `#1a040a` (2×, `static/css/anime-redesign.css:60`), `#1a0c02` (2×, `static/css/anime-redesign.css:51`) | Ganti → `--v2-ink-dark` |
 | #11 | `#244273` (2×, `static/css/schedule-redesign.css:499`), `#1c3574` (1×, `static/css/core.css:701`), `#24406e` (1×, `static/css/schedule-redesign.css:579`) | Evaluasi → `--v2-*` / `color-mix()` |
 | #12 | `#1f2e50` (1×, `static/css/core.css:710`), `#2a3650` (1×, `tray_ui.py:691`) | Evaluasi → `--v2-*` / `color-mix()` |
-| #13 | `#21442e` (1×, `static/css/samehadaku-downloader.css:1253`), `#245134` (1×, `static/css/schedule-redesign.css:241`) | Evaluasi → `--v2-*` / `color-mix()` |
+| #13 | `#245134` (1×, `static/css/schedule-redesign.css:241`) | Evaluasi → `--v2-*` / `color-mix()` |
 | #14 | `#272727` (61×, `static/css/about.css:63`), `#2c2c2c` (61×, `static/css/about.css:226`), `#2e2e2e` (35×, `static/css/about.css:813`), `#242424` (18×, `static/css/about.css:275`), `#292929` (16×, `static/css/about.css:161`), `#282828` (6×, `static/css/about.css:786`) *(+3 lainnya)* | Evaluasi → `--v2-*` / `color-mix()` |
-| #15 | `#303030` (65×, `static/css/about.css:384`), `#353535` (32×, `static/css/anime-redesign.css:472`), `#3a3a3a` (11×, `static/css/core.css:507`), `#373737` (10×, `static/css/anime-redesign.css:1045`), `#333333` (6×, `static/css/about.css:198`), `#383838` (1×, `static/css/samehadaku-downloader.css:483`) | Evaluasi → `--v2-*` / `color-mix()` |
+| #15 | `#303030` (65×, `static/css/about.css:384`), `#353535` (32×, `static/css/anime-redesign.css:472`), `#3a3a3a` (11×, `static/css/core.css:507`), `#373737` (10×, `static/css/anime-redesign.css:1045`), `#333333` (6×, `static/css/about.css:198`) | Evaluasi → `--v2-*` / `color-mix()` |
 | #16 | `#371c1c` (2×, `static/css/anime-redesign.css:519`), `#331b1b` (1×, `static/css/player-redesign.css:2638`), `#3a2028` (1×, `tray_ui.py:699`) | Evaluasi → `--v2-*` / `color-mix()` |
 | #17 | `#3e3e3e` (8×, `static/css/anime-redesign.css:1782`), `#434343` (8×, `static/css/anime-redesign.css:554`), `#484848` (7×, `static/css/anime-not-found.css:158`), `#454546` (2×, `static/css/movies-redesign.css:1208`) | Evaluasi → `--v2-*` / `color-mix()` |
-| #18 | `#4c4c4c` (7×, `static/css/anime-redesign.css:593`), `#515151` (7×, `static/css/anime-redesign.css:513`), `#4a4a4a` (4×, `static/css/core.css:945`), `#4e4e4e` (1×, `static/css/core.css:1199`), `#535353` (1×, `static/css/samehadaku-downloader.css:934`) | Evaluasi → `--v2-*` / `color-mix()` |
+| #18 | `#4c4c4c` (7×, `static/css/anime-redesign.css:593`), `#515151` (7×, `static/css/anime-redesign.css:513`), `#4a4a4a` (4×, `static/css/core.css:945`), `#4e4e4e` (1×, `static/css/core.css:1199`) | Evaluasi → `--v2-*` / `color-mix()` |
 | #19 | `#565656` (8×, `static/css/anime-redesign.css:488`), `#5c5c5c` (3×, `static/css/anime-redesign.css:409`), `#5a5a5a` (2×, `static/css/core.css:1576`), `#51555d` (1×, `static/css/anime-redesign.css:1966`), `#575758` (1×, `static/css/anime-redesign.css:345`), `#595e67` (1×, `static/css/movies-redesign.css:1792`) *(+1 lainnya)* | Evaluasi → `--v2-*` / `color-mix()` |
 | #20 | `#606061` (4×, `static/css/core.css:1032`), `#656565` (3×, `static/css/schedule-redesign.css:132`), `#696969` (2×, `static/css/home.css:523`), `#5e646d` (1×, `static/css/movies-redesign.css:919`), `#646464` (1×, `static/css/core.css:1436`), `#69696a` (1×, `static/css/core.css:1291`) | Evaluasi → `--v2-*` / `color-mix()` |
 | #21 | `#777777` (9×, `static/css/core.css:999`), `#727272` (7×, `static/css/anime-not-found.css:111`), `#6e6e6e` (2×, `static/css/spotlight.css:201`) | Evaluasi → `--v2-*` / `color-mix()` |
 | #22 | `#6e7580` (3×, `static/css/anime-redesign.css:815`), `#7b7b7c` (3×, `static/css/schedule-redesign.css:527`), `#6f7890` (1×, `tray_ui.py:694`), `#737a86` (1×, `static/css/player-redesign.css:1977`), `#767d8a` (1×, `static/css/anime-redesign.css:1982`), `#7b7b7b` (1×, `static/css/home.css:436`) | Evaluasi → `--v2-*` / `color-mix()` |
 | #23 | `#848484` (16×, `static/css/core.css:1189`), `#78808d` (8×, `static/css/anime-redesign.css:675`), `#808080` (2×, `static/css/topbar.css:641`), `#7a8697` (1×, `static/css/about.css:755`), `#7b8390` (1×, `static/css/movies-redesign.css:765`), `#7d899a` (1×, `static/css/about.css:250`) *(+1 lainnya)* | Evaluasi → `--v2-*` / `color-mix()` |
 | #24 | `#919192` (15×, `static/css/core.css:965`), `#888889` (5×, `static/css/anime-redesign.css:705`), `#8d8d8e` (4×, `static/css/anime-redesign.css:906`), `#838b9a` (2×, `static/css/movies-redesign.css:518`), `#868e9d` (1×, `static/css/home.css:949`), `#8a8a8a` (1×, `static/css/support-pages.css:138`) | Evaluasi → `--v2-*` / `color-mix()` |
-| #25 | `#98a2b3` (18×, `static/css/anime-redesign.css:19`), `#94a3b8` (2×, `static/js/samehadaku-downloader.js:2029`), `#8fa0c0` (1×, `tray_ui.py:658`), `#9ba8c7` (1×, `tray_ui.py:671`) | Ganti → `--v2-muted` |
+| #25 | `#98a2b3` (18×, `static/css/anime-redesign.css:19`), `#8fa0c0` (1×, `tray_ui.py:658`), `#9ba8c7` (1×, `tray_ui.py:671`) | Ganti → `--v2-muted` |
 | #26 | `#969696` (4×, `static/css/anime-not-found.css:100`), `#989898` (1×, `static/css/movies-redesign.css:631`), `#9f9fa0` (1×, `static/css/movies-redesign.css:1806`) | Evaluasi → `--v2-*` / `color-mix()` |
 | #27 | `#acacad` (8×, `static/css/anime-redesign.css:871`), `#a8a8a9` (4×, `static/css/anime-not-found.css:70`), `#a2b8ac` (1×, `static/css/core.css:445`), `#a6aeb8` (1×, `static/css/about.css:304`), `#afafaf` (1×, `static/css/player-redesign.css:517`) | Evaluasi → `--v2-*` / `color-mix()` |
 | #28 | `#a8b2c4` (1×, `static/css/support-pages.css:6`), `#aeb6c0` (1×, `static/css/about.css:581`) | Evaluasi → `--v2-*` / `color-mix()` |

@@ -205,7 +205,7 @@ Cache-busters currently in `templates/index.html`: `home.css?v=118` (line 8), `h
 | `tests/test_image_lcp_cls.py::test_airing_countdown_paused_on_visibility_hidden` | Countdown visibility logic | PASS after reading `static/js/home.js` |
 | `tests/test_image_lcp_cls.py::test_style_css_optimizations` | Partly Home CSS | FAIL on stale `core.css` font path; Home assertions pass (pre-existing) |
 
-Pre-existing failures outside Home scope (do not silently “fix” as part of this plan): `test_anime_detail_template_lcp_and_cls`, `test_movies_template_lcp_and_cls`, `test_anime_detail_template_no_random_cache_buster`, plus the stale copy/import assertions in `test_watch_history`, `test_samehadaku`, and the `test_desktop` import (`build_arch_linux`).
+Pre-existing failures outside Home scope (do not silently “fix” as part of this plan): `test_anime_detail_template_lcp_and_cls`, `test_movies_template_lcp_and_cls`, `test_anime_detail_template_no_random_cache_buster`, plus the stale copy/import assertions in `test_watch_history` and the `test_desktop` import (`build_arch_linux`).
 
 ### Gaps
 
