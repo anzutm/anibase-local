@@ -158,7 +158,8 @@ DOWNLOAD_TEMP_EXTENSIONS = (
 THEME_PRESETS = {
     "dark-blue",
     "dark-orange",
-    "dark-green"
+    "dark-green",
+    "dark-rose"
 }
 
 # Shortcut Definitions
@@ -229,7 +230,7 @@ SHORTCUT_DEFINITIONS = [
                 "id": "previous_episode",
                 "label": "Previous Episode",
                 "description": "Switch immediately to previous episode",
-                "default": "Shift+P",
+                "default": "Shift+B",
             },
             {
                 "id": "next_episode",
@@ -299,7 +300,7 @@ SHORTCUT_DEFINITIONS = [
                 "id": "aniskip",
                 "label": "Skip Intro / Outro",
                 "description": "Skip anime opening or ending when detected",
-                "default": "s",
+                "default": "Shift+S",
             },
             {
                 "id": "screenshot",
@@ -337,6 +338,7 @@ PROVIDER_REQUEST_STATE_LOCK = threading.RLock()
 ANILIST_RECOVERY_LOCK = threading.RLock()
 LIBRARY_OBSERVER_LOCK = threading.RLock()
 LIBRARY_SYNC_LOCK = threading.Lock()
+LIBRARY_SYNC_PENDING_LOCK = threading.RLock()
 SETUP_SYNC_STATE_LOCK = threading.Lock()
 LIBRARY_SYNC_DEBOUNCE_LOCK = threading.RLock()
 AUTO_IMPORT_THREAD_LOCK = threading.RLock()
@@ -362,6 +364,7 @@ ANIME_PATHS = []
 MOVIE_PATH = ""
 VLC_PATH = ""
 DISCORD_RPC_ENABLED = True
+DEFAULT_DISCORD_CLIENT_ID = "1551254908127281202"
 DISCORD_CLIENT_ID = ""
 DISCORD_TIMER_MODE = "remaining"
 RPC_CONNECTION_STATUS = "idle"
@@ -402,6 +405,8 @@ SETUP_SYNC_STATE = {
 }
 LIBRARY_SYNC_TIMERS = {}
 LIBRARY_SYNC_ACTIVE_THREADS = set()
+LIBRARY_SYNC_PENDING_ANIMES = set()
+LIBRARY_SYNC_PENDING_DRAIN_THREAD = None
 AUTO_IMPORT_THREAD = None
 AUTO_IMPORT_FILE_STATE = {}
 AUTO_IMPORT_LOG_STATE = {}

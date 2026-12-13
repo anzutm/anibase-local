@@ -1,11 +1,38 @@
+import os
+import tempfile
 import unittest
 from unittest.mock import patch
 import requests
+from anibase import constants as _constants
+from anibase import db as _db
 from anibase.web import create_app
 
 
 class SpotlightSearchApiTests(unittest.TestCase):
     def setUp(self):
+        self.tmp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp_dir.cleanup)
+        self.library_dir = os.path.join(self.tmp_dir.name, "library")
+        self.movies_dir = os.path.join(self.tmp_dir.name, "movies")
+        os.makedirs(os.path.join(self.library_dir, "Frieren"), exist_ok=True)
+        os.makedirs(self.movies_dir, exist_ok=True)
+        self.db_path = os.path.join(self.tmp_dir.name, "library.db")
+        self.settings_path = os.path.join(self.tmp_dir.name, "settings.json")
+
+        self._orig_constants = {
+            "USER_DATA_DIR": _constants.USER_DATA_DIR,
+            "DB_PATH": _constants.DB_PATH,
+            "SETTINGS_FILE": _constants.SETTINGS_FILE,
+            "ANIME_PATHS": list(_constants.ANIME_PATHS),
+            "MOVIE_PATH": _constants.MOVIE_PATH,
+        }
+        _constants.USER_DATA_DIR = self.tmp_dir.name
+        _constants.DB_PATH = self.db_path
+        _constants.SETTINGS_FILE = self.settings_path
+        _constants.ANIME_PATHS = [self.library_dir]
+        _constants.MOVIE_PATH = self.movies_dir
+        _db.init_db()
+
         self.req_patcher = patch("requests.get", side_effect=requests.RequestException("No network in tests"))
         self.req_patcher.start()
         self.setup_patcher = patch("anibase.web.helpers.is_setup_complete", return_value=True)
@@ -17,6 +44,8 @@ class SpotlightSearchApiTests(unittest.TestCase):
     def tearDown(self):
         self.setup_patcher.stop()
         self.req_patcher.stop()
+        for key, value in self._orig_constants.items():
+            setattr(_constants, key, value)
 
     def test_spotlight_empty_query_returns_library_and_actions(self):
         response = self.client.get("/api/search/spotlight")
@@ -51,16 +80,16 @@ class SpotlightSearchApiTests(unittest.TestCase):
 
     def test_spotlight_templates_and_assets_integrated(self):
         import os
-        from build_arch_linux import REQUIRED_ASSETS
+        from scripts.build_arch_linux import REQUIRED_ASSETS
         project_root = os.path.dirname(os.path.dirname(__file__))
 
         self.assertTrue(os.path.exists(os.path.join(project_root, "templates", "_spotlight.html")))
-        self.assertTrue(os.path.exists(os.path.join(project_root, "static", "spotlight.css")))
-        self.assertTrue(os.path.exists(os.path.join(project_root, "static", "spotlight.js")))
+        self.assertTrue(os.path.exists(os.path.join(project_root, "static", "css/spotlight.css")))
+        self.assertTrue(os.path.exists(os.path.join(project_root, "static", "js/spotlight.js")))
 
         self.assertIn("templates/_spotlight.html", REQUIRED_ASSETS)
-        self.assertIn("static/spotlight.css", REQUIRED_ASSETS)
-        self.assertIn("static/spotlight.js", REQUIRED_ASSETS)
+        self.assertIn("static/css/spotlight.css", REQUIRED_ASSETS)
+        self.assertIn("static/js/spotlight.js", REQUIRED_ASSETS)
 
         # Check base.html renders spotlight
         resp = self.client.get("/")

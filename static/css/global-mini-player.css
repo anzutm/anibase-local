@@ -1,0 +1,393 @@
+/* ==========================================================================
+   AniBase v2 — Global Persistent Floating Mini Player
+   Unobstructed Cinema Stage · Floating Smoked-Glass Control Dock
+   100% Theme-Token Driven (--v2-accent*)
+   ========================================================================== */
+
+.global-mini-player {
+    --gmp-dock-bg: rgba(8, 10, 14, 0.72);
+    --gmp-pill-bg: rgba(8, 10, 14, 0.62);
+    --gmp-border: rgba(255, 255, 255, 0.11);
+    --gmp-border-hover: rgba(255, 255, 255, 0.2);
+    --gmp-ink: #f4f4f5;
+    --gmp-muted: rgba(244, 244, 245, 0.68);
+    --gmp-accent: var(--v2-accent, #3b82f6);
+    --gmp-accent-border: var(--v2-accent-border, rgba(59, 130, 246, 0.35));
+
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 392px;
+    aspect-ratio: 16 / 9;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 32px);
+    background: var(--v2-canvas);
+    border: 1px solid var(--gmp-border);
+    border-radius: 16px;
+    box-shadow:
+        0 26px 64px rgba(0, 0, 0, 0.78),
+        0 6px 20px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    overflow: clip;
+    isolation: isolate;
+    z-index: 99999;
+    user-select: none;
+    font-family: 'Neue Montreal', var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
+    animation: globalMiniFloatIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    transition:
+        transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 0.2s ease,
+        box-shadow 0.24s ease,
+        border-color 0.24s ease,
+        width 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Always enforce HTML hidden attribute on container, controls, and SVG icons */
+.global-mini-player[hidden],
+.global-mini-player [hidden],
+.global-mini-player svg[hidden] {
+    display: none !important;
+}
+
+.global-mini-player:hover {
+    border-color: var(--gmp-border-hover);
+    box-shadow:
+        0 30px 72px rgba(0, 0, 0, 0.86),
+        0 8px 24px rgba(0, 0, 0, 0.54),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.global-mini-player.is-large {
+    width: 492px;
+}
+
+.global-mini-player.is-dragging {
+    transition: none !important;
+    cursor: grabbing !important;
+    border-color: var(--gmp-accent-border) !important;
+    box-shadow:
+        0 34px 78px rgba(0, 0, 0, 0.92),
+        0 0 0 1px var(--gmp-accent-border) !important;
+}
+
+.global-mini-player.is-hiding {
+    transform: translateY(16px) scale(0.95);
+    opacity: 0;
+    pointer-events: none;
+}
+
+@keyframes globalMiniFloatIn {
+    from {
+        transform: translateY(18px) scale(0.95);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+}
+
+.global-mini-video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    background: var(--v2-canvas);
+    border-radius: inherit;
+}
+
+/* ---------- Unobstructed Floating Overlay ---------- */
+
+.global-mini-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 10;
+    opacity: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    cursor: pointer;
+    transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.global-mini-player:hover .global-mini-overlay,
+.global-mini-player:focus-within .global-mini-overlay,
+.global-mini-overlay.is-paused {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* ---------- Top Bar: Editorial Title & Unified Glass Window Pill ---------- */
+
+.global-mini-topbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 11px 22px 13px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--v2-canvas) 84%, transparent) 0%, color-mix(in srgb, var(--v2-canvas) 34%, transparent) 60%, transparent 100%);
+    cursor: grab;
+    transform: translateY(-4px);
+    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.global-mini-player:hover .global-mini-topbar,
+.global-mini-player:focus-within .global-mini-topbar,
+.global-mini-overlay.is-paused .global-mini-topbar {
+    transform: translateY(0);
+}
+
+.global-mini-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+    padding-top: 1px;
+}
+
+.global-mini-title {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--gmp-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+
+.global-mini-badge {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    font-size: 9.5px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.085em;
+    color: var(--gmp-muted);
+    line-height: 1.25;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.global-mini-badge:empty {
+    display: none;
+}
+
+/* Unified frosted glass window pill (Expand | Close) matching AniBase topbar */
+.global-mini-actions {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--gmp-pill-bg);
+    -webkit-backdrop-filter: blur(16px) saturate(145%);
+    backdrop-filter: blur(16px) saturate(145%);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    flex-shrink: 0;
+}
+
+.global-mini-actions-sep {
+    width: 1px;
+    height: 12px;
+    background: rgba(255, 255, 255, 0.12);
+    flex-shrink: 0;
+}
+
+.global-mini-win-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.78);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.global-mini-win-btn:hover {
+    background: rgba(255, 255, 255, 0.11);
+    color: #ffffff;
+}
+
+.global-mini-win-btn.global-mini-close-btn:hover {
+    background: rgba(239, 68, 68, 0.24);
+    color: #fecaca;
+}
+
+/* ---------- Bottom Floating Smoked-Glass Control Dock ---------- */
+
+.global-mini-bottom-bar {
+    padding: 0 10px 10px;
+    cursor: default;
+    transform: translateY(6px);
+    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.global-mini-player:hover .global-mini-bottom-bar,
+.global-mini-player:focus-within .global-mini-bottom-bar,
+.global-mini-overlay.is-paused .global-mini-bottom-bar {
+    transform: translateY(0);
+}
+
+.global-mini-dock {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 8px 11px 7px;
+    border-radius: 12px;
+    background: var(--gmp-dock-bg);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    backdrop-filter: blur(22px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow:
+        0 12px 30px rgba(0, 0, 0, 0.56),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Slim Cinema Scrubber inside the Dock */
+.global-mini-progress-track {
+    position: relative;
+    width: 100%;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    overflow: visible;
+    cursor: pointer;
+    transition: height 0.14s ease, background 0.14s ease;
+}
+
+.global-mini-progress-track::before {
+    content: "";
+    position: absolute;
+    inset: -7px 0;
+}
+
+.global-mini-progress-track:hover {
+    height: 4px;
+    background: rgba(255, 255, 255, 0.28);
+}
+
+.global-mini-progress-fill {
+    position: relative;
+    width: 0%;
+    height: 100%;
+    background: #f4f4f5;
+    border-radius: 999px;
+    transition: width 0.1s linear;
+}
+
+.global-mini-progress-fill::after {
+    content: "";
+    position: absolute;
+    right: -4.5px;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 1.5px solid var(--gmp-accent);
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+    transform: translateY(-50%) scale(0);
+    opacity: 0;
+    transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s ease;
+    pointer-events: none;
+}
+
+.global-mini-progress-track:hover .global-mini-progress-fill::after,
+.global-mini-dock:hover .global-mini-progress-fill::after {
+    transform: translateY(-50%) scale(1);
+    opacity: 1;
+}
+
+/* Dock Controls Row */
+.global-mini-dock-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.global-mini-transport {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.global-mini-ctrl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: rgba(244, 244, 245, 0.78);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.global-mini-ctrl-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+.global-mini-ctrl-btn:active {
+    transform: scale(0.92);
+}
+
+/* Primary Play/Pause micro-circle inside dock */
+.global-mini-ctrl-btn.global-mini-play-btn {
+    width: 26px;
+    height: 26px;
+    margin: 0 2px;
+    background: #f4f4f5;
+    color: #090b0f;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+
+.global-mini-ctrl-btn.global-mini-play-btn:hover {
+    background: #ffffff;
+    color: var(--v2-canvas);
+    transform: scale(1.06);
+}
+
+.global-mini-ctrl-btn.global-mini-mute-btn {
+    margin-left: 3px;
+}
+
+.global-mini-play-svg {
+    transform: translateX(0.8px);
+}
+
+.global-mini-time {
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    color: rgba(244, 244, 245, 0.78);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 600px) {
+    .global-mini-player {
+        bottom: 16px;
+        right: 16px;
+        width: 316px;
+        border-radius: 14px;
+    }
+}

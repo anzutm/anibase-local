@@ -26,10 +26,10 @@ class ImageLcpClsTestCase(unittest.TestCase):
         with open('templates/anime.html', 'r', encoding='utf-8') as f:
             content = f.read()
 
-        # Local font declaration with swap
+        # Local font declaration (block prevents FOUT during v2 transitions)
         self.assertIn('@font-face', content)
-        self.assertIn('font-display: swap;', content)
-        self.assertIn('InterVariable.woff2', content)
+        self.assertTrue('font-display: block;' in content or 'font-display: swap;' in content)
+        self.assertIn('NeueMontreal-Regular.otf', content)
 
         # Hero preload
         self.assertIn('<link rel="preload" as="image"', content)
@@ -53,11 +53,13 @@ class ImageLcpClsTestCase(unittest.TestCase):
         self.assertIn('<link rel="preload" as="image"', content)
         self.assertIn('featured_movies[0].banner', content)
 
-        # Hero backdrop
-        self.assertIn('fetchpriority="high" decoding="async"', content)
+        # Hero backdrop high priority
+        self.assertIn('fetchpriority="high"', content)
+        self.assertIn('decoding="sync"', content)
 
-        # Movie library grid cards
-        self.assertIn('width="220" height="330"', content)
+        # Movie library still frames have explicit dimensions for CLS prevention
+        self.assertIn('width="960"', content)
+        self.assertIn('height="360"', content)
 
     def test_external_anime_template_lcp_and_cls(self):
         with open('templates/external_anime.html', 'r', encoding='utf-8') as f:
@@ -68,11 +70,11 @@ class ImageLcpClsTestCase(unittest.TestCase):
         self.assertIn('anime.banner or anime.poster', content)
 
         # Hero backdrop shouldn't be lazy
-        self.assertNotIn('<img class="ext-backdrop-img" src="{{ anime.banner }}" alt="" loading="lazy">', content)
-        self.assertIn('<img class="ext-backdrop-img" src="{{ anime.banner }}" alt="" fetchpriority="high" decoding="async">', content)
+        self.assertNotIn('<img id="extHeroBackdropImg" class="ext-backdrop-img" src="{{ anime.banner }}" alt="" loading="lazy">', content)
+        self.assertIn('class="ext-backdrop-img" src="{{ anime.banner }}" alt="" fetchpriority="high" decoding="async"', content)
 
     def test_style_css_optimizations(self):
-        with open('static/style.css', 'r', encoding='utf-8') as f:
+        with open('static/css/core.css', 'r', encoding='utf-8') as f:
             content = f.read()
 
         # No blocking external font @import
@@ -81,8 +83,8 @@ class ImageLcpClsTestCase(unittest.TestCase):
 
         # Local typography @font-face declared
         self.assertIn('@font-face', content)
-        self.assertIn("src: url('vendor/subtitles-octopus/InterVariable.woff2')", content)
-        self.assertIn('font-display: swap;', content)
+        self.assertIn("src: url('../fonts/neue-montreal/NeueMontreal-Regular.otf')", content)
+        self.assertTrue('font-display: block;' in content or 'font-display: swap;' in content)
 
         # Aspect ratios defined
         self.assertIn('aspect-ratio: 2 / 3;', content)
@@ -93,55 +95,55 @@ class ImageLcpClsTestCase(unittest.TestCase):
             with open(template, 'r', encoding='utf-8') as f:
                 content = f.read()
             self.assertIn('as="font"', content, f"Missing font preload in {template}")
-            self.assertIn('InterVariable.woff2', content, f"Missing InterVariable font preload in {template}")
+            self.assertIn('NeueMontreal-Regular.otf', content, f"Missing NeueMontreal font preload in {template}")
 
     def test_no_duplicate_font_face_in_external_css(self):
-        with open('static/external-anime.css', 'r', encoding='utf-8') as f:
+        with open('static/css/external-anime.css', 'r', encoding='utf-8') as f:
             content = f.read()
         self.assertNotIn('@font-face', content)
 
     def test_mobile_glass_and_card_rendering_throttled(self):
-        with open('static/style.css', 'r', encoding='utf-8') as f:
+        with open('static/css/core.css', 'r', encoding='utf-8') as f:
             style_css = f.read()
         self.assertIn('@media (max-width: 768px), (hover: none)', style_css)
         self.assertIn('--glass: blur(6px) saturate(120%);', style_css)
         self.assertIn('--glass: none;', style_css)
         self.assertIn('content-visibility: auto;', style_css)
 
-        with open('static/home.css', 'r', encoding='utf-8') as f:
+        with open('static/css/home.css', 'r', encoding='utf-8') as f:
             home_css = f.read()
         self.assertIn('content-visibility: auto;', home_css)
         self.assertIn('contain-intrinsic-size: auto 330px;', home_css)
         self.assertIn('@media (hover: none), (pointer: coarse), (max-width: 768px)', home_css)
 
-        with open('static/anime-redesign.css', 'r', encoding='utf-8') as f:
+        with open('static/css/anime-redesign.css', 'r', encoding='utf-8') as f:
             anime_css = f.read()
         self.assertIn('content-visibility: auto;', anime_css)
         self.assertIn('contain-intrinsic-size: auto 240px;', anime_css)
 
-        with open('static/movies-redesign.css', 'r', encoding='utf-8') as f:
+        with open('static/css/movies-redesign.css', 'r', encoding='utf-8') as f:
             movies_css = f.read()
         self.assertIn('content-visibility: auto;', movies_css)
         self.assertIn('contain-intrinsic-size: auto 330px;', movies_css)
 
     def test_mobile_motion_throttled_in_js(self):
-        with open('static/home-motion.js', 'r', encoding='utf-8') as f:
+        with open('static/js/home-motion.js', 'r', encoding='utf-8') as f:
             home_js = f.read()
         self.assertIn('const isMobile = matchMedia', home_js)
         self.assertIn('if (!element || reduced.matches || isMobile || document.hidden || !element.animate) return;', home_js)
         self.assertIn('window.addEventListener(\'scroll\'', home_js)
 
-        with open('static/movies.js', 'r', encoding='utf-8') as f:
+        with open('static/js/movies.js', 'r', encoding='utf-8') as f:
             movies_js = f.read()
         self.assertIn('IntersectionObserver', movies_js)
         self.assertIn('window.addEventListener(\'scroll\'', movies_js)
         self.assertIn('document.addEventListener(\'visibilitychange\'', movies_js)
 
     def test_airing_countdown_paused_on_visibility_hidden(self):
-        with open('templates/index.html', 'r', encoding='utf-8') as f:
-            index_html = f.read()
-        self.assertIn('document.addEventListener(\'visibilitychange\'', index_html)
-        self.assertIn('stopHomeAiringTimer()', index_html)
+        with open('static/js/home.js', 'r', encoding='utf-8') as f:
+            index_js = f.read()
+        self.assertIn('document.addEventListener(\'visibilitychange\'', index_js)
+        self.assertIn('stopHomeAiringTimer()', index_js)
 
         with open('templates/anime.html', 'r', encoding='utf-8') as f:
             anime_html = f.read()

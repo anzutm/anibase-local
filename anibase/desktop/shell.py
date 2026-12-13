@@ -172,11 +172,21 @@ class DesktopApi:
         threading.Thread(target=_action, daemon=True).start()
 
     def open_external(self, url):
-        """Open external URL in the user's default browser."""
+        """Open external HTTP(S) URL in the user's default browser."""
         try:
-            webbrowser.open(str(url))
+            from urllib.parse import urlparse
+            cleaned = str(url or "").strip()
+            if not cleaned or any(ord(ch) < 32 for ch in cleaned):
+                app_log("DesktopApi.open_external rejected empty or control-char URL.", "WARN")
+                return False
+            parsed = urlparse(cleaned)
+            if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+                app_log(f"DesktopApi.open_external rejected disallowed URL scheme: {parsed.scheme!r}", "WARN")
+                return False
+            webbrowser.open(cleaned)
+            return True
         except Exception:
-            pass
+            return False
 
     def zoom_in(self):
         return adjust_desktop_zoom_step(1)
@@ -320,9 +330,17 @@ def _is_windows_window_minimized(hwnd=None):
 def get_windows_startup_command() -> str:
     """Returns the executable command line for Windows startup."""
     import sys
-    from anibase.utils import get_application_dir
+    from anibase.utils import get_application_dir, is_windows_portable_install
     if getattr(sys, "frozen", False):
         return f'"{sys.executable}"'
+
+    if is_windows_portable_install():
+        portable_exe = os.environ.get("ANIBASE_PORTABLE_EXE", "").strip()
+        if portable_exe and os.path.isfile(portable_exe):
+            return f'"{portable_exe}"'
+        candidate_exe = os.path.join(get_application_dir(), "AniBase.exe")
+        if os.path.isfile(candidate_exe):
+            return f'"{candidate_exe}"'
 
     py_dir = os.path.dirname(sys.executable)
     pythonw = os.path.join(py_dir, "pythonw.exe")
@@ -400,7 +418,7 @@ def _get_linux_icon_path() -> str:
     try:
         from anibase.utils import get_resource_dir
         res_dir = get_resource_dir()
-        for candidate in ("favicon.ico", "arcana.jpg", "logo_transparent_cropped.png"):
+        for candidate in ("favicon.ico", "img/arcana.jpg"):
             icon = os.path.join(res_dir, "static", candidate)
             if os.path.isfile(icon):
                 return icon
@@ -1653,7 +1671,7 @@ def create_desktop_window(url):
         x=_window_state["x"],
         y=_window_state["y"],
         min_size=(960, 600),
-        background_color="#080b12",
+        background_color="#141414",
         zoomable=True,
     )
     desktop_api._window = desktop_window

@@ -25,18 +25,18 @@ Browse, press play, and pick up right where you left off.
 
 ## Preview
 
-![AniBase Home — your private screening room](assets/screenshots/Home.png)
+![AniBase Home — your private screening room](static/assets/v1/Home.png)
 
 <details>
 <summary><strong>Inside the library: movies, series, player & profile</strong></summary>
 
 | Cinema & Movies | Explore the story |
 | :---: | :---: |
-| ![Anime Movies](assets/screenshots/AnimeMovies.png) | ![Anime detail](assets/screenshots/Anime.png) |
+| ![Anime Movies](static/assets/v1/AnimeMovies.png) | ![Anime detail](static/assets/v1/Anime.png) |
 
 | Enjoy the episode | MyAnimeList Profile |
 | :---: | :---: |
-| ![Player](assets/screenshots/Player.png) | ![Profile](assets/screenshots/Profile.png) |
+| ![Player](static/assets/v1/Player.png) | ![Profile](static/assets/v1/Profile.png) |
 
 </details>
 
@@ -79,7 +79,7 @@ Set `ANIBASE_USE_PROJECT_RUNTIME=1` before launching to use project-local develo
 ## Run from source
 
 <details>
-<summary><strong>Developer setup · Python 3.12</strong></summary>
+<summary><strong>Developer setup · Python 3.10+ (release build: 3.12.x)</strong></summary>
 
 ### On Linux (CachyOS / Arch / GNOME)
 
@@ -90,15 +90,13 @@ Install recommended system packages:
 sudo pacman -S --needed python python-pip ffmpeg vlc mpv webkit2gtk-4.1 python-gobject zenity libnotify gnome-shell-extension-appindicator
 ```
 
-See [docs/cachyos-gnome-testing-guide.md](docs/cachyos-gnome-testing-guide.md) for full step-by-step documentation, GNOME Shell AppIndicator configuration, and manual feature verification checklists.
-
 Clone and run the automated setup script:
 
 ```bash
 git clone https://github.com/anzutm/anibase-local.git
 cd anibase-local
-chmod +x setup_dev.sh run_tray.sh run_server.sh
-./setup_dev.sh
+chmod +x scripts/setup_dev.sh run_tray.sh run_server.sh
+./scripts/setup_dev.sh
 ```
 
 Launch AniBase:
@@ -116,12 +114,12 @@ Launch AniBase:
 ```powershell
 git clone https://github.com/anzutm/anibase-local.git
 cd anibase-local
-powershell -ExecutionPolicy Bypass -File .\setup_dev.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\setup_dev.ps1
 .\.venv\Scripts\Activate.ps1
 python tray_ui.py
 ```
 
-The setup script installs dependencies and checks FFmpeg/FFprobe. Recreate an existing virtual environment if it uses another Python version. Use `python main.py` to run only the web server.
+The setup script installs dependencies and checks FFmpeg/FFprobe. On Linux, development works with Python 3.10+ and the system PyGObject (the tray app needs it); release packaging requires exactly Python 3.12.x. On Windows, setup requires Python 3.12.x. Use `python main.py` to run only the web server.
 
 </details>
 
@@ -130,33 +128,33 @@ The setup script installs dependencies and checks FFmpeg/FFprobe. Recreate an ex
 <details>
 <summary><strong>Build, validate & recover a package</strong></summary>
 
-Use the development environment above with PyInstaller **6.11+ (below 7)** and FFmpeg/FFprobe on `PATH`. Build on the target operating system.
+Use the development environment above with Python **3.12.x**, PyInstaller **6.11+ (below 7)**, and FFmpeg/FFprobe on `PATH`. Build on the target operating system.
 
 ```powershell
-python build_arch_linux.py --check
-python build_arch_linux.py v1.5.7           # build Arch Linux folder + ZIP
-python build_windows.py v1.5.7              # build standalone Windows AniBase.exe ZIP locally
-python release_check.py
+python scripts/build_arch_linux.py --check
+python scripts/build_arch_linux.py v1.5.7           # build Arch Linux folder + ZIP
+python scripts/build_windows.py v1.5.7              # build standalone Windows AniBase.exe ZIP locally
+python scripts/release_check.py
 ```
 
 Replace `v1.5.7` with your version (or omit it to use `APP_VERSION`). `--check` validates prerequisites without creating output. The release checker inspects the latest executable release; launch it and test playback before distributing.
 
 Output:
-- **Arch Linux** (`build_arch_linux.py`): `releases/AniBase v<version>/` + `releases/AniBase-<version>-arch-linux-x86_64.zip`
-- **Windows** (`build_windows.py`): `releases/AniBase-<version>-win64.zip` (berisi binary native `AniBase.exe` + Python 3.12 Embeddable + FFmpeg/FFprobe)
+- **Arch Linux** (`scripts/build_arch_linux.py`): `releases/AniBase v<version>/` + `releases/AniBase-<version>-arch-linux-x86_64.zip`
+- **Windows** (`scripts/build_windows.py`): `releases/AniBase-<version>-win64.zip` (berisi binary native `AniBase.exe` + Python 3.12 Embeddable + FFmpeg/FFprobe)
 
 **Compilation succeeded, but packaging failed?** Reuse `dist/AniBase` without compiling again:
 
 ```powershell
-python build_arch_linux.py v1.5.7 --package-existing --check
-python build_arch_linux.py v1.5.7 --package-existing
+python scripts/build_arch_linux.py v1.5.7 --package-existing --check
+python scripts/build_arch_linux.py v1.5.7 --package-existing
 ```
 
 | Option | Purpose |
 | :--- | :--- |
 | `--source-only` | Create a source folder; the destination needs Python and FFmpeg/FFprobe. |
 | `--keep-temp` | Retain compilation output. `--package-existing` always preserves `dist`. |
-| `python release_check.py --project-only` | Check source and unit tests without a built release. |
+| `python scripts/release_check.py --project-only` | Check source and unit tests without a built release. |
 
 Choose one of `--exe-only`, `--source-only`, or `--package-existing`. Without a mode, failed executable builds fall back to source. Failed packaging retains staging output at the path reported in the terminal.
 

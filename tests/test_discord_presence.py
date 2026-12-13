@@ -167,6 +167,14 @@ class DiscordPresenceTests(unittest.TestCase):
                 cards = main.build_settings_status_cards(settings, diagnostics)
                 self.assertEqual(next(c for c in cards if c['label'] == 'Discord')['text'], expected)
 
+    def test_settings_health_uses_default_discord_client_id_when_custom_is_empty(self):
+        cards = main.build_settings_status_cards(
+            {'discord_rpc_enabled': True, 'discord_client_id': ''},
+            {'vlc': {'status': 'available', 'message': 'Available'}},
+        )
+        discord_card = next(card for card in cards if card['label'] == 'Discord')
+        self.assertNotEqual(discord_card['text'], 'Needs Client ID')
+
     def test_invalid_timing_is_rejected(self):
         with self.assertRaises(ValueError):
             main.accept_discord_presence_event(dict(session='a', sequence=1,
@@ -212,7 +220,11 @@ class DiscordPresenceBrowserTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get('ANIBASE_BROWSER_TESTS') == '1', 'Opt-in browser test')
     def test_only_playback_publishes_and_lifecycle_is_ordered(self):
         from playwright.sync_api import sync_playwright
-        with sync_playwright() as p, p.chromium.launch(channel='msedge', headless=True) as browser:
+        launch_kwargs = {"headless": True}
+        pw_channel = os.environ.get("PLAYWRIGHT_CHANNEL", "").strip()
+        if pw_channel:
+            launch_kwargs["channel"] = pw_channel
+        with sync_playwright() as p, p.chromium.launch(**launch_kwargs) as browser:
             page = browser.new_page()
             page.set_content('<video id="video"></video>')
             page.evaluate('''() => {
@@ -223,7 +235,7 @@ class DiscordPresenceBrowserTests(unittest.TestCase):
                     return {ok:true};
                 };
             }''')
-            page.add_script_tag(path=str(Path(__file__).resolve().parents[1] / 'static/discord-presence.js'))
+            page.add_script_tag(path=str(Path(__file__).resolve().parents[1] / 'static/js/discord-presence.js'))
             page.evaluate('''() => {
                 const video = document.querySelector('video');
                 new AniBaseDiscordPresence(video, () => ({title:'Film', label:'Movie'}));

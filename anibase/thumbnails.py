@@ -105,15 +105,44 @@ def get_thumbnail_cache_path(video_path):
     )
 
 
-def get_thumbnail_result(video_path):
-    thumbnail_path = get_thumbnail_cache_path(video_path)
+_FATAL_FRAME_STATUSES = frozenset({
+    "busy",
+    "shutting_down",
+    "ffmpeg_unavailable",
+    "timeout",
+    "error",
+})
+_MAX_FRAME_SEEK_ATTEMPTS = 6
 
-    if is_valid_cache_file(thumbnail_path):
+
+def _is_frame_cache_current(video_path, output_path):
+    """Ensure cached thumbnail/hero frame exists and is not older than the source video file."""
+    if not is_valid_cache_file(output_path):
+        return False
+    try:
+        if video_path and os.path.isfile(video_path):
+            if os.path.getmtime(video_path) > os.path.getmtime(output_path) + 1e-6:
+                return False
+    except OSError:
+        pass
+    return True
+
+
+def _generate_video_frame_result(
+    video_path,
+    output_path,
+    kind,
+    label,
+    scale_filter,
+    seek_points_fn,
+    start_log_message,
+):
+    if _is_frame_cache_current(video_path, output_path):
         return make_media_generation_result(
             True,
-            thumbnail_path,
+            output_path,
             "cached",
-            "Thumbnail cache found."
+            f"{label} cache found."
         )
 
     fingerprint = media_source_fingerprint(video_path)
@@ -125,50 +154,49 @@ def get_thumbnail_result(video_path):
             "Media source was not found."
         )
 
-    failure_key = ("thumbnail", thumbnail_path, fingerprint)
+    failure_key = (kind, output_path, fingerprint)
     cached_failure = get_ffmpeg_failure_cache(failure_key)
     if cached_failure:
         return cached_failure
 
-    lock = acquire_ffmpeg_media_lock(("thumbnail", thumbnail_path))
+    lock = acquire_ffmpeg_media_lock((kind, output_path))
     if lock is None:
-        result = make_media_generation_result(
+        return make_media_generation_result(
             False,
             "",
             "busy",
-            "Thumbnail generation is already running."
+            f"{label} generation is already running."
         )
-        return result
 
     last_error = None
     last_status = "failed"
     temp_path = ""
 
     try:
-        if is_valid_cache_file(thumbnail_path):
+        if _is_frame_cache_current(video_path, output_path):
             return make_media_generation_result(
                 True,
-                thumbnail_path,
+                output_path,
                 "cached",
-                "Thumbnail cache found."
+                f"{label} cache found."
             )
 
         cached_failure = get_ffmpeg_failure_cache(failure_key)
         if cached_failure:
             return cached_failure
 
-        os.makedirs(os.path.dirname(thumbnail_path), exist_ok=True)
-        seek_points = get_thumbnail_seek_points(video_path)
-        app_log(f"Starting thumbnail generation for {os.path.basename(video_path)}", "INFO")
+        os.makedirs(os.path.dirname(output_path), exist_ok=True)
+        seek_points = list(seek_points_fn())[:_MAX_FRAME_SEEK_ATTEMPTS]
+        app_log(start_log_message, "INFO")
 
         for seek_point in seek_points:
-            temp_path = temporary_media_cache_path(thumbnail_path, ".jpg")
+            temp_path = temporary_media_cache_path(output_path, ".jpg")
             cmd = [
                 "ffmpeg", "-y", "-threads", "1",
                 "-ss", format_timestamp(seek_point),
                 "-i", video_path,
                 "-frames:v", "1",
-                "-vf", "scale=640:-2:force_original_aspect_ratio=decrease",
+                "-vf", scale_filter,
                 "-filter_threads", "1",
                 "-threads", "1",
                 "-q:v", "2",
@@ -179,45 +207,58 @@ def get_thumbnail_result(video_path):
                 timeout=_constants.THUMBNAIL_GENERATION_TIMEOUT_SECONDS
             )
 
-            if result["ok"] and is_valid_cache_file(temp_path):
-                os.replace(temp_path, thumbnail_path)
+            if result.get("ok") and is_valid_cache_file(temp_path):
+                os.replace(temp_path, output_path)
                 clear_ffmpeg_failure_cache(failure_key)
                 return make_media_generation_result(
                     True,
-                    thumbnail_path,
+                    output_path,
                     "generated",
-                    "Thumbnail generated."
+                    f"{label} generated."
                 )
 
-            last_error = result["message"]
-            last_status = result["status"]
+            last_error = result.get("message") or last_error
+            last_status = result.get("status") or last_status
             remove_file_quietly(temp_path)
 
-            if result["status"] in {"busy", "shutting_down", "ffmpeg_unavailable", "timeout", "error"}:
+            if last_status in _FATAL_FRAME_STATUSES:
                 break
 
         if last_error:
-            app_log(f"Thumbnail generation failed for {os.path.basename(video_path)}: {last_error}", "WARN")
+            app_log(f"{label} generation failed for {os.path.basename(video_path)}: {last_error}", "WARN")
         else:
-            app_log(f"Thumbnail generation failed for {os.path.basename(video_path)}", "WARN")
+            app_log(f"{label} generation failed for {os.path.basename(video_path)}", "WARN")
 
     except Exception as e:
-        app_log(f"Thumbnail generation error: {e}", "ERROR")
-        last_error = "Thumbnail generation failed."
+        app_log(f"{label} generation error: {e}", "ERROR")
+        last_error = f"{label} generation failed."
         last_status = "error"
     finally:
         remove_file_quietly(temp_path)
-        release_ffmpeg_media_lock(("thumbnail", thumbnail_path), lock)
+        release_ffmpeg_media_lock((kind, output_path), lock)
 
     result = make_media_generation_result(
         False,
         "",
         last_status,
-        last_error or "Thumbnail was not generated."
+        last_error or f"{label} was not generated."
     )
     if result["status"] not in {"busy", "shutting_down"}:
         set_ffmpeg_failure_cache(failure_key, result)
     return result
+
+
+def get_thumbnail_result(video_path):
+    thumbnail_path = get_thumbnail_cache_path(video_path)
+    return _generate_video_frame_result(
+        video_path=video_path,
+        output_path=thumbnail_path,
+        kind="thumbnail",
+        label="Thumbnail",
+        scale_filter="scale=640:-2:force_original_aspect_ratio=decrease",
+        seek_points_fn=lambda: get_thumbnail_seek_points(video_path),
+        start_log_message=f"Starting thumbnail generation for {os.path.basename(video_path)}",
+    )
 
 
 def get_thumbnail(video_path):
@@ -226,6 +267,55 @@ def get_thumbnail(video_path):
         return result.get("path")
 
     return None
+
+
+def get_hero_frame_seek_points(video_path, variant=0):
+    slot = int(variant) % 4 if isinstance(variant, int) else 0
+    # Variant 0 matches the exact episode card thumbnail timestamp (20%) at full HD resolution
+    if slot == 0:
+        return get_thumbnail_seek_points(video_path)
+
+    duration_seconds = get_video_duration_seconds(video_path)
+    if duration_seconds <= 0:
+        defaults = [90, 180, 300, 45, 15, 3, 0]
+        return defaults[slot:] + defaults[:slot]
+
+    fractions = (0.20, 0.44, 0.64, 0.14)
+    rotated = fractions[slot:] + fractions[:slot]
+    candidates = [int(duration_seconds * frac) for frac in rotated] + [60, 30, 10, 3, 1, 0]
+
+    seek_points = []
+    for point in candidates:
+        if 0 <= point < max(1, duration_seconds - 1) and point not in seek_points:
+            seek_points.append(point)
+
+    return seek_points or [0]
+
+
+def get_hero_frame_cache_path(video_path, variant=0):
+    slot = int(variant) % 4 if isinstance(variant, int) else 0
+    filename = hashlib.md5(
+        video_path.encode("utf-8")
+    ).hexdigest() + f"_hero_v2_s{slot}"
+
+    return os.path.join(
+        _constants.THUMBNAIL_CACHE,
+        filename + ".jpg"
+    )
+
+
+def get_hero_frame_result(video_path, variant=0):
+    slot = int(variant) % 4 if isinstance(variant, int) else 0
+    frame_path = get_hero_frame_cache_path(video_path, variant=slot)
+    return _generate_video_frame_result(
+        video_path=video_path,
+        output_path=frame_path,
+        kind="hero_frame",
+        label="Hero frame",
+        scale_filter="scale=1920:-2:force_original_aspect_ratio=decrease",
+        seek_points_fn=lambda: get_hero_frame_seek_points(video_path, variant=slot),
+        start_log_message=f"Starting HD hero frame generation for {os.path.basename(video_path)} (scene {slot})",
+    )
 
 
 def seek_preview_identity(video_path):

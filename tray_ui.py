@@ -30,7 +30,6 @@ if os.name != "nt":
         os.environ.setdefault("QT_QPA_PLATFORM", "wayland;xcb")
 
 
-APP_HOST = "0.0.0.0"
 APP_PORT = 5000
 APP_URL = f"http://127.0.0.1:{APP_PORT}/"
 INSTANCE_MUTEX_NAME = "Local\\AniBaseSingleInstance"
@@ -263,10 +262,23 @@ def get_bind_host():
     return "127.0.0.1"
 
 
+flask_ready_event = threading.Event()
+flask_startup_error = None
+
+
+def request_tray_shutdown():
+    """Signal the tray runtime to exit gracefully without hard TerminateProcess on Windows."""
+    try:
+        _sigterm_event.set()
+    except Exception:
+        pass
+
+
 def run_flask():
-    global flask_server
+    global flask_server, flask_startup_error
     from werkzeug.serving import make_server
 
+    flask_startup_error = None
     try:
         flask_server = make_server(
             host=get_bind_host(),
@@ -274,8 +286,11 @@ def run_flask():
             app=app,
             threaded=True,
         )
+        flask_ready_event.set()
         flask_server.serve_forever()
     except Exception as error:
+        flask_startup_error = str(error)
+        flask_ready_event.set()
         if callable(app_log):
             app_log(f"Flask server failed on port {APP_PORT}: {error}", "ERROR")
         fallback_log(f"Flask server failed on port {APP_PORT}: {error}")
@@ -302,12 +317,21 @@ def shutdown_flask_server():
 def start_background_services():
     global flask_thread, scanner_thread, sync_thread
 
+    flask_ready_event.clear()
     flask_thread = threading.Thread(
         target=run_flask,
         name="tray-server",
         daemon=True,
     )
     flask_thread.start()
+    flask_ready_event.wait(timeout=3.0)
+    if flask_startup_error:
+        if callable(app_log):
+            app_log(
+                f"Background server did not bind port {APP_PORT}: {flask_startup_error}",
+                "ERROR",
+            )
+        fallback_log(f"Background server did not bind port {APP_PORT}: {flask_startup_error}")
 
     scanner_thread = threading.Thread(
         target=start_scanner,
@@ -337,7 +361,7 @@ def start_background_services():
 
 
 def get_icon_path():
-    for candidate in ("favicon.ico", "arcana.jpg", "logo_transparent_cropped.png"):
+    for candidate in ("favicon.ico", "img/arcana.jpg"):
         candidate_path = os.path.join(RESOURCE_DIR, "static", candidate)
         if os.path.exists(candidate_path):
             return candidate_path
@@ -641,7 +665,7 @@ def run_qt_tray(helper_mode=False):
 
             self.setStyleSheet("""
                 QFrame#PopupShell {
-                    background: #10131c;
+                    background: #141414;
                     border: 1px solid rgba(255, 255, 255, 0.10);
                     border-radius: 16px;
                 }
@@ -692,7 +716,7 @@ def run_qt_tray(helper_mode=False):
                 }
                 QPushButton:disabled {
                     color: #6f7890;
-                    background: #171b26;
+                    background: #1c1c1e;
                 }
                 QPushButton#ExitButton {
                     color: #ffd5d8;
@@ -767,7 +791,7 @@ def run_qt_tray(helper_mode=False):
             self.context_menu = QMenu()
             self.context_menu.setStyleSheet("""
                 QMenu {
-                    background-color: #10131c;
+                    background-color: #141414;
                     color: #eef3ff;
                     border: 1px solid rgba(255, 255, 255, 0.15);
                     border-radius: 8px;
@@ -1039,7 +1063,7 @@ def _get_tray_png_icon_path():
             res_dir = ""
 
     if res_dir:
-        for candidate in ("logo_transparent_cropped.png", "arcana.jpg"):
+        for candidate in ("img/arcana.jpg",):
             candidate_path = os.path.join(res_dir, "static", candidate)
             if os.path.isfile(candidate_path):
                 return candidate_path

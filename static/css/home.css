@@ -1,0 +1,2356 @@
+/* Home Cinematic Dark Glassmorphism Design System.
+ * NOTE: Does NOT style .topbar (managed strictly by topbar.css).
+ * Scoped cleanly to .home-page without touching player, detail, or subpages.
+ */
+
+html:has(body.home-page),
+body.home-page {
+    --home-canvas: var(--v2-canvas);
+    --home-surface: var(--v2-surface);
+    --home-glass-bg: var(--v2-glass-bg);
+    --home-glass-bg-strong: var(--v2-glass-bg-strong);
+    --home-glass-blur: blur(12px);
+    --home-glass-border: 1px solid var(--v2-glass-border);
+    --home-muted: var(--v2-muted);
+    --home-line: var(--v2-glass-border);
+    --home-ink: var(--v2-ink);
+    --home-accent: var(--v2-accent);
+    --home-accent-bright: var(--v2-accent-bright);
+    --home-accent-border: var(--v2-accent-border);
+    --home-completed-dot: var(--v2-accent-bright);
+    --home-danger: #f97316;
+    --home-cta-hover-bg: var(--v2-accent-bright);
+    --home-cta-hover-ink: var(--v2-ink-dark);
+    --home-font-display: var(--font-sans);
+    --home-font-mono: var(--font-sans);
+    background: var(--v2-canvas) !important;
+    background-image: none !important;
+    color: var(--v2-ink);
+    overflow-x: clip;
+}
+
+body.home-page {
+    padding: 0;
+}
+
+.home-page main {
+    padding: 0;
+    background: var(--home-canvas);
+}
+
+/* Subtle SVG Film Grain Overlay unifying Hero & Scatter */
+.home-page .home-film-grain {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: .025;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+}
+
+.home-page :is(a, button, input):focus-visible {
+    outline: 2px solid var(--home-accent);
+    outline-offset: 3px;
+}
+
+/* ============================================================================
+   Act 1: Japanese Avant-Garde Editorial 4-Layer Parallax Hero
+   ============================================================================ */
+
+.home-page .parallax {
+    position: relative;
+    width: 100%;
+    background: var(--v2-canvas);
+    overflow-x: clip;
+}
+
+.home-page .parallax__header.home-spotlight {
+    position: relative;
+    width: 100%;
+    max-width: none;
+    height: 550px;
+    min-height: 550px;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--v2-canvas);
+    overflow: hidden;
+    contain: layout paint;
+}
+
+.home-page .parallax__visuals {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.home-page .parallax__black-line-overflow {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: var(--v2-canvas);
+    z-index: 6;
+    pointer-events: none;
+}
+
+.home-page .parallax__layers {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.home-page .parallax__layer {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+}
+
+/* Layer 1 (35%): Full-Bleed Widescreen Anime Banner Backdrop (minimal overscan to keep 1900x400 banners sharp) */
+.home-page .parallax__layer--backdrop {
+    inset: -3% 0 0%;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.home-page .parallax__backdrop-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .85s ease, visibility 0s linear .85s;
+}
+
+.home-page .parallax__backdrop-slide.active {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+}
+
+.home-page .parallax__layer--backdrop .home-spotlight-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 28%;
+    filter: saturate(1.04) brightness(.78) contrast(1.05);
+    transform: scale(1.02);
+    transition: transform 1.2s cubic-bezier(.16, 1, .3, 1), filter .85s ease;
+    will-change: transform;
+}
+
+.home-page .parallax__backdrop-slide.active .home-spotlight-image {
+    transform: scale(1);
+    filter: saturate(1.08) brightness(.86) contrast(1.05);
+}
+
+/* Asymmetric Editorial Scrim: dark bottom & bottom-left corner, open & bright artwork in center-top/right */
+.home-page .parallax__layer--backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 66% 76% at 14% 94%, color-mix(in srgb, var(--v2-canvas) 92%, transparent) 0%, color-mix(in srgb, var(--v2-canvas) 58%, transparent) 42%, color-mix(in srgb, var(--v2-canvas) 0%, transparent) 76%),
+        linear-gradient(180deg, color-mix(in srgb, var(--v2-canvas) 46%, transparent) 0%, color-mix(in srgb, var(--v2-canvas) 0%, transparent) 24%, color-mix(in srgb, var(--v2-canvas) 0%, transparent) 48%, color-mix(in srgb, var(--v2-canvas) 64%, transparent) 80%, var(--v2-canvas) 100%);
+    z-index: 2;
+}
+
+.home-page .parallax__backdrop-fallback {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 52% 48% at 22% 76%, color-mix(in srgb, var(--home-accent) 12%, transparent), transparent 68%),
+        var(--v2-canvas);
+}
+
+/* Layer 2 (55%): Editorial Upper-Right Translucent Index Mark */
+.home-page .parallax__layer--midground {
+    z-index: 2;
+    pointer-events: none;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 74px clamp(24px, 4.5vw, 64px) 0;
+}
+
+.home-page .parallax__index-mark {
+    position: absolute;
+    font-family: var(--home-font-display);
+    font-size: clamp(110px, 15vw, 200px);
+    font-weight: 800;
+    line-height: .84;
+    letter-spacing: -.05em;
+    color: rgba(244, 244, 245, .025);
+    -webkit-text-stroke: 1px rgba(244, 244, 245, .065);
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(0, 14px, 0);
+    transition: opacity .8s ease, transform .95s cubic-bezier(.16, 1, .3, 1), visibility 0s linear .8s;
+}
+
+.home-page .parallax__index-mark.active {
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0);
+    transition-delay: 0s;
+}
+
+/* Layer 3 (40%): Asymmetric Bottom-Left Editorial Title & Actions */
+.home-page .parallax__layer--title {
+    z-index: 6;
+    pointer-events: none;
+}
+
+.home-page .parallax__center-shell {
+    width: 100%;
+    height: 100%;
+    padding: 78px clamp(24px, 4.5vw, 64px) clamp(28px, 4vh, 44px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 32px;
+    pointer-events: none;
+}
+
+.home-page .parallax__spotlight-stack {
+    position: relative;
+    width: min(650px, calc(100% - 270px));
+    max-width: 100%;
+    display: grid;
+    align-items: end;
+    justify-items: start;
+    pointer-events: auto;
+}
+
+.home-page .parallax__spotlight-stack .home-spotlight-slide {
+    grid-area: 1 / 1;
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-start;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .65s ease, visibility 0s linear .65s;
+}
+
+.home-page .parallax__spotlight-stack .home-spotlight-slide.active {
+    z-index: 1;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: 0s;
+}
+
+.home-page .home-spotlight-copy,
+.home-page .parallax__empty-copy {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    text-align: left;
+    pointer-events: auto;
+}
+
+.home-page .home-spotlight-copy > * {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+    transition: opacity .45s ease, transform .65s cubic-bezier(.16, 1, .3, 1);
+}
+
+.home-page .home-spotlight-slide.active .home-spotlight-copy > * {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+}
+
+/* Plain Editorial Mono Eyebrow (no pill/capsule container) */
+.home-page .home-feature-label {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    font-family: var(--home-font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: rgba(244, 244, 245, .88);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, .75);
+}
+
+.home-page .home-feature-label i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--home-accent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-accent) 75%, transparent);
+    flex-shrink: 0;
+}
+
+.home-page .home-feature-label span {
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+}
+
+.home-page .home-feature-label .home-feature-slash {
+    color: rgba(244, 244, 245, .32);
+    font-weight: 400;
+}
+
+.home-page .home-spotlight-copy :is(h1, h2),
+.home-page .parallax__empty-copy h1 {
+    max-width: 100%;
+    margin: 12px 0 11px;
+    font-family: var(--home-font-display);
+    font-size: clamp(32px, 4.3vw, 60px);
+    font-weight: 800;
+    line-height: .97;
+    letter-spacing: -.032em;
+    color: var(--home-ink);
+    background: transparent;
+    text-wrap: balance;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, .55);
+    overflow: visible;
+    transition-delay: .05s;
+}
+
+.home-page .home-spotlight-meta {
+    max-width: 580px;
+    margin: 0;
+    font-family: var(--home-font-mono);
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--v2-ink) 86%, transparent);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: .01em;
+    line-height: 1.5;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, .75);
+    transition-delay: .1s;
+}
+
+.home-page .home-spotlight-rating,
+.home-page .card-rating {
+    font-weight: 600;
+    color: var(--v2-accent-bright);
+}
+
+.home-page .home-meta-sep {
+    margin: 0 5px;
+    opacity: .55;
+}
+
+.home-page .home-play-icon {
+    fill: currentColor;
+    stroke: none;
+    width: 13px;
+    height: 13px;
+}
+
+.home-page .home-hero-actions,
+.home-page .home-spotlight-slide.active .home-hero-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+    opacity: 1;
+    transform: none;
+    transition: none;
+}
+
+/* Soft Editorial Pill CTAs */
+.home-page .home-primary-action {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    min-height: 40px;
+    font-family: var(--home-font-display);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    text-decoration: none;
+    box-shadow: 0 12px 28px -10px rgba(0, 0, 0, .72);
+}
+
+.home-page .home-primary-action:not(.v2-flow-btn) {
+    gap: 10px;
+    padding: 0 22px;
+    border-radius: 999px;
+    border: 1px solid var(--v2-ink);
+    background: var(--v2-ink);
+    color: var(--v2-ink-dark);
+    transition: background-color .22s ease, border-color .22s ease, color .22s ease, transform .22s cubic-bezier(.16, 1, .3, 1), box-shadow .22s ease;
+}
+
+.home-page .home-primary-action .home-action-arrow,
+.home-page .home-secondary-action .home-action-arrow {
+    display: inline-block;
+    transition: transform .22s cubic-bezier(.16, 1, .3, 1);
+}
+
+.home-page .home-primary-action:not(.v2-flow-btn):hover {
+    background: var(--home-cta-hover-bg);
+    border-color: var(--home-cta-hover-bg);
+    color: var(--home-cta-hover-ink);
+    transform: translateY(-1px);
+    box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--home-cta-hover-bg) 52%, transparent);
+}
+
+.home-page .home-primary-action:hover .home-action-arrow {
+    transform: translateX(3px);
+}
+
+.home-page .home-secondary-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .2);
+    background: color-mix(in srgb, var(--v2-surface) 40%, transparent);
+    color: var(--home-ink);
+    font-family: var(--home-font-display);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: -.01em;
+    text-transform: none;
+    text-decoration: none;
+    transition: border-color .2s ease, background-color .2s ease, color .2s ease, transform .2s ease;
+}
+
+.home-page .home-secondary-action:hover {
+    border-color: rgba(255, 255, 255, .44);
+    background: rgba(255, 255, 255, .08);
+    color: var(--v2-ink);
+    transform: translateY(-1px);
+}
+
+.home-page .home-secondary-action:hover .home-action-arrow {
+    transform: translateY(2px);
+}
+
+/* Layer 4: Multi-Stop Horizon Fade into Scatter Canvas */
+.home-page .parallax__layer--foreground {
+    z-index: 4;
+    pointer-events: none;
+}
+
+.home-page .parallax__foreground-glow {
+    position: absolute;
+    inset: auto -10% -24px -10%;
+    height: 120px;
+    background: radial-gradient(ellipse 52% 100% at 50% 100%, color-mix(in srgb, var(--home-accent) 5%, transparent), transparent 72%);
+    opacity: .75;
+}
+
+.home-page .parallax__fade {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 150px;
+    z-index: 5;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--v2-canvas) 0%, transparent) 0%,
+        color-mix(in srgb, var(--v2-canvas) 24%, transparent) 30%,
+        color-mix(in srgb, var(--v2-canvas) 74%, transparent) 68%,
+        var(--home-canvas) 100%
+    );
+}
+
+/* Bottom-Right Soft-Rounded Film-Strip Thumbnail Switcher */
+.home-page .home-spotlight-pagination {
+    position: absolute;
+    right: clamp(24px, 4.5vw, 64px);
+    bottom: clamp(28px, 4vh, 44px);
+    left: auto;
+    transform: none;
+    z-index: 9;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    background: var(--v2-glass-bg);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .68), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+
+.home-page .home-spotlight-pagination .dot {
+    position: relative;
+    width: 34px;
+    height: 48px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 7px;
+    background: var(--v2-surface);
+    overflow: hidden;
+    cursor: pointer;
+    opacity: .44;
+    transform: none;
+    transition: opacity .24s ease, border-color .24s ease, transform .24s cubic-bezier(.16, 1, .3, 1);
+}
+
+.home-page .home-spotlight-pagination .dot img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+.home-page .home-spotlight-pagination .dot:hover {
+    opacity: .84;
+    border-color: rgba(255, 255, 255, .32);
+}
+
+.home-page .home-spotlight-pagination .dot.active {
+    opacity: 1;
+    border-color: rgba(255, 255, 255, .36);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .72);
+}
+
+.home-page .home-spotlight-pagination .dot::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 2px;
+    background: rgba(255, 255, 255, .18);
+    opacity: 0;
+}
+
+.home-page .home-spotlight-pagination .dot.active::after {
+    opacity: 1;
+}
+
+.home-motion-ready .home-spotlight-pagination .dot.active::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 2px;
+    background: var(--home-accent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-accent) 70%, transparent);
+    transform: scaleX(var(--slide-progress, 0));
+    transform-origin: left;
+    z-index: 2;
+}
+
+/* ============================================================================
+   Act 2: Full-Viewport 16:9 Scatter Canvas & macOS Floating Bottom Dock
+   ============================================================================ */
+
+.home-page .parallax__content {
+    position: relative;
+    z-index: 7;
+    background: var(--home-canvas);
+    margin-top: -32px;
+    padding: 12px 0 0;
+}
+
+.home-page .index-section-panel {
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    isolation: auto;
+}
+
+.home-page #homeCollectionSection {
+    position: relative;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    animation: none !important;
+    transform: none !important;
+}
+
+.home-page .index-section-panel::before,
+.home-page .index-section-panel::after {
+    display: none;
+}
+
+/* Transient Home status message (resume removal failures, etc.) */
+
+.home-page .home-toast {
+    bottom: 96px;
+    max-width: min(420px, calc(100vw - 32px));
+    text-align: center;
+}
+
+.home-page .home-toast .toast-icon {
+    display: none;
+}
+
+.home-page .home-toast.is-error {
+    border-color: color-mix(in srgb, var(--home-danger) 55%, transparent);
+    color: color-mix(in srgb, var(--v2-ink) 92%, var(--home-danger));
+}
+
+.home-page .home-toast.is-error .toast-icon {
+    display: inline-flex;
+    color: var(--home-danger);
+}
+
+/* macOS-Style Floating Bottom-Center Dock (strictly visible inside Gallery area) */
+
+.home-page .home-dock-anchor {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    z-index: 55;
+    display: flex;
+    justify-content: center;
+    transform: translate3d(-50%, 28px, 0);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .28s ease, transform .36s cubic-bezier(.16, 1, .3, 1), visibility 0s linear .28s;
+}
+
+.home-page .home-dock-anchor.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(-50%, 0, 0);
+    transition-delay: 0s;
+}
+
+.home-page .home-dock {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100vw - 24px);
+    padding: 5px 7px;
+    border-radius: 999px;
+    pointer-events: none;
+}
+
+.home-page .home-dock::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    border: var(--home-glass-border);
+    background: var(--home-glass-bg);
+    backdrop-filter: var(--home-glass-blur);
+    -webkit-backdrop-filter: var(--home-glass-blur);
+    box-shadow:
+        0 20px 52px rgba(0, 0, 0, .82),
+        inset 0 1px 0 rgba(255, 255, 255, .08);
+    pointer-events: none;
+}
+
+.home-page .home-dock-anchor.is-visible .home-dock {
+    pointer-events: auto;
+}
+
+.home-page .home-dock-segment {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 34px;
+    padding: 2px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .04);
+}
+
+.home-page .home-dock-seg-indicator {
+    position: absolute;
+    top: 2px;
+    left: 0;
+    z-index: 0;
+    height: 30px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .12);
+    border: 1px solid rgba(255, 255, 255, .15);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+    transition: transform .34s cubic-bezier(.22, 1, .36, 1), width .34s cubic-bezier(.22, 1, .36, 1), opacity .2s ease;
+    will-change: transform, width;
+}
+
+.home-page .home-dock-segment.has-indicator .home-dock-seg-indicator {
+    opacity: 1;
+}
+
+.home-page .home-dock-segment.is-measuring .home-dock-seg-indicator {
+    transition: none;
+}
+
+.home-page .home-dock-seg-btn {
+    position: relative;
+    z-index: 1;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(244, 244, 245, .66);
+    font-family: var(--home-font-display);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -.005em;
+    text-transform: none;
+    cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.home-page .home-dock-seg-btn:hover {
+    color: var(--v2-ink);
+}
+
+.home-page .home-dock-seg-btn.active {
+    background: rgba(255, 255, 255, .12);
+    border-color: rgba(255, 255, 255, .15);
+    color: var(--v2-ink);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1);
+}
+
+.home-page .home-dock-segment.has-indicator .home-dock-seg-btn.active {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.home-page .home-dock-sep {
+    width: 1px;
+    height: 18px;
+    background: rgba(255, 255, 255, .11);
+    flex-shrink: 0;
+}
+
+.home-page .home-dock-menu-wrap,
+.home-page .home-dock-refresh-wrap,
+.home-page .home-dock-actions-group {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.home-page .home-dock-actions-group {
+    gap: 4px;
+}
+
+.home-page .home-dock-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 13px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(244, 244, 245, .84);
+    font-family: var(--home-font-display);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -.005em;
+    text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.home-page .home-dock-btn:hover {
+    background: rgba(255, 255, 255, .07);
+    color: var(--v2-ink);
+}
+
+.home-page .home-dock-menu-wrap.open .home-dock-btn {
+    background: rgba(255, 255, 255, .12);
+    border-color: rgba(255, 255, 255, .15);
+    color: var(--v2-ink);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1);
+}
+
+.home-page .home-dock-btn--accent {
+    background: var(--v2-ink);
+    border-color: var(--v2-ink);
+    color: var(--v2-ink-dark);
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .42);
+}
+
+.home-page .home-dock-btn--accent:hover {
+    background: var(--home-cta-hover-bg);
+    border-color: var(--home-cta-hover-bg);
+    color: var(--home-cta-hover-ink);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--home-cta-hover-bg) 42%, transparent);
+}
+
+.home-page .home-dock-caret {
+    flex-shrink: 0;
+    opacity: .6;
+    transform: rotate(180deg);
+    transition: transform .2s ease;
+}
+
+.home-page .home-dock-menu-wrap.open .home-dock-caret {
+    transform: rotate(0deg);
+}
+
+.home-page .home-dock-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--home-accent);
+    color: var(--v2-ink-dark);
+    font-family: var(--home-font-mono);
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 1;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--home-accent) 45%, transparent);
+    font-variant-numeric: tabular-nums;
+}
+
+.home-page .home-dock-badge[hidden],
+.home-page .home-dock-pop-reset[hidden],
+.home-page .home-dock-btn[hidden] {
+    display: none !important;
+}
+
+.home-page .home-dock-scatter-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.home-page .home-dock-scatter-group[hidden] {
+    display: none !important;
+}
+
+.home-page .home-dock-icon-btn {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(244, 244, 245, .82);
+    font: inherit;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, opacity .18s ease;
+}
+
+.home-page .home-dock-icon-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, .1);
+    color: var(--v2-ink);
+}
+
+.home-page .home-dock-icon-btn:disabled {
+    opacity: .3;
+    cursor: not-allowed;
+}
+
+.home-page .home-dock-icon-btn.is-loading .home-dock-refresh-glyph {
+    display: inline-block;
+    animation: homeDockSpin .75s linear infinite;
+}
+
+@keyframes homeDockSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.home-page .home-dock-page {
+    min-width: 38px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--home-font-mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: .08em;
+    color: var(--home-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Upward Editorial Popovers */
+
+.home-page .home-dock-popover {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid var(--v2-modal-border);
+    background: var(--v2-modal-bg);
+    backdrop-filter: var(--v2-modal-blur);
+    -webkit-backdrop-filter: var(--v2-modal-blur);
+    box-shadow: var(--v2-modal-shadow);
+}
+
+.home-page .home-dock-popover[hidden] {
+    display: none !important;
+}
+
+.home-page .home-dock-popover--filter {
+    width: min(418px, calc(100vw - 28px));
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+.home-page .home-dock-popover--sort {
+    width: 186px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.home-page .home-dock-pop-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.home-page .home-dock-pop-label {
+    font-family: var(--home-font-mono);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: rgba(152, 162, 179, .86);
+}
+
+.home-page .home-dock-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.home-page .home-dock-chips--watch {
+    gap: 5px;
+}
+
+.home-page .home-dock-chip {
+    height: 28px;
+    padding: 0 11px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .04);
+    color: rgba(244, 244, 245, .8);
+    font-family: var(--home-font-display);
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+
+.home-page .home-dock-chip:hover {
+    background: rgba(255, 255, 255, .1);
+    color: var(--v2-ink);
+}
+
+.home-page .home-dock-chip.active {
+    background: color-mix(in srgb, var(--home-accent) 16%, transparent);
+    border-color: color-mix(in srgb, var(--home-accent) 45%, transparent);
+    color: var(--home-accent-bright);
+}
+
+.home-page .home-dock-pop-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, .08);
+}
+
+.home-page .home-dock-pop-count {
+    font-family: var(--home-font-display);
+    font-size: 11.5px;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--home-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.home-page .home-dock-pop-reset {
+    padding: 2px 8px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--home-accent-bright);
+    font-family: var(--home-font-display);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.home-page .home-dock-pop-reset:hover {
+    background: color-mix(in srgb, var(--home-accent) 14%, transparent);
+    color: var(--v2-accent-bright);
+}
+
+.home-page .home-dock-opt {
+    width: 100%;
+    height: 32px;
+    padding: 0 11px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: rgba(244, 244, 245, .82);
+    font-family: var(--home-font-display);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.home-page .home-dock-opt:hover {
+    background: rgba(255, 255, 255, .08);
+    color: var(--v2-ink);
+}
+
+.home-page .home-dock-opt.active {
+    background: color-mix(in srgb, var(--home-accent) 16%, transparent);
+    border-color: color-mix(in srgb, var(--home-accent) 45%, transparent);
+    color: var(--home-accent-bright);
+    font-weight: 700;
+}
+
+.home-page .home-dock-toast {
+    position: absolute;
+    bottom: calc(100% + 14px);
+    right: 0;
+    white-space: nowrap;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: rgba(12, 12, 14, .95);
+    border: 1px solid rgba(255, 255, 255, .12);
+    color: var(--home-muted);
+    font-size: 11px;
+    pointer-events: none;
+}
+
+.home-page .home-dock-toast:empty {
+    display: none;
+}
+
+.home-page .home-dock-toast.is-error {
+    color: var(--v2-accent-bright);
+}
+
+/* Full-Viewport 16:9 Borderless Anime Poster Scatter Stage */
+
+.home-page #animeCollectionGrid[hidden],
+.home-page .scatter-stage[hidden],
+.home-page #continueWatchingSection[hidden] {
+    display: none !important;
+}
+
+/* Smooth Mode-Switch Transitions (Scatter <-> Grid <-> List) */
+@keyframes homeModeFadeIn {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 8px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+.home-page .scatter-stage.is-mode-exiting,
+.home-page #animeCollectionGrid.is-mode-exiting {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(.988);
+    pointer-events: none;
+    transition: opacity .16s ease, transform .16s cubic-bezier(.4, 0, 1, 1);
+    will-change: transform, opacity;
+}
+
+.home-page .scatter-stage.is-mode-entering {
+    animation: homeModeFadeIn .28s cubic-bezier(.16, 1, .3, 1);
+}
+
+.home-page .scatter-stage {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100svh;
+    min-height: 640px;
+    border: 0;
+    border-radius: 0;
+    background: var(--home-canvas);
+    color: var(--v2-ink);
+    overflow: hidden;
+    touch-action: pan-y;
+    cursor: crosshair;
+    user-select: none;
+}
+
+/* Subtle Emerald Radial Glow + Mouse Spotlight + Background Watermark */
+.home-page .scatter-ambient-glow {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(
+        ellipse 66% 56% at 50% 48%,
+        color-mix(in srgb, var(--home-accent) 5.5%, transparent) 0%,
+        color-mix(in srgb, var(--home-accent) 2%, transparent) 44%,
+        transparent 74%
+    );
+}
+
+.home-page .scatter-mouse-spotlight {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 680px;
+    height: 680px;
+    z-index: 2;
+    pointer-events: none;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        color-mix(in srgb, var(--home-accent) 7.5%, transparent) 0%,
+        color-mix(in srgb, var(--home-completed-dot) 2.5%, transparent) 38%,
+        transparent 68%
+    );
+    opacity: var(--spot-opacity, 0);
+    transform: translate3d(var(--spot-x, 50vw), var(--spot-y, 45vh), 0) translate(-50%, -50%);
+    transition: opacity .35s ease;
+    will-change: transform, opacity;
+}
+
+.home-page .scatter-list {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+}
+
+/* Organic 3-Layer Depth Scatter Cards */
+.home-page .scatter-poster-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 20;
+    width: clamp(98px, min(7.8vw, 13.6svh), 144px);
+    --card-scale: var(--depth-scale, 1);
+    --parallax-x: 0px;
+    --parallax-y: 0px;
+    transform:
+        translate3d(calc(var(--scatter-x, 0px) + var(--parallax-x, 0px)), calc(var(--scatter-y, 0px) + var(--parallax-y, 0px)), 0)
+        rotate(var(--scatter-rot, 0deg))
+        scale(var(--card-scale, 1));
+    transform-origin: center center;
+    pointer-events: auto;
+    will-change: transform, opacity;
+}
+
+.home-page .scatter-poster-card[data-depth="fg"] {
+    z-index: 30;
+}
+
+.home-page .scatter-poster-card[data-depth="mg"] {
+    z-index: 20;
+}
+
+.home-page .scatter-poster-card[data-depth="bg"] {
+    z-index: 10;
+}
+
+.home-page .scatter-poster-card.is-focused,
+.home-page .scatter-poster-card:hover,
+.home-page .scatter-poster-card:focus-within {
+    z-index: 50 !important;
+    opacity: 1 !important;
+    transform:
+        translate3d(calc(var(--scatter-x, 0px) + var(--parallax-x, 0px)), calc(var(--scatter-y, 0px) + var(--parallax-y, 0px)), 0)
+        rotate(0deg)
+        scale(1.1);
+    transition:
+        opacity .24s ease,
+        transform .32s cubic-bezier(.16, 1, .3, 1);
+}
+
+.home-page .scatter-poster-link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 14px;
+}
+
+.home-page .scatter-poster-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--home-surface);
+    border: var(--home-glass-border);
+    box-shadow: 0 22px 48px -14px rgba(0, 0, 0, .92);
+    transition: border-color .28s ease, box-shadow .28s ease;
+}
+
+.home-page .scatter-poster-card[data-depth="fg"] .scatter-poster-frame {
+    box-shadow: 0 30px 66px -12px rgba(0, 0, 0, .96), 0 8px 20px rgba(0, 0, 0, .65);
+}
+
+.home-page .scatter-poster-card[data-depth="bg"] .scatter-poster-frame {
+    box-shadow: 0 14px 28px -10px rgba(0, 0, 0, .75);
+}
+
+.home-page .scatter-poster-card.is-focused .scatter-poster-frame,
+.home-page .scatter-poster-card:hover .scatter-poster-frame,
+.home-page .scatter-poster-card:focus-within .scatter-poster-frame {
+    border-color: color-mix(in srgb, var(--home-accent) 35%, transparent);
+    box-shadow:
+        0 24px 48px rgba(0, 0, 0, .75),
+        0 0 24px color-mix(in srgb, var(--home-accent) 22%, transparent);
+}
+
+.home-page .scatter-poster-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .52s cubic-bezier(.16, 1, .3, 1);
+}
+
+.home-page .scatter-poster-card.is-focused .scatter-poster-img,
+.home-page .scatter-poster-card:hover .scatter-poster-img {
+    transform: scale(1.04);
+}
+
+/* High-Contrast Glass Status Badge with Status Dot */
+.home-page .scatter-poster-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100% - 20px);
+    min-height: 26px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--home-glass-bg-strong);
+    border: none;
+    color: var(--home-ink);
+    font-family: var(--home-font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.home-page .scatter-status-dot {
+    width: 6.5px;
+    height: 6.5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--v2-muted);
+}
+
+.home-page .scatter-poster-badge[data-status-kind="watching"] {
+    color: var(--v2-accent-bright);
+    border: none;
+}
+
+.home-page .scatter-poster-badge[data-status-kind="watching"] .scatter-status-dot {
+    background: var(--home-accent);
+    box-shadow: 0 0 8px var(--home-accent);
+}
+
+.home-page .scatter-poster-badge[data-status-kind="not_started"] {
+    color: rgba(226, 232, 240, .82);
+}
+
+.home-page .scatter-poster-badge[data-status-kind="not_started"] .scatter-status-dot {
+    background: var(--v2-muted);
+}
+
+.home-page .scatter-poster-badge[data-status-kind="completed"],
+.home-page .scatter-poster-badge[data-status-kind="up_to_date"] {
+    color: var(--v2-ink);
+    border-color: color-mix(in srgb, var(--home-completed-dot) 38%, transparent);
+}
+
+.home-page .scatter-poster-badge[data-status-kind="completed"] .scatter-status-dot,
+.home-page .scatter-poster-badge[data-status-kind="up_to_date"] .scatter-status-dot {
+    background: var(--home-completed-dot);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-completed-dot) 75%, transparent);
+}
+
+/* Hover Gradient Overlay + Thin Episode Progress Bar */
+.home-page .scatter-poster-overlay {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 4;
+    min-height: 58%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 40px 12px 11px;
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--v2-canvas) 0%, transparent) 0%,
+        color-mix(in srgb, var(--v2-canvas) 28%, transparent) 28%,
+        color-mix(in srgb, var(--v2-canvas) 74%, transparent) 56%,
+        color-mix(in srgb, var(--v2-canvas) 92%, transparent) 82%,
+        color-mix(in srgb, var(--v2-canvas) 96%, transparent) 100%
+    );
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+    transition: opacity .24s ease, transform .28s cubic-bezier(.16, 1, .3, 1);
+}
+
+.home-page .scatter-poster-card.is-focused .scatter-poster-overlay,
+.home-page .scatter-poster-card:hover .scatter-poster-overlay,
+.home-page .scatter-poster-card:focus-within .scatter-poster-overlay {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+}
+
+.home-page .scatter-poster-meta {
+    display: block;
+    color: var(--home-accent-bright);
+    font-family: var(--home-font-mono);
+    font-size: 8.5px;
+    font-weight: 500;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .55);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.home-page .scatter-poster-title {
+    margin: 4px 0 0;
+    color: var(--home-ink);
+    font-family: var(--home-font-display);
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -.028em;
+    line-height: 1.18;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.home-page .scatter-ep-progress {
+    width: 100%;
+    height: 3px;
+    margin-top: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .14);
+    overflow: hidden;
+}
+
+.home-page .scatter-ep-progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--home-accent) 0%, var(--home-accent-bright) 100%);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-accent) 60%, transparent);
+}
+
+.home-page .scatter-poster-caption {
+    display: none;
+}
+
+/* Ordered Dense List Mode inside Scatter Stage */
+.home-page .scatter-stage[data-view-mode="list"] {
+    height: auto;
+    min-height: 100svh;
+    cursor: default;
+}
+
+.home-page .scatter-stage[data-view-mode="list"] .scatter-mouse-spotlight {
+    opacity: 0;
+}
+
+.home-page .scatter-stage[data-view-mode="list"] .scatter-poster-card {
+    width: var(--list-card-w, min(380px, 24vw));
+    --card-scale: var(--depth-scale, 1);
+    --card-scale: 1;
+    --parallax-x: 0px;
+    --parallax-y: 0px;
+    filter: none;
+    z-index: 20;
+    will-change: auto;
+    contain: layout style paint;
+    transform: translate3d(var(--scatter-x, 0px), var(--scatter-y, 0px), 0);
+}
+
+.home-page .scatter-stage[data-view-mode="list"] .scatter-poster-card[data-list-pending="true"] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.home-page .scatter-stage[data-view-mode="list"] .scatter-poster-card.is-focused,
+.home-page .scatter-stage[data-view-mode="list"] .scatter-poster-card:hover {
+    transform: translate3d(var(--scatter-x, 0px), var(--scatter-y, 0px), 0) rotate(0deg) scale(1.015);
+    transform: translate3d(var(--scatter-x, 0px), var(--scatter-y, 0px), 0) scale(1.015);
+    transition: transform .24s cubic-bezier(.16, 1, .3, 1);
+}
+
+.home-page .scatter-stage[data-view-mode="list"] .scatter-poster-link {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    background: var(--v2-canvas);
+    transition: border-color .22s ease, background-color .22s ease;
+}
+
+.home-page .scatter-stage[data-view-mode="list"] .scatter-poster-card:hover .scatter-poster-link {
+    border-color: var(--home-accent-border);
+    background: var(--v2-surface);
+}
+
+.home-page .scatter-stage[data-view-mode="list"] .scatter-poster-frame {
+    width: 56px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+.home-page .scatter-stage[data-view-mode="list"] .scatter-poster-badge,
+.home-page .scatter-stage[data-view-mode="list"] .scatter-poster-overlay {
+    display: none;
+}
+
+.home-page .scatter-stage[data-view-mode="list"] .scatter-poster-caption {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.home-page .scatter-caption-title {
+    color: var(--home-ink);
+    font-family: var(--home-font-display);
+    font-size: 16.5px;
+    font-weight: 700;
+    letter-spacing: -.022em;
+    line-height: 1.22;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.home-page .scatter-caption-meta {
+    color: var(--home-muted);
+    font-family: var(--home-font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.home-page .scatter-caption-status[data-status-kind="watching"] {
+    color: var(--v2-accent-bright);
+}
+
+.home-page .scatter-caption-status[data-status-kind="up_to_date"],
+.home-page .scatter-caption-status[data-status-kind="completed"] {
+    color: color-mix(in srgb, var(--v2-ink) 88%, transparent);
+}
+
+/* ============================================================================
+   Grid View (#animeCollectionGrid) — Soft Editorial Dark Glassmorphism
+   ============================================================================ */
+
+.home-page #animeCollectionGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 20px 16px;
+    padding: 18px clamp(28px, 3.2vw, 64px) 124px;
+}
+
+.home-page #animeCollectionGrid .card {
+    position: relative;
+    height: auto;
+    border-radius: 13px;
+    border: var(--home-glass-border);
+    background: var(--home-surface);
+    overflow: hidden;
+    box-shadow: 0 14px 32px -12px rgba(0, 0, 0, .86);
+    transition: transform .34s cubic-bezier(.16, 1, .3, 1), border-color .26s ease, box-shadow .3s ease;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 330px;
+}
+
+.home-page #animeCollectionGrid .card::before,
+.home-page #animeCollectionGrid .card::after {
+    display: none;
+}
+
+.home-page #animeCollectionGrid .card:hover,
+.home-page #animeCollectionGrid .card:focus-within {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--home-accent) 38%, transparent);
+    box-shadow:
+        0 22px 44px rgba(0, 0, 0, .78),
+        0 0 22px color-mix(in srgb, var(--home-accent) 20%, transparent);
+}
+
+.home-page #animeCollectionGrid .card > a {
+    display: block;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    text-decoration: none;
+    overflow: hidden;
+}
+
+.home-page #animeCollectionGrid .poster {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    height: auto;
+    border-radius: 0;
+    object-fit: cover;
+    background: var(--home-surface);
+    transform: scale(1);
+    transition: transform .52s cubic-bezier(.16, 1, .3, 1);
+}
+
+.home-page #animeCollectionGrid .poster.is-broken,
+.home-page .scatter-poster-img.is-broken {
+    background:
+        radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--v2-ink) 9%, transparent), transparent 62%),
+        var(--home-surface);
+    color: transparent;
+    font-size: 0;
+}
+
+.home-page #animeCollectionGrid .card:hover .poster,
+.home-page #animeCollectionGrid .card:focus-within .poster {
+    transform: scale(1.045);
+}
+
+/* Status Corner Badge — Unified with Scatter (Dark Glass + Glowing Status Dot) */
+.home-page .index-collection-section > #animeCollectionGrid .anime-watch-corner-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: auto;
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100% - 20px);
+    min-height: 26px;
+    padding: 5px 11px;
+    border: none;
+    border-radius: 999px;
+    background: var(--home-glass-bg-strong);
+    color: var(--home-ink);
+    font-family: var(--home-font-mono);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .42);
+    pointer-events: none;
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .anime-watch-corner-badge::before {
+    content: '';
+    width: 6.5px;
+    height: 6.5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--v2-muted);
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="watching"] .anime-watch-corner-badge {
+    color: var(--v2-accent-bright);
+    border: none;
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="watching"] .anime-watch-corner-badge::before {
+    background: var(--home-accent);
+    box-shadow: 0 0 8px var(--home-accent);
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="not_started"] .anime-watch-corner-badge,
+.home-page .index-collection-section > #animeCollectionGrid .anime-watch-corner-badge.not-started {
+    padding: 4px 8px;
+    border-color: rgba(255, 255, 255, .1);
+    background: var(--home-glass-bg-strong);
+    color: rgba(226, 232, 240, .82);
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="completed"] .anime-watch-corner-badge,
+.home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="up_to_date"] .anime-watch-corner-badge,
+.home-page .index-collection-section > #animeCollectionGrid .anime-watch-corner-badge.is-complete {
+    padding: 5px 11px;
+    color: var(--v2-ink);
+    border: none;
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="completed"] .anime-watch-corner-badge::before,
+.home-page .index-collection-section > #animeCollectionGrid .card[data-watch-status="up_to_date"] .anime-watch-corner-badge::before,
+.home-page .index-collection-section > #animeCollectionGrid .anime-watch-corner-badge.is-complete::before {
+    background: var(--home-completed-dot);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-completed-dot) 75%, transparent);
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .anime-watch-corner-badge span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .anime-watch-corner-badge i {
+    display: none;
+}
+
+.home-page #animeCollectionGrid .anime-airing-countdown {
+    position: absolute;
+    inset: auto 10px 10px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 28px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: var(--home-glass-border);
+    background: var(--home-glass-bg-strong);
+    color: rgba(244, 244, 245, .86);
+    pointer-events: none;
+    transition: opacity .24s ease, transform .24s ease;
+}
+
+.home-page #animeCollectionGrid .anime-airing-countdown::before,
+.home-page #animeCollectionGrid .anime-airing-countdown::after {
+    display: none;
+}
+
+.home-page #animeCollectionGrid .anime-airing-countdown strong {
+    color: var(--home-accent-bright);
+    font-family: var(--home-font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+}
+
+.home-page #animeCollectionGrid .anime-airing-countdown span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--home-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 10.5px;
+}
+
+.home-page #animeCollectionGrid .card:hover .anime-airing-countdown,
+.home-page #animeCollectionGrid .card:focus-within .anime-airing-countdown {
+    opacity: 0;
+    transform: translateY(6px);
+}
+
+/* Hover Overlay — Deep Editorial Scrim, Plain Meta Row, Episode Foot & Progress Bar */
+.home-page .index-collection-section > #animeCollectionGrid .poster-overlay {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 5;
+    min-height: 64%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 5px;
+    padding: 46px 12px 12px;
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--v2-canvas) 0%, transparent) 0%,
+        color-mix(in srgb, var(--v2-canvas) 26%, transparent) 26%,
+        color-mix(in srgb, var(--v2-canvas) 74%, transparent) 56%,
+        color-mix(in srgb, var(--v2-canvas) 93%, transparent) 84%,
+        color-mix(in srgb, var(--v2-canvas) 97%, transparent) 100%
+    );
+    opacity: 0;
+    visibility: hidden;
+    transform: translate3d(0, 8px, 0);
+    pointer-events: none;
+    transition: opacity .24s ease, transform .28s cubic-bezier(.16, 1, .3, 1), visibility 0s linear .24s;
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .card:hover .poster-overlay,
+.home-page .index-collection-section > #animeCollectionGrid .card:focus-within .poster-overlay {
+    opacity: 1;
+    visibility: visible;
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--v2-canvas) 0%, transparent) 0%,
+        color-mix(in srgb, var(--v2-canvas) 26%, transparent) 26%,
+        color-mix(in srgb, var(--v2-canvas) 74%, transparent) 56%,
+        color-mix(in srgb, var(--v2-canvas) 93%, transparent) 84%,
+        color-mix(in srgb, var(--v2-canvas) 97%, transparent) 100%
+    );
+    transition-delay: 0s;
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .poster-card-meta {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0;
+    width: 100%;
+    margin: 0;
+    overflow: hidden;
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .poster-card-meta span,
+.home-page .index-collection-section > #animeCollectionGrid .poster-card-meta span:first-child {
+    display: inline-flex;
+    align-items: center;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--home-accent-bright);
+    font-family: var(--home-font-mono);
+    font-size: 8.5px;
+    font-weight: 500;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .55);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .poster-card-meta span + span::before {
+    content: '\00B7';
+    margin: 0 5px;
+    color: rgba(244, 244, 245, .42);
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .poster-overlay h3 {
+    width: 100%;
+    margin: 0;
+    color: var(--home-ink);
+    font-family: var(--home-font-display);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.2;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, .6);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .grid-hover-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    margin-top: 2px;
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .grid-hover-ep {
+    color: rgba(244, 244, 245, .64);
+    font-family: var(--home-font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .grid-hover-arrow {
+    color: rgba(244, 244, 245, .72);
+    font-size: 11px;
+    line-height: 1;
+    transition: transform .22s ease, color .22s ease;
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .card:hover .grid-hover-arrow {
+    color: var(--home-accent-bright);
+    transform: translateX(2px);
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .grid-ep-progress {
+    display: block;
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 2.5px;
+    margin-top: 4px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .14);
+    overflow: hidden;
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .grid-ep-progress::-webkit-progress-bar {
+    background: rgba(255, 255, 255, .14);
+    border-radius: 999px;
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .grid-ep-progress::-webkit-progress-value {
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--home-accent), var(--home-accent-bright));
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-accent) 62%, transparent);
+}
+
+.home-page .index-collection-section > #animeCollectionGrid .grid-ep-progress::-moz-progress-bar {
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--home-accent), var(--home-accent-bright));
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-accent) 62%, transparent);
+}
+
+/* ============================================================================
+   Continue Watching — Compact Horizontal Resume Strip Below Hero (Opsi B)
+   ============================================================================ */
+
+.home-page .home-resume-band {
+    position: relative;
+    z-index: 8;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 8px clamp(28px, 3.2vw, 64px) 10px;
+}
+
+.home-page .home-resume-band[hidden] {
+    display: none !important;
+}
+
+.home-page .home-resume-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.home-page .home-resume-title-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.home-page .home-resume-eyebrow {
+    font-family: var(--home-font-display);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: rgba(244, 244, 245, .86);
+}
+
+.home-page .home-resume-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    background: color-mix(in srgb, var(--v2-surface) 62%, transparent);
+    font-family: var(--home-font-display);
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(244, 244, 245, .82);
+    font-variant-numeric: tabular-nums;
+}
+
+.home-page .home-resume-strip {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding: 2px 0 4px;
+    scrollbar-width: none;
+}
+
+.home-page .home-resume-strip::-webkit-scrollbar {
+    display: none;
+}
+
+.home-page .home-resume-card {
+    position: relative;
+    flex: 1 0 264px;
+    min-width: 264px;
+    max-width: 360px;
+    height: 68px !important;
+    min-height: 68px !important;
+    scroll-snap-align: start;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    background: color-mix(in srgb, var(--v2-surface) 62%, transparent);
+    overflow: hidden;
+    box-shadow:
+        0 10px 24px -12px rgba(0, 0, 0, .82),
+        inset 0 1px 0 rgba(255, 255, 255, .06);
+    transition: border-color .2s ease, background-color .2s ease, transform .24s cubic-bezier(.16, 1, .3, 1);
+}
+
+.home-page .home-resume-card::after {
+    display: none;
+}
+
+.home-page .home-resume-card:hover {
+    border-color: color-mix(in srgb, var(--home-accent) 40%, transparent);
+    background: rgba(20, 24, 28, .84);
+    transform: translateY(-2px);
+}
+
+.home-page .home-resume-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    height: 100%;
+    padding: 6px 26px 6px 6px;
+    text-decoration: none;
+    color: inherit;
+}
+
+.home-page .home-resume-thumb {
+    position: relative;
+    flex-shrink: 0;
+    width: 96px;
+    height: 54px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--v2-surface);
+}
+
+.home-page .home-resume-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .4s cubic-bezier(.16, 1, .3, 1);
+}
+
+.home-page .home-resume-card:hover .home-resume-thumb img {
+    transform: scale(1.05);
+}
+
+.home-page .home-resume-play {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--v2-canvas) 48%, transparent);
+    color: var(--v2-ink);
+    font-size: 11px;
+    padding-left: 2px;
+    opacity: 0;
+    transition: opacity .18s ease;
+}
+
+.home-page .home-resume-card:hover .home-resume-play {
+    opacity: 1;
+}
+
+.home-page .home-resume-progress {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 3;
+    height: 2px;
+    background: rgba(255, 255, 255, .18);
+}
+
+.home-page .home-resume-progress .home-resume-progress-fill {
+    display: block;
+    height: 100%;
+    background: var(--home-accent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--home-accent) 70%, transparent);
+}
+
+.home-page .home-resume-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.home-page .home-resume-info h3 {
+    margin: 0;
+    color: var(--home-ink);
+    font-family: var(--home-font-display);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -.015em;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.home-page .home-resume-info p {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--home-muted);
+    font-family: var(--home-font-display);
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.home-page .home-resume-ep-tag {
+    color: var(--home-accent-bright);
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.home-page .home-resume-meta-sep {
+    opacity: .45;
+    flex-shrink: 0;
+}
+
+.home-page .home-resume-remove {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 4;
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .14);
+    background: rgba(9, 11, 13, .82);
+    color: rgba(244, 244, 245, .82);
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .18s ease, background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.home-page .home-resume-card:hover .home-resume-remove,
+.home-page .home-resume-card:focus-within .home-resume-remove {
+    opacity: 1;
+}
+
+.home-page .home-resume-remove:hover {
+    background: color-mix(in srgb, var(--home-danger) 26%, transparent);
+    border-color: color-mix(in srgb, var(--home-danger) 55%, transparent);
+    color: var(--v2-ink);
+}
+
+.home-page .library-filter-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 12px;
+    padding: 72px 24px 96px;
+    margin: 0 auto;
+    max-width: 420px;
+}
+
+.home-page .library-filter-empty[hidden] {
+    display: none;
+}
+
+.home-page .library-filter-empty-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--v2-muted);
+    opacity: 0.72;
+}
+
+.home-page .library-filter-empty-text {
+    margin: 0;
+    font-size: 0.98rem;
+    line-height: 1.5;
+    color: var(--v2-muted);
+}
+
+.home-page .empty-inline-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 6px;
+    padding: 9px 20px;
+    border-radius: 999px;
+    border: 1px solid var(--v2-glass-border);
+    background: transparent;
+    color: var(--v2-ink);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.home-page .empty-inline-action:hover {
+    background: var(--v2-accent-soft);
+    border-color: var(--v2-accent-border);
+    color: var(--v2-accent-bright);
+}
+
+.home-page .empty-inline-action:focus-visible {
+    outline: 2px solid var(--v2-accent-border);
+    outline-offset: 2px;
+}
+
+/* ============================================================================
+   Responsive & Motion Accessibility
+   ============================================================================ */
+
+@media (max-width: 1023px) {
+    .home-page .scatter-stage {
+        height: 760px;
+        min-height: 760px;
+    }
+
+    .home-page .scatter-poster-card {
+        width: clamp(134px, 21vw, 170px);
+    }
+
+    .home-page .scatter-stage[data-view-mode="list"] .scatter-poster-card {
+        width: min(340px, 44vw);
+    }
+}
+
+@media (max-width: 860px) {
+    .home-page .parallax__header.home-spotlight {
+        height: auto;
+        min-height: 500px;
+    }
+
+    /* Percentage-height layers collapse when the header height is auto, so
+       pin the visual stage to the header box instead of the content box. */
+    .home-page .parallax__visuals {
+        position: absolute;
+        inset: 0;
+    }
+
+    .home-page .parallax__center-shell {
+        padding: 84px 20px 96px;
+    }
+
+    .home-page .parallax__spotlight-stack {
+        width: 100%;
+    }
+
+    .home-page .home-spotlight-pagination {
+        left: 20px;
+        right: auto;
+        bottom: 20px;
+        gap: 5px;
+    }
+
+    .home-page .home-spotlight-pagination .dot {
+        width: 30px;
+        height: 42px;
+    }
+
+    .home-page .parallax__content {
+        padding: 0;
+    }
+
+    .home-page #animeCollectionGrid {
+        grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+        gap: 16px 12px;
+        padding: 16px 20px 104px;
+    }
+
+    .home-page .home-dock {
+        flex-wrap: wrap;
+        justify-content: center;
+        border-radius: 22px;
+    }
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 768px) {
+    .home-page #animeCollectionGrid .card:hover,
+    .home-page #animeCollectionGrid .card:hover .poster,
+    .home-page .home-resume-card:hover,
+    .home-page .home-resume-card:hover .home-resume-thumb img {
+        transform: none !important;
+    }
+
+    .home-page .home-spotlight-image {
+        transition-duration: .15s !important;
+        will-change: auto !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .home-page .scatter-mouse-spotlight {
+        display: none;
+    }
+
+    .home-page .scatter-stage {
+        height: 820px;
+        min-height: 820px;
+    }
+
+    .home-page #animeCollectionGrid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        padding: 14px 16px 104px;
+    }
+
+    .home-page .home-resume-band {
+        padding: 8px 16px 10px;
+    }
+
+    .home-page .home-resume-card {
+        flex: 0 0 250px;
+        width: 250px;
+        min-width: 250px;
+        max-width: 250px;
+    }
+
+    .home-page .home-resume-remove {
+        opacity: 1;
+    }
+}
+
+@media (max-width: 639px) {
+    .home-page .scatter-stage {
+        height: 880px;
+        min-height: 880px;
+    }
+
+    .home-page .scatter-poster-card {
+        width: clamp(114px, 37vw, 148px);
+    }
+
+    .home-page .scatter-stage[data-view-mode="list"] .scatter-poster-card {
+        width: calc(100% - 24px);
+    }
+
+    .home-page #animeCollectionGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-page .parallax__layer {
+        transform: none !important;
+        opacity: 1 !important;
+        will-change: auto;
+    }
+
+    .home-page .scatter-poster-card[data-depth="bg"] {
+        filter: none;
+        opacity: .85;
+    }
+
+    .home-page .scatter-mouse-spotlight {
+        display: none;
+    }
+
+    .home-motion-ready .home-spotlight-pagination .dot.active::before {
+        transform: scaleX(1);
+    }
+
+    .home-page :is(
+        .home-spotlight-image,
+        .scatter-poster-card,
+        .scatter-stage,
+        #animeCollectionGrid,
+        #animeCollectionGrid .card,
+        #animeCollectionGrid .poster,
+        .home-dock-seg-indicator,
+        .home-resume-card,
+        .home-resume-card .home-resume-thumb img,
+        .home-primary-action,
+        .home-secondary-action
+    ) {
+        animation: none !important;
+        transition: none !important;
+    }
+}

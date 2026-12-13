@@ -1,0 +1,1347 @@
+/* ==========================================================================
+   AniBase v2 — MyAnimeList Profile Surface
+   100% --v2-* tokens (Dark Blue, Dark Green, Dark Orange, Crimson Rose)
+   ========================================================================== */
+
+body.mal-profile-page-body {
+    background: var(--v2-canvas);
+    color: var(--v2-ink);
+}
+
+/* Fixed opaque veil sealing the gap under #anibaseTopbar without covering Status Breakdown */
+body.mal-profile-page-body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 74px;
+    background: var(--v2-canvas);
+    pointer-events: none;
+    z-index: 25;
+}
+
+.mal-profile-page {
+    --mal-hairline: color-mix(in srgb, var(--v2-glass-border) 60%, transparent);
+    --mal-ok: #10b981;
+    --mal-warn: #f59e0b;
+    --mal-err: #f97316;
+
+    width: 100%;
+    min-height: calc(100dvh - 80px);
+    padding: 104px clamp(24px, 4.5vw, 64px) 0;
+    box-sizing: border-box;
+    font-family: var(--font-sans);
+    color: var(--v2-ink);
+}
+
+.mal-profile-page *,
+.mal-profile-page *::before,
+.mal-profile-page *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   1. Shared Typography, Eyebrows & Controls
+   ========================================================================== */
+
+.mal-eyebrow {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--v2-muted);
+}
+
+.mal-meta-sep {
+    margin: 0 5px;
+    opacity: 0.45;
+}
+
+.mal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, opacity 0.18s ease;
+}
+
+.mal-btn:focus-visible {
+    outline: 2px solid var(--v2-accent-border);
+    outline-offset: 2px;
+}
+
+.mal-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.mal-btn-primary {
+    background: var(--v2-ink);
+    color: var(--v2-ink-dark);
+    font-weight: 600;
+}
+
+.mal-btn-primary:hover:not(:disabled) {
+    background: var(--v2-accent-bright);
+    color: var(--v2-ink-dark);
+}
+
+.mal-btn-secondary {
+    background: var(--v2-surface);
+    border-color: var(--v2-glass-border);
+    color: var(--v2-ink);
+}
+
+.mal-btn-secondary:hover:not(:disabled) {
+    border-color: var(--v2-accent-border);
+    background: var(--v2-accent-soft);
+    color: var(--v2-accent-bright);
+}
+
+.mal-btn-ghost {
+    background: transparent;
+    border-color: var(--v2-glass-border);
+    color: var(--v2-ink);
+}
+
+.mal-btn-ghost:hover:not(:disabled) {
+    border-color: var(--v2-accent-border);
+    background: var(--v2-accent-soft);
+    color: var(--v2-accent-bright);
+}
+
+.mal-btn.is-loading svg {
+    animation: malSpin 0.8s linear infinite;
+}
+
+@keyframes malSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ==========================================================================
+   2. Inline Notice / Error / Offline Banner
+   ========================================================================== */
+
+.mal-inline-notice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+    padding: 10px 14px;
+    border-left: 2px solid var(--mal-err);
+    background: color-mix(in srgb, var(--mal-err) 10%, var(--v2-canvas));
+    color: var(--v2-ink);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.mal-inline-notice[hidden] {
+    display: none;
+}
+
+.mal-inline-notice svg {
+    flex-shrink: 0;
+    color: var(--mal-err);
+}
+
+.mal-inline-notice[data-tone="warning"] {
+    border-left-color: var(--mal-warn);
+    background: color-mix(in srgb, var(--mal-warn) 10%, var(--v2-canvas));
+}
+
+.mal-inline-notice[data-tone="warning"] svg {
+    color: var(--mal-warn);
+}
+
+.mal-notice-close {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--v2-muted);
+    cursor: pointer;
+    transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.mal-notice-close:hover {
+    color: var(--v2-ink);
+    background: color-mix(in srgb, var(--v2-ink) 8%, transparent);
+}
+
+.mal-notice-close:focus-visible {
+    outline: 2px solid var(--v2-accent-border);
+    outline-offset: 1px;
+}
+
+/* ==========================================================================
+   3. Guest / Not Connected State
+   ========================================================================== */
+
+.mal-guest-section {
+    max-width: 580px;
+    padding: 48px 0 32px;
+}
+
+.mal-guest-title {
+    margin: 10px 0 0;
+    font-size: clamp(28px, 3vw, 38px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+    color: var(--v2-ink);
+}
+
+.mal-guest-desc {
+    margin: 14px 0 0;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--v2-muted);
+}
+
+.mal-guest-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+/* ==========================================================================
+   4. Authenticated Profile Masthead
+   ========================================================================== */
+
+.mal-masthead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 28px;
+}
+
+.mal-masthead-identity {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    min-width: 0;
+}
+
+.mal-avatar-frame {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    overflow: hidden;
+    contain: layout paint;
+    flex-shrink: 0;
+    background: var(--v2-surface);
+    border: 1px solid var(--v2-glass-border);
+    display: grid;
+    place-items: center;
+}
+
+.mal-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    font-size: 0;
+    color: transparent;
+}
+
+.mal-avatar-fallback {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--v2-muted);
+}
+
+.mal-masthead-copy {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mal-eyebrow-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mal-tag-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 999px;
+    border: 1px solid var(--v2-accent-border);
+    background: var(--v2-accent-soft);
+    color: var(--v2-accent-bright);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.mal-tag-chip.is-stale {
+    border-color: color-mix(in srgb, var(--mal-warn) 45%, transparent);
+    background: color-mix(in srgb, var(--mal-warn) 12%, transparent);
+    color: var(--mal-warn);
+}
+
+.mal-username-title {
+    margin: 0;
+    font-size: clamp(26px, 2.8vw, 38px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--v2-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mal-user-meta {
+    margin: 2px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--v2-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.mal-masthead-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+/* ==========================================================================
+   5. Full-Width Stat Strip
+   ========================================================================== */
+
+.mal-stat-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--mal-hairline);
+    border-bottom: 1px solid var(--mal-hairline);
+    margin-top: 4px;
+}
+
+.mal-stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 20px 24px 20px 0;
+    min-width: 0;
+}
+
+.mal-stat-item + .mal-stat-item {
+    padding-left: 24px;
+    border-left: 1px solid var(--mal-hairline);
+}
+
+.mal-stat-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--v2-muted);
+}
+
+.mal-stat-value {
+    font-size: clamp(22px, 2vw, 28px);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    color: var(--v2-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.mal-stat-star {
+    color: var(--v2-accent-bright);
+}
+
+.mal-stat-unit {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--v2-muted);
+}
+
+.mal-stat-sub {
+    font-size: 12.5px;
+    color: var(--v2-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   6. Status Breakdown Bar
+   ========================================================================== */
+
+.mal-breakdown {
+    padding: 22px 0 8px;
+}
+
+.mal-breakdown-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.mal-breakdown-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--v2-muted);
+}
+
+.mal-breakdown-total {
+    font-size: 12.5px;
+    color: var(--v2-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.mal-dist-bar {
+    display: flex;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--v2-surface);
+    gap: 2px;
+}
+
+.mal-dist-segment {
+    height: 100%;
+    min-width: 2px;
+    transition: width 0.35s ease;
+}
+
+.mal-dist-segment.completed,
+.mal-legend-dot.completed {
+    background: var(--mal-ok);
+}
+
+.mal-dist-segment.watching,
+.mal-legend-dot.watching {
+    background: var(--v2-accent);
+}
+
+.mal-dist-segment.plan_to_watch,
+.mal-legend-dot.plan_to_watch {
+    background: color-mix(in srgb, var(--v2-ink) 38%, transparent);
+}
+
+.mal-dist-segment.on_hold,
+.mal-legend-dot.on_hold {
+    background: var(--mal-warn);
+}
+
+.mal-dist-segment.dropped,
+.mal-legend-dot.dropped {
+    background: color-mix(in srgb, var(--v2-muted) 45%, transparent);
+}
+
+.mal-dist-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 22px;
+    margin-top: 12px;
+}
+
+.mal-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: var(--v2-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.mal-legend-item strong {
+    font-weight: 600;
+    color: var(--v2-ink);
+}
+
+.mal-legend-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* ==========================================================================
+   7. Sticky Collection Toolbar & Unified Control Pill
+   ========================================================================== */
+
+.mal-collection-section {
+    margin-top: 24px;
+}
+
+.mal-sticky-toolbar {
+    position: sticky;
+    top: 72px;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    padding: 14px 0;
+    background: var(--v2-canvas);
+    border-bottom: 1px solid var(--mal-hairline);
+}
+
+/* Full-bleed solid backdrop strictly behind the sticky toolbar */
+.mal-sticky-toolbar::before {
+    content: "";
+    position: absolute;
+    left: calc(-1 * clamp(24px, 4.5vw, 64px));
+    right: calc(-1 * clamp(24px, 4.5vw, 64px));
+    top: 0;
+    bottom: 0;
+    background: var(--v2-canvas);
+    pointer-events: none;
+    z-index: -1;
+}
+
+.mal-tabs-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: 100%;
+}
+
+.mal-tabs-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.mal-tab-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    color: var(--v2-muted);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.mal-tab-item:hover {
+    color: var(--v2-ink);
+    background: color-mix(in srgb, var(--v2-ink) 6%, transparent);
+}
+
+.mal-tab-item.active {
+    color: var(--v2-accent-bright);
+    background: var(--v2-accent-soft);
+}
+
+.mal-tab-item:focus-visible {
+    outline: 2px solid var(--v2-accent-border);
+    outline-offset: 2px;
+}
+
+.mal-tab-count {
+    font-size: 11.5px;
+    opacity: 0.72;
+    font-variant-numeric: tabular-nums;
+}
+
+.mal-toolbar-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+}
+
+.mal-visible-count {
+    font-size: 12.5px;
+    color: var(--v2-muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.mal-control-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 36px;
+    padding: 0 6px 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--v2-glass-border);
+    background: var(--v2-surface);
+}
+
+.mal-search-expand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+}
+
+.mal-search-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--v2-muted);
+    cursor: pointer;
+    transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.mal-search-toggle:hover,
+.mal-search-expand.is-open .mal-search-toggle {
+    color: var(--v2-ink);
+}
+
+.mal-search-toggle:focus-visible {
+    outline: 2px solid var(--v2-accent-border);
+    outline-offset: 1px;
+}
+
+.mal-search-input {
+    width: 0;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+    border: none;
+    background: transparent;
+    color: var(--v2-ink);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    outline: none;
+    transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, padding 0.2s ease;
+}
+
+.mal-search-expand.is-open .mal-search-input {
+    width: 172px;
+    padding: 0 4px 0 6px;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.mal-search-input::placeholder {
+    color: var(--v2-muted);
+}
+
+.mal-chip-count {
+    opacity: 0.72;
+    font-variant-numeric: tabular-nums;
+    margin-left: 3px;
+}
+
+.mal-pill-sep {
+    width: 1px;
+    height: 16px;
+    margin: 0 6px;
+    background: var(--mal-hairline);
+    flex-shrink: 0;
+}
+
+.mal-filter-chips {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.mal-filter-chip {
+    height: 26px;
+    padding: 0 9px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--v2-muted);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.mal-filter-chip:hover {
+    color: var(--v2-ink);
+}
+
+.mal-filter-chip.active {
+    background: var(--v2-accent-soft);
+    color: var(--v2-accent-bright);
+}
+
+.mal-filter-chip:focus-visible {
+    outline: 2px solid var(--v2-accent-border);
+    outline-offset: 1px;
+}
+
+.mal-sort-select {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 26px;
+    padding: 0 22px 0 8px;
+    border: none;
+    border-radius: 6px;
+    background-color: transparent;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2398a2b3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+    color: var(--v2-ink);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+}
+
+.mal-sort-select option {
+    background: var(--v2-surface);
+    color: var(--v2-ink);
+}
+
+.mal-sort-select:focus-visible {
+    outline: 2px solid var(--v2-accent-border);
+    outline-offset: 1px;
+}
+
+.mal-view-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.mal-view-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--v2-muted);
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.mal-view-btn:hover {
+    color: var(--v2-ink);
+}
+
+.mal-view-btn.is-active {
+    background: var(--v2-accent-soft);
+    color: var(--v2-accent-bright);
+}
+
+.mal-view-btn:focus-visible {
+    outline: 2px solid var(--v2-accent-border);
+    outline-offset: 1px;
+}
+
+/* ==========================================================================
+   8. Collection Grid Mode (Borderless 2:3 Posters)
+   ========================================================================== */
+
+.mal-anime-grid[data-view-mode="grid"] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+    gap: 28px 18px;
+    align-items: stretch;
+    padding-top: 24px;
+}
+
+.mal-card.mal-scatter-pending {
+    opacity: 0;
+}
+
+.mal-anime-grid[data-view-mode="grid"] .mal-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.mal-poster-wrap {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 10px;
+    overflow: hidden;
+    contain: layout paint;
+    background: var(--v2-surface);
+    border: 1px solid var(--mal-hairline);
+    text-decoration: none;
+}
+
+.mal-poster-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    font-size: 0;
+    color: transparent;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mal-card:hover .mal-poster-img {
+    transform: scale(1.03);
+}
+
+.mal-poster-fallback {
+    position: absolute;
+    inset: 0;
+    display: none;
+    place-items: center;
+    color: var(--v2-muted);
+    opacity: 0.45;
+}
+
+.mal-poster-wrap:not(:has(img)) .mal-poster-fallback,
+.mal-poster-wrap.is-broken .mal-poster-fallback {
+    display: grid;
+}
+
+.mal-poster-wrap.is-broken .mal-poster-img {
+    display: none;
+}
+
+.mal-ep-progress-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: color-mix(in srgb, var(--v2-canvas) 65%, transparent);
+}
+
+.mal-ep-progress-fill {
+    height: 100%;
+    width: 0;
+    background: var(--v2-accent);
+    transition: width 0.25s ease;
+}
+
+.mal-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+}
+
+.mal-card-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.mal-anime-title {
+    color: var(--v2-ink);
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-decoration: none;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    transition: color 0.16s ease;
+}
+
+.mal-card:hover .mal-anime-title,
+.mal-anime-title:focus-visible {
+    color: var(--v2-accent-bright);
+    outline: none;
+}
+
+.mal-anime-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--v2-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.mal-anime-ep strong {
+    font-weight: 600;
+    color: var(--v2-ink);
+}
+
+.mal-anime-score {
+    font-weight: 600;
+    color: var(--v2-accent-bright);
+}
+
+.mal-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 2px;
+}
+
+.mal-in-library {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--v2-accent-bright);
+    white-space: nowrap;
+}
+
+.mal-card-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.mal-mini-btn,
+.mal-quick-inc {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid var(--v2-glass-border);
+    background: transparent;
+    color: var(--v2-muted);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.mal-mini-btn:hover,
+.mal-quick-inc:hover:not(:disabled) {
+    color: var(--v2-ink);
+    border-color: var(--v2-accent-border);
+    background: var(--v2-accent-soft);
+}
+
+.mal-mini-btn.is-play {
+    border-color: var(--v2-accent-border);
+    color: var(--v2-accent-bright);
+}
+
+.mal-mini-btn.is-play:hover {
+    background: var(--v2-accent);
+    color: var(--v2-ink-dark);
+}
+
+.mal-mini-btn:focus-visible,
+.mal-quick-inc:focus-visible {
+    outline: 2px solid var(--v2-accent-border);
+    outline-offset: 1px;
+}
+
+.mal-quick-inc:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ==========================================================================
+   9. Collection List Mode (Full-Width Tabular Rows)
+   ========================================================================== */
+
+.mal-anime-grid[data-view-mode="list"] {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 8px;
+}
+
+.mal-anime-grid[data-view-mode="list"] .mal-card {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding: 9px 12px;
+    margin-inline: -12px;
+    border-radius: 11px;
+    border-bottom: 1px solid var(--mal-hairline);
+    transition: background-color 0.16s ease;
+}
+
+.mal-anime-grid[data-view-mode="list"] .mal-card:hover {
+    background: var(--v2-glass-bg);
+}
+
+.mal-anime-grid[data-view-mode="list"] .mal-poster-wrap {
+    width: 44px;
+    height: 60px;
+    aspect-ratio: auto;
+    border-radius: 7px;
+}
+
+.mal-anime-grid[data-view-mode="list"] .mal-card-body {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.mal-anime-grid[data-view-mode="list"] .mal-anime-title {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    font-size: 14px;
+}
+
+.mal-anime-grid[data-view-mode="list"] .mal-card-foot {
+    margin-top: 0;
+    padding-top: 0;
+    gap: 14px;
+    min-width: 140px;
+    justify-content: flex-end;
+    flex-shrink: 0;
+}
+
+/* Override grid/list display when filtered out */
+.mal-anime-grid .mal-card[hidden] {
+    display: none !important;
+}
+
+/* ==========================================================================
+   10. Empty States & Truncation Footer
+   ========================================================================== */
+
+.mal-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+    padding: 64px 20px;
+    color: var(--v2-muted);
+}
+
+.mal-empty-state[hidden] {
+    display: none;
+}
+
+.mal-empty-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--v2-ink);
+}
+
+.mal-empty-desc {
+    margin: 0;
+    max-width: 420px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--v2-muted);
+}
+
+.mal-list-foot-note {
+    margin: 28px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--mal-hairline);
+    font-size: 12.5px;
+    color: var(--v2-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.mal-list-foot-note a {
+    color: var(--v2-accent-bright);
+    text-decoration: none;
+    margin-left: 6px;
+}
+
+.mal-list-foot-note a:hover {
+    text-decoration: underline;
+}
+
+/* ==========================================================================
+   10b. Editorial Footer Colophon
+   ========================================================================== */
+
+.mal-colophon {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 56px;
+    padding: 18px 0 34px;
+    border-top: 1px solid var(--mal-hairline);
+    font-size: 12.5px;
+    color: var(--v2-muted);
+}
+
+.mal-back-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--v2-muted);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.mal-back-top:hover {
+    color: var(--v2-ink);
+    background: color-mix(in srgb, var(--v2-ink) 6%, transparent);
+}
+
+.mal-back-top:focus-visible {
+    outline: 2px solid var(--v2-accent-border);
+    outline-offset: 2px;
+}
+
+/* ==========================================================================
+   10c. Floating Kinetic Preview Card (Desktop List Mode Hover — Studio Parity)
+   ========================================================================== */
+
+.mal-preview-card {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 228px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--v2-surface);
+    border: 1px solid var(--v2-glass-border);
+    box-shadow: var(--v2-modal-shadow);
+    pointer-events: none;
+    z-index: 950;
+    opacity: 0;
+    visibility: hidden;
+    will-change: transform, opacity;
+    transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.2s ease;
+}
+
+.mal-preview-card.is-visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+.mal-preview-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    contain: layout paint;
+    background: var(--v2-canvas);
+}
+
+.mal-preview-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+    display: block;
+    font-size: 0;
+    color: transparent;
+}
+
+.mal-preview-media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 58%, color-mix(in srgb, var(--v2-canvas) 76%, transparent) 100%);
+    pointer-events: none;
+}
+
+.mal-preview-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--v2-canvas) 82%, transparent);
+    border: 1px solid var(--v2-glass-border);
+    color: var(--v2-ink);
+    font-size: 10.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+}
+
+.mal-preview-badge.is-library {
+    border-color: var(--v2-accent-border);
+    color: var(--v2-accent-bright);
+}
+
+.mal-preview-badge:empty {
+    display: none;
+}
+
+.mal-preview-body {
+    padding: 11px 13px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: var(--v2-surface);
+}
+
+.mal-preview-title {
+    color: var(--v2-ink);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.012em;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.mal-preview-meta {
+    color: var(--v2-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 900px) {
+    .mal-preview-card {
+        display: none !important;
+    }
+}
+
+/* ==========================================================================
+   11. Responsive & Reduced Motion
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+    .mal-stat-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mal-stat-item:nth-child(odd) {
+        padding-left: 0;
+        border-left: none;
+    }
+
+    .mal-stat-item:nth-child(n + 3) {
+        border-top: 1px solid var(--mal-hairline);
+    }
+
+    .mal-toolbar-controls {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .mal-anime-grid[data-view-mode="grid"] {
+        grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+        gap: 24px 16px;
+    }
+}
+
+@media (max-width: 768px) {
+    .mal-profile-page {
+        padding-top: 92px;
+    }
+
+    .mal-masthead {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .mal-avatar-frame {
+        width: 56px;
+        height: 56px;
+    }
+
+    .mal-control-pill {
+        width: 100%;
+        height: auto;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 12px;
+        border-radius: 14px;
+    }
+
+    .mal-pill-sep {
+        display: none;
+    }
+
+    .mal-search-expand,
+    .mal-search-expand.is-open {
+        flex: 1 1 100%;
+    }
+
+    .mal-search-input,
+    .mal-search-expand.is-open .mal-search-input {
+        width: 100%;
+        opacity: 1;
+        pointer-events: auto;
+        padding: 0 6px;
+    }
+
+    .mal-anime-grid[data-view-mode="grid"] {
+        grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+        gap: 20px 12px;
+    }
+
+    .mal-anime-grid[data-view-mode="list"] .mal-card-body {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mal-profile-page *,
+    .mal-profile-page *::before,
+    .mal-profile-page *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

@@ -23,12 +23,28 @@ LOGGING_CONFIGURED = False
 LOGGING_CONFIG = None
 STARTUP_SUMMARY_LOGGED = False
 
+def _is_verbose_logs_enabled():
+    import anibase.constants as _constants
+    env_flag = os.environ.get("ANIBASE_VERBOSE_LOGS")
+    if env_flag is not None:
+        return env_flag.strip().lower() in {"1", "true", "yes", "on"}
+    return bool(getattr(_constants, "VERBOSE_LOGS", VERBOSE_LOGS))
+
+
 def configure_logging(log_dir=None, max_bytes=LOG_MAX_BYTES, backup_count=LOG_BACKUP_COUNT, level=None):
     global LOGGING_CONFIGURED, LOGGING_CONFIG
 
     target_log_dir = os.path.abspath(log_dir or LOG_DIR)
     target_log_file = os.path.join(target_log_dir, "anibase.log")
-    level_name = (level or os.environ.get("ANIBASE_LOG_LEVEL", "INFO")).upper()
+    raw_env_level = os.environ.get("ANIBASE_LOG_LEVEL")
+    if level:
+        level_name = str(level).upper()
+    elif raw_env_level:
+        level_name = str(raw_env_level).upper()
+    elif _is_verbose_logs_enabled():
+        level_name = "DEBUG"
+    else:
+        level_name = "INFO"
     log_level = getattr(logging, level_name, logging.INFO)
     config = (target_log_file, int(max_bytes), int(backup_count), log_level)
 
@@ -80,9 +96,14 @@ def app_log(message, level="INFO"):
     log_method(str(message))
 
 def debug_log(message):
-    if VERBOSE_LOGS:
+    if _is_verbose_logs_enabled():
         if not LOGGING_CONFIGURED:
             configure_logging()
+        elif not LOGGER.isEnabledFor(logging.DEBUG):
+            LOGGER.setLevel(logging.DEBUG)
+            for handler in LOGGER.handlers:
+                if getattr(handler, "_anibase_managed", False):
+                    handler.setLevel(logging.DEBUG)
         LOGGER.debug(str(message))
 
 def get_log_file_path():

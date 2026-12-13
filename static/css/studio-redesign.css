@@ -1,0 +1,1335 @@
+/* ==========================================================================
+   AniBase v2 — Studio Exhibition Page (Canvas · Grid · Tabular List)
+   100% --v2-* Theme Tokens (Dark Blue · Dark Green · Dark Orange)
+   ========================================================================== */
+
+body.studio-v2-body {
+    background: var(--v2-canvas, var(--v2-canvas));
+    color: var(--v2-ink, #f4f4f5);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+}
+
+/* Solid Top Veil in Scroll Modes (Grid/List): prevents masthead/cards leaking under Topbar */
+body.studio-v2-body:not(.studio-mode-canvas)::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 76px;
+    background: var(--v2-canvas);
+    z-index: 38;
+    pointer-events: none;
+}
+
+body.studio-v2-body > main {
+    padding: 0;
+}
+
+/* Full-Viewport Lock in WebGL2 Canvas Mode (Zero Scroll Conflict) */
+body.studio-v2-body.studio-mode-canvas {
+    height: 100dvh;
+    overflow: hidden;
+}
+
+body.studio-v2-body.studio-mode-canvas > main {
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Full-Bleed Page Shell (Laser-Flush with #anibaseTopbar) */
+.st-page {
+    width: 100%;
+    padding-inline: clamp(24px, 4.5vw, 64px);
+    padding-top: 96px;
+    padding-bottom: 84px;
+    box-sizing: border-box;
+}
+
+body.studio-v2-body.studio-mode-canvas .st-page {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding-top: 96px;
+    padding-bottom: 18px;
+    overflow: hidden;
+}
+
+.st-num {
+    font-variant-numeric: tabular-nums;
+}
+
+.st-sep {
+    margin: 0 5px;
+    color: color-mix(in srgb, var(--v2-muted) 60%, transparent);
+    user-select: none;
+}
+
+/* ==========================================================================
+   1. Compact Editorial Masthead (Title + View Switcher Right-Aligned)
+   ========================================================================== */
+
+.st-masthead {
+    position: relative;
+    z-index: 36;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px 28px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    flex-shrink: 0;
+}
+
+.st-masthead-main {
+    min-width: 0;
+    flex: 1 1 360px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.st-title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.st-title {
+    margin: 0;
+    color: var(--v2-ink);
+    font-size: clamp(26px, 3vw, 38px);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.028em;
+}
+
+.st-ext-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--v2-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 0.16s ease;
+}
+
+.st-ext-link:hover,
+.st-ext-link:focus-visible {
+    color: var(--v2-accent-bright);
+    outline: none;
+}
+
+.st-meta-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    color: color-mix(in srgb, var(--v2-muted) 92%, var(--v2-ink));
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.st-meta-accent {
+    color: var(--v2-accent-bright);
+    font-weight: 500;
+}
+
+/* View Switcher (Icon-Only Inside Unified Control Pill) */
+.st-view-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.st-view-btn {
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--v2-muted);
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.st-view-btn:hover {
+    color: var(--v2-ink);
+    background: color-mix(in srgb, var(--v2-ink) 7%, transparent);
+}
+
+.st-view-btn.active {
+    background: color-mix(in srgb, var(--v2-ink) 12%, transparent);
+    color: var(--v2-accent-bright);
+}
+
+.st-view-btn:disabled {
+    opacity: 0.32;
+    cursor: not-allowed;
+}
+
+/* Fallback Notice */
+.st-fallback-notice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    border-radius: 10px;
+    background: var(--v2-surface);
+    border: 1px solid var(--v2-glass-border);
+    color: color-mix(in srgb, var(--v2-muted) 88%, var(--v2-ink));
+    font-size: 12.5px;
+    flex-shrink: 0;
+}
+
+.st-fallback-notice svg {
+    color: var(--v2-accent-bright);
+    flex-shrink: 0;
+}
+
+/* ==========================================================================
+   2. Unified Sticky Control Bar (Opaque --v2-canvas Top Mask in Grid/List)
+   ========================================================================== */
+
+.st-controls {
+    position: sticky;
+    top: 72px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 18px;
+    flex-wrap: wrap;
+    padding: 10px 0 14px;
+    margin-bottom: 16px;
+    background: var(--v2-canvas);
+    flex-shrink: 0;
+}
+
+/* Full-bleed solid backdrop on sticky bar (top 0..76px already sealed by body::before veil) */
+.st-controls::before {
+    content: "";
+    position: absolute;
+    left: calc(-1 * clamp(24px, 4.5vw, 64px));
+    right: calc(-1 * clamp(24px, 4.5vw, 64px));
+    top: 0;
+    bottom: 0;
+    background: var(--v2-canvas);
+    z-index: -1;
+    pointer-events: none;
+}
+
+.st-controls::after {
+    content: "";
+    position: absolute;
+    left: calc(-1 * clamp(24px, 4.5vw, 64px));
+    right: calc(-1 * clamp(24px, 4.5vw, 64px));
+    top: 100%;
+    height: 16px;
+    background: linear-gradient(180deg, var(--v2-canvas) 0%, transparent 100%);
+    pointer-events: none;
+}
+
+body.studio-v2-body.studio-mode-canvas .st-controls {
+    position: relative;
+    top: auto;
+    padding: 10px 0 14px;
+    margin-bottom: 0;
+}
+
+body.studio-v2-body.studio-mode-canvas .st-controls::before,
+body.studio-v2-body.studio-mode-canvas .st-controls::after {
+    display: none;
+}
+
+/* Scope Segmented Switcher (Matching Schedule & Seiyuu) */
+.st-scope-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--v2-surface);
+    border: 1px solid var(--v2-glass-border);
+    flex-shrink: 0;
+}
+
+.st-scope-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--v2-muted);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.st-scope-btn:hover {
+    color: var(--v2-ink);
+}
+
+.st-scope-btn.active {
+    background: color-mix(in srgb, var(--v2-ink) 10%, var(--v2-surface));
+    color: var(--v2-ink);
+    font-weight: 600;
+}
+
+.st-scope-count {
+    font-variant-numeric: tabular-nums;
+    font-size: 11.5px;
+    color: var(--v2-muted);
+}
+
+.st-scope-btn.active .st-scope-count {
+    color: var(--v2-accent-bright);
+}
+
+.st-controls-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+/* Unified Dark-Glass Control Pill (Search | Format | Sort | View Icons) */
+.st-control-pill {
+    position: relative;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--v2-glass-border);
+    background: var(--v2-surface);
+    overflow: visible;
+    flex-wrap: nowrap;
+}
+
+.st-pill-sep {
+    width: 1px;
+    height: 14px;
+    margin: 0 4px;
+    background: var(--v2-glass-border);
+    flex-shrink: 0;
+}
+
+/* Expandable Minimal Search Inside Unified Pill (Matches Movies Collection) */
+.st-search-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    border-radius: 999px;
+    transition: background-color 0.2s ease;
+}
+
+.st-search-wrap:hover,
+.st-search-wrap.is-open {
+    background: color-mix(in srgb, var(--v2-ink) 7%, transparent);
+}
+
+.st-search-trigger {
+    width: 30px;
+    height: 28px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--v2-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color 0.18s ease;
+}
+
+.st-search-trigger:hover,
+.st-search-wrap.is-open .st-search-trigger {
+    color: var(--v2-ink);
+}
+
+.st-search-input {
+    width: 0;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--v2-ink);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    outline: none;
+    opacity: 0;
+    pointer-events: none;
+    transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1), padding 0.28s ease, opacity 0.2s ease;
+}
+
+.st-search-wrap.is-open .st-search-input {
+    width: 172px;
+    padding: 0 26px 0 2px;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.st-search-input::placeholder {
+    color: var(--v2-muted);
+}
+
+.st-search-input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+}
+
+.st-search-clear {
+    position: absolute;
+    right: 4px;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--v2-muted);
+    cursor: pointer;
+    transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.st-search-clear[hidden] {
+    display: none;
+}
+
+.st-search-clear:hover {
+    color: var(--v2-ink);
+    background: color-mix(in srgb, var(--v2-ink) 8%, transparent);
+}
+
+/* Custom Dark-Glass Dropdowns Inside Unified Pill */
+.st-dropdown {
+    position: relative;
+}
+
+.st-dropdown-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: color-mix(in srgb, var(--v2-ink) 88%, var(--v2-muted));
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.st-dropdown-trigger:hover,
+.st-dropdown-trigger[aria-expanded="true"] {
+    color: var(--v2-ink);
+    background: color-mix(in srgb, var(--v2-ink) 7%, transparent);
+}
+
+.st-dropdown-trigger svg {
+    color: var(--v2-muted);
+    transition: transform 0.16s ease;
+}
+
+.st-dropdown-trigger[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+.st-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 176px;
+    padding: 5px;
+    border-radius: 12px;
+    background: var(--v2-modal-bg);
+    border: 1px solid var(--v2-modal-border);
+    box-shadow: var(--v2-modal-shadow);
+    backdrop-filter: var(--v2-modal-blur);
+    -webkit-backdrop-filter: var(--v2-modal-blur);
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.st-dropdown-menu[hidden] {
+    display: none;
+}
+
+.st-dropdown-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: color-mix(in srgb, var(--v2-ink) 84%, transparent);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.st-dropdown-option:hover {
+    background: color-mix(in srgb, var(--v2-ink) 8%, transparent);
+    color: var(--v2-ink);
+}
+
+.st-dropdown-option.is-active {
+    background: var(--v2-accent-soft);
+    color: var(--v2-accent-bright);
+    font-weight: 600;
+}
+
+.st-option-count {
+    font-variant-numeric: tabular-nums;
+    font-size: 11.5px;
+    color: var(--v2-muted);
+}
+
+.st-dropdown-option.is-active .st-option-count {
+    color: var(--v2-accent-bright);
+}
+
+.st-result-count {
+    color: var(--v2-muted);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.st-result-count[hidden] {
+    display: none;
+}
+
+/* ==========================================================================
+   3. View 1: WebGL2 Infinite Exhibition Canvas Stage & Focus Overlay
+   ========================================================================== */
+
+.st-canvas-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 420px;
+    width: 100%;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--v2-canvas);
+    border: 1px solid var(--v2-glass-border);
+    isolation: isolate;
+    user-select: none;
+    touch-action: none;
+}
+
+.st-canvas-stage[hidden] {
+    display: none;
+}
+
+.st-webgl-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+}
+
+.st-webgl-canvas.is-dragging {
+    cursor: grabbing;
+}
+
+.st-webgl-canvas.is-pointer {
+    cursor: pointer;
+}
+
+/* Minimal Hover HUD (Bottom-Left) */
+.st-canvas-hud {
+    position: absolute;
+    left: 20px;
+    bottom: 18px;
+    z-index: 12;
+    max-width: min(440px, calc(100% - 260px));
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--v2-modal-bg);
+    border: 1px solid var(--v2-glass-border);
+    backdrop-filter: var(--v2-modal-blur);
+    -webkit-backdrop-filter: var(--v2-modal-blur);
+    pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.st-canvas-hud[hidden] {
+    display: none;
+}
+
+.st-hud-title {
+    color: var(--v2-ink);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.st-hud-meta {
+    margin-top: 2px;
+    color: color-mix(in srgb, var(--v2-muted) 92%, var(--v2-ink));
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.st-hud-lib {
+    color: var(--v2-accent-bright);
+    font-weight: 500;
+}
+
+/* Subtle Gesture Hint (Bottom-Right) */
+.st-canvas-hint {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 11px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--v2-canvas) 78%, transparent);
+    border: 1px solid var(--v2-glass-border);
+    color: var(--v2-muted);
+    font-size: 11.5px;
+    pointer-events: none;
+    transition: opacity 0.16s ease;
+}
+
+.st-canvas-stage:has(.st-focus-overlay:not([hidden])) .st-canvas-hint {
+    opacity: 0;
+}
+
+/* Focus Overlay (Borderless Bottom Editorial Bar over Sharp Zoomed WebGL2 Poster) */
+.st-focus-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: clamp(20px, 3vw, 36px) clamp(24px, 3.6vw, 44px);
+}
+
+.st-focus-overlay[hidden] {
+    display: none;
+}
+
+/* Deep Bottom Gradient Scrim (Zero Blur so Zoomed WebGL2 Poster Stays Razor-Sharp) */
+.st-focus-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: linear-gradient(
+        180deg,
+        transparent 0%,
+        transparent 44%,
+        color-mix(in srgb, var(--v2-canvas) 78%, transparent) 72%,
+        color-mix(in srgb, var(--v2-canvas) 96%, transparent) 100%
+    );
+    cursor: pointer;
+}
+
+.st-focus-bar {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px 36px;
+    flex-wrap: wrap;
+}
+
+.st-focus-body {
+    flex: 1 1 420px;
+    min-width: 0;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.st-focus-status {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--v2-muted);
+}
+
+.st-focus-status.is-local {
+    color: var(--v2-accent-bright);
+}
+
+.st-focus-title {
+    margin: 0;
+    color: var(--v2-ink);
+    font-size: clamp(20px, 2.4vw, 28px);
+    font-weight: 600;
+    line-height: 1.18;
+    letter-spacing: -0.022em;
+}
+
+.st-focus-meta {
+    color: color-mix(in srgb, var(--v2-muted) 92%, var(--v2-ink));
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.st-focus-synopsis {
+    margin: 2px 0 0;
+    color: color-mix(in srgb, var(--v2-ink) 80%, var(--v2-muted));
+    font-size: 13px;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.st-focus-synopsis:empty {
+    display: none;
+}
+
+.st-focus-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.st-focus-cta,
+.st-primary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 9px;
+    border: 0;
+    background: var(--v2-ink);
+    color: var(--v2-ink-dark);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.st-focus-cta:hover,
+.st-primary-btn:hover {
+    background: var(--v2-accent-bright);
+    color: var(--v2-ink-dark);
+}
+
+.st-focus-cta[hidden] {
+    display: none;
+}
+
+.st-focus-secondary,
+.st-ghost-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 9px;
+    border: 1px solid var(--v2-glass-border);
+    background: transparent;
+    color: var(--v2-ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.st-focus-secondary:hover,
+.st-ghost-btn:hover {
+    background: color-mix(in srgb, var(--v2-ink) 8%, transparent);
+    border-color: var(--v2-accent-border);
+}
+
+.st-focus-overlay:focus,
+.st-focus-cta:focus:not(:focus-visible),
+.st-focus-secondary:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.st-focus-cta:focus-visible,
+.st-focus-secondary:focus-visible {
+    outline: 2px solid var(--v2-accent-bright);
+    outline-offset: 2px;
+}
+
+/* ==========================================================================
+   4. View 2: Borderless Poster Grid
+   ========================================================================== */
+
+.st-grid-view[hidden] {
+    display: none;
+}
+
+.st-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+    gap: 28px 18px;
+    align-items: start;
+}
+
+.st-card {
+    min-width: 0;
+}
+
+.st-card[hidden] {
+    display: none;
+}
+
+.st-card.st-scatter-pending,
+.st-row.st-scatter-pending {
+    opacity: 0;
+}
+
+.st-card-link {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-decoration: none;
+    color: inherit;
+    min-width: 0;
+}
+
+.st-poster-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 12px;
+    overflow: hidden;
+    contain: layout paint;
+    background: var(--v2-surface);
+    border: 1px solid var(--v2-glass-border);
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease;
+}
+
+.st-card-link:hover .st-poster-frame,
+.st-card-link:focus-visible .st-poster-frame {
+    transform: translateY(-4px);
+    border-color: var(--v2-accent-border);
+}
+
+.st-poster-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    font-size: 0;
+    color: transparent;
+    transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.st-card-link:hover .st-poster-img {
+    transform: scale(1.03);
+}
+
+.st-poster-img.is-broken {
+    opacity: 0.45;
+}
+
+.st-card-score {
+    color: color-mix(in srgb, var(--v2-ink) 84%, var(--v2-muted));
+}
+
+.st-card-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.st-card-title {
+    margin: 0;
+    color: var(--v2-ink);
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.32;
+    letter-spacing: -0.01em;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    transition: color 0.16s ease;
+}
+
+.st-card-link:hover .st-card-title {
+    color: var(--v2-accent-bright);
+}
+
+.st-card-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    row-gap: 2px;
+    min-width: 0;
+    color: var(--v2-muted);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.st-card-meta .st-sep {
+    margin: 0 4px;
+}
+
+.st-lib-tag {
+    color: var(--v2-accent-bright);
+    font-weight: 500;
+}
+
+/* ==========================================================================
+   5. View 3: Tabular Editorial List (Ala Seiyuu)
+   ========================================================================== */
+
+.st-list-view[hidden] {
+    display: none;
+}
+
+.st-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.st-row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 78px 64px 54px 62px 84px 96px;
+    align-items: center;
+    gap: 16px;
+    padding: 9px 12px;
+    margin-inline: -12px;
+    border-radius: 11px;
+    transition: background-color 0.16s ease;
+}
+
+.st-row[data-detail-url]:not([data-detail-url=""]) {
+    cursor: pointer;
+}
+
+.st-row[hidden] {
+    display: none;
+}
+
+.st-row:hover {
+    background: var(--v2-glass-bg);
+}
+
+.st-row-thumb {
+    width: 44px;
+    height: 60px;
+    border-radius: 7px;
+    overflow: hidden;
+    contain: layout paint;
+    background: var(--v2-surface);
+    border: 1px solid var(--v2-glass-border);
+    flex-shrink: 0;
+}
+
+.st-row-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    font-size: 0;
+    color: transparent;
+}
+
+.st-row-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.st-row-title {
+    margin: 0;
+    color: var(--v2-ink);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.16s ease;
+}
+
+.st-row:hover .st-row-title,
+.st-row:focus-within .st-row-title {
+    color: var(--v2-accent-bright);
+}
+
+.st-row-sub {
+    color: var(--v2-muted);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.st-row-format,
+.st-row-ep,
+.st-row-year,
+.st-row-score {
+    color: color-mix(in srgb, var(--v2-muted) 92%, var(--v2-ink));
+    font-size: 12.5px;
+    white-space: nowrap;
+    text-align: right;
+}
+
+.st-row-score {
+    color: var(--v2-muted);
+}
+
+.st-row-score.is-rated {
+    color: var(--v2-accent-bright);
+    font-weight: 500;
+}
+
+.st-row-lib {
+    font-size: 12px;
+    color: var(--v2-muted);
+    white-space: nowrap;
+    text-align: right;
+}
+
+.st-row-lib.is-local {
+    color: var(--v2-accent-bright);
+    font-weight: 500;
+}
+
+.st-row-action-col {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.st-row-action {
+    font-size: 12.5px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+.st-row-action--local {
+    color: var(--v2-accent-bright);
+}
+
+.st-row-action--local:hover {
+    opacity: 0.82;
+}
+
+.st-row-action--external {
+    color: color-mix(in srgb, var(--v2-muted) 92%, var(--v2-ink));
+}
+
+.st-row:hover .st-row-action--external,
+.st-row:focus-within .st-row-action--external,
+.st-row-action--external:hover,
+.st-row-action--external:focus-visible {
+    color: var(--v2-accent-bright);
+}
+
+.st-row-action.is-disabled {
+    color: var(--v2-muted);
+    opacity: 0.55;
+    cursor: default;
+}
+
+/* ==========================================================================
+   6. Empty State
+   ========================================================================== */
+
+.st-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 72px 20px;
+    text-align: center;
+    color: var(--v2-muted);
+    font-size: 14px;
+}
+
+.st-empty-state[hidden] {
+    display: none;
+}
+
+.st-empty-state p {
+    margin: 0;
+}
+
+/* ==========================================================================
+   7. Responsive Breakpoints
+   ========================================================================== */
+
+@media (max-width: 1100px) {
+    .st-row {
+        grid-template-columns: 44px minmax(0, 1fr) 72px 54px 60px 108px 94px;
+        gap: 12px;
+    }
+
+    .st-row-ep {
+        display: none;
+    }
+}
+
+@media (max-width: 820px) {
+    .st-controls {
+        top: 66px;
+    }
+
+    .st-control-pill {
+        width: 100%;
+        flex-wrap: wrap;
+        border-radius: 14px;
+        gap: 4px;
+        padding: 5px;
+    }
+
+    .st-pill-sep {
+        display: none;
+    }
+
+    .st-search-wrap.is-open {
+        flex: 1 1 160px;
+    }
+
+    .st-search-wrap.is-open .st-search-input {
+        width: 100%;
+    }
+
+    .st-row {
+        grid-template-columns: 42px minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
+        row-gap: 4px;
+        column-gap: 12px;
+    }
+
+    .st-row-thumb {
+        grid-row: 1 / span 2;
+        width: 42px;
+        height: 58px;
+    }
+
+    .st-row-main {
+        grid-column: 2;
+    }
+
+    .st-row-format,
+    .st-row-year,
+    .st-row-score,
+    .st-row-lib {
+        display: none;
+    }
+
+    .st-row-action-col {
+        grid-column: 3;
+        grid-row: 1 / span 2;
+        align-self: center;
+    }
+}
+
+@media (max-width: 600px) {
+    .st-grid {
+        grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+        gap: 20px 12px;
+    }
+
+    .st-canvas-hint {
+        display: none;
+    }
+
+    .st-canvas-hud {
+        max-width: calc(100% - 32px);
+        left: 16px;
+        bottom: 14px;
+    }
+}
+
+/* ==========================================================================
+   8. Floating Kinetic Anime Preview Card (Desktop List Mode Hover)
+   ========================================================================== */
+
+.st-preview-card {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 228px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--v2-surface);
+    border: 1px solid var(--v2-glass-border);
+    box-shadow: var(--v2-modal-shadow);
+    pointer-events: none;
+    z-index: 950;
+    opacity: 0;
+    visibility: hidden;
+    will-change: transform, opacity;
+    transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.2s ease;
+}
+
+.st-preview-card.is-visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+.st-preview-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    contain: layout paint;
+    background: var(--v2-canvas);
+}
+
+.st-preview-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+    display: block;
+    font-size: 0;
+    color: transparent;
+}
+
+.st-preview-media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 58%, color-mix(in srgb, var(--v2-canvas) 76%, transparent) 100%);
+    pointer-events: none;
+}
+
+.st-preview-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--v2-canvas) 82%, transparent);
+    border: 1px solid var(--v2-glass-border);
+    color: var(--v2-ink);
+    font-size: 10.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+}
+
+.st-preview-badge.is-library {
+    border-color: var(--v2-accent-border);
+    color: var(--v2-accent-bright);
+}
+
+.st-preview-badge:empty {
+    display: none;
+}
+
+.st-preview-body {
+    padding: 11px 13px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: var(--v2-surface);
+}
+
+.st-preview-title {
+    color: var(--v2-ink);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.012em;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.st-preview-synopsis {
+    color: color-mix(in srgb, var(--v2-muted) 92%, var(--v2-ink));
+    font-size: 11px;
+    line-height: 1.42;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.st-preview-synopsis:empty {
+    display: none;
+}
+
+.st-preview-meta {
+    color: var(--v2-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 900px) {
+    .st-preview-card {
+        display: none !important;
+    }
+}

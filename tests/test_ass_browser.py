@@ -51,17 +51,17 @@ class AssBrowserTests(unittest.TestCase):
             @fixture.get('/')
             def index():
                 return '''<!doctype html><html><head>
-                <link rel="stylesheet" href="/static/plyr.css">
-                <link rel="stylesheet" href="/static/subtitles.css">
+                <link rel="stylesheet" href="/static/css/plyr.css">
+                <link rel="stylesheet" href="/static/css/subtitles.css">
                 <style>body {margin:0} #frame {width:640px} video {width:100%}</style>
                 </head><body><div id="frame"><video id="video" controls playsinline>
                 <source src="/video" type="video/mp4">
                 <track kind="subtitles" srclang="und" label="Auto subtitles" default
                     src="data:text/vtt,WEBVTT%0A%0A" data-subtitle-src="/subtitle">
                 </video></div>
-                <script src="/static/plyr.js"></script><script src="/static/subtitles.js"></script>
+                <script src="/static/js/plyr.js"></script><script src="/static/js/subtitles.js"></script>
                 <script>window.player = new Plyr(document.getElementById('video'), {
-                    iconUrl:'/static/plyr.svg',captions:{active:true,update:true,language:'und'}});
+                    iconUrl:'/static/img/plyr.svg',captions:{active:true,update:true,language:'und'}});
                 window.subs = new AniBaseSubtitles(document.getElementById('video'), player);
                 </script></body></html>'''
 
@@ -91,15 +91,17 @@ class AssBrowserTests(unittest.TestCase):
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
-                with sync_playwright() as p, p.chromium.launch(
-                    channel=os.environ.get('PLAYWRIGHT_CHANNEL', 'msedge'), headless=True
-                ) as browser:
+                launch_kwargs = {'headless': True}
+                pw_channel = os.environ.get('PLAYWRIGHT_CHANNEL', '').strip()
+                if pw_channel:
+                    launch_kwargs['channel'] = pw_channel
+                with sync_playwright() as p, p.chromium.launch(**launch_kwargs) as browser:
                     page = browser.new_page(viewport={'width': 900, 'height': 700})
                     errors = []
                     page.on('pageerror', lambda error: errors.append(str(error)))
                     page.goto(f'http://127.0.0.1:{server.server_port}/')
                     page.evaluate('(source) => { new Function(source); }',
-                                  Path(main.app.static_folder, 'player.js').read_text(encoding='utf-8'))
+                                  Path(main.app.static_folder, 'js', 'player.js').read_text(encoding='utf-8'))
                     page.wait_for_function("video.dataset.subtitleRenderer === 'ass'")
                     self.assertTrue(page.evaluate("subs.renderer.fallbackFont.endsWith('/static/vendor/subtitles-octopus/InterVariable.woff2')"))
                     page.wait_for_function('video.readyState >= 2')
