@@ -25,29 +25,29 @@ plays with ASS subtitles, and optionally syncs progress to MyAnimeList.
 
 ## Preview
 
-![AniBase Home](static/assets/v1/Home.png)
+![AniBase Home](static/assets/v2/Home.png)
 
 <details>
 <summary><strong>Inside the library: movies, series, player & profile</strong></summary>
 
-| Movies | Anime Detail |
-| :---: | :---: |
+|                      Movies                       |                Anime Detail                 |
+| :-----------------------------------------------: | :-----------------------------------------: |
 | ![Anime Movies](static/assets/v1/AnimeMovies.png) | ![Anime detail](static/assets/v1/Anime.png) |
 
-| Player | MyAnimeList Profile |
-| :---: | :---: |
-| ![Player](static/assets/v1/Player.png) | ![Profile](static/assets/v1/Profile.png) |
+|                 Player                 |           MyAnimeList Profile            |
+| :------------------------------------: | :--------------------------------------: |
+| ![Player](static/assets/v2/Player.png) | ![Profile](static/assets/v1/Profile.png) |
 
 </details>
 
 ## Features
 
-| Library & discovery | Playback & privacy |
-| :--- | :--- |
-| **Unified library.** Anime series and movie folders, multi-season grouping, and an optional background folder watcher. | **Built-in & external playback.** Plyr player with resume tracking, seek thumbnails, mini player, and handoff to VLC or mpv. |
-| **Metadata & discovery.** Posters, synopses, cast, studios, relations, and airing schedules from AniList, with Jikan and Tenrai as fallbacks. | **ASS/SSA subtitles.** SubtitlesOctopus (WebAssembly) rendering with embedded MKV fonts and Inter fallback. |
-| **Spotlight search (`Ctrl+K`).** Search titles, studios, voice actors, and quick actions from any page. | **AniSkip.** Optional opening and ending skip using AniSkip timestamps. |
-| **MyAnimeList sync.** Optional OAuth 2.0 progress sync, profile statistics, and an offline queue that replays updates later. | **Schedule & alerts.** Weekly airing times in your timezone, countdowns, watchlist, and new-episode notifications. |
+| Library & discovery                                                                                                                                                                   | Playback & privacy                                                                                                                                                        |
+| :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Unified library.** Anime series and movie folders, multi-season grouping, and an optional background folder watcher.                                                                | **Built-in & external playback.** Plyr player with resume tracking, seek thumbnails, mini player, and handoff to VLC or mpv.                                              |
+| **Metadata & discovery.** Posters, synopses, cast, studios, relations, and airing schedules from AniList, with Jikan and Tenrai as fallbacks.                                         | **ASS/SSA subtitles.** SubtitlesOctopus (WebAssembly) rendering with embedded MKV fonts and Inter fallback.                                                               |
+| **Spotlight search (`Ctrl+K`).** Search titles, studios, voice actors, and quick actions from any page.                                                                               | **AniSkip.** Optional opening and ending skip using AniSkip timestamps.                                                                                                   |
+| **MyAnimeList sync.** Optional OAuth 2.0 progress sync, profile statistics, and an offline queue that replays updates later.                                                          | **Schedule & alerts.** Weekly airing times in your timezone, countdowns, watchlist, and new-episode notifications.                                                        |
 | **Desktop & themes.** Native OS window for Linux and Windows, tray app, four accent themes (Cobalt Blue, Amber Gold, Emerald Jade, Crimson Rose), and optional Discord Rich Presence. | **Local & private.** No account or AniBase server. MyAnimeList tokens are encrypted locally (Windows DPAPI or a local Linux vault key), and LAN access is off by default. |
 
 <sub>Metadata: AniList with Jikan & Tenrai fallbacks · Subtitles: SubtitlesOctopus (WASM) & Inter fallback · Sync: MyAnimeList OAuth 2.0 & Discord RPC · Storage: SQLite + FTS5</sub>
@@ -146,6 +146,7 @@ python scripts/release_check.py
 Replace `v1.6.0` with your version (or omit it to use `APP_VERSION`). `--check` validates prerequisites without creating output. The release checker inspects the latest executable release; launch it and test playback before distributing.
 
 Output (100% local builds, including `SHA256SUMS.txt` checksum manifests):
+
 - **Arch Linux** (`scripts/build_arch_linux.py`): `releases/AniBase v<version>/` + `releases/AniBase-<version>-arch-linux-x86_64.zip` + `SHA256SUMS.txt`
 - **Windows** (`scripts/build_windows.py`): `releases/AniBase-<version>-win64.zip` (native `AniBase.exe` + Python 3.12 Embeddable + FFmpeg/FFprobe) + `SHA256SUMS.txt`
 
@@ -156,11 +157,11 @@ python scripts/build_arch_linux.py v1.6.0 --package-existing --check
 python scripts/build_arch_linux.py v1.6.0 --package-existing
 ```
 
-| Option | Purpose |
-| :--- | :--- |
-| `--source-only` | Create a source folder; the destination needs Python and FFmpeg/FFprobe. |
-| `--keep-temp` | Retain compilation output. `--package-existing` always preserves `dist`. |
-| `python scripts/release_check.py --project-only` | Check source and unit tests without a built release. |
+| Option                                           | Purpose                                                                  |
+| :----------------------------------------------- | :----------------------------------------------------------------------- |
+| `--source-only`                                  | Create a source folder; the destination needs Python and FFmpeg/FFprobe. |
+| `--keep-temp`                                    | Retain compilation output. `--package-existing` always preserves `dist`. |
+| `python scripts/release_check.py --project-only` | Check source and unit tests without a built release.                     |
 
 Choose one of `--exe-only`, `--source-only`, or `--package-existing`. Without a mode, failed executable builds fall back to source. Failed packaging retains staging output at the path reported in the terminal.
 
