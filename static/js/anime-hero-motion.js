@@ -14,6 +14,11 @@
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
     const isMobile = matchMedia('(max-width: 768px)');
+    const isWebKitGtk =
+        document.documentElement.classList.contains('is-webkitgtk-shell') ||
+        (/Linux/i.test(navigator.userAgent || '') &&
+            /AppleWebKit\//i.test(navigator.userAgent || '') &&
+            !/Chrome|Chromium|Edg|Firefox|Android|OPR/i.test(navigator.userAgent || ''));
 
     const SCATTER_PRESETS = {
         discovery: {
@@ -668,7 +673,7 @@
             wake();
         };
 
-        if (canAnimateMotion()) {
+        if (canAnimateMotion() && !isWebKitGtk) {
             lenisActive = true;
             document.documentElement.classList.add('anibase-lenis-active');
             window.addEventListener('wheel', onWheel, { passive: false });

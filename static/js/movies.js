@@ -4,6 +4,11 @@
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const finePointerQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
     const mobileQuery = window.matchMedia('(max-width: 768px)');
+    const isWebKitGtk =
+        document.documentElement.classList.contains('is-webkitgtk-shell') ||
+        (/Linux/i.test(navigator.userAgent || '') &&
+            /AppleWebKit\//i.test(navigator.userAgent || '') &&
+            !/Chrome|Chromium|Edg|Firefox|Android|OPR/i.test(navigator.userAgent || ''));
 
     function clamp(val, min, max) {
         return Math.max(min, Math.min(max, val));
@@ -153,7 +158,7 @@
         const stage = document.getElementById('moviesTiltedStage');
         if (!hero || !viewport || !stage) return;
 
-        const SLICES = 16;
+        const SLICES = isWebKitGtk ? 10 : 16;
         const CAMERA = 1.6;
         const MAX_WIDTH = 56;
 
@@ -1661,24 +1666,26 @@
             pxRafId = window.requestAnimationFrame(pxTick);
         }
 
-        window.addEventListener('wheel', (event) => {
-            if (!canRunRichMotion() || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
-            if (Math.abs(event.deltaX) > Math.abs(event.deltaY) * 1.15) return;
-            if (isInsideScrollableOverlay(event.target)) return;
+        if (!isWebKitGtk) {
+            window.addEventListener('wheel', (event) => {
+                if (!canRunRichMotion() || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+                if (Math.abs(event.deltaX) > Math.abs(event.deltaY) * 1.15) return;
+                if (isInsideScrollableOverlay(event.target)) return;
 
-            let delta = event.deltaY;
-            if (event.deltaMode === 1) delta *= 32;
-            else if (event.deltaMode === 2) delta *= (window.innerHeight || 900) * 0.85;
+                let delta = event.deltaY;
+                if (event.deltaMode === 1) delta *= 32;
+                else if (event.deltaMode === 2) delta *= (window.innerHeight || 900) * 0.85;
 
-            event.preventDefault();
-            if (!lenisRunning) {
-                lenisCurrentY = window.scrollY || 0;
-                lenisTargetY = lenisCurrentY;
-                lenisRunning = true;
-            }
-            lenisTargetY = clamp(lenisTargetY + delta * LENIS_WHEEL_MULT, 0, maxScrollY());
-            schedulePx();
-        }, { passive: false });
+                event.preventDefault();
+                if (!lenisRunning) {
+                    lenisCurrentY = window.scrollY || 0;
+                    lenisTargetY = lenisCurrentY;
+                    lenisRunning = true;
+                }
+                lenisTargetY = clamp(lenisTargetY + delta * LENIS_WHEEL_MULT, 0, maxScrollY());
+                schedulePx();
+            }, { passive: false });
+        }
 
         window.addEventListener('scroll', () => {
             if (previewVisible) hideIndexPreview();
@@ -1697,7 +1704,7 @@
 
         if (backToTopBtn) {
             backToTopBtn.addEventListener('click', () => {
-                if (canRunRichMotion()) {
+                if (!isWebKitGtk && canRunRichMotion()) {
                     lenisCurrentY = window.scrollY || 0;
                     lenisTargetY = 0;
                     lenisRunning = true;

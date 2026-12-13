@@ -2,6 +2,15 @@
 // The window uses the native OS titlebar. This file keeps the in-page behavior
 // that needs the desktop bridge: external links, shortcuts, and fullscreen sync.
 (function () {
+    const ua = navigator.userAgent || '';
+    const isLinuxWebKitGtk =
+        /Linux/i.test(ua) &&
+        /AppleWebKit\//i.test(ua) &&
+        !/Chrome|Chromium|Edg|Firefox|Android|OPR/i.test(ua);
+    if (isLinuxWebKitGtk) {
+        document.documentElement.classList.add('is-webkitgtk-shell');
+    }
+
     function api() {
         return window.pywebview && window.pywebview.api ? window.pywebview.api : null;
     }

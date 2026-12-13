@@ -88,6 +88,10 @@ body.player-body.player-v2 .player-film-grain {
     background-repeat: repeat;
 }
 
+html.is-webkitgtk-shell body.player-body.player-v2 .player-film-grain {
+    display: none;
+}
+
 /* ==========================================================================
    1. Cinema Shell & Minimal 1-Row Header
    ========================================================================== */

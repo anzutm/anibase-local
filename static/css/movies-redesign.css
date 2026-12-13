@@ -53,6 +53,10 @@ body.movies-page.movies-v2 > main {
     background-repeat: repeat;
 }
 
+html.is-webkitgtk-shell .movies-film-grain {
+    display: none;
+}
+
 .movies-v2-shell {
     position: relative;
     z-index: 3;
@@ -91,6 +95,10 @@ body.movies-page.movies-v2 > main {
     will-change: transform;
     mask-image: radial-gradient(ellipse 76% 70% at 50% 48%, #000 20%, transparent 76%);
     -webkit-mask-image: radial-gradient(ellipse 76% 70% at 50% 48%, #000 20%, transparent 76%);
+}
+
+html.is-webkitgtk-shell .movies-v2 .movies-stage-bleed {
+    filter: blur(42px) saturate(1.25) brightness(0.96);
 }
 
 .movies-v2 .movies-stage-bleed-img {

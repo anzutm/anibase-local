@@ -90,6 +90,10 @@ body.anime-detail-body.anime-v2 .anime-film-grain {
     background-repeat: repeat;
 }
 
+html.is-webkitgtk-shell body.anime-detail-body.anime-v2 .anime-film-grain {
+    display: none;
+}
+
 /* Unified Fixed Floating Pill Topbar (inherits exact fixed coordinates & View Transition from topbar.css) */
 body.anime-detail-body.anime-v2 #anibaseTopbar {
     --topbar-accent: var(--anime-accent);
