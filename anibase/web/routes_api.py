@@ -128,6 +128,7 @@ from anibase.thumbnails import (
 from anibase.subtitles import (
     get_subtitle_vtt_path,
     get_ass_subtitle_assets,
+    resolve_ass_asset_path,
     subtitle_cache_is_current,
     generate_subtitle_vtt_result,
     get_available_subtitle_tracks,

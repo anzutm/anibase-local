@@ -386,10 +386,18 @@ def get_subtitle(anime_name, episode):
         allowed = [manifest.get("subtitle")] + manifest["fonts"]
         if not name or name not in allowed:
             abort(404)
-        return send_file(
-            os.path.join(folder, name),
+        asset_path = api.resolve_ass_asset_path(folder, manifest, name)
+        if not asset_path or not os.path.isfile(asset_path):
+            abort(404)
+        is_pooled_font = isinstance(manifest.get("font_map"), dict) and name in manifest["font_map"]
+        response = send_file(
+            asset_path,
             mimetype="text/plain" if name == "track.ass" else "application/octet-stream",
+            max_age=31536000 if is_pooled_font else None,
         )
+        if is_pooled_font:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
 
     if api.subtitle_cache_is_current(video_path, vtt_path, track_id=track_id):
         return send_file(vtt_path, mimetype="text/vtt")

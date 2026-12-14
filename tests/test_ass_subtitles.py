@@ -186,6 +186,60 @@ class AssSubtitleTests(unittest.TestCase):
         self.assertLess(len(os.path.basename(folder).encode('utf-8')), 200)
         self.assertEqual(manifest['renderer'], 'ass')
 
+    def test_global_font_pool_deduplicates_fonts_across_episodes_and_cleans_orphans(self):
+        ep1 = self.root / 'Ep1.mkv'
+        ep2 = self.root / 'Ep2.mkv'
+        ep1.write_bytes(b'ep1-video')
+        ep2.write_bytes(b'ep2-video')
+
+        sub_cache = self.cache / 'subtitles'
+        ep1_cache = sub_cache / 'AnimeA'
+        ep2_cache = sub_cache / 'AnimeB'
+
+        from anibase import constants as _constants, scanner as _scanner
+
+        with patch.object(_constants, 'CACHE_DIR', str(self.cache)), \
+             patch.object(_constants, 'SUBTITLE_CACHE', str(sub_cache)), \
+             patch.object(_scanner, 'get_active_cache_dir', return_value=str(self.cache)), \
+             patch.object(main, 'SUBTITLE_CACHE', str(sub_cache)), \
+             patch.object(main, 'is_setup_complete', return_value=True), \
+             patch.object(main, 'find_media_path', return_value=str(self.root)), \
+             patch.object(main, 'run_hidden_subprocess', side_effect=self.probe), \
+             patch.object(main, 'run_ffmpeg_command', side_effect=self.convert):
+            folder1, manifest1 = main.get_ass_subtitle_assets(str(ep1), str(ep1_cache))
+            folder2, manifest2 = main.get_ass_subtitle_assets(str(ep2), str(ep2_cache))
+
+            pool_dir = sub_cache / '_fonts'
+            pooled_files = list(pool_dir.iterdir())
+            self.assertEqual(len(pooled_files), 1)
+            self.assertEqual(manifest1['font_map'], manifest2['font_map'])
+            self.assertFalse((Path(folder1) / 'font-3.ttf').exists())
+            self.assertFalse((Path(folder2) / 'font-3.ttf').exists())
+
+            client = main.app.test_client()
+            m_resp = client.get('/subtitle/Example/Ep1.mkv?format=manifest')
+            self.assertEqual(m_resp.status_code, 200)
+            font_url = m_resp.get_json()['fonts'][0]
+            with client.get(font_url) as font_resp:
+                self.assertEqual(font_resp.status_code, 200)
+                self.assertEqual(font_resp.data, b'font')
+                self.assertIn('immutable', font_resp.headers.get('Cache-Control', ''))
+
+            # Orphan font cleanup preserves referenced font and removes unreferenced ones
+            orphan_font = pool_dir / ('0' * 64 + '.ttf')
+            orphan_font.write_bytes(b'unused')
+            _scanner.cleanup_orphan_subtitle_fonts()
+            self.assertFalse(orphan_font.exists())
+            self.assertTrue(pooled_files[0].exists())
+
+            # Removing both episode manifests allows cleanup to remove the pooled font
+            import shutil
+            shutil.rmtree(sub_cache / 'Example', ignore_errors=True)
+            shutil.rmtree(ep1_cache, ignore_errors=True)
+            shutil.rmtree(ep2_cache, ignore_errors=True)
+            _scanner.cleanup_orphan_subtitle_fonts()
+            self.assertFalse(pooled_files[0].exists())
+
 
 if __name__ == '__main__':
     unittest.main()

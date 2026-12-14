@@ -385,6 +385,73 @@ def get_available_subtitle_tracks(video_path):
     }
 
 
+def get_subtitle_font_pool_dir(cache_root=None):
+    """Return the shared SHA-256 font pool directory for extracted ASS fonts."""
+    sub_root = os.path.realpath(os.path.abspath(_constants.SUBTITLE_CACHE))
+    if not cache_root:
+        return os.path.join(sub_root, "_fonts")
+    cache_real = os.path.realpath(os.path.abspath(cache_root))
+    if is_resolved_path_inside(sub_root, cache_real):
+        return os.path.join(sub_root, "_fonts")
+    return os.path.join(cache_real, "_fonts")
+
+
+def _hash_file_sha256(path):
+    hasher = hashlib.sha256()
+    with open(path, "rb") as handle:
+        while True:
+            chunk = handle.read(65536)
+            if not chunk:
+                break
+            hasher.update(chunk)
+    return hasher.hexdigest()
+
+
+def _store_font_in_pool(temp_font, ext, pool_dir):
+    """Move temp_font into pool_dir/<sha256><ext>, reusing an existing copy if present."""
+    digest = _hash_file_sha256(temp_font)
+    pooled_name = f"{digest}{ext}"
+    pooled_path = os.path.join(pool_dir, pooled_name)
+    if is_valid_cache_file(pooled_path):
+        remove_file_quietly(temp_font)
+        return pooled_name
+    os.makedirs(pool_dir, exist_ok=True)
+    try:
+        os.replace(temp_font, pooled_path)
+    except OSError:
+        if is_valid_cache_file(pooled_path):
+            remove_file_quietly(temp_font)
+        else:
+            raise
+    return pooled_name
+
+
+def resolve_ass_asset_path(folder, manifest, asset_name):
+    """Resolve an ASS subtitle or font asset path safely, supporting pooled fonts."""
+    if not asset_name or not isinstance(manifest, dict):
+        return None
+    folder_real = os.path.realpath(os.path.abspath(folder))
+    if asset_name == manifest.get("subtitle"):
+        candidate = os.path.realpath(os.path.join(folder_real, asset_name))
+        return candidate if is_resolved_path_inside(folder_real, candidate) else None
+
+    if asset_name not in (manifest.get("fonts") or []):
+        return None
+
+    font_map = manifest.get("font_map")
+    if isinstance(font_map, dict) and asset_name in font_map:
+        pooled_name = str(font_map[asset_name] or "")
+        if not pooled_name or "/" in pooled_name or "\\" in pooled_name:
+            return None
+        pool_dir = manifest.get("font_pool_dir") or get_subtitle_font_pool_dir(os.path.dirname(os.path.dirname(folder_real)))
+        pool_real = os.path.realpath(os.path.abspath(pool_dir))
+        candidate = os.path.realpath(os.path.join(pool_real, pooled_name))
+        return candidate if is_resolved_path_inside(pool_real, candidate) else None
+
+    candidate = os.path.realpath(os.path.join(folder_real, asset_name))
+    return candidate if is_resolved_path_inside(folder_real, candidate) else None
+
+
 def get_ass_subtitle_assets(video_path, cache_root, track_id=None):
     """Keep original typesetting and embedded fonts; never pass ASS through VTT cleanup."""
     external = None
@@ -411,14 +478,18 @@ def get_ass_subtitle_assets(video_path, cache_root, track_id=None):
     else:
         folder = os.path.join(cache_root, 'ass-v1', cache_key)
     manifest_path = os.path.join(folder, 'manifest.json')
+    pool_dir = get_subtitle_font_pool_dir(cache_root)
 
     def cached_manifest():
         try:
             with open(manifest_path, encoding='utf-8') as handle:
                 manifest = json.load(handle)
             names = ([manifest['subtitle']] + manifest['fonts']) if manifest['renderer'] == 'ass' else []
-            if all(is_valid_cache_file(os.path.join(folder, name)) for name in names):
-                return manifest
+            for name in names:
+                resolved = resolve_ass_asset_path(folder, manifest, name)
+                if not resolved or not is_valid_cache_file(resolved):
+                    return None
+            return manifest
         except (OSError, ValueError, KeyError, TypeError):
             pass
         return None
@@ -500,17 +571,20 @@ def get_ass_subtitle_assets(video_path, cache_root, track_id=None):
                     timeout=_constants.SUBTITLE_GENERATION_TIMEOUT_SECONDS)
                 if not result['ok']:
                     raise RuntimeError('Unable to extract embedded subtitle fonts.')
+                font_map = {}
                 for temp_font, final_font, name in font_candidates:
                     if is_valid_cache_file(temp_font) and os.path.getsize(temp_font) <= 16 * 1024 * 1024:
-                        staged_fonts.append((temp_font, final_font, name))
+                        ext = os.path.splitext(name)[1].lower()
+                        pooled_name = _store_font_in_pool(temp_font, ext, pool_dir)
                         manifest['fonts'].append(name)
+                        font_map[name] = pooled_name
                     else:
                         remove_file_quietly(temp_font)
+                if font_map:
+                    manifest['font_map'] = font_map
+                    manifest['font_pool_dir'] = pool_dir
             os.replace(temp_ass, ass_path)
             temp_ass = ''
-            for temp_font, final_font, _ in staged_fonts:
-                os.replace(temp_font, final_font)
-            staged_fonts.clear()
         temp_manifest = temporary_media_cache_path(manifest_path, '.json')
         with open(temp_manifest, 'w', encoding='utf-8') as handle:
             json.dump(manifest, handle)

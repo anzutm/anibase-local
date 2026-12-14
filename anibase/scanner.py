@@ -43,7 +43,41 @@ from anibase.metadata import (
 )
 
 
-PROTECTED_SUBTITLE_CACHE_DIRS = frozenset({"movies", "ass-v1"})
+PROTECTED_SUBTITLE_CACHE_DIRS = frozenset({"movies", "ass-v1", "_fonts"})
+
+
+def cleanup_orphan_subtitle_fonts(summary=None):
+    """Remove pooled ASS fonts in SUBTITLE_CACHE/_fonts no longer referenced by any manifest.json."""
+    summary = summary or make_cache_cleanup_summary()
+    pool_dir = os.path.join(_constants.SUBTITLE_CACHE, "_fonts")
+    if not os.path.isdir(pool_dir):
+        return summary
+
+    referenced = set()
+    for root, _, files in os.walk(_constants.SUBTITLE_CACHE):
+        if os.path.realpath(root) == os.path.realpath(pool_dir):
+            continue
+        if "manifest.json" not in files:
+            continue
+        manifest_path = os.path.join(root, "manifest.json")
+        try:
+            with open(manifest_path, "r", encoding="utf-8") as handle:
+                manifest = json.load(handle)
+            font_map = manifest.get("font_map") if isinstance(manifest, dict) else None
+            if isinstance(font_map, dict):
+                for pooled_name in font_map.values():
+                    if pooled_name:
+                        referenced.add(str(pooled_name))
+        except (OSError, ValueError, TypeError):
+            continue
+
+    for font_name in os.listdir(pool_dir):
+        if font_name in referenced:
+            continue
+        font_path = os.path.join(pool_dir, font_name)
+        if os.path.isfile(font_path):
+            remove_cache_file_if_safe(summary, font_path, f"subtitles/_fonts/{font_name}")
+    return summary
 _POSIX_MOUNT_PREFIXES = ("/run/media", "/mnt", "/media", "/Volumes")
 _IGNORED_FSTAB_TARGETS = frozenset({
     "/",
@@ -618,6 +652,7 @@ def cleanup_anime_cache(anime_name, summary=None, include_watch_data=False):
                         os.path.join(movie_cache_dir, filename),
                         f"movies/{filename}"
                     )
+    cleanup_orphan_subtitle_fonts(summary)
 
     # 5. Episode cache JSON
     if os.path.isdir(_constants.EPISODE_CACHE):
@@ -867,6 +902,7 @@ def cleanup_orphan_cache():
                 )
                 if not matches_any:
                     remove_cache_file_if_safe(summary, item_path, f"subtitles/{item_name}")
+        cleanup_orphan_subtitle_fonts(summary)
 
     def clean_episode_files():
         if not os.path.isdir(_constants.EPISODE_CACHE):

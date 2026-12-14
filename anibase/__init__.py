@@ -173,6 +173,7 @@ from anibase.subtitles import (
     select_subtitle_stream,
     get_available_subtitle_tracks,
     get_ass_subtitle_assets,
+    resolve_ass_asset_path,
     subtitle_cache_is_current,
     generate_subtitle_vtt_result,
     generate_subtitle_vtt,
