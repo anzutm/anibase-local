@@ -869,7 +869,7 @@ def make_desktop_installer_script():
         f'Exec="$INSTALL_DIR/{APP_NAME}"\n'
         'Icon=$INSTALL_DIR/anibase.png\n'
         "Terminal=false\n"
-        "Categories=AudioVideo;Video;Player;\n"
+        "Categories=Utility;\n"
         "Keywords=anime;streaming;player;video;\n"
         "StartupWMClass=chrome-127.0.0.1___-Default\n"
         "EOF\n"

@@ -426,7 +426,7 @@ def _ensure_linux_desktop_entry_locked():
             f"Exec={exec_cmd}\n"
             f"Icon={resolved_icon}\n"
             "Terminal=false\n"
-            "Categories=AudioVideo;Video;Player;\n"
+            "Categories=Utility;\n"
             "Keywords=anime;streaming;player;video;\n"
             "StartupWMClass=chrome-127.0.0.1___-Default\n"
         )

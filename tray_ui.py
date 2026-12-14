@@ -1102,7 +1102,7 @@ def _load_appindicator_module():
 
 
 def _get_tray_png_icon_path():
-    """Return a PNG icon path suitable for Linux AppIndicator3 trays."""
+    """Return a PNG icon path exported from favicon.ico for Linux AppIndicator3 trays."""
     home = os.path.expanduser("~")
     installed_icon = os.path.join(home, ".local", "share", "icons", "hicolor", "512x512", "apps", "anibase.png")
     if os.path.isfile(installed_icon):
@@ -1117,10 +1117,6 @@ def _get_tray_png_icon_path():
             res_dir = ""
 
     if res_dir:
-        for candidate in ("img/arcana.jpg",):
-            candidate_path = os.path.join(res_dir, "static", candidate)
-            if os.path.isfile(candidate_path):
-                return candidate_path
         ico_path = os.path.join(res_dir, "static", "favicon.ico")
         if os.path.isfile(ico_path):
             try:
@@ -1130,6 +1126,10 @@ def _get_tray_png_icon_path():
                     return cached_png
             except Exception:
                 pass
+        for candidate in ("img/arcana.jpg",):
+            candidate_path = os.path.join(res_dir, "static", candidate)
+            if os.path.isfile(candidate_path):
+                return candidate_path
     return "anibase"
 
 
@@ -1160,11 +1160,17 @@ def _init_gtk_tray_indicator(helper_mode=False, quit_gtk_on_exit=False):
         from gi.repository import GLib, Gtk
 
         icon_path = _get_tray_png_icon_path()
+        icon_dir = os.path.dirname(icon_path) if os.path.isabs(icon_path) else ""
+        icon_name = os.path.splitext(os.path.basename(icon_path))[0] if icon_dir else icon_path
         indicator = app_indicator_mod.Indicator.new(
             "anibase-tray",
-            icon_path,
+            icon_name,
             app_indicator_mod.IndicatorCategory.APPLICATION_STATUS,
         )
+        if icon_dir and hasattr(indicator, "set_icon_theme_path"):
+            indicator.set_icon_theme_path(icon_dir)
+        if hasattr(indicator, "set_icon_full"):
+            indicator.set_icon_full(icon_name, "AniBase")
         indicator.set_status(app_indicator_mod.IndicatorStatus.ACTIVE)
         if hasattr(indicator, "set_title"):
             indicator.set_title("AniBase")
