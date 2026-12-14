@@ -21,6 +21,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -39,11 +40,12 @@ PYTHON_EMBED_URL = os.environ.get(
 )
 PYTHON_EMBED_SHA256 = os.environ.get("ANIBASE_PYTHON_EMBED_SHA256", "").strip().lower()
 
-FFMPEG_WIN_VERSION = "7.1.1"
+FFMPEG_WIN_VERSION = "9.1"
 FFMPEG_WIN_URL = os.environ.get(
     "ANIBASE_FFMPEG_WIN_URL",
     f"https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-{FFMPEG_WIN_VERSION}-essentials_build.zip",
 )
+FFMPEG_WIN_FALLBACK_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
 FFMPEG_WIN_SHA256 = os.environ.get("ANIBASE_FFMPEG_WIN_SHA256", "").strip().lower()
 
 PROJECT_ROOT = base_build.PROJECT_ROOT
@@ -733,12 +735,31 @@ def build_windows_portable(version: str, refresh_wheels: bool = False) -> Path:
         f"Python {PYTHON_EMBED_VERSION} Windows Embeddable",
         expected_sha256=PYTHON_EMBED_SHA256,
     )
-    ffmpeg_zip = download_cached(
-        FFMPEG_WIN_URL,
-        CACHE_DIR / f"ffmpeg-{FFMPEG_WIN_VERSION}-essentials_build.zip",
-        f"FFmpeg {FFMPEG_WIN_VERSION} Windows Essentials",
-        expected_sha256=FFMPEG_WIN_SHA256,
-    )
+    try:
+        ffmpeg_zip = download_cached(
+            FFMPEG_WIN_URL,
+            CACHE_DIR / f"ffmpeg-{FFMPEG_WIN_VERSION}-essentials_build.zip",
+            f"FFmpeg {FFMPEG_WIN_VERSION} Windows Essentials",
+            expected_sha256=FFMPEG_WIN_SHA256,
+        )
+    except urllib.error.HTTPError as err:
+        if (
+            err.code == 404
+            and not os.environ.get("ANIBASE_FFMPEG_WIN_URL")
+            and not FFMPEG_WIN_SHA256
+            and FFMPEG_WIN_URL != FFMPEG_WIN_FALLBACK_URL
+        ):
+            print(
+                f"Pinned FFmpeg {FFMPEG_WIN_VERSION} returned 404; "
+                f"falling back to {FFMPEG_WIN_FALLBACK_URL}..."
+            )
+            ffmpeg_zip = download_cached(
+                FFMPEG_WIN_FALLBACK_URL,
+                CACHE_DIR / "ffmpeg-release-essentials.zip",
+                "FFmpeg Windows Release Essentials",
+            )
+        else:
+            raise
     wheels_dir = CACHE_DIR / "wheels-py312-win64"
     fetch_windows_wheels(wheels_dir, refresh=refresh_wheels)
 
