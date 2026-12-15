@@ -15,7 +15,7 @@ Backend: `anibase/web/routes_pages.py` (`index()`), `anibase/web/helpers.py` (`g
 ## Approved decisions
 
 1. Hero CTA without resume: label **View Details** (detail page stays the destination).
-2. Hero selection: random per browser session — the same five slides follow the visitor across refreshes and internal navigation, then re-roll when the session ends.
+2. Hero selection: random selection that rotates every 30 minutes.
 3. Stale resume entries: dropped silently.
 4. Language: `<html lang="en">`; `lang="ja"` only on titles detected as Japanese.
 5. Movie progress: stored/rendered as 0–100 percent; completion threshold 90%.
@@ -39,7 +39,7 @@ Browser verification used a live run at 1440, 1024, 768, and 500 px. New regress
 
 Four-theme parity was checked by reading computed styles for `--home-accent`, `--home-completed-dot`, `--home-danger`, the completed badge border/glow, and the ambient gradient. Each theme resolves its own accent (`#3b82f6`, `#10b981`, `#f59e0b`, `#e11d48`) and no literal blue/green remains. Keyboard check: controls are native buttons, `aria-expanded` tracks popovers, `Escape` closes them, and chip/sort state is mirrored in `aria-pressed`.
 
-Hero selection was revised the same day from daily-deterministic to per-session random. A live check confirmed the same five slides across reloads in one client and a different set in a fresh client.
+Hero selection was revised from daily-deterministic and per-session random to a banner-only selection that rotates every 30 minutes.
 
 ## Page map
 
@@ -90,7 +90,7 @@ Cache-busters currently in `templates/index.html`: `home.css?v=118` (line 8), `h
 - `random.sample()` runs per request, so a refresh can replace the entire hero. The preload at `templates/index.html:10` also points at a different image each time.
 - Impact: no editorial consistency, unstable perceived performance/caching, and harder visual QA. Low-quality or poster-less titles can become slide 1.
 - Fix direction: deterministic daily rotation/seed, or a small curated rule (e.g. recent + highest score), keeping the ≤5 limit.
-- Resolution (11 December 2026): the approved behavior changed to random **per browser session**. A `home_hero_seed` session cookie (16 hex chars, `HttpOnly`, `SameSite=Lax`, no `max_age`) seeds `random.sample`, so refreshes and internal navigation keep the same five slides and a new browser session re-rolls them. `templates/index.html` still preloads slide 1, which now matches for the whole session.
+- Resolution: select featured slides using a time-based seed that rotates every 30 minutes. Only titles with usable banners are eligible, and `templates/index.html` preloads the first selected slide.
 - Priority: **Medium**.
 
 ### M2 — Continue Watching can point at no-longer-existing media
@@ -318,9 +318,9 @@ Each batch is intended to be reviewable and revertible on its own. Do not start 
 - Add unit tests for 0%, mid-progress, ≥90%, and invalid values.
 - Consumer rendering is Batch C.
 
-**D2 — Session-seeded featured slides**
-- `routes_pages.py:1044-1060`: seed `random.sample` from a `home_hero_seed` session cookie, generating a new 16-hex seed only when the cookie is missing or malformed; keep `≤5` and skip entries without a usable banner/poster if possible.
-- Test: the same cookie returns identical slide order; distinct seeds produce at least two different orders; the sample stays a unique subset of the library.
+**D2 — Time-seeded featured slides**
+- `routes_pages.py`: seed banner-only featured slide selection from the current 30-minute time slot; keep `≤5` and select only titles with a usable banner.
+- Test: selection is stable within a time slot and can change between slots; the sample stays a unique subset of eligible titles.
 
 **D3 — Continue Watching validity**
 - `routes_pages.py:1055-1107`: build a valid-name/file set from `anime_list`/`home_movies`; skip stale rows; keep newest valid six.
@@ -397,7 +397,7 @@ Bump only the files actually changed, keeping the existing `v='N'` pattern:
 ## Open questions (need decisions before implementation)
 
 1. **Hero CTA intent:** Should "Watch Now" start the first episode, or is the detail page the intended destination? If detail, approve the copy change to "View Details".
-2. **Hero selection:** Is deterministic daily rotation acceptable, or should slides be manually curated/ranked (recently updated, highest score, airing)? — **Answered:** random per browser session (stable across refreshes, new set when the session ends).
+2. **Hero selection:** Is deterministic daily rotation acceptable, or should slides be manually curated/ranked (recently updated, highest score, airing)? — **Resolved:** randomly select banner slides and rotate them every 30 minutes.
 3. **Continue Watching stale rows:** Drop them silently, or show a disabled/“missing file” state? Dropping is simpler; showing is more transparent.
 4. **Language declaration:** Confirm `lang="en"` is correct for the UI, with `lang="ja"` only on Japanese titles.
 5. **Movie progress source:** Confirm `episode_status.progress` is already 0–100 (not seconds) and that the 90% completion threshold should remain.
