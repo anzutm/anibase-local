@@ -134,11 +134,7 @@ def log_startup_summary(mode, host, port, scanner_enabled, periodic_sync_enabled
             load_settings_fn = lambda: {}
 
     if get_media_diagnostics_fn is None:
-        try:
-            import main
-            get_media_diagnostics_fn = getattr(main, "get_media_dependency_diagnostics", None)
-        except Exception:
-            get_media_diagnostics_fn = None
+        from anibase.ffmpeg import get_media_dependency_diagnostics as get_media_diagnostics_fn
 
     settings = load_settings_fn() if callable(load_settings_fn) else {}
     if callable(get_media_diagnostics_fn):

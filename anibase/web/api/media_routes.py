@@ -13,6 +13,9 @@ import subprocess
 import threading
 from datetime import datetime
 
+from werkzeug.wsgi import ClosingIterator
+from anibase.utils import open_media_file
+
 from flask import Response, abort, jsonify, request, send_file, url_for
 
 from anibase.web.api._compat import routes_api as _api
@@ -74,13 +77,11 @@ def _parse_stream_byte_range(range_header, file_size):
     return start, end, length
 
 
-def _generate_video_chunks(video_path, start, length, sock=None):
+def _generate_video_chunks(file_handle, start, length, sock=None):
     """Membaca segmen video dengan chunk bertahap, auto-close, dan deteksi disconnect instan."""
     bytes_remaining = length
-    file_handle = None
     chunk_count = 0
     try:
-        file_handle = open(video_path, "rb", buffering=STREAM_CHUNK_SIZE)
         if start > 0:
             file_handle.seek(start)
         while bytes_remaining > 0:
@@ -236,11 +237,15 @@ def stream_video(anime_name, episode):
         api.app_log("Video path invalid or not found.", "WARN")
         abort(404)
 
+    video_file = None
     try:
-        stat_result = os.stat(video_path)
-        file_size = stat_result.st_size
+        video_file = open_media_file(anime_path, episode)
+        stat_result = os.fstat(video_file.fileno())
     except OSError:
+        if video_file is not None:
+            video_file.close()
         abort(404)
+    file_size = stat_result.st_size
 
     ext = os.path.splitext(video_path)[1].lower()
     mime_map = {
@@ -268,6 +273,7 @@ def stream_video(anime_name, episode):
         try:
             range_info = _parse_stream_byte_range(range_header, file_size)
         except ValueError:
+            video_file.close()
             return Response(
                 "",
                 status=416,
@@ -292,10 +298,11 @@ def stream_video(anime_name, episode):
             }
 
             if request.method == "HEAD":
+                video_file.close()
                 return Response(b"", status=206, headers=headers)
 
             return Response(
-                _generate_video_chunks(video_path, start, length, sock=sock),
+                ClosingIterator(_generate_video_chunks(video_file, start, length, sock=sock), video_file.close),
                 status=206,
                 headers=headers,
                 direct_passthrough=True,
@@ -312,10 +319,11 @@ def stream_video(anime_name, episode):
     }
 
     if request.method == "HEAD":
+        video_file.close()
         return Response(b"", status=200, headers=headers)
 
     return Response(
-        _generate_video_chunks(video_path, 0, file_size, sock=sock),
+        ClosingIterator(_generate_video_chunks(video_file, 0, file_size, sock=sock), video_file.close),
         status=200,
         headers=headers,
         direct_passthrough=True,

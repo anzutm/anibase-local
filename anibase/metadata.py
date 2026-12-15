@@ -1733,7 +1733,7 @@ def get_cached_airing_schedule():
 
 
 def find_schedule_library_match(title_candidates, existing_anime_names):
-    import main
+    from anibase.watcher import get_title_similarity
     best_name = None
     best_score = 0
 
@@ -1747,7 +1747,7 @@ def find_schedule_library_match(title_candidates, existing_anime_names):
         for anime_name in existing_anime_names:
             if titles_have_season_part_conflict(candidate, anime_name):
                 continue
-            score = main.get_title_similarity(candidate, anime_name)
+            score = get_title_similarity(candidate, anime_name)
             if score > best_score:
                 best_score = score
                 best_name = anime_name
@@ -1759,8 +1759,8 @@ def find_schedule_library_match(title_candidates, existing_anime_names):
 
 
 def build_schedule_items(airing_list, local_tz, now_ts):
-    import main
-    existing_anime_names = main.get_existing_anime_names()
+    from anibase.scanner import get_existing_anime_names
+    existing_anime_names = get_existing_anime_names()
     today_dt = datetime.fromtimestamp(now_ts, local_tz).date()
     processed = []
 

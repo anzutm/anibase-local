@@ -38,6 +38,12 @@ def _validate_backup_payload(payload, max_schema_version):
     if "settings" in payload and not isinstance(payload["settings"], dict):
         return False, "Invalid backup schema: 'settings' must be an object"
 
+    legacy_settings = payload.get("settings", {})
+    if "mappings" not in payload:
+        for key in ("anilist_mappings", "auto_import_mappings", "episode_display_names"):
+            if key in legacy_settings and not isinstance(legacy_settings[key], dict):
+                return False, f"Invalid backup schema: 'settings.{key}' must be an object"
+
     if "mappings" in payload:
         mappings = payload["mappings"]
         if not isinstance(mappings, dict):

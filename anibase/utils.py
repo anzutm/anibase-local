@@ -10,10 +10,10 @@ import json
 import re
 import html
 import socket
+import stat
 import ipaddress
 import threading
 import time
-import functools
 from datetime import datetime
 from urllib.parse import urlparse
 
@@ -578,7 +578,6 @@ def clean_movie_title(filename):
     title = re.sub(r"\bBD\b", "", title, flags=re.I)
     return " ".join(title.split())
 
-@functools.lru_cache(maxsize=512)
 def safe_join_media_path(base_path, relative_path):
     if (
         not base_path
@@ -618,6 +617,64 @@ def safe_join_media_path(base_path, relative_path):
         return None
 
     return candidate_real
+
+def _clear_media_resolution_cache():
+    """Compatibility hook for callers of the former cached resolver."""
+
+
+safe_join_media_path.cache_clear = _clear_media_resolution_cache
+
+
+def open_directory_fd(path):
+    """Open a canonical directory without following replaced path components."""
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    directory = os.open(os.path.sep, flags)
+    try:
+        for component in path.strip(os.path.sep).split(os.path.sep):
+            if component:
+                child = os.open(component, flags, dir_fd=directory)
+                os.close(directory)
+                directory = child
+        return directory
+    except BaseException:
+        os.close(directory)
+        raise
+
+
+def open_media_file(base_path, relative_path):
+    """Open a regular file beneath the resolved root."""
+    path = safe_join_media_path(base_path, relative_path)
+    if path is None:
+        raise FileNotFoundError(relative_path)
+
+    if os.open not in os.supports_dir_fd or not hasattr(os, "O_NOFOLLOW"):
+        handle = open(path, "rb")
+        try:
+            current = safe_join_media_path(base_path, relative_path)
+            opened = os.fstat(handle.fileno())
+            if not current or not os.path.samestat(opened, os.stat(current)):
+                raise FileNotFoundError(relative_path)
+            if not stat.S_ISREG(opened.st_mode):
+                raise FileNotFoundError(relative_path)
+            return handle
+        except BaseException:
+            handle.close()
+            raise
+
+    parent, filename = os.path.split(path)
+    directory = open_directory_fd(parent)
+    try:
+        fd = os.open(filename, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise FileNotFoundError(relative_path)
+            return os.fdopen(fd, "rb")
+        except BaseException:
+            os.close(fd)
+            raise
+    finally:
+        os.close(directory)
+
 
 def is_valid_cache_file(path):
     try:

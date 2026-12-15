@@ -11,6 +11,7 @@ from flask import Response, jsonify, redirect, request
 
 from anibase.web.api._compat import routes_api as _api
 from anibase.web.helpers import (
+    get_json_body,
     host_only,
     json_error,
     require_action_token,
@@ -373,8 +374,13 @@ def dismiss_all_auto_import_unmatched():
 @require_action_token
 def cleanup_cache_settings():
     api = _api()
-    payload = request.get_json(silent=True) or {}
-    target = (request.form.get("target") or payload.get("target") or "orphan").strip().lower()
+    payload, error = get_json_body() if request.is_json else (request.form, None)
+    if error:
+        return error
+    target = payload.get("target", "orphan")
+    if not isinstance(target, str) or len(target) > 32:
+        return json_error("invalid_target", "Invalid maintenance target.", 400)
+    target = target.strip().lower()
 
     if target == "subtitles":
         summary = api.cleanup_all_subtitles_cache()
@@ -489,8 +495,13 @@ def api_settings_lan_qr():
 def api_settings_test_discord():
     """Menguji koneksi ke aplikasi Discord Desktop lokal menggunakan client ID."""
     api = _api()
-    data = request.get_json(silent=True) or {}
-    client_id = str(data.get("client_id") or "").strip()
+    data, error = get_json_body()
+    if error:
+        return error
+    client_id = data.get("client_id") or ""
+    if not isinstance(client_id, str) or len(client_id) > 32:
+        return json_error("invalid_id", "Invalid Discord Client ID.", 400)
+    client_id = client_id.strip()
     if not client_id:
         settings = api.load_settings()
         client_id = str(settings.get("discord_client_id") or "").strip()

@@ -217,6 +217,7 @@ def load_application_components():
 
     from main import (
         app as flask_app,
+        initialize_runtime,
         app_log as main_app_log,
         RESOURCE_DIR as main_resource_dir,
         load_settings as main_load_settings,
@@ -230,6 +231,7 @@ def load_application_components():
         join_background_workers as main_join_background_workers,
     )
 
+    initialize_runtime()
     app = flask_app
     app_log = main_app_log
     RESOURCE_DIR = main_resource_dir

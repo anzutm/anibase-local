@@ -42,6 +42,11 @@ class BatchB2SecurityTests(unittest.TestCase):
         ):
             os.makedirs(d, exist_ok=True)
 
+        show = os.path.join(self.anime_root, "Frieren")
+        os.makedirs(show)
+        with open(os.path.join(show, "Episode 01.mkv"), "wb") as handle:
+            handle.write(b"fixture")
+
         self.db_path = os.path.join(self.cache_dir, "library.db")
         self.settings_file = os.path.join(self.cache_dir, "settings.json")
         self.watch_history_file = os.path.join(self.cache_dir, "watch_history.json")

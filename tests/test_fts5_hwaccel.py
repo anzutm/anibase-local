@@ -6,6 +6,8 @@ import tempfile
 import sqlite3
 import unittest
 from unittest.mock import patch, MagicMock
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 from anibase.db import (
     db_connection,
@@ -34,6 +36,58 @@ class TestFTS5Search(unittest.TestCase):
 
     def tearDown(self):
         self.temp_dir.cleanup()
+
+    def test_legacy_schema_migration_is_atomic(self):
+        legacy_path = os.path.join(self.temp_dir.name, "legacy.db")
+        with db_connection(legacy_path) as conn:
+            conn.execute("CREATE TABLE anime_library (name TEXT PRIMARY KEY, episodes INTEGER, score REAL)")
+            conn.execute("INSERT INTO anime_library VALUES ('Existing', 4, 7)")
+            conn.execute("CREATE TABLE mal_pending_scrobbles (id INTEGER)")
+
+        with self.assertRaises(sqlite3.OperationalError):
+            init_db(legacy_path)
+        with db_connection(legacy_path) as conn:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (0,))
+            self.assertEqual(len(conn.execute("PRAGMA table_info(anime_library)").fetchall()), 3)
+            conn.execute("DROP TABLE mal_pending_scrobbles")
+
+        init_db(legacy_path)
+        init_db(legacy_path)
+        with db_connection(legacy_path) as conn:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (1,))
+            self.assertEqual(conn.execute("SELECT episodes FROM anime_library").fetchone(), (4,))
+
+    def test_concurrent_initialization_of_legacy_database(self):
+        legacy_path = os.path.join(self.temp_dir.name, "parallel.db")
+        with db_connection(legacy_path) as conn:
+            conn.execute("CREATE TABLE anime_library (name TEXT PRIMARY KEY, episodes INTEGER, score REAL)")
+
+        start = Barrier(2)
+
+        def initialize():
+            start.wait(timeout=5)
+            init_db(legacy_path)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(initialize) for _ in range(2)]
+            for future in futures:
+                future.result(timeout=10)
+        with db_connection(legacy_path) as conn:
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (1,))
+
+    def test_fts_write_failure_rolls_back_catalog_and_index(self):
+        with db_connection(self.db_path) as conn:
+            conn.execute("INSERT INTO anime_library(name, episodes) VALUES ('Existing', 4)")
+            sync_anime_fts(conn, "Existing", title="Original title")
+
+        with self.assertRaises(sqlite3.Error):
+            with db_connection(self.db_path) as conn:
+                conn.execute("UPDATE anime_library SET episodes = 5 WHERE name = 'Existing'")
+                sync_anime_fts(conn, "Existing", title=object())
+
+        with db_connection(self.db_path) as conn:
+            self.assertEqual(conn.execute("SELECT episodes FROM anime_library").fetchone(), (4,))
+            self.assertEqual(conn.execute("SELECT title FROM anime_fts").fetchone(), ("Original title",))
 
     def test_sanitize_fts5_query(self):
         """Verify query sanitizer handles various inputs safely."""

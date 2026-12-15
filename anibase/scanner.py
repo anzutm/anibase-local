@@ -7,7 +7,6 @@ import json
 import time
 import shutil
 import hashlib
-import functools
 import threading
 from datetime import datetime
 
@@ -40,6 +39,8 @@ from anibase.watch import (
 from anibase.metadata import (
     get_cached_anilist_info,
     get_cached_metadata_only,
+    remove_anilist_mapping,
+    remove_episode_display_overrides,
 )
 
 
@@ -265,8 +266,7 @@ def get_existing_anime_names():
     return existing_names
 
 
-@functools.lru_cache(maxsize=256)
-def _find_anime_path_cached(anime_name, paths_tuple):
+def _resolve_anime_path(anime_name):
     if (
         not isinstance(anime_name, str)
         or not anime_name
@@ -297,34 +297,11 @@ def _find_anime_path_cached(anime_name, paths_tuple):
 
 
 def find_anime_path(anime_name):
-    paths = tuple(_constants.ANIME_PATHS)
-    if not paths:
-        try:
-            from anibase.settings import load_settings, get_settings_library_paths
-            paths = tuple(get_settings_library_paths(load_settings()))
-        except Exception:
-            paths = ()
-    result = _find_anime_path_cached(anime_name, paths)
-    if result:
-        if not os.path.isdir(result):
-            _find_anime_path_cached.cache_clear()
-            return None
-    elif result is None and anime_name:
-        for base_path in get_valid_anime_paths():
-            candidate = os.path.join(base_path, anime_name)
-            if is_anime_library_folder(candidate):
-                _find_anime_path_cached.cache_clear()
-                return _find_anime_path_cached(anime_name, paths)
-    return result
+    return _resolve_anime_path(anime_name)
 
 
 def clear_media_path_cache():
-    _find_anime_path_cached.cache_clear()
-    try:
-        from anibase.utils import safe_join_media_path
-        safe_join_media_path.cache_clear()
-    except Exception:
-        pass
+    """Compatibility hook for callers that previously invalidated path lookups."""
 
 
 def find_media_path(library_name):
@@ -1150,6 +1127,24 @@ def acquire_library_sync(trigger_label):
     return False
 
 
+def finish_catalog_deletion(conn, name):
+    conn.execute("DELETE FROM anime_library WHERE name = ?", (name,))
+    delete_anime_fts(conn, name)
+    conn.execute("DELETE FROM mal_pending_scrobbles WHERE anime_name = ? COLLATE NOCASE", (name,))
+    conn.execute("DELETE FROM episode_watch_status WHERE anime_name = ?", (name,))
+    conn.execute("DELETE FROM watch_history WHERE history_key = ? OR media_name = ?", (name, name))
+    conn.execute("DELETE FROM pending_catalog_deletions WHERE name = ?", (name,))
+
+
+def reconcile_catalog_deletion(name):
+    """Complete an explicit deletion after the media has been removed."""
+    cleanup_anime_cache(name, include_watch_data=True)
+    remove_anilist_mapping(name)
+    remove_episode_display_overrides(name)
+    with db_connection() as conn:
+        finish_catalog_deletion(conn, name)
+
+
 def sync_anime_to_db(anime_name, trigger_label=None, queue_if_busy=True):
     """Memindai satu folder anime dan memperbarui database SQLite."""
     trigger_label = trigger_label or f"Anime sync for {anime_name}"
@@ -1182,6 +1177,11 @@ def sync_anime_to_db(anime_name, trigger_label=None, queue_if_busy=True):
                     "failed_roots": failed_roots
                 }
 
+            with db_connection() as conn:
+                pending = conn.execute("SELECT 1 FROM pending_catalog_deletions WHERE name = ?", (anime_name,)).fetchone()
+            if pending:
+                reconcile_catalog_deletion(anime_name)
+                return {"ok": True, "skipped": False, "anime_name": anime_name}
             with db_connection() as conn:
                 conn.execute("DELETE FROM anime_library WHERE name = ?", (anime_name,))
                 delete_anime_fts(conn, anime_name)
@@ -1371,8 +1371,19 @@ def sync_all_library(trigger_label="Full library sync", enrich_metadata=True, pr
 
         stale_names = []
 
+        found_name_set = set(found_names)
+        if not (failed_roots or scan_errors or aborted_for_shutdown):
+            with db_connection() as conn:
+                pending_names = conn.execute("SELECT name FROM pending_catalog_deletions").fetchall()
+            for (name,) in pending_names:
+                if name not in found_name_set:
+                    reconcile_catalog_deletion(name)
+                else:
+                    # A failed deletion or a recreated folder is still present.
+                    with db_connection() as conn:
+                        conn.execute("DELETE FROM pending_catalog_deletions WHERE name = ?", (name,))
+
         with db_connection() as conn:
-            found_name_set = set(found_names)
             if can_delete_stale:
                 existing_rows = conn.execute("SELECT name FROM anime_library").fetchall()
                 stale_names = [

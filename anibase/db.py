@@ -8,6 +8,8 @@ from contextlib import contextmanager
 import anibase.constants as _constants
 from anibase.logging import app_log, debug_log
 
+SCHEMA_VERSION = 1
+
 
 @contextmanager
 def db_connection(path=None):
@@ -31,6 +33,24 @@ def db_connection(path=None):
         conn.close()
 
 
+def _create_fts_index(conn):
+    try:
+        conn.execute("""
+            CREATE VIRTUAL TABLE IF NOT EXISTS anime_fts USING fts5(
+                name, title, genres, synonyms, description,
+                tokenize='unicode61 remove_diacritics 2'
+            )
+        """)
+    except sqlite3.OperationalError as error:
+        if str(error).lower() != "no such module: fts5":
+            raise
+        conn.execute("INSERT OR IGNORE INTO schema_features VALUES ('fts5_unavailable')")
+        app_log("FTS5 is unavailable. Library search will use its fallback.", "INFO")
+        return False
+    conn.execute("DELETE FROM schema_features WHERE name = 'fts5_unavailable'")
+    return True
+
+
 def init_db(db_path=None):
     """Menginisialisasi direktori cache dan skema tabel SQLite (anime_library, watch_history, episode_watch_status)."""
     for folder in (
@@ -49,7 +69,17 @@ def init_db(db_path=None):
     os.makedirs(os.path.dirname(os.path.abspath(target_path)), exist_ok=True)
 
     with db_connection(target_path) as conn:
-        conn.execute("PRAGMA journal_mode=WAL")
+        mode = conn.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+        if mode != "wal":
+            raise sqlite3.OperationalError(f"Could not enable WAL: {mode}")
+        conn.execute("BEGIN IMMEDIATE")
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        if version > SCHEMA_VERSION:
+            raise sqlite3.OperationalError("Database schema belongs to a newer AniBase version")
+        if version == SCHEMA_VERSION:
+            return
+        conn.execute("CREATE TABLE IF NOT EXISTS schema_features (name TEXT PRIMARY KEY)")
+        conn.execute("CREATE TABLE IF NOT EXISTS pending_catalog_deletions (name TEXT PRIMARY KEY)")
         conn.execute("""
             CREATE TABLE IF NOT EXISTS anime_library (
                 name TEXT PRIMARY KEY,
@@ -132,20 +162,10 @@ def init_db(db_path=None):
             )
         """)
 
-        # Inisialisasi virtual table FTS5 untuk pencarian teks penuh (Full-Text Search)
-        try:
-            conn.execute("""
-                CREATE VIRTUAL TABLE IF NOT EXISTS anime_fts USING fts5(
-                    name,
-                    title,
-                    genres,
-                    synonyms,
-                    description,
-                    tokenize='unicode61 remove_diacritics 2'
-                )
-            """)
-        except sqlite3.OperationalError as e:
-            app_log(f"FTS5 virtual table initialization note: {e}", "INFO")
+        had_fts = conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'anime_fts'").fetchone()
+        if _create_fts_index(conn) and not had_fts:
+            conn.execute("INSERT INTO anime_fts (name, title, genres) SELECT name, name, genres FROM anime_library")
+        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
 def sanitize_fts5_query(raw_query):
@@ -184,21 +204,27 @@ def _format_fts_row(name, title=None, genres=None, synonyms=None, description=No
     )
 
 
+def _fts_is_enabled(conn):
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'anime_fts'").fetchone():
+        return True
+    if conn.execute("SELECT 1 FROM schema_features WHERE name = 'fts5_unavailable'").fetchone():
+        return False
+    raise sqlite3.OperationalError("The FTS index is missing")
+
+
 def sync_anime_fts(conn, name, title=None, genres=None, synonyms=None, description=None):
     """Menyinkronkan atau memperbarui indeks FTS5 untuk satu anime."""
     if not name:
         return False
-    try:
-        conn.execute("DELETE FROM anime_fts WHERE name = ?", (name,))
-        row = _format_fts_row(name, title=title, genres=genres, synonyms=synonyms, description=description)
-        conn.execute("""
-            INSERT INTO anime_fts (name, title, genres, synonyms, description)
-            VALUES (?, ?, ?, ?, ?)
-        """, row)
-        return True
-    except sqlite3.Error as e:
-        debug_log(f"FTS sync error for {name}: {e}")
+    if not _fts_is_enabled(conn):
         return False
+    conn.execute("DELETE FROM anime_fts WHERE name = ?", (name,))
+    row = _format_fts_row(name, title=title, genres=genres, synonyms=synonyms, description=description)
+    conn.execute("""
+        INSERT INTO anime_fts (name, title, genres, synonyms, description)
+        VALUES (?, ?, ?, ?, ?)
+    """, row)
+    return True
 
 
 def sync_anime_fts_batch(conn, items, replace_all=False, chunk_size=400):
@@ -220,39 +246,35 @@ def sync_anime_fts_batch(conn, items, replace_all=False, chunk_size=400):
             description=item[4] if len(item) > 4 else None,
         ))
 
-    try:
-        if replace_all:
-            conn.execute("DELETE FROM anime_fts")
-        elif names:
-            for start in range(0, len(names), chunk_size):
-                chunk = names[start:start + chunk_size]
-                placeholders = ",".join(["?"] * len(chunk))
-                conn.execute(f"DELETE FROM anime_fts WHERE name IN ({placeholders})", chunk)
-
-        if rows:
-            conn.executemany(
-                """
-                INSERT INTO anime_fts (name, title, genres, synonyms, description)
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                rows,
-            )
-        return len(rows)
-    except sqlite3.Error as e:
-        debug_log(f"Batch FTS sync error: {e}")
+    if not _fts_is_enabled(conn):
         return 0
+    if replace_all:
+        conn.execute("DELETE FROM anime_fts")
+    elif names:
+        for start in range(0, len(names), chunk_size):
+            chunk = names[start:start + chunk_size]
+            placeholders = ",".join(["?"] * len(chunk))
+            conn.execute(f"DELETE FROM anime_fts WHERE name IN ({placeholders})", chunk)
+
+    if rows:
+        conn.executemany(
+            """
+            INSERT INTO anime_fts (name, title, genres, synonyms, description)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            rows,
+        )
+    return len(rows)
 
 
 def delete_anime_fts(conn, name):
     """Menghapus entri anime dari indeks FTS5."""
     if not name:
         return False
-    try:
-        conn.execute("DELETE FROM anime_fts WHERE name = ?", (name,))
-        return True
-    except sqlite3.Error as e:
-        debug_log(f"FTS delete error for {name}: {e}")
+    if not _fts_is_enabled(conn):
         return False
+    conn.execute("DELETE FROM anime_fts WHERE name = ?", (name,))
+    return True
 
 
 def delete_anime_related_rows(conn, anime_name):
@@ -297,31 +319,35 @@ def search_anime_fts(query, limit=20, conn=None):
 
 
 def rebuild_anime_fts(conn=None):
-    """Membangun ulang seluruh indeks FTS5 dari database dan cache metadata."""
+    """Repair FTS from a catalog snapshot, committing only a complete replacement."""
     from anibase.metadata import get_cached_metadata_only
-    def _do_rebuild(c):
-        rows = c.execute("SELECT name, genres FROM anime_library").fetchall()
-        c.execute("DELETE FROM anime_fts")
-        count = 0
-        for row in rows:
-            name = row[0]
-            meta = get_cached_metadata_only(name) or {}
-            genres = meta.get("genres") or row[1]
-            title = meta.get("title") or name
-            synonyms = meta.get("synonyms")
-            description = meta.get("description")
-            if sync_anime_fts(c, name, title=title, genres=genres, synonyms=synonyms, description=description):
-                count += 1
-        return count
 
-    try:
-        if conn is not None:
-            return _do_rebuild(conn)
-        with db_connection() as c:
-            return _do_rebuild(c)
-    except sqlite3.Error as e:
-        app_log(f"FTS rebuild failed: {e}", "WARN")
-        return 0
+    query = "SELECT name, genres FROM anime_library ORDER BY name"
+
+    def prepare(rows):
+        items = []
+        for name, genres in rows:
+            meta = get_cached_metadata_only(name) or {}
+            items.append((name, meta.get("title") or name, meta.get("genres") or genres,
+                          meta.get("synonyms"), meta.get("description")))
+        return items
+
+    if conn is not None:
+        items = prepare(conn.execute(query).fetchall())
+        if not _create_fts_index(conn):
+            return 0
+        return sync_anime_fts_batch(conn, items, replace_all=True)
+
+    with db_connection() as reader:
+        rows = reader.execute(query).fetchall()
+    items = prepare(rows)
+    with db_connection() as writer:
+        writer.execute("BEGIN IMMEDIATE")
+        if writer.execute(query).fetchall() != rows:
+            raise sqlite3.OperationalError("Library changed during FTS rebuild. Retry the repair.")
+        if not _create_fts_index(writer):
+            return 0
+        return sync_anime_fts_batch(writer, items, replace_all=True)
 
 
 def count_library_rows(conn=None):

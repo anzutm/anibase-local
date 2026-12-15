@@ -1,4 +1,5 @@
 import os
+import sqlite3
 import stat
 import tempfile
 import unittest
@@ -233,6 +234,30 @@ class HygieneFixesB8Tests(_IsolatedB8Base):
                 os.chmod(ro_folder, 0o700)
                 if os.path.exists(ro_file):
                     os.chmod(ro_file, 0o600)
+
+    def test_deleted_anime_is_reconciled_after_catalog_write_failure(self):
+        from anibase.scanner import sync_all_library
+
+        with _db.db_connection() as conn:
+            conn.execute("INSERT INTO anime_library(name) VALUES ('Demo Anime')")
+            _db.sync_anime_fts(conn, "Demo Anime")
+        with patch("anibase.web.api.library_routes.reconcile_catalog_deletion",
+                   side_effect=sqlite3.OperationalError("temporary write failure")), patch(
+            "anibase.web.api.library_routes.queue_pending_anime_sync"
+        ):
+            response = self.client.post("/api/anime/delete", json={"anime_name": "Demo Anime"},
+                                        headers=self.host_headers)
+        self.assertEqual(response.status_code, 500)
+        self.assertTrue(response.get_json()["deleted"])
+        with _db.db_connection() as conn:
+            self.assertEqual(conn.execute("SELECT name FROM pending_catalog_deletions").fetchall(),
+                             [("Demo Anime",)])
+
+        self.assertTrue(sync_all_library(enrich_metadata=False)["ok"])
+        self.assertTrue(sync_all_library(enrich_metadata=False)["ok"])
+        with _db.db_connection() as conn:
+            for table in ("pending_catalog_deletions", "anime_library", "anime_fts"):
+                self.assertEqual(conn.execute(f"SELECT name FROM {table}").fetchall(), [])
 
     def test_probe_movie_tech_info_does_not_cache_failed_ffprobe(self):
         video = os.path.join(self.movies_dir, "ProbeFail.mkv")

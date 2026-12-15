@@ -166,9 +166,6 @@ def internal_url_for(endpoint, **values):
         return url_for(endpoint, **values)
     except RuntimeError:
         target_app = _app
-        if target_app is None:
-            import main
-            target_app = getattr(main, "app", None)
         if target_app is not None:
             with target_app.test_request_context():
                 return url_for(endpoint, **values)
@@ -1027,8 +1024,19 @@ def get_watch_status_payload():
 
     if not anime_name or not episode:
         return None, None, data, None
+    if (
+        not isinstance(anime_name, str) or len(anime_name) > 255
+        or not isinstance(episode, str) or len(episode) > 4096
+        or any(part in ("", ".", "..") for part in episode.replace("\\", "/").split("/"))
+    ):
+        return None, None, data, json_error("invalid_media", "Invalid media identity.", 400)
 
-    return anime_name, episode, data, None
+    from anibase.web.api._compat import routes_api
+    api = routes_api()
+    video_path = api.safe_join_media_path(api.find_media_path(anime_name), episode)
+    if not video_path or not video_path.lower().endswith(VIDEO_EXTENSIONS) or not os.path.isfile(video_path):
+        return None, None, data, json_error("media_not_found", "Media file not found.", 404)
+    return anime_name, episode.replace("\\", "/"), data, None
 
 
 def get_spotlight_results(query="", limit=20):

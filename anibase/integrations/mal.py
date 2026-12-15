@@ -784,14 +784,14 @@ def _build_local_mal_library_index(local_anime, local_index=None):
 
 
 def enrich_mal_list_with_local_library(items, local_index=None):
-    import main
+    from anibase.web.helpers import get_anime
     from anibase.metadata import (
         normalize_anime_match_name,
         normalize_season_match_title,
         extract_season_part_signature,
         titles_have_season_part_conflict,
     )
-    local_anime = main.get_anime()
+    local_anime = get_anime()
     local_index, mal_id_to_local, anilist_id_to_local, season_title_index = _build_local_mal_library_index(
         local_anime,
         local_index=local_index,

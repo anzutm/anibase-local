@@ -9,6 +9,7 @@ import secrets
 import sqlite3
 import sys
 import threading
+from functools import wraps
 from io import BytesIO
 from urllib.parse import urlparse
 
@@ -17,6 +18,8 @@ from flask import abort, jsonify, request, send_file
 
 from anibase.constants import RESOURCE_DIR
 from anibase.logging import app_log
+from anibase.utils import open_directory_fd, open_media_file
+from anibase.scanner import acquire_library_sync, _schedule_pending_sync_drain, reconcile_catalog_deletion, queue_pending_anime_sync
 from anibase.web.api._compat import routes_api as _api
 from anibase.web.helpers import (
     get_json_body,
@@ -149,8 +152,23 @@ def api_spotlight_search():
     return response
 
 
+def _serialize_catalog_mutation(func):
+    @wraps(func)
+    def wrapped(*args, **kwargs):
+        if not acquire_library_sync(func.__name__):
+            return json_error("sync_in_progress", "A library refresh is already running. Try again shortly.", 409)
+        try:
+            return func(*args, **kwargs)
+        finally:
+            _api().constants.LIBRARY_SYNC_LOCK.release()
+            _schedule_pending_sync_drain()
+
+    return wrapped
+
+
 @host_only
 @require_action_token
+@_serialize_catalog_mutation
 def api_update_anime_metadata_match():
     api = _api()
     data, error_response = get_json_body()
@@ -232,17 +250,13 @@ def api_update_anime_metadata_match():
             502,
         )
 
-    api.save_metadata_mapping(metadata_name, metadata, manual=True)
-    api.invalidate_anilist_cache(metadata_name)
     safe_meta = api.safe_cache_name(metadata_name)
     cache_file = api.safe_join_media_path(api.METADATA_CACHE, f"{safe_meta}.json")
     if not cache_file:
         return json_error("invalid_metadata_name", "Invalid metadata cache path.", 400)
-    api.atomic_write_json_file(cache_file, metadata, f"{provider.title()} metadata", ensure_ascii=False)
-
     try:
         with api.db_connection() as conn:
-            if not is_movie:
+            if not is_movie and not season_name:
                 conn.execute(
                     """
                     UPDATE anime_library
@@ -258,16 +272,22 @@ def api_update_anime_metadata_match():
                         anime_name,
                     ),
                 )
-            api.sync_anime_fts(
-                conn,
-                anime_name,
-                title=metadata.get("title") or anime_name,
-                genres=metadata.get("genres"),
-                synonyms=metadata.get("synonyms"),
-                description=metadata.get("description"),
-            )
-    except sqlite3.Error as error:
-        api.app_log(f"Unable to update matched metadata row for {anime_name}: {error}", "WARN")
+                if conn.execute(
+                    "SELECT 1 FROM anime_library WHERE name = ?", (anime_name,)
+                ).fetchone():
+                    api.sync_anime_fts(
+                        conn, anime_name, title=metadata.get("title") or anime_name,
+                        genres=metadata.get("genres"), synonyms=metadata.get("synonyms"),
+                        description=metadata.get("description"),
+                    )
+        api.save_metadata_mapping(metadata_name, metadata, manual=True)
+        api.invalidate_anilist_cache(metadata_name)
+        api.atomic_write_json_file(cache_file, metadata, f"{provider.title()} metadata", ensure_ascii=False)
+    except (sqlite3.Error, OSError) as error:
+        api.app_log(f"Unable to update matched metadata for {anime_name}: {error}", "WARN")
+        if not is_movie:
+            queue_pending_anime_sync(anime_name)
+        return json_error("metadata_save_failed", "Could not save the metadata match.", 500)
 
     return jsonify({
         "ok": True,
@@ -327,10 +347,11 @@ def api_update_episode_display_name():
 def refresh_library():
     """Refresh the local index quickly, then enrich metadata in the background."""
     api = _api()
-    sync_result = api.sync_all_library(
-        "Manual home library refresh",
-        enrich_metadata=False,
-    )
+    try:
+        sync_result = api.sync_all_library("Manual home library refresh", enrich_metadata=False)
+    except sqlite3.Error as error:
+        api.app_log(f"Library refresh failed: {error}", "WARN")
+        return json_error("library_refresh_failed", "Library refresh could not be completed.", 500)
     if sync_result.get("reason") == "sync_in_progress":
         return jsonify({
             "ok": False,
@@ -359,16 +380,31 @@ def refresh_library():
     })
 
 
+def _cached_jpeg(root, name):
+    try:
+        handle = open_media_file(root, name)
+    except OSError:
+        return None
+    try:
+        info = os.fstat(handle.fileno())
+        response = send_file(handle, mimetype="image/jpeg", max_age=86400,
+                             last_modified=info.st_mtime, conditional=False)
+        response.content_length = info.st_size
+        response.set_etag(f"{info.st_mtime_ns:x}-{info.st_size:x}")
+        return response.make_conditional(request, accept_ranges=True, complete_length=info.st_size)
+    except BaseException:
+        handle.close()
+        raise
+
+
 def poster(anime_name):
     api = _api()
     if not anime_name or anime_name in {".", ".."} or "/" in anime_name or "\\" in anime_name:
         return "", 404
-    safe_name = re.sub(r'[<>:"/\\|?*]', '_', anime_name)
-    poster_path = os.path.join(api.POSTER_CACHE, f"{safe_name}.jpg")
-
-    if os.path.exists(poster_path):
-        return send_file(poster_path, max_age=86400)
-
+    name = f"{api.safe_cache_name(anime_name)}.jpg"
+    response = _cached_jpeg(api.POSTER_CACHE, name)
+    if response is not None:
+        return response
     _warm_poster_cache(api, anime_name)
     return _placeholder_image_response()
 
@@ -377,19 +413,13 @@ def banner(anime_name):
     api = _api()
     if not anime_name or anime_name in {".", ".."} or "/" in anime_name or "\\" in anime_name:
         return "", 404
-    safe_name = re.sub(r'[<>:"/\\|?*]', '_', anime_name)
-    banner_path = os.path.join(api.BANNER_CACHE, f"{safe_name}.jpg")
-
-    if os.path.exists(banner_path):
-        return send_file(banner_path, max_age=86400)
-
+    name = f"{api.safe_cache_name(anime_name)}.jpg"
+    response = _cached_jpeg(api.BANNER_CACHE, name)
+    if response is not None:
+        return response
     _warm_poster_cache(api, anime_name)
-
-    poster_path = os.path.join(api.POSTER_CACHE, f"{safe_name}.jpg")
-    if os.path.exists(poster_path):
-        return send_file(poster_path, max_age=86400)
-
-    return _placeholder_image_response()
+    response = _cached_jpeg(api.POSTER_CACHE, name)
+    return response if response is not None else _placeholder_image_response()
 
 
 def character_img(anime_name, filename):
@@ -487,26 +517,28 @@ def image_proxy():
 
 @host_only
 @require_action_token
+@_serialize_catalog_mutation
 def api_delete_anime():
     """Endpoint to delete an anime folder or movie file and all associated caches."""
     api = _api()
-    payload = request.get_json(silent=True) or request.form or {}
-    anime_name = payload.get("anime_name") if isinstance(payload, dict) else None
-    raw_is_movie = payload.get("is_movie", False)
-    if isinstance(raw_is_movie, bool):
-        is_movie = raw_is_movie
-    elif isinstance(raw_is_movie, str):
-        is_movie = raw_is_movie.strip().lower() in {"1", "true", "yes", "on"}
-    else:
-        is_movie = bool(raw_is_movie)
+    payload, error = get_json_body() if request.is_json else (request.form, None)
+    if error:
+        return error
+    anime_name = payload.get("anime_name")
     filename = payload.get("filename")
-
-    if not anime_name:
-        return json_error("missing_anime_name", "Missing anime_name.", 400)
+    raw_is_movie = payload.get("is_movie", False)
+    if isinstance(raw_is_movie, str):
+        is_movie = raw_is_movie.strip().lower() in {"1", "true", "yes", "on"}
+    elif isinstance(raw_is_movie, bool):
+        is_movie = raw_is_movie
+    else:
+        return json_error("invalid_media", "Invalid media type.", 400)
+    if not isinstance(anime_name, str) or not anime_name or len(anime_name) > 255:
+        return json_error("missing_anime_name", "Missing or invalid anime_name.", 400)
 
     if is_movie:
-        if not filename:
-            return json_error("missing_filename", "Missing filename for movie.", 400)
+        if not isinstance(filename, str) or not filename or len(filename) > 4096:
+            return json_error("missing_filename", "Missing or invalid filename for movie.", 400)
 
         movies_dir = api.find_media_path("Movies")
         if not movies_dir:
@@ -519,8 +551,16 @@ def api_delete_anime():
             return json_error("invalid_movie_file", "Only video files can be deleted from the Movies folder.", 400)
 
         try:
-            os.remove(target_path)
-        except Exception as e:
+            if os.unlink in os.supports_dir_fd and hasattr(os, "O_NOFOLLOW"):
+                parent, basename = os.path.split(target_path)
+                directory = open_directory_fd(parent)
+                try:
+                    os.unlink(basename, dir_fd=directory)
+                finally:
+                    os.close(directory)
+            else:
+                os.remove(target_path)
+        except OSError as e:
             api.app_log(f"Failed to delete movie file {target_path}: {e}", "ERROR")
             return json_error("delete_failed", "Failed to delete movie file.", 500)
 
@@ -564,13 +604,27 @@ def api_delete_anime():
         return json_error("not_found", "Anime folder not found on disk.", 404)
 
     try:
+        with api.db_connection() as conn:
+            conn.execute("INSERT OR IGNORE INTO pending_catalog_deletions VALUES (?)", (anime_name,))
+    except sqlite3.Error as error:
+        api.app_log(f"Unable to record deletion for {anime_name}: {error}", "WARN")
+        return json_error("delete_failed", "Could not prepare the library for deletion.", 500)
+
+    directory = None
+    try:
         import stat
+
+        delete_path = target_path
+        if sys.platform.startswith("linux") and os.path.isdir("/proc/self/fd"):
+            parent, basename = os.path.split(target_path)
+            directory = open_directory_fd(parent)
+            delete_path = os.path.join("/proc/self/fd", str(directory), basename)
 
         def handle_remove_readonly(func, path, exc_info):
             if os.name == "nt":
                 os.chmod(path, stat.S_IWRITE)
             else:
-                abs_target = os.path.abspath(target_path)
+                abs_target = os.path.abspath(delete_path)
                 parent = os.path.dirname(path)
                 if parent and os.path.isdir(parent):
                     try:
@@ -579,15 +633,16 @@ def api_delete_anime():
                     except ValueError:
                         pass
                 mode = 0o700 if os.path.isdir(path) else 0o600
-                os.chmod(path, mode)
+                if not os.path.islink(path):
+                    os.chmod(path, mode)
             func(path)
 
         if sys.version_info >= (3, 12):
-            api.shutil.rmtree(target_path, onexc=handle_remove_readonly)
+            api.shutil.rmtree(delete_path, onexc=handle_remove_readonly)
         else:
-            api.shutil.rmtree(target_path, onerror=handle_remove_readonly)
+            api.shutil.rmtree(delete_path, onerror=handle_remove_readonly)
 
-        if os.path.lexists(target_path):
+        if os.path.lexists(delete_path):
             raise OSError("Anime folder still exists after deletion.")
     except Exception as e:
         api.app_log(f"Failed to delete anime folder {target_path}: {e}", "ERROR")
@@ -596,22 +651,17 @@ def api_delete_anime():
             "Failed to delete the anime folder. Database and cache were preserved.",
             500,
         )
-
-    api.cleanup_anime_cache(anime_name, include_watch_data=True)
-    api.remove_anilist_mapping(anime_name)
-    api.remove_episode_display_overrides(anime_name)
+    finally:
+        if directory is not None:
+            os.close(directory)
 
     try:
-        with api.db_connection() as conn:
-            conn.execute("DELETE FROM anime_library WHERE name = ?", (anime_name,))
-            conn.execute("DELETE FROM episode_watch_status WHERE anime_name = ?", (anime_name,))
-            conn.execute(
-                "DELETE FROM watch_history WHERE history_key = ? OR media_name = ?",
-                (anime_name, anime_name),
-            )
-            api.delete_anime_fts(conn, anime_name)
-    except Exception as e:
-        api.app_log(f"Failed to remove {anime_name} from database: {e}", "WARN")
+        reconcile_catalog_deletion(anime_name)
+    except (sqlite3.Error, OSError) as error:
+        api.app_log(f"Catalog reconciliation needed for {anime_name}: {error}", "WARN")
+        queue_pending_anime_sync(anime_name)
+        return jsonify(ok=False, deleted=True, status="error", error="catalog_cleanup_pending",
+                       message="The folder was deleted. Library cleanup will be retried."), 500
 
     api.app_log(f"Deleted anime folder and caches for: {anime_name}", "INFO")
     return jsonify({"status": "success", "ok": True, "deleted": True})

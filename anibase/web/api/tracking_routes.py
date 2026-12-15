@@ -314,6 +314,11 @@ def api_mal_rate_review():
     if not isinstance(payload, dict):
         payload = request.form.to_dict()
 
+    for field in ("anime_name", "metadata_name", "episode", "comments", "status"):
+        value = payload.get(field)
+        if value is not None and (not isinstance(value, str) or len(value) > 4096):
+            return json_error("invalid_review", "Invalid review data.", 400)
+
     anime_name = (payload.get("anime_name") or "").strip()
     metadata_name = (payload.get("metadata_name") or anime_name).strip()
     episode = payload.get("episode")
@@ -398,13 +403,15 @@ def api_mal_rate_review():
 @require_playback_action_token
 def update_progress():
     api = _api()
-    data, error_response = get_json_body()
+    anime_name, episode, data, error_response = get_watch_status_payload()
     if error_response:
         return error_response
 
-    anime_name = data.get("anime_name")
-    episode = data.get("episode")
     time_str = data.get("time_str")
+    display_name = data.get("episode_display_name")
+    if any(value is not None and (not isinstance(value, str) or len(value) > limit)
+           for value, limit in ((time_str, 64), (display_name, 255))):
+        return json_error("invalid_progress_data", "Invalid progress data.", 400)
 
     if not anime_name or not episode:
         return json_error(
@@ -423,9 +430,9 @@ def update_progress():
                 raise ValueError("invalid episode number")
         last_seconds = float(data.get("last_seconds", 0) or 0)
         duration = float(data.get("duration", 0) or 0)
-        if not (math.isfinite(last_seconds) and math.isfinite(duration)):
+        if not all(math.isfinite(value) and value >= 0 for value in (last_seconds, duration)):
             raise ValueError("non-finite progress value")
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return json_error(
             "invalid_progress_data",
             "Invalid progress data.",
@@ -517,21 +524,21 @@ def api_update_watch_status_progress():
         progress = float(data.get("progress", 0))
         if not math.isfinite(progress):
             raise ValueError("non-finite progress")
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return json_error("invalid_watch_status", "Invalid watch progress value.", 400)
 
     try:
         duration = float(data.get("duration", 0))
-        if not math.isfinite(duration):
+        if not math.isfinite(duration) or duration < 0:
             raise ValueError("non-finite duration")
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return json_error("invalid_watch_status", "Invalid watch duration value.", 400)
 
     try:
         current_seconds = float(data.get("current_seconds", 0))
-        if not math.isfinite(current_seconds):
+        if not math.isfinite(current_seconds) or current_seconds < 0:
             raise ValueError("non-finite current_seconds")
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return json_error("invalid_watch_status", "Invalid current playback time.", 400)
 
     progress = max(0, min(100, progress))

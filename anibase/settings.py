@@ -316,11 +316,7 @@ def apply_settings(settings, reset_discord_rpc_fn=None):
         pass
 
     if reset_discord_rpc_fn is None:
-        try:
-            import main
-            reset_discord_rpc_fn = getattr(main, "reset_discord_rpc", None)
-        except Exception:
-            reset_discord_rpc_fn = None
+        from anibase.integrations.discord import reset_discord_rpc as reset_discord_rpc_fn
 
     discord_client_id = str(
         merged.get("discord_client_id") or constants.DEFAULT_DISCORD_CLIENT_ID

@@ -181,19 +181,30 @@ app = Flask(
 )
 setup_web_app(app)
 
-ensure_runtime_directories()
-RUNTIME_MIGRATION_LOG_MESSAGES = (
-    migrate_legacy_user_data_dirs()
-    + migrate_legacy_runtime_data()
-)
-configure_logging()
-for migration_message in RUNTIME_MIGRATION_LOG_MESSAGES:
-    app_log(migration_message)
+_runtime_lock = threading.Lock()
+_runtime_initialized = False
+RUNTIME_MIGRATION_LOG_MESSAGES = []
 
-init_db()
-apply_settings(load_settings())
+
+def initialize_runtime():
+    global _runtime_initialized, RUNTIME_MIGRATION_LOG_MESSAGES
+    with _runtime_lock:
+        if _runtime_initialized:
+            return
+        ensure_runtime_directories()
+        RUNTIME_MIGRATION_LOG_MESSAGES = (
+            migrate_legacy_user_data_dirs() + migrate_legacy_runtime_data()
+        )
+        configure_logging()
+        for message in RUNTIME_MIGRATION_LOG_MESSAGES:
+            app_log(message)
+        init_db()
+        apply_settings(load_settings())
+        _runtime_initialized = True
+
 
 if __name__ == "__main__":
+    initialize_runtime()
     flask_debug = False
 
     workers_enabled = should_start_background_workers(flask_debug)
