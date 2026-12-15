@@ -823,6 +823,31 @@ class TestSettingsLibraryPaths(unittest.TestCase):
         self.assertGreaterEqual(len(route_keys), 82)
         self.assertTrue(callable(routes_api.register_api_routes))
 
+    def test_settings_page_renders_and_updates_player_auto_next(self):
+        from anibase.settings import get_action_token, load_settings
+        resp = self.client.get("/settings")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.get_data(as_text=True)
+        self.assertIn('name="player_auto_next_present"', html)
+        self.assertIn('name="player_auto_next"', html)
+
+        token = get_action_token()
+        off_res = self.client.post(
+            "/settings",
+            data={"action_token": token, "player_auto_next_present": "1"},
+            follow_redirects=True,
+        )
+        self.assertEqual(off_res.status_code, 200)
+        self.assertFalse(load_settings().get("player_auto_next"))
+
+        on_res = self.client.post(
+            "/settings",
+            data={"action_token": token, "player_auto_next_present": "1", "player_auto_next": "on"},
+            follow_redirects=True,
+        )
+        self.assertEqual(on_res.status_code, 200)
+        self.assertTrue(load_settings().get("player_auto_next"))
+
 
 if __name__ == "__main__":
     unittest.main()

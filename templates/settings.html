@@ -519,6 +519,23 @@
                                 </div>
                             </div>
                         </div>
+
+                        <input type="hidden" name="player_auto_next_present" value="1">
+                        <label class="settings-row settings-toggle-row">
+                            <span class="settings-row-meta">
+                                <strong>Auto-Play Next Episode</strong>
+                                <small>Automatically advance to the next episode after playback finishes.</small>
+                            </span>
+                            <span class="settings-toggle-wrap">
+                                <input
+                                    type="checkbox"
+                                    name="player_auto_next"
+                                    id="player_auto_next"
+                                    {% if settings.player_auto_next %}checked{% endif %}
+                                >
+                                <span class="settings-toggle-ui" aria-hidden="true"></span>
+                            </span>
+                        </label>
                     </section>
 
                     <!-- 4. Shortcuts -->
