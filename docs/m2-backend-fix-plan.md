@@ -5,13 +5,14 @@ baseline: 5a6dbcd
 
 # M2 — Rencana perbaikan backend
 
-Sumber temuan dan tingkat risiko ada di [M1 — Audit backend global](m1-backend-global-audit.md). Batch 1–5 sudah diimplementasikan dan diverifikasi. Batch 6–11 masih direncanakan.
+Sumber temuan dan tingkat risiko ada di [M1 — Audit backend global](m1-backend-global-audit.md). Batch 1–8 sudah diimplementasikan dan diverifikasi. Batch 9–11 masih direncanakan.
 
 | Batch | Status | Commit public |
 | --- | --- | --- |
 | 1–3 | Diimplementasikan dan diverifikasi | `ce71855` |
 | 4–5 | Diimplementasikan dan diverifikasi | `2c3ab3e` |
-| 6–11 | Belum dikerjakan | — |
+| 6–8 | Diimplementasikan dan diverifikasi di kedua checkout | `43fca50` |
+| 9–11 | Belum dikerjakan | — |
 
 ## Hasil implementasi Batch 1–3
 
@@ -34,7 +35,19 @@ Kontrak sukses dan route frontend tetap sama. Payload playback yang tidak valid 
 
 Verifikasi di Linux memakai database sementara dan respons provider yang disimulasikan. Rangkaian tes terarah menghasilkan 335 tes lulus di public dan 345 di private. Sebanyak 10 tes Security B2 di public dan 18 tes Ongoing Tracker di private juga lulus saat dijalankan terpisah. Regresi yang diperiksa mencakup penghapusan entri terakhir, heartbeat bersamaan, lock SQLite, disk penuh, migrasi antrean tanpa menebak pemilik, dan respons MAL yang tiba setelah pergantian akun.
 
-Route dan field sukses tetap sama. Gagal menyimpan progres karena SQLite sibuk menghasilkan HTTP 503, sedangkan penyimpanan penuh menghasilkan HTTP 507. Tes koneksi MAL hanya mengembalikan `valid: true` setelah profil terverifikasi. Gagal menghapus kredensial ditampilkan sebagai error di Settings. Replay per akun sudah dibatasi berdasarkan pemilik. Pengurutan replay terhadap perubahan progres baru masih menjadi pekerjaan Batch 6.
+Route dan field sukses tetap sama. Gagal menyimpan progres karena SQLite sibuk menghasilkan HTTP 503, sedangkan penyimpanan penuh menghasilkan HTTP 507. Tes koneksi MAL hanya mengembalikan `valid: true` setelah profil terverifikasi. Gagal menghapus kredensial ditampilkan sebagai error di Settings. Replay per akun dibatasi berdasarkan pemilik.
+
+## Hasil implementasi Batch 6–8
+
+| Batch | Perubahan |
+| --- | --- |
+| 6 | Replay memeriksa progres terbaru di MAL dan melewati item yang sudah didahului progres tersebut atau oleh perubahan manual yang lebih baru. Konfirmasi replay memakai revisi baris sehingga pekerjaan yang masuk saat request berlangsung tetap ada. Pekerja dan durasi flush dibatasi, retry dijadwalkan, dan HTTP 429 menghentikan flush. Refresh token berjalan satu kali untuk beberapa pemanggil yang bersamaan. Deduplikasi tersimpan per item di SQLite v3. |
+| 7 | Restore memvalidasi backup lalu menulis bagian SQLite terpilih dalam satu transaksi. Progres lokal yang lebih baru dipertahankan. Snapshot pemulihan dipakai untuk mengembalikan Settings, JSON mirror, dan konfigurasi observer ketika restore gagal. Tracker MAL hanya dipulihkan jika dipilih dan pemiliknya cocok. VACUUM yang gagal memunculkan pesan error dan klik dari Settings tidak mengirim ulang request secara otomatis. |
+| 8 | Seluruh request GraphQL AniList memakai jalur timeout dan cooldown bersama. Schedule melakukan satu refresh pada satu waktu dan dapat menyajikan snapshot sebelumnya saat refresh berjalan atau gagal. Heartbeat hanya membaca cache dan katalog lokal untuk metadata. Profil MAL membaca status watch lokal sekali untuk memilih episode. |
+
+Verifikasi di Linux memakai runtime sementara dan respons provider yang disimulasikan. Rangkaian tes terarah lulus dengan 375 tes di public dan 387 di private. Regresi mencakup revisi antrean saat replay berlangsung, penurunan progres manual, HTTP 429, refresh token bersamaan, kegagalan observer saat restore, VACUUM sibuk, dan refresh Schedule bersamaan. Pemeriksaan sintaks `settings.js` lulus di kedua checkout.
+
+Settings tetap memakai field sukses yang ada dan menampilkan detail ketika resync gagal atau masih menyisakan item. Profil MAL memakai status animelist yang dikembalikan provider atau cache. Pemulihan ke versi yang hanya mendukung SQLite v2 memerlukan snapshot yang kompatibel. Jika kompensasi restore gagal, snapshot lokal disimpan dan restore berikutnya ditahan sampai pemulihan diselesaikan.
 
 ## Kontrak eksekusi
 
