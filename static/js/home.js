@@ -20,6 +20,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const continueSection = document.getElementById('continueWatchingSection');
     const collectionGrid = document.getElementById('animeCollectionGrid');
+    const libraryCountBadge = document.getElementById('homeLibraryCount');
     const cards = Array.from(document.querySelectorAll('#animeCollectionGrid .card'));
     const filterBtns = document.querySelectorAll('.home-dock-chip[data-filter]');
     const watchFilterBtns = document.querySelectorAll('[data-watch-filter]');
@@ -189,6 +190,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 card.classList.remove('filter-item');
             }
         });
+
+        if (libraryCountBadge && libraryCountBadge.textContent !== String(visibleCount)) {
+            libraryCountBadge.textContent = String(visibleCount);
+            libraryCountBadge.setAttribute('aria-label', `${visibleCount} ${visibleCount === 1 ? 'title' : 'titles'}`);
+        }
 
         if (libraryFilterEmpty) {
             libraryFilterEmpty.hidden = isLibraryEmpty ? false : visibleCount > 0;

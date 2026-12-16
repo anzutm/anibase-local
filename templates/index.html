@@ -5,7 +5,7 @@
 
 {% block body_class %}home-page{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css', v='121') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css', v='122') }}">
 {% if featured_slides %}
 <link rel="preload" as="image" href="{{ url_for('banner', anime_name=featured_slides[0].anime.name) }}" fetchpriority="high">
 {% endif %}
@@ -73,10 +73,10 @@
                                         </a>
                                         {% else %}
                                         <a class="home-primary-action v2-flow-btn" href="{{ url_for('anime_detail', anime_name=slide.anime.name) }}">
-                                            <svg class="v2-flow-arr v2-flow-arr--left home-play-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                                            <svg class="v2-flow-arr v2-flow-arr--left" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
                                             <span class="v2-flow-text">View Details</span>
                                             <span class="v2-flow-circle" aria-hidden="true"></span>
-                                            <svg class="v2-flow-arr v2-flow-arr--right home-play-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                                            <svg class="v2-flow-arr v2-flow-arr--right" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
                                         </a>
                                         {% endif %}
                                         <a href="#homeCollectionSection" class="home-secondary-action">Explore Anime <svg class="home-action-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg></a>
@@ -157,6 +157,14 @@
 </section>
 
 <section class="collection-section index-section-panel index-collection-section" id="homeCollectionSection">
+    {% set library_count = releasing_count if status_filter == 'RELEASING' else (finished_count if status_filter == 'FINISHED' else all_count) %}
+    <header class="home-library-header">
+        <div class="home-resume-bar">
+            <h2 class="home-resume-eyebrow">Library</h2>
+            <span class="home-resume-count" id="homeLibraryCount" role="status" aria-label="{{ library_count }} {{ 'title' if library_count == 1 else 'titles' }}">{{ library_count }}</span>
+        </div>
+    </header>
+
     <div class="scatter-stage" id="homeScatterStage" hidden>
         <div class="scatter-ambient-glow" aria-hidden="true"></div>
         <div class="scatter-mouse-spotlight" id="homeScatterSpotlight" aria-hidden="true"></div>
@@ -470,5 +478,5 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/home-motion.js', v='10') }}"></script>
 <script src="{{ url_for('static', filename='js/home-scatter.js', v='30') }}"></script>
-<script src="{{ url_for('static', filename='js/home.js', v='3') }}"></script>
+<script src="{{ url_for('static', filename='js/home.js', v='4') }}"></script>
 {% endblock %}

@@ -1881,6 +1881,7 @@ body.home-page {
    Continue Watching — Compact Horizontal Resume Strip Below Hero (Opsi B)
    ============================================================================ */
 
+.home-page .home-library-header,
 .home-page .home-resume-band {
     position: relative;
     z-index: 8;
@@ -1906,6 +1907,10 @@ body.home-page {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+}
+
+.home-page .home-library-header h2 {
+    margin: 0;
 }
 
 .home-page .home-resume-eyebrow {
@@ -2282,6 +2287,7 @@ body.home-page {
         padding: 14px 16px 104px;
     }
 
+    .home-page .home-library-header,
     .home-page .home-resume-band {
         padding: 8px 16px 10px;
     }
