@@ -426,6 +426,39 @@ class WatchTransactionTests(_IsolatedB4Base):
         status = _watch.update_episode_watch_status("Anime", episode, {"progress": 87}, threshold=90)
         self.assertTrue(status["watched"])
 
+    def test_schedule_refresh_shares_inflight_and_keeps_previous_snapshot(self):
+        previous = [{"episode": 1}]
+        cache = {"airing_list": previous, "error": None, "expires_at": 0}
+        started, finish = threading.Event(), threading.Event()
+
+        def refresh():
+            started.set()
+            if not finish.wait(3):
+                raise AssertionError("Schedule refresh blocked")
+            return [], "Provider offline."
+
+        results = []
+        with patch.object(_constants, "SCHEDULE_CACHE", cache), patch.object(_metadata, "get_airing_schedule", side_effect=refresh) as fetch:
+            worker = threading.Thread(target=lambda: results.append(_metadata.get_cached_airing_schedule()))
+            worker.start()
+            try:
+                self.assertTrue(started.wait(2))
+                stale, error = _metadata.get_cached_airing_schedule()
+                self.assertEqual(stale, previous)
+                self.assertIn("in progress", error)
+            finally:
+                finish.set()
+                worker.join(3)
+            self.assertEqual(results, [(previous, "Provider offline.")])
+            self.assertEqual(_metadata.get_cached_airing_schedule(), (previous, "Provider offline."))
+            fetch.assert_called_once()
+
+    def test_cold_episode_lookup_does_not_request_provider(self):
+        with patch.object(_metadata, "get_cached_anilist_info", side_effect=AssertionError("Provider lookup")), \
+             patch.object(_metadata, "get_season_anilist_info", side_effect=AssertionError("Season provider lookup")):
+            result = _metadata.resolve_episode_metadata("Unknown", "Season 2/Ep 01.mkv", cache_only=True)
+        self.assertIsNone(result["mal_id"])
+
     def test_failed_writes_return_http_errors_without_queueing_effects(self):
         import errno
         from flask import Flask

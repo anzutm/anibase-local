@@ -824,7 +824,7 @@ def stop_library_observer(timeout=5):
         _constants.LIBRARY_SYNC_TIMERS.clear()
 
 
-def reconfigure_library_observer():
+def reconfigure_library_observer(*, strict=False):
     if is_shutdown_requested():
         stop_library_observer()
         return
@@ -854,6 +854,8 @@ def reconfigure_library_observer():
                 debug_log(f"Monitoring folder: {path}")
             except Exception as e:
                 app_log(f"Watchdog failed to monitor {path}: {e}", "WARN")
+                if strict:
+                    raise
 
         if scheduled == 0:
             app_log("Watchdog inactive. Could not monitor any anime folders.", "WARN")
@@ -869,6 +871,8 @@ def reconfigure_library_observer():
                 observer.join(timeout=2)
             except Exception:
                 pass
+            if strict:
+                raise
 
 
 def periodic_sync_task(interval_seconds=900):

@@ -50,6 +50,17 @@ class MalProfileTests(unittest.TestCase):
         main.CACHE_DIR = self.orig_cache_dir
         main.SETTINGS_FILE = self.orig_settings
 
+    def test_animelist_force_refresh_reports_error_and_keeps_account_cache(self):
+        import requests
+
+        main.save_mal_auth({"access_token": "token", "user_id": 12345})
+        items = [{"node": {"id": 10}}]
+        main.save_mal_animelist_cache("watching", {"items": items, "paging": {"next": "page2"}})
+        with patch("anibase.integrations.mal.requests.get", side_effect=requests.Timeout):
+            result = main.get_mal_user_animelist(force=True, with_status=True)
+        self.assertEqual(result, {"items": items, "paging": {"next": "page2"}, "error": "unavailable"})
+        self.assertEqual(main.load_mal_animelist_cache("watching")["items"], items)
+
     def test_context_processor_inject_mal_user(self):
         with main.app.test_request_context():
             res = main.inject_mal_user()
@@ -240,7 +251,7 @@ class MalProfileTests(unittest.TestCase):
                 }
             }
         }
-        mock_animelist.return_value = []
+        mock_animelist.return_value = {"items": [], "paging": {}, "error": None}
         mock_enrich.return_value = []
 
         resp = self.client.get("/profile?status=watching")
@@ -324,7 +335,7 @@ class MalProfileTests(unittest.TestCase):
             "is_stale": True,
             "user": {"name": "HeroAnzu", "anime_statistics": {"num_items_watching": 1, "num_items": 1}},
         }
-        mock_animelist.return_value = []
+        mock_animelist.return_value = {"items": [], "paging": {}, "error": None}
         mock_enrich.return_value = [{
             "node": {"id": 1, "title": "Test Movie", "num_episodes": 1, "media_type": "movie", "main_picture": {}},
             "list_status": {"score": 9, "num_episodes_watched": 1, "status": "watching"},
@@ -381,7 +392,7 @@ class MalProfileTests(unittest.TestCase):
             return {"mal_id": 36882, "id": 100665, "title": "Arifureta Shokugyou de Sekai Saikyou"}
 
         mock_cached_info.side_effect = cached_side_effect
-        mock_play_target.side_effect = lambda name, season_name=None: (
+        mock_play_target.side_effect = lambda name, season_name=None, **kwargs: (
             f"{season_name}/Episode 01.mkv" if season_name else "Episode 01.mkv"
         )
 

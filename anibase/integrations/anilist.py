@@ -3,7 +3,9 @@
 
 import os
 import time
-from datetime import datetime
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+import math
 import threading
 import requests
 import anibase.constants as _constants
@@ -138,8 +140,11 @@ def _parse_retry_after_seconds(response, max_seconds=300.0):
     try:
         delay = float(str(raw).strip())
     except (TypeError, ValueError):
-        return None
-    if delay <= 0:
+        try:
+            delay = (parsedate_to_datetime(str(raw)) - datetime.now(timezone.utc)).total_seconds()
+        except (TypeError, ValueError, OverflowError):
+            return None
+    if not math.isfinite(delay) or delay <= 0:
         return None
     return min(delay, float(max_seconds))
 
@@ -170,10 +175,34 @@ def can_attempt_anilist(now=None):
 def mark_anilist_available():
     """Clear the outage cooldown after a confirmed AniList response."""
     with _constants.PROVIDER_REQUEST_STATE_LOCK:
-        was_unavailable = _constants.ANILIST_UNAVAILABLE_UNTIL > time.monotonic()
+        if _constants.ANILIST_UNAVAILABLE_UNTIL > time.monotonic():
+            return
+        was_unavailable = bool(_constants.ANILIST_UNAVAILABLE_UNTIL)
         _constants.ANILIST_UNAVAILABLE_UNTIL = 0.0
     if was_unavailable:
         app_log("AniList metadata provider recovered; using it as primary again", "INFO")
+
+
+class AniListCooldown(requests.RequestException):
+    pass
+
+
+def post_anilist_graphql(url, *, json, timeout, deadline=None):
+    if not can_attempt_anilist():
+        raise AniListCooldown("AniList is in a retry cooldown.")
+    seconds = max(timeout) if isinstance(timeout, tuple) else timeout
+    if deadline is not None:
+        seconds = min(seconds, deadline - time.monotonic())
+    if seconds <= 0:
+        raise AniListCooldown("AniList request budget exhausted.")
+    try:
+        response = requests.post(url, json=json, timeout=min(8.0, seconds))
+    except requests.RequestException:
+        mark_anilist_unavailable()
+        raise
+    if response.status_code == 429 or response.status_code >= 500:
+        mark_anilist_unavailable(retry_after=_parse_retry_after_seconds(response))
+    return response
 
 
 def refresh_anilist_metadata(anime_name, mapped_anilist_id=None):
@@ -361,7 +390,7 @@ def get_anilist_info(anime_name, anilist_id=None, mal_id=None):
             query = query.replace("$search: String, $id: Int", "$search: String").replace("id: $id,", "")
             variables = {"search": anime_name}
 
-        response = requests.post(
+        response = post_anilist_graphql(
             _constants.ANILIST_API_URL,
             json={
                 "query": query,
@@ -505,6 +534,8 @@ def get_anilist_info(anime_name, anilist_id=None, mal_id=None):
             metadata["season_match_version"] = 1
         return metadata
 
+    except AniListCooldown:
+        return None
     except Exception as e:
         mark_anilist_unavailable()
         app_log(f"AniList metadata error for {anime_name}: {e}", "WARN")
@@ -512,6 +543,8 @@ def get_anilist_info(anime_name, anilist_id=None, mal_id=None):
 
 
 def search_anilist_anime(query_text, limit=12):
+    if not can_attempt_anilist():
+        return [], "AniList is temporarily unavailable. Try again shortly."
     query = """
     query ($search: String, $perPage: Int) {
       Page(page: 1, perPage: $perPage) {
@@ -534,7 +567,7 @@ def search_anilist_anime(query_text, limit=12):
     """
 
     try:
-        response = requests.post(
+        response = post_anilist_graphql(
             _constants.ANILIST_API_URL,
             json={
                 "query": query,
@@ -585,7 +618,6 @@ def search_anilist_anime(query_text, limit=12):
         mark_anilist_available()
         return results, None
     except requests.RequestException:
-        mark_anilist_unavailable()
         return [], "Unable to reach AniList. Check your internet connection."
     except Exception as error:
         mark_anilist_unavailable()
@@ -644,9 +676,10 @@ def fetch_anilist_studio_projects(studio_name, max_projects=_constants.STUDIO_PR
     max_pages = 10
     per_page = min(50, max_projects)
 
+    deadline = time.monotonic() + 15
     try:
         while len(projects) < max_projects and page <= max_pages:
-            response = requests.post(
+            response = post_anilist_graphql(
                 _constants.ANILIST_API_URL,
                 json={
                     "query": query,
@@ -656,7 +689,7 @@ def fetch_anilist_studio_projects(studio_name, max_projects=_constants.STUDIO_PR
                         "perPage": min(per_page, max_projects - len(projects))
                     }
                 },
-                timeout=15
+                timeout=8, deadline=deadline
             )
 
             try:
@@ -711,7 +744,6 @@ def fetch_anilist_studio_projects(studio_name, max_projects=_constants.STUDIO_PR
         return payload, None
 
     except requests.RequestException as e:
-        mark_anilist_unavailable()
         app_log(f"Studio AniList request error: {e}", "ERROR")
         stale = read_studio_project_cache(studio_name, allow_stale=True)
         return stale, "Unable to reach AniList studio API."
@@ -836,6 +868,7 @@ def fetch_anilist_seiyuu_detail(staff_id, fallback_name=None):
     }
     """
 
+    deadline = time.monotonic() + 15
     try:
         staff_data = None
         voice_roles = []
@@ -843,7 +876,7 @@ def fetch_anilist_seiyuu_detail(staff_id, fallback_name=None):
         last_page = 1
 
         while page <= min(last_page, _constants.SEIYUU_ROLE_PAGE_LIMIT):
-            response = requests.post(
+            response = post_anilist_graphql(
                 _constants.ANILIST_API_URL,
                 json={
                     "query": query,
@@ -852,7 +885,7 @@ def fetch_anilist_seiyuu_detail(staff_id, fallback_name=None):
                         "page": page
                     }
                 },
-                timeout=15
+                timeout=8, deadline=deadline
             )
 
             try:
@@ -932,7 +965,6 @@ def fetch_anilist_seiyuu_detail(staff_id, fallback_name=None):
         return payload, None
 
     except requests.RequestException as e:
-        mark_anilist_unavailable()
         app_log(f"Seiyuu AniList request error: {e}", "ERROR")
         stale = stale_anilist_cache()
         if stale:

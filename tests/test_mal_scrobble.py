@@ -400,7 +400,7 @@ class MalScrobbleTests(unittest.TestCase):
              patch.object(main, "is_mal_authenticated", return_value=True), \
              patch.object(main, "get_valid_mal_token", return_value="valid_token"), \
              patch.object(main, "get_cached_anilist_info", return_value={"mal_id": 52991}), \
-             patch("anibase.integrations.mal.get_mal_user_anime_status", return_value=None), \
+             patch("anibase.integrations.mal._fetch_mal_anime_status", return_value={"ok": True, "data": None}), \
              patch("anibase.integrations.mal.time.sleep", return_value=None), \
              patch.object(main.requests, "patch", return_value=mock_resp):
             flush_res = main.flush_pending_scrobbles()

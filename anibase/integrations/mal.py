@@ -3,12 +3,17 @@
 
 import hashlib
 import math
+import sqlite3
 import os
 import re
 import json
 import time
 import threading
 from typing import NamedTuple
+from collections import OrderedDict
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from uuid import uuid4
 from urllib.parse import quote, quote_plus
 import logging
@@ -175,37 +180,72 @@ def is_mal_authenticated():
     return bool(load_mal_auth().get("access_token"))
 
 
-def _scrobble_history_for(data, session):
-    accounts = data.get("_accounts", {})
-    if not session or session.owner_id is None or not isinstance(accounts, dict):
-        return {}
-    history = accounts.get(str(session.owner_id))
-    return history if isinstance(history, dict) else {}
+def _migrate_owned_scrobble_history(conn, owner):
+    marker = f"mal_history_migrated_{owner}"
+    if conn.execute("SELECT 1 FROM schema_features WHERE name = ?", (marker,)).fetchone():
+        return
+    conn.execute("BEGIN IMMEDIATE")
+    if conn.execute("SELECT 1 FROM schema_features WHERE name = ?", (marker,)).fetchone():
+        return
+    accounts = _read_mal_cache(_constants.MAL_SCROBBLE_CACHE).get("_accounts")
+    history = accounts.get(str(owner)) if isinstance(accounts, dict) else None
+    if isinstance(history, dict):
+        for row in history.values():
+            if not isinstance(row, dict):
+                continue
+            mid = _owner_id(row.get("mal_id"))
+            ep = _owner_id(row.get("ep_num"))
+            timestamp = row.get("timestamp")
+            if mid and ep and isinstance(timestamp, (int, float)) and math.isfinite(timestamp):
+                conn.execute("""
+                    INSERT OR IGNORE INTO mal_scrobble_history VALUES (?, ?, ?, ?, ?, ?)
+                """, (owner, mid, ep, timestamp, str(row.get("status") or "watching"), str(row.get("title") or "")))
+    conn.execute("INSERT INTO schema_features VALUES (?)", (marker,))
 
 
-def load_mal_scrobble_history():
-    with _constants.MAL_AUTH_LOCK, _constants.MAL_SCROBBLE_LOCK:
-        return _scrobble_history_for(_read_mal_cache(_constants.MAL_SCROBBLE_CACHE), get_mal_session())
+def load_mal_scrobble_history(limit=None):
+    with _constants.MAL_AUTH_LOCK:
+        session = get_mal_session()
+        if not session or session.owner_id is None:
+            return {}
+        try:
+            with db_connection(timeout=0.3) as conn:
+                _migrate_owned_scrobble_history(conn, session.owner_id)
+                return {
+                    f"{mid}_{ep}": {"mal_id": mid, "ep_num": ep, "timestamp": ts, "status": status, "title": title}
+                    for mid, ep, ts, status, title in conn.execute("""
+                        SELECT mal_id, ep_num, recorded_at, status, title FROM mal_scrobble_history
+                        WHERE owner_id = ?
+                        ORDER BY recorded_at DESC LIMIT ?
+                    """, (session.owner_id, -1 if limit is None else max(1, int(limit))))
+                }
+        except (OSError, sqlite3.Error) as error:
+            app_log(f"Could not read MyAnimeList scrobble history: {error}", "WARN")
+            return {}
+
+
+def _has_mal_scrobble(session, mal_id, ep_num):
+    if session.owner_id is None:
+        return False
+    with db_connection(timeout=0.3) as conn:
+        _migrate_owned_scrobble_history(conn, session.owner_id)
+        return conn.execute("""
+            SELECT 1 FROM mal_scrobble_history WHERE owner_id = ? AND mal_id = ? AND ep_num = ?
+        """, (session.owner_id, mal_id, ep_num)).fetchone() is not None
 
 
 def record_mal_scrobble(mal_id, ep_num, status="watching", title=None):
-    with _constants.MAL_AUTH_LOCK, _constants.MAL_SCROBBLE_LOCK:
+    with _constants.MAL_AUTH_LOCK:
         session = get_mal_session()
         if not session or session.owner_id is None:
             return False
-        data = _read_mal_cache(_constants.MAL_SCROBBLE_CACHE)
-        history = _scrobble_history_for(data, session)
-        history[f"{mal_id}_{int(ep_num)}"] = {
-            "timestamp": time.time(), "status": status,
-            "mal_id": int(mal_id) if str(mal_id).isdigit() else mal_id,
-            "ep_num": int(ep_num), "title": title, "auth_generation": session.generation,
-        }
-        accounts = data.get("_accounts")
-        if not isinstance(accounts, dict):
-            accounts = {}
-            data["_accounts"] = accounts
-        accounts[str(session.owner_id)] = history
-        atomic_write_json_file(_constants.MAL_SCROBBLE_CACHE, data, "MAL Scrobble History")
+        with db_connection(timeout=0.3) as conn:
+            _migrate_owned_scrobble_history(conn, session.owner_id)
+            conn.execute("""
+                INSERT INTO mal_scrobble_history VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(owner_id, mal_id, ep_num) DO UPDATE SET
+                    recorded_at = excluded.recorded_at, status = excluded.status, title = excluded.title
+            """, (session.owner_id, int(mal_id), int(ep_num), time.time(), status, title))
         return True
 
 
@@ -290,7 +330,7 @@ def get_mal_token_info(auth=None):
 
 def get_recent_mal_scrobbles(limit=10):
     """Mengambil daftar riwayat scrobble MyAnimeList terbaru, diurutkan descending."""
-    history = load_mal_scrobble_history()
+    history = load_mal_scrobble_history(limit=limit)
     if not history or not isinstance(history, dict):
         return []
 
@@ -350,13 +390,14 @@ def clear_mal_scrobble_record(anime_name, episode):
     ep_num = get_episode_number(os.path.basename(episode))
     if not mal_id or not ep_num or ep_num <= 0:
         return
-    with _constants.MAL_AUTH_LOCK, _constants.MAL_SCROBBLE_LOCK:
+    with _constants.MAL_AUTH_LOCK:
         if session != get_mal_session():
             return
-        data = _read_mal_cache(_constants.MAL_SCROBBLE_CACHE)
-        history = _scrobble_history_for(data, session)
-        if history.pop(f"{mal_id}_{int(ep_num)}", None) is not None:
-            atomic_write_json_file(_constants.MAL_SCROBBLE_CACHE, data, "MAL Scrobble History")
+        with db_connection(timeout=0.3) as conn:
+            _migrate_owned_scrobble_history(conn, session.owner_id)
+            conn.execute("""
+                DELETE FROM mal_scrobble_history WHERE owner_id = ? AND mal_id = ? AND ep_num = ?
+            """, (session.owner_id, mal_id, int(ep_num)))
 
 
 def cleanup_mal_oauth_sessions():
@@ -394,26 +435,113 @@ def complete_mal_oauth(state, client_id, auth):
         return True
 
 
-def get_valid_mal_token():
-    with _constants.MAL_AUTH_LOCK:
-        auth = load_mal_auth()
-        session = _session_for_auth(auth)
+_MAL_TOKEN_REFRESH_LOCK = threading.Lock()
+_MAL_REFRESH_FAILURE = (None, 0.0)
+_MAL_RATE_LOCK = threading.Lock()
+_MAL_RETRY_UNTIL = 0.0
+_MAL_REPLAY_MAX_AGE = 7 * 86400
+_MAL_REPLAY_BUDGET = 20
+_MAL_MUTATION_LOCKS = tuple(threading.Lock() for _ in range(64))
+_MAL_SCROBBLE_WORKERS = threading.BoundedSemaphore(4)
+
+
+def _mal_cooldown_remaining():
+    with _MAL_RATE_LOCK:
+        return max(0.0, _MAL_RETRY_UNTIL - time.monotonic())
+
+
+def _mal_rate_limit_response():
+    response = requests.Response()
+    response.status_code = 429
+    return response
+
+
+def _note_mal_rate_limit(response):
+    global _MAL_RETRY_UNTIL
+    if response.status_code != 429:
+        return
+    value = response.headers.get("Retry-After")
+    try:
+        delay = float(value)
+    except (ValueError, TypeError):
+        try:
+            delay = (parsedate_to_datetime(value) - datetime.now(timezone.utc)).total_seconds()
+        except (TypeError, ValueError, OverflowError):
+            delay = 60
+    delay = max(1, min(900, delay)) if math.isfinite(delay) else 60
+    with _MAL_RATE_LOCK:
+        _MAL_RETRY_UNTIL = max(_MAL_RETRY_UNTIL, time.monotonic() + delay)
+
+
+@contextmanager
+def _mal_mutation(session, mal_id, deadline=None):
+    lock = _MAL_MUTATION_LOCKS[hash((session.owner_id or session.generation, mal_id)) % len(_MAL_MUTATION_LOCKS)]
+    timeout = min(1.0, max(0.0, deadline - time.monotonic())) if deadline is not None else 1.0
+    acquired = lock.acquire(timeout=timeout)
+    try:
+        yield acquired
+    finally:
+        if acquired:
+            lock.release()
+
+
+def get_valid_mal_token(*, deadline=None):
+    global _MAL_REFRESH_FAILURE
+    auth = load_mal_auth()
+    session = _session_for_auth(auth)
     if not session:
         return None
     token = auth["access_token"]
-    expires_at = auth.get("expires_at") or 0
+    if not auth.get("refresh_token") or _token_lifetime(auth) > 300:
+        return token
+    wait = min(10, max(0, deadline - time.monotonic())) if deadline is not None else 10
+    if not _MAL_TOKEN_REFRESH_LOCK.acquire(timeout=wait):
+        return None
+    try:
+        failed_session, retry_at = _MAL_REFRESH_FAILURE
+        if session == failed_session and time.monotonic() < retry_at:
+            return token if get_mal_session() == session and _token_lifetime(auth) > 0 else None
+        timeout = min(10, deadline - time.monotonic()) if deadline is not None else 10
+        if timeout <= 0:
+            return None
+        refreshed = _refresh_mal_token(session, token, timeout)
+        if not refreshed or refreshed == token:
+            _MAL_REFRESH_FAILURE = (session, time.monotonic() + 10)
+        return refreshed
+    finally:
+        _MAL_TOKEN_REFRESH_LOCK.release()
+
+
+def _token_lifetime(auth):
+    try:
+        return float(auth.get("expires_at") or 0) - time.time()
+    except (TypeError, ValueError):
+        return 0
+
+
+def _refresh_mal_token(expected_session, expected_token, timeout):
+    with _constants.MAL_AUTH_LOCK:
+        auth = load_mal_auth()
+        session = _session_for_auth(auth)
+    if not session or session != expected_session:
+        return None
+    token = auth["access_token"]
+    lifetime = _token_lifetime(auth)
     refresh_token = auth.get("refresh_token")
     client_id = auth.get("client_id") or get_effective_mal_client_id(load_settings())
-    if expires_at - time.time() > 300 or not refresh_token or not client_id:
+    if token != expected_token or lifetime > 300 or not refresh_token or not client_id:
         return token
 
+    if _mal_cooldown_remaining():
+        return None
     try:
         resp = requests.post(
             _constants.MAL_OAUTH_TOKEN_URL,
             data={"client_id": client_id, "grant_type": "refresh_token", "refresh_token": refresh_token},
             headers={"Content-Type": "application/x-www-form-urlencoded"},
-            timeout=10,
+            timeout=timeout,
         )
+        _note_mal_rate_limit(resp)
         if resp.status_code != 200:
             app_log(f"Failed to refresh MAL token: HTTP {resp.status_code}", "WARN")
             return None
@@ -429,18 +557,21 @@ def get_valid_mal_token():
             return current["access_token"]
     except (requests.RequestException, ValueError, OSError, RuntimeError, OverflowError) as error:
         app_log(f"MyAnimeList token refresh failed: {type(error).__name__}", "WARN")
-        if time.time() < expires_at and session == get_mal_session():
+        if _token_lifetime(auth) > 0 and session == get_mal_session():
             return token
         return None
 
 
 def fetch_mal_user_profile(access_token, fields="id,name,picture"):
+    if _mal_cooldown_remaining():
+        raise requests.HTTPError(response=_mal_rate_limit_response())
     resp = requests.get(
         f"{_constants.MAL_API_BASE_URL}/users/@me",
         headers={"Authorization": f"Bearer {access_token}"},
         params={"fields": fields},
         timeout=10,
     )
+    _note_mal_rate_limit(resp)
     if resp.status_code != 200:
         raise requests.HTTPError(response=resp)
     profile = resp.json()
@@ -564,21 +695,28 @@ def save_mal_animelist_cache(status, items_data, limit=100, offset=0):
         return _save_owned_cache(cache_path, items_data, "MAL Animelist Cache", get_mal_session())
 
 
-def get_mal_user_animelist(status="watching", limit=100, offset=0, force=False):
+def _get_mal_animelist_result(status="watching", limit=100, offset=0, force=False):
     now = time.time()
     safe_limit = min(max(1, int(limit or 100)), 100)
     safe_offset = max(0, int(offset or 0))
     with _constants.MAL_AUTH_LOCK:
         session = get_mal_session()
         cached = load_mal_animelist_cache(status, limit=safe_limit, offset=safe_offset)
+    def result(data, error=None):
+        data = data or {}
+        return {"items": data.get("items", []), "paging": data.get("paging", {}), "error": error}
+
     if not force and cached and (now - cached.get("cached_at", 0) < _constants.MAL_ANIMELIST_CACHE_TTL):
-        return cached.get("items", [])
+        return result(cached)
 
     token = get_valid_mal_token() if session and session.owner_id is not None else None
     if session != get_mal_session():
-        return []
+        return result(None, "account_changed")
     if not token:
         return cached.get("items", []) if cached and session == get_mal_session() else []
+
+    if _mal_cooldown_remaining():
+        return result(cached, "rate_limited")
 
     params = {
         "limit": safe_limit,
@@ -596,6 +734,7 @@ def get_mal_user_animelist(status="watching", limit=100, offset=0, force=False):
             params=params,
             timeout=15
         )
+        _note_mal_rate_limit(resp)
         if resp.status_code == 200:
             data = resp.json()
             items = data.get("data") if isinstance(data, dict) else None
@@ -603,28 +742,32 @@ def get_mal_user_animelist(status="watching", limit=100, offset=0, force=False):
                 raise ValueError("Invalid MyAnimeList anime list")
             with _constants.MAL_AUTH_LOCK:
                 if session != get_mal_session():
-                    return []
-                save_mal_animelist_cache(
-                    status, {"cached_at": now, "items": items, "paging": data.get("paging") or {}},
-                    limit=safe_limit, offset=safe_offset,
-                )
-                return items
-        else:
-            app_log(f"MAL animelist API error {resp.status_code}: {sanitize_log_text(resp.text)}", "WARN")
-    except Exception as e:
-        app_log(f"MAL animelist API exception: {e}", "WARN")
+                    return result(None, "account_changed")
+                payload = {"cached_at": now, "items": items, "paging": data.get("paging") or {}}
+                try:
+                    save_mal_animelist_cache(status, payload, limit=safe_limit, offset=safe_offset)
+                except OSError:
+                    app_log("Could not save the MyAnimeList list cache.", "WARN")
+                return result(payload)
+        error = "rate_limited" if resp.status_code == 429 else f"http_{resp.status_code}"
+    except (requests.RequestException, ValueError):
+        error = "unavailable"
+    return result(cached if session == get_mal_session() else None, error)
 
-    return cached.get("items", []) if cached and session == get_mal_session() else []
+
+def get_mal_user_animelist(status="watching", limit=100, offset=0, force=False, *, with_status=False):
+    result = _get_mal_animelist_result(status, limit, offset, force)
+    return result if with_status else result["items"]
 
 
-def _resolve_local_play_target(anime_name, season_name=None):
+def _resolve_local_play_target(anime_name, season_name=None, *, local_status=None):
     """Return the first or active relative episode path for a local anime folder (or specific season)."""
     if not anime_name:
         return None
     try:
         from anibase.scanner import find_anime_path
         from anibase.media import get_episode_sort_key
-        from anibase.watch import get_episode_watch_status
+        from anibase.watch import load_watch_status
     except Exception:
         return None
 
@@ -680,12 +823,11 @@ def _resolve_local_play_target(anime_name, season_name=None):
         (os.path.join(selected_season, fname).replace(os.sep, "/") if selected_season else fname)
         for fname in video_files
     ]
+    if local_status is None:
+        local_status = load_watch_status().get(anime_name, {})
     for rel_file in relative_files:
-        try:
-            if not get_episode_watch_status(anime_name, rel_file).get("watched", False):
-                return rel_file
-        except Exception:
-            break
+        if not (local_status.get(rel_file) or {}).get("watched", False):
+            return rel_file
     return relative_files[0]
 
 
@@ -893,6 +1035,8 @@ def enrich_mal_list_with_local_library(items, local_index=None):
         local_index=local_index,
     )
 
+    from anibase.watch import load_watch_status
+    watch_status = None
     enriched = []
     for item in (items or []):
         node = item.get("node", {})
@@ -959,10 +1103,10 @@ def enrich_mal_list_with_local_library(items, local_index=None):
                 if matched_season:
                     local_url = f"{local_url}?season={quote(matched_season, safe='')}"
 
-            play_episode = (
-                _resolve_local_play_target(matched_name, season_name=matched_season)
-                if matched_season
-                else _resolve_local_play_target(matched_name)
+            if watch_status is None:
+                watch_status = load_watch_status()
+            play_episode = _resolve_local_play_target(
+                matched_name, season_name=matched_season, local_status=watch_status.get(matched_name, {}),
             )
             if play_episode:
                 try:
@@ -995,7 +1139,7 @@ def enrich_mal_list_with_local_library(items, local_index=None):
 def get_user_anime_review(anime_name):
     """Mengambil rating dan review lokal untuk sebuah anime jika ada."""
     try:
-        with db_connection() as conn:
+        with db_connection(timeout=0.3) as conn:
             row = conn.execute(
                 "SELECT mal_id, score, comments, updated_at FROM anime_user_reviews WHERE anime_name = ?",
                 (anime_name,)
@@ -1013,33 +1157,41 @@ def get_user_anime_review(anime_name):
     return None
 
 
-def save_user_anime_review(anime_name, mal_id=None, score=0, comments=""):
-    """Menyimpan rating dan review lokal pengguna ke SQLite."""
+def save_user_anime_review(anime_name, mal_id=None, score=0, comments="", *, conn=None, updated_at=None):
+    def write(connection):
+        cursor = connection.execute("""
+            INSERT INTO anime_user_reviews (anime_name, mal_id, score, comments, updated_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(anime_name) DO UPDATE SET
+                mal_id = COALESCE(excluded.mal_id, anime_user_reviews.mal_id),
+                score = excluded.score, comments = excluded.comments, updated_at = excluded.updated_at
+            WHERE excluded.updated_at >= anime_user_reviews.updated_at
+        """, (anime_name, int(mal_id) if mal_id else None, int(score or 0), str(comments or ""),
+              time.time() if updated_at is None else updated_at))
+        return cursor.rowcount > 0
+
+    if conn is not None:
+        return write(conn)
     try:
-        with db_connection() as conn:
-            conn.execute("""
-                INSERT INTO anime_user_reviews (anime_name, mal_id, score, comments, updated_at)
-                VALUES (?, ?, ?, ?, ?)
-                ON CONFLICT(anime_name) DO UPDATE SET
-                    mal_id = COALESCE(excluded.mal_id, anime_user_reviews.mal_id),
-                    score = excluded.score,
-                    comments = excluded.comments,
-                    updated_at = excluded.updated_at
-            """, (anime_name, int(mal_id) if mal_id else None, int(score or 0), str(comments or ""), time.time()))
-            return True
-    except Exception as e:
-        app_log(f"Failed to save user review locally: {e}", "WARN")
+        with db_connection() as connection:
+            return write(connection)
+    except Exception as error:
+        app_log(f"Failed to save user review locally: {error}", "WARN")
         return False
 
 
-_MAL_USER_ANIME_STATUS_CACHE = {}
+_MAL_USER_ANIME_STATUS_CACHE = OrderedDict()
 _MAL_USER_ANIME_STATUS_CACHE_LOCK = threading.Lock()
 _MAL_USER_ANIME_STATUS_CACHE_TTL = 3600  # 1 hour
 
 
 def _cache_anime_status(session, mal_id, status):
     with _MAL_USER_ANIME_STATUS_CACHE_LOCK:
-        _MAL_USER_ANIME_STATUS_CACHE[(session, mal_id)] = {"cached_at": time.time(), "data": status}
+        key = (session, mal_id)
+        _MAL_USER_ANIME_STATUS_CACHE[key] = {"cached_at": time.time(), "data": status}
+        _MAL_USER_ANIME_STATUS_CACHE.move_to_end(key)
+        if len(_MAL_USER_ANIME_STATUS_CACHE) > 512:
+            _MAL_USER_ANIME_STATUS_CACHE.popitem(last=False)
 
 
 def get_mal_user_anime_status(mal_id, token=None, force=False):
@@ -1069,22 +1221,32 @@ def get_mal_user_anime_status(mal_id, token=None, force=False):
     token = token or get_valid_mal_token()
     if not token or session != get_mal_session():
         return None
+    result = _fetch_mal_anime_status(norm_id, token, session, timeout=10)
+    return result.get("data")
+
+
+def _fetch_mal_anime_status(mal_id, token, session, timeout):
+    if _mal_cooldown_remaining():
+        return {"reason": "rate_limited", "status_code": 429}
     try:
         resp = requests.get(
-            f"{_constants.MAL_API_BASE_URL}/anime/{norm_id}?fields=my_list_status",
-            headers={"Authorization": f"Bearer {token}"}, timeout=10,
+            f"{_constants.MAL_API_BASE_URL}/anime/{mal_id}?fields=my_list_status",
+            headers={"Authorization": f"Bearer {token}"}, timeout=timeout,
         )
-        if resp.status_code in (200, 404):
-            status = resp.json().get("my_list_status") if resp.status_code == 200 else None
-            with _constants.MAL_AUTH_LOCK:
-                if session != get_mal_session():
-                    return None
-                if session.owner_id is not None:
-                    _cache_anime_status(session, norm_id, status)
-                return status
-    except (requests.RequestException, ValueError, AttributeError) as error:
-        app_log(f"Failed to check MAL user status for anime {norm_id}: {type(error).__name__}", "DEBUG")
-    return None
+        _note_mal_rate_limit(resp)
+        if resp.status_code not in (200, 404):
+            return {"reason": f"http_{resp.status_code}", "status_code": resp.status_code}
+        status = resp.json().get("my_list_status") if resp.status_code == 200 else None
+        if status is not None and not isinstance(status, dict):
+            return {"reason": "invalid_status_response"}
+        with _constants.MAL_AUTH_LOCK:
+            if session != get_mal_session():
+                return {"reason": "account_changed"}
+            if session.owner_id is not None:
+                _cache_anime_status(session, mal_id, status)
+        return {"ok": True, "data": status}
+    except (requests.RequestException, ValueError, AttributeError):
+        return {"reason": "network_error"}
 
 
 def update_mal_user_anime_status(mal_id, num_watched=None, score=None, status=None, comments=None,
@@ -1129,27 +1291,50 @@ def update_mal_user_anime_status(mal_id, num_watched=None, score=None, status=No
     }
     if session != get_mal_session():
         return {"ok": False, "reason": "account_changed"}
-    try:
-        resp = requests.patch(url, data=payload, headers=headers, timeout=10)
-        if resp.status_code == 200:
-            data = resp.json()
-            with _constants.MAL_AUTH_LOCK:
-                if session != get_mal_session():
-                    return {"ok": False, "reason": "account_changed"}
-                clear_mal_profile_cache()
-                if session.owner_id is not None:
-                    _cache_anime_status(session, mal_id, data)
-                if anime_name and (score is not None or comments is not None):
-                    save_user_anime_review(anime_name, mal_id=mal_id, score=score or 0, comments=comments or "")
-                return {"ok": True, "data": data}
-        return {"ok": False, "reason": f"http_{resp.status_code}", "text": resp.text}
-    except Exception as e:
-        return {"ok": False, "reason": "network_error", "error": str(e)}
+    with _mal_mutation(session, mal_id) as acquired:
+        if not acquired:
+            return {"ok": False, "reason": "busy"}
+        if session != get_mal_session():
+            return {"ok": False, "reason": "account_changed"}
+        if _mal_cooldown_remaining():
+            return {"ok": False, "reason": "rate_limited", "status_code": 429}
+        try:
+            resp = requests.patch(url, data=payload, headers=headers, timeout=10)
+            _note_mal_rate_limit(resp)
+            if resp.status_code == 200:
+                data = resp.json()
+                with _constants.MAL_AUTH_LOCK:
+                    if session != get_mal_session():
+                        return {"ok": False, "reason": "account_changed"}
+                    clear_mal_profile_cache()
+                    if session.owner_id is not None:
+                        _cache_anime_status(session, mal_id, data)
+                        if num_watched is not None or status is not None or is_rewatching is not None:
+                            try:
+                                with db_connection(timeout=0.3) as conn:
+                                    _record_manual_mutation(conn, session.owner_id, mal_id)
+                            except sqlite3.Error as error:
+                                app_log(f"Could not persist MyAnimeList progress update: {error}", "WARN")
+                                return {"ok": False, "reason": "pending_progress_fence_failed"}
+                    if anime_name and (score is not None or comments is not None):
+                        save_user_anime_review(anime_name, mal_id=mal_id, score=score or 0, comments=comments or "")
+                    return {"ok": True, "data": data}
+            return {"ok": False, "reason": f"http_{resp.status_code}", "text": resp.text}
+        except Exception as e:
+            return {"ok": False, "reason": "network_error", "error": str(e)}
+
+
+def _record_manual_mutation(conn, owner_id, mal_id):
+    conn.execute("""
+        INSERT INTO mal_mutation_watermarks VALUES (?, ?, ?)
+        ON CONFLICT(owner_id, mal_id) DO UPDATE SET manual_at = excluded.manual_at
+    """, (owner_id, mal_id, time.time()))
+
 
 
 
 def enqueue_pending_scrobble(anime_name, episode, ep_num=None, mal_id=None, status="watching",
-                              error_message="", *, expected_session=None):
+                              error_message="", *, expected_session=None, resolve_id=True):
     session = expected_session or get_mal_session()
     if not session or session.owner_id is None:
         return False
@@ -1157,7 +1342,7 @@ def enqueue_pending_scrobble(anime_name, episode, ep_num=None, mal_id=None, stat
         ep_num = get_episode_number(os.path.basename(episode))
     if not ep_num or ep_num <= 0:
         return False
-    if not mal_id:
+    if not mal_id and resolve_id:
         from anibase.metadata import resolve_episode_metadata
         mal_id = resolve_episode_metadata(anime_name, episode).get("mal_id")
 
@@ -1173,6 +1358,9 @@ def enqueue_pending_scrobble(anime_name, episode, ep_num=None, mal_id=None, stat
                         attempts, last_attempt_at, last_error, created_at
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
                     ON CONFLICT(owner_id, anime_name, episode) DO UPDATE SET
+                        revision = mal_pending_scrobbles.revision + 1,
+                        retry_at = 0,
+                        created_at = excluded.created_at,
                         auth_generation = excluded.auth_generation,
                         ep_num = excluded.ep_num,
                         mal_id = COALESCE(excluded.mal_id, mal_pending_scrobbles.mal_id),
@@ -1192,23 +1380,26 @@ def enqueue_pending_scrobble(anime_name, episode, ep_num=None, mal_id=None, stat
         return False
 
 
+def _pending_rows(owner, limit, *, ready_at=None):
+    with db_connection(timeout=0.3) as conn:
+        conn.row_factory = sqlite3.Row
+        return [dict(row) for row in conn.execute("""
+            SELECT id, anime_name, episode, ep_num, mal_id, status, attempts, last_attempt_at,
+                   last_error, created_at, revision, retry_at
+            FROM mal_pending_scrobbles
+            WHERE owner_id = ? AND (? IS NULL OR (retry_at <= ? AND created_at >= ?))
+            ORDER BY created_at ASC, id ASC LIMIT ?
+        """, (owner, ready_at, ready_at, (ready_at or 0) - _MAL_REPLAY_MAX_AGE, limit))]
+
+
 def get_pending_scrobbles(limit=50):
     with _constants.MAL_AUTH_LOCK:
         session = get_mal_session()
         if not session or session.owner_id is None:
             return []
         try:
-            with db_connection(timeout=0.3) as conn:
-                conn.row_factory = lambda cursor, row: dict(zip((col[0] for col in cursor.description), row))
-                return conn.execute("""
-                    SELECT id, anime_name, episode, ep_num, mal_id, status,
-                           attempts, last_attempt_at, last_error, created_at
-                    FROM mal_pending_scrobbles
-                    WHERE owner_id = ?
-                    ORDER BY created_at ASC
-                    LIMIT ?
-                """, (session.owner_id, max(1, int(limit)))).fetchall()
-        except Exception as error:
+            return _pending_rows(session.owner_id, max(1, min(int(limit), 500)))
+        except (sqlite3.Error, ValueError) as error:
             app_log(f"Failed to query pending MAL scrobbles: {error}", "WARN")
             return []
 
@@ -1224,72 +1415,79 @@ def remove_pending_scrobble(item_id):
                     "DELETE FROM mal_pending_scrobbles WHERE id = ? AND owner_id = ?",
                     (int(item_id), session.owner_id),
                 ).rowcount > 0
-        except Exception as error:
-            app_log(f"Failed to remove pending scrobble item {item_id}: {error}", "WARN")
+        except (sqlite3.Error, ValueError):
             return False
 
 
 _PENDING_FLUSH_LOCK = threading.Lock()
 
 
+def _ack_pending(session, item, result):
+    with db_connection(timeout=0.3) as conn:
+        key = (item["id"], session.owner_id, item["revision"])
+        if result.get("ok"):
+            return conn.execute("""
+                DELETE FROM mal_pending_scrobbles WHERE id = ? AND owner_id = ? AND revision = ?
+            """, key).rowcount > 0
+        now = time.time()
+        delay = max(_mal_cooldown_remaining(), min(3600, 5 * 2 ** min(10, item["attempts"])))
+        conn.execute("""
+            UPDATE mal_pending_scrobbles SET attempts = attempts + 1, last_attempt_at = ?,
+                last_error = ?, retry_at = ?, revision = revision + 1
+            WHERE id = ? AND owner_id = ? AND revision = ?
+        """, (now, str(result.get("reason", "sync_failed"))[:255], now + delay, *key))
+        return False
+
+
 def flush_pending_scrobbles(max_items=25):
-    """Menyinkronkan antrean scrobble offline ke MyAnimeList saat koneksi tersedia."""
-    settings = load_settings()
-    if not settings.get("mal_scrobble_enabled") or not is_mal_authenticated():
-        return {"processed": 0, "succeeded": 0, "failed": 0, "remaining": 0}
-
+    deadline = time.monotonic() + _MAL_REPLAY_BUDGET
+    result = {"processed": 0, "succeeded": 0, "failed": 0, "remaining": 0}
+    session = get_mal_session()
+    if not load_settings().get("mal_scrobble_enabled") or not session or session.owner_id is None:
+        return dict(result, reason="not_enabled")
     if not _PENDING_FLUSH_LOCK.acquire(blocking=False):
-        return {"processed": 0, "succeeded": 0, "failed": 0, "reason": "already_running"}
-
+        return dict(result, reason="already_running")
     try:
-        with _constants.MAL_AUTH_LOCK:
-            session = get_mal_session()
-            pending_items = get_pending_scrobbles(limit=max_items)
-        if not pending_items:
-            return {"processed": 0, "succeeded": 0, "failed": 0, "remaining": 0}
-        token = get_valid_mal_token()
-        if not token:
-            return {"processed": 0, "succeeded": 0, "failed": 0, "reason": "token_unavailable"}
-
-        succeeded = 0
-        failed = 0
-        for item in pending_items:
-            if session != get_mal_session():
-                break
-            res = scrobble_episode_to_mal(
-                anime_name=item["anime_name"], episode=item["episode"], ep_num=item["ep_num"],
-                force=True, allow_queue=False, expected_session=session,
-            )
-            with _constants.MAL_AUTH_LOCK:
-                if session != get_mal_session():
+        if _mal_cooldown_remaining():
+            result["reason"] = "rate_limited"
+        else:
+            for item in _pending_rows(session.owner_id, min(25, max(1, int(max_items))), ready_at=time.time()):
+                if session != get_mal_session() or time.monotonic() >= deadline:
+                    result["reason"] = "account_changed" if session != get_mal_session() else "time_budget"
                     break
-                if res.get("ok") and remove_pending_scrobble(item["id"]):
-                    succeeded += 1
-                else:
-                    failed += 1
-                    try:
-                        with db_connection(timeout=0.3) as conn:
-                            conn.execute("""
-                                UPDATE mal_pending_scrobbles
-                                SET attempts = attempts + 1, last_attempt_at = ?, last_error = ?
-                                WHERE id = ? AND owner_id = ?
-                            """, (time.time(), str(res.get("reason", "sync_failed"))[:255], item["id"], session.owner_id))
-                    except Exception as error:
-                        app_log(f"Failed to update pending MAL scrobble: {error}", "WARN")
-            time.sleep(0.5)
-
-        with _constants.MAL_AUTH_LOCK:
-            changed = session != get_mal_session()
-            remaining = 0 if changed else len(get_pending_scrobbles(limit=100))
-        result = {"processed": succeeded + failed, "succeeded": succeeded, "failed": failed, "remaining": remaining}
-        if changed:
-            result["reason"] = "account_changed"
-        return result
+                response = scrobble_episode_to_mal(
+                    item["anime_name"], item["episode"], ep_num=item["ep_num"], force=True, allow_queue=False,
+                    expected_session=session, replay_item=item, deadline=deadline,
+                )
+                with _constants.MAL_AUTH_LOCK:
+                    if session != get_mal_session():
+                        result["reason"] = "account_changed"
+                        break
+                    acknowledged = _ack_pending(session, item, response)
+                result["processed"] += 1
+                if acknowledged:
+                    result["succeeded"] += 1
+                elif not response.get("ok"):
+                    result["failed"] += 1
+                if response.get("status_code") == 429 or _mal_cooldown_remaining():
+                    result["reason"] = "rate_limited"
+                    break
+                if response.get("reason") in ("network_error", "token_unavailable"):
+                    result["reason"] = response["reason"]
+                    break
+        with _constants.MAL_AUTH_LOCK, db_connection(timeout=0.3) as conn:
+            if session == get_mal_session():
+                result["remaining"] = conn.execute(
+                    "SELECT count(*) FROM mal_pending_scrobbles WHERE owner_id = ?", (session.owner_id,),
+                ).fetchone()[0]
+    except sqlite3.Error:
+        result["reason"] = "storage_unavailable"
     finally:
         _PENDING_FLUSH_LOCK.release()
+    return result
 
 
-def scrobble_episode_to_mal(anime_name, episode, ep_num=None, force=False, allow_queue=True, *, expected_session=None):
+def scrobble_episode_to_mal(anime_name, episode, ep_num=None, force=False, allow_queue=True, *, expected_session=None, replay_item=None, deadline=None):
     from anibase.metadata import resolve_episode_metadata
 
     session = expected_session or get_mal_session()
@@ -1299,7 +1497,11 @@ def scrobble_episode_to_mal(anime_name, episode, ep_num=None, force=False, allow
 
     if session != get_mal_session():
         return {"ok": False, "reason": "account_changed"}
-    token = get_valid_mal_token()
+    if _mal_cooldown_remaining():
+        if allow_queue:
+            enqueue_pending_scrobble(anime_name, episode, ep_num=ep_num, error_message="rate_limited", expected_session=session)
+        return {"ok": False, "reason": "rate_limited", "status_code": 429}
+    token = get_valid_mal_token(deadline=deadline) if deadline is not None else get_valid_mal_token()
     if session != get_mal_session():
         return {"ok": False, "reason": "account_changed"}
     if not token:
@@ -1307,9 +1509,9 @@ def scrobble_episode_to_mal(anime_name, episode, ep_num=None, force=False, allow
             enqueue_pending_scrobble(anime_name, episode, ep_num=ep_num, error_message="token_unavailable", expected_session=session)
         return {"ok": False, "reason": "token_unavailable"}
 
-    meta = resolve_episode_metadata(anime_name, episode)
+    meta = resolve_episode_metadata(anime_name, episode, cache_only=True) if replay_item else resolve_episode_metadata(anime_name, episode)
+    mal_id = (replay_item or {}).get("mal_id") or meta.get("mal_id")
     info = meta.get("info") or {}
-    mal_id = meta.get("mal_id")
     metadata_name = meta.get("metadata_name") or anime_name
     if not mal_id:
         app_log(f"Cannot scrobble {anime_name}: MAL ID not found in metadata.", "INFO")
@@ -1321,18 +1523,44 @@ def scrobble_episode_to_mal(anime_name, episode, ep_num=None, force=False, allow
         app_log(f"Cannot scrobble {anime_name}/{episode}: episode number could not be determined.", "INFO")
         return {"ok": False, "reason": "invalid_episode_number"}
 
-    cache_key = f"{mal_id}_{int(ep_num)}"
-    with _constants.MAL_AUTH_LOCK:
+    with _mal_mutation(session, mal_id, deadline) as acquired:
+        if not acquired:
+            if allow_queue:
+                enqueue_pending_scrobble(anime_name, episode, ep_num=ep_num, mal_id=mal_id, error_message="busy", expected_session=session)
+            return {"ok": False, "reason": "busy"}
         if session != get_mal_session():
             return {"ok": False, "reason": "account_changed"}
-        history = load_mal_scrobble_history()
-    if not force and cache_key in history:
-        return {"ok": True, "already_scrobbled": True, "mal_id": mal_id, "ep_num": int(ep_num)}
+        try:
+            if replay_item and _replay_superseded(session, mal_id, replay_item):
+                return {"ok": True, "superseded": True}
+            if not force and _has_mal_scrobble(session, mal_id, int(ep_num)):
+                return {"ok": True, "already_scrobbled": True, "mal_id": mal_id, "ep_num": int(ep_num)}
+        except sqlite3.Error:
+            return {"ok": False, "reason": "storage_unavailable"}
+        return _send_mal_scrobble(
+            session, token, settings, anime_name, episode, int(ep_num), mal_id, metadata_name,
+            info, meta.get("total_episodes") or 0, allow_queue, replay_item, deadline,
+        )
 
+
+def _replay_superseded(session, mal_id, item):
+    with db_connection(timeout=0.3) as conn:
+        if not conn.execute("""
+            SELECT 1 FROM mal_pending_scrobbles WHERE id = ? AND owner_id = ? AND revision = ?
+        """, (item["id"], session.owner_id, item["revision"])).fetchone():
+            return True
+        row = conn.execute("""
+            SELECT manual_at FROM mal_mutation_watermarks WHERE owner_id = ? AND mal_id = ?
+        """, (session.owner_id, mal_id)).fetchone()
+        return bool(row and row[0] >= item["created_at"])
+
+
+def _send_mal_scrobble(session, token, settings, anime_name, episode, ep_num, mal_id, metadata_name,
+                      info, total_episodes, allow_queue, replay_item, deadline):
     anime_status = (info.get("status") or "").strip().upper()
     if not anime_status:
         try:
-            with db_connection() as conn:
+            with db_connection(timeout=0.3) as conn:
                 row = conn.execute("SELECT status FROM anime_library WHERE name = ?", (anime_name,)).fetchone()
                 if row and row[0]:
                     anime_status = str(row[0]).strip().upper()
@@ -1344,9 +1572,16 @@ def scrobble_episode_to_mal(anime_name, episode, ep_num=None, force=False, allow
         or info.get("next_airing")
     )
 
-    total_episodes = meta.get("total_episodes") or 0
-
-    user_status_obj = get_mal_user_anime_status(mal_id, token=token)
+    if replay_item:
+        remaining = deadline - time.monotonic() if deadline is not None else 10
+        if remaining <= 0:
+            return {"ok": False, "reason": "time_budget"}
+        status_result = _fetch_mal_anime_status(mal_id, token, session, timeout=min(10, remaining))
+        if not status_result.get("ok"):
+            return status_result
+        user_status_obj = status_result.get("data")
+    else:
+        user_status_obj = get_mal_user_anime_status(mal_id, token=token)
     current_status = ""
     is_rewatching_flag = False
     if isinstance(user_status_obj, dict):
@@ -1372,12 +1607,23 @@ def scrobble_episode_to_mal(anime_name, episode, ep_num=None, force=False, allow
         "num_watched_episodes": int(ep_num)
     }
 
+    reported_progress = (user_status_obj or {}).get("num_episodes_watched", 0)
+    if not isinstance(reported_progress, int):
+        reported_progress = 0
+    if (replay_item and current_status == "completed" and not reported_progress) or (
+        reported_progress >= ep_num and (replay_item or not was_completed_before)
+    ):
+        return {"ok": True, "superseded": True, "mal_id": mal_id, "ep_num": ep_num}
+
     if was_completed_before:
         if rewatch_mode == "ignore":
             with _constants.MAL_AUTH_LOCK:
                 if session != get_mal_session():
                     return {"ok": False, "reason": "account_changed"}
-                record_mal_scrobble(mal_id, ep_num, "completed", title=metadata_name or anime_name)
+                try:
+                    record_mal_scrobble(mal_id, ep_num, "completed", title=metadata_name or anime_name)
+                except (OSError, sqlite3.Error):
+                    return {"ok": False, "reason": "storage_unavailable"}
             app_log(f"Scrobble skipped for {metadata_name} Ep {ep_num}: anime is already completed on MAL (rewatch_mode=ignore).", "INFO")
             return {"ok": True, "already_completed": True, "mal_id": mal_id, "ep_num": int(ep_num), "status": "completed"}
         elif rewatch_mode == "rewatch":
@@ -1401,21 +1647,34 @@ def scrobble_episode_to_mal(anime_name, episode, ep_num=None, force=False, allow
         "Content-Type": "application/x-www-form-urlencoded"
     }
     last_error = None
-    for attempt in range(3):
+    max_attempts = 1 if replay_item else 3
+    for attempt in range(max_attempts):
         if session != get_mal_session():
             return {"ok": False, "reason": "account_changed"}
+        if _mal_cooldown_remaining():
+            if allow_queue:
+                enqueue_pending_scrobble(anime_name, episode, ep_num=ep_num, mal_id=mal_id, error_message="rate_limited", expected_session=session)
+            return {"ok": False, "reason": "rate_limited", "status_code": 429}
+        remaining = deadline - time.monotonic() if deadline is not None else 12
+        if remaining <= 0:
+            return {"ok": False, "reason": "time_budget"}
         try:
-            resp = requests.patch(url, data=payload, headers=headers, timeout=12)
+            resp = requests.patch(url, data=payload, headers=headers, timeout=min(12, remaining))
+            _note_mal_rate_limit(resp)
             if resp.status_code == 200:
                 with _constants.MAL_AUTH_LOCK:
                     if session != get_mal_session():
                         return {"ok": False, "reason": "account_changed"}
                     if session.owner_id is not None:
-                        _cache_anime_status(session, int(mal_id), resp.json())
+                        try:
+                            status_snapshot = resp.json()
+                        except ValueError:
+                            status_snapshot = None
+                        _cache_anime_status(session, int(mal_id), status_snapshot)
                     try:
                         record_mal_scrobble(mal_id, ep_num, mal_status, title=metadata_name or anime_name)
                         clear_mal_profile_cache()
-                    except OSError as error:
+                    except (OSError, sqlite3.Error) as error:
                         app_log(f"Could not save the MyAnimeList scrobble cache: {error}", "WARN")
                 rewatch_label = " (Rewatching)" if (was_completed_before and mal_status == "completed" and not is_final_episode) else ""
                 app_log(f"Scrobbled {metadata_name} Ep {ep_num} ({mal_status}{rewatch_label}) to MyAnimeList successfully.", "INFO")
@@ -1426,23 +1685,23 @@ def scrobble_episode_to_mal(anime_name, episode, ep_num=None, force=False, allow
                     "status": mal_status,
                     "is_rewatching": payload.get("is_rewatching") == "true"
                 }
-            elif resp.status_code in {500, 502, 503, 504} and attempt < 2:
+            elif resp.status_code in {500, 502, 503, 504} and attempt + 1 < max_attempts:
                 time.sleep(1.5 * (attempt + 1))
                 continue
             else:
                 app_log(f"MAL scrobble failed ({resp.status_code}) for {anime_name} Ep {ep_num}: {sanitize_log_text(resp.text)}", "WARN")
                 if allow_queue and resp.status_code in {408, 429, 500, 502, 503, 504}:
                     enqueue_pending_scrobble(anime_name, episode, ep_num=ep_num, mal_id=mal_id, status=mal_status, error_message=f"http_{resp.status_code}", expected_session=session)
-                return {"ok": False, "status_code": resp.status_code, "reason": resp.text}
+                return {"ok": False, "status_code": resp.status_code, "reason": f"http_{resp.status_code}"}
         except (requests.RequestException, OSError) as error:
             last_error = error
-            if attempt < 2:
+            if attempt + 1 < max_attempts:
                 time.sleep(1.5 * (attempt + 1))
                 continue
             app_log(f"MAL scrobble network error for {anime_name} Ep {ep_num}: {error}", "WARN")
             if allow_queue:
                 enqueue_pending_scrobble(anime_name, episode, ep_num=ep_num, mal_id=mal_id, status=mal_status, error_message=str(error), expected_session=session)
-            return {"ok": False, "reason": str(error)}
+            return {"ok": False, "reason": "network_error"}
 
     if allow_queue:
         enqueue_pending_scrobble(anime_name, episode, ep_num=ep_num, mal_id=mal_id, status=mal_status, error_message=str(last_error) if last_error else "unknown_error", expected_session=session)
@@ -1452,15 +1711,21 @@ def scrobble_episode_to_mal(anime_name, episode, ep_num=None, force=False, allow
 def trigger_mal_scrobble_if_enabled(anime_name, episode):
     settings = load_settings()
     session = get_mal_session()
-    if settings.get("mal_scrobble_enabled") and session:
-        safe_name = re.sub(r'[^a-zA-Z0-9_-]', '_', anime_name)[:20]
-        threading.Thread(
-            target=scrobble_episode_to_mal,
-            args=(anime_name, episode),
-            kwargs={"expected_session": session},
-            name=f"mal-scrobble-{safe_name}",
-            daemon=True
-        ).start()
-        return True
-    return False
+    if not settings.get("mal_scrobble_enabled") or not session:
+        return False
+    if not _MAL_SCROBBLE_WORKERS.acquire(blocking=False):
+        return enqueue_pending_scrobble(anime_name, episode, error_message="busy", expected_session=session, resolve_id=False)
 
+    def run_scrobble():
+        try:
+            scrobble_episode_to_mal(anime_name, episode, expected_session=session)
+        finally:
+            _MAL_SCROBBLE_WORKERS.release()
+
+    safe_name = re.sub(r"[^a-zA-Z0-9_-]", "_", anime_name)[:20]
+    try:
+        threading.Thread(target=run_scrobble, name=f"mal-scrobble-{safe_name}", daemon=True).start()
+    except RuntimeError:
+        _MAL_SCROBBLE_WORKERS.release()
+        return False
+    return True

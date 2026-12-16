@@ -7,7 +7,7 @@ import os
 import sys
 import sqlite3
 import threading
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime
 import anibase.constants as _constants
 from anibase.logging import app_log, debug_log
@@ -196,7 +196,7 @@ def load_watch_json_file(path, label, *, repair=True):
         return {}
 
 
-def save_watch_json_file(path, data, label):
+def save_watch_json_file(path, data, label, *, strict=False):
     if not isinstance(data, dict):
         raise ValueError(f"{label} data must be a dictionary")
 
@@ -210,16 +210,18 @@ def save_watch_json_file(path, data, label):
         try:
             atomic_write_json_file(backup_path, data, f"{label} backup")
         except OSError as e:
+            if strict:
+                raise WatchStorageError(e) from e
             app_log(f"{label} saved, but backup write failed: {e}", "WARN")
 
 
-def load_history_data(*, strict=False):
+def load_history_data(*, strict=False, conn=None):
     if not _use_sqlite_watch_store(_constants.WATCH_HISTORY_FILE):
         return load_watch_json_file(_constants.WATCH_HISTORY_FILE, "Watch history")
 
     history = {}
     try:
-        with db_connection(timeout=0.15) as conn:
+        with (nullcontext(conn) if conn is not None else db_connection(timeout=0.15)) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
                 """
@@ -367,13 +369,13 @@ def remove_episode_watch_status(anime_name, episode):
         return True
 
 
-def load_watch_status(*, strict=False):
+def load_watch_status(*, strict=False, conn=None):
     if not _use_sqlite_watch_store(_constants.WATCH_STATUS_FILE):
         return load_watch_json_file(_constants.WATCH_STATUS_FILE, "Watch status")
 
     status_data = {}
     try:
-        with db_connection(timeout=0.15) as conn:
+        with (nullcontext(conn) if conn is not None else db_connection(timeout=0.15)) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
                 """

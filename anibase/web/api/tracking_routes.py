@@ -247,10 +247,18 @@ def mal_resync_pending():
         return jsonify({"ok": False, "error": "Not authenticated with MyAnimeList"}), 401
 
     result = api.flush_pending_scrobbles()
-    return jsonify({
-        "ok": True,
-        "result": result,
-    })
+    reason = result.get("reason")
+    if reason or result.get("failed") or result.get("remaining"):
+        messages = {
+            "already_running": ("The queue is already syncing.", 409),
+            "rate_limited": ("MyAnimeList rate limit reached. Try again later.", 429),
+            "account_changed": ("MyAnimeList session changed. Try again.", 409),
+            "not_enabled": ("Enable scrobbling and verify the MyAnimeList account first.", 400),
+            "storage_unavailable": ("Could not read or save the sync queue. Try again.", 503),
+        }
+        msg, status = messages.get(reason, ("Sync incomplete. Check the remaining items and try again later.", 502))
+        return jsonify(ok=False, error=msg, result=result), status
+    return jsonify(ok=True, result=result)
 
 
 @host_only
@@ -567,7 +575,7 @@ def api_update_watch_status_progress():
     )
     is_completed = False
 
-    meta = api.resolve_episode_metadata(anime_name, episode)
+    meta = api.resolve_episode_metadata(anime_name, episode, cache_only=True)
     info = meta.get("info") or {}
     mal_id = meta.get("mal_id")
     metadata_name = meta.get("metadata_name") or anime_name

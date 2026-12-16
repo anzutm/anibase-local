@@ -480,7 +480,7 @@ class TestSettingsLibraryPaths(unittest.TestCase):
         from anibase.scanner import optimize_database
         res = optimize_database()
         self.assertTrue(res.get("ok"))
-        self.assertIn("berhasil", res.get("message", "").lower())
+        self.assertIn("vacuum", res.get("message", "").lower())
 
     def test_cache_size_breakdown(self):
         from anibase.scanner import get_cache_size_breakdown, format_size_bytes

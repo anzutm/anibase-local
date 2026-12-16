@@ -8,7 +8,7 @@ from contextlib import contextmanager
 import anibase.constants as _constants
 from anibase.logging import app_log, debug_log
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 @contextmanager
@@ -184,6 +184,25 @@ def init_db(db_path=None):
                 """)
                 conn.execute("DROP TABLE mal_pending_scrobbles_legacy")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_mal_pending_owner_created ON mal_pending_scrobbles(owner_id, created_at)")
+        pending_columns = {row[1] for row in conn.execute("PRAGMA table_info(mal_pending_scrobbles)")}
+        if "revision" not in pending_columns:
+            conn.execute("ALTER TABLE mal_pending_scrobbles ADD COLUMN revision INTEGER NOT NULL DEFAULT 1")
+        if "retry_at" not in pending_columns:
+            conn.execute("ALTER TABLE mal_pending_scrobbles ADD COLUMN retry_at REAL NOT NULL DEFAULT 0")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS mal_scrobble_history (
+                owner_id INTEGER NOT NULL, mal_id INTEGER NOT NULL, ep_num INTEGER NOT NULL,
+                recorded_at REAL NOT NULL, status TEXT NOT NULL, title TEXT,
+                PRIMARY KEY (owner_id, mal_id, ep_num)
+            )
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_mal_history_recent ON mal_scrobble_history(owner_id, recorded_at DESC)")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS mal_mutation_watermarks (
+                owner_id INTEGER NOT NULL, mal_id INTEGER NOT NULL, manual_at REAL NOT NULL,
+                PRIMARY KEY (owner_id, mal_id)
+            )
+        """)
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS anime_user_reviews (

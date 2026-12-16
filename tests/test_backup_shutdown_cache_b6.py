@@ -157,6 +157,55 @@ class BackupAtomicRollbackTests(_IsolatedB6Base):
         self.assertIn("OriginalAnime", restored_hist)
         self.assertNotIn("NewAnime", restored_hist)
 
+    def test_restore_preserves_newer_progress_and_holds_legacy_tracker_rows(self):
+        _watch.update_episode_watch_status("Anime", "Ep 01.mkv", {"progress": 75})
+        _mal.save_mal_auth({"access_token": "token", "user_id": 1})
+        backup = {
+            "format": "anibase-settings-backup", "version": 2,
+            "settings": {"theme_preset": "dark-green"},
+            "watch_status": {"Anime": {"Ep 01.mkv": {"progress": 10, "updated_at": "2020-01-01"}}},
+            "tracker": {"mal_pending_scrobbles": [{"anime_name": "Anime", "episode": "Ep 01.mkv", "ep_num": 1}]},
+        }
+        result = self.client.post(
+            "/settings/backup/import",
+            data={"backup_file": (io.BytesIO(json.dumps(backup).encode()), "backup.json"),
+                  "restore_watch_history": "1", "restore_tracker": "1"},
+            headers=self.host_headers,
+        )
+        self.assertEqual(result.status_code, 200)
+        self.assertIn("held", result.get_json()["warnings"][0])
+        self.assertEqual(_watch.get_episode_watch_status("Anime", "Ep 01.mkv")["progress"], 75)
+        self.assertEqual(_settings.load_settings()["theme_preset"], "dark-blue")
+        self.assertEqual(_mal.get_pending_scrobbles(), [])
+
+    def test_failed_observer_restore_compensates_preferences_and_sqlite(self):
+        payload = {
+            "format": "anibase-settings-backup", "version": 2,
+            "settings": {"theme_preset": "dark-green"},
+            "watch_history": {"New": {"episode": "Ep 01.mkv"}},
+        }
+        with patch("anibase.web.routes_api.reconfigure_library_observer", side_effect=[RuntimeError("offline"), None]) as restart:
+            response = self.client.post(
+                "/settings/backup/import",
+                data={"backup_file": (io.BytesIO(json.dumps(payload).encode()), "backup.json")},
+                headers=self.host_headers,
+            )
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(restart.call_count, 2)
+        self.assertEqual(_settings.load_settings()["theme_preset"], "dark-blue")
+        self.assertNotIn("New", _watch.load_history_data())
+
+    def test_vacuum_busy_reports_json_error_and_form_feedback(self):
+        busy = {"ok": False, "retryable": True, "error": "Database is busy."}
+        with patch("anibase.web.routes_api.optimize_database", return_value=busy):
+            ajax = self.client.post("/settings/cleanup-cache", json={"target": "vacuum"}, headers=self.host_headers)
+            form = self.client.post("/settings/cleanup-cache", data={"target": "database"},
+                                    headers={"X-Action-Token": self.host_headers["X-Anibase-Action-Token"]})
+        self.assertEqual(ajax.status_code, 503)
+        self.assertTrue(ajax.get_json()["retryable"])
+        self.assertFalse(ajax.get_json()["ok"])
+        self.assertIn("cache_error=", form.location)
+
     def test_export_reports_tracker_and_does_not_claim_reviews_on_db_error(self):
         with _db.db_connection() as conn:
             conn.execute(

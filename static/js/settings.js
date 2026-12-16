@@ -2712,8 +2712,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const btnRefresh = document.getElementById('btnRefreshCacheSize');
         const maintenanceButtons = document.querySelectorAll('.maintenance-btn[data-maintenance-target]');
         const feedbackEl = document.getElementById('maintenanceFeedback');
-        const cleanupForm = document.getElementById('settingsCleanupForm');
-        const cleanupTargetInput = document.getElementById('settingsCleanupTarget');
         const confirmDialog = document.getElementById('maintenanceConfirmDialog');
         const confirmMessage = document.getElementById('maintenanceConfirmMessage');
         const confirmButton = confirmDialog?.querySelector('[data-maintenance-confirm]');
@@ -2802,10 +2800,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     }),
                 });
 
-                if (!response.ok) throw new Error('HTTP error ' + response.status);
-
                 const result = await response.json();
-                if (result.ok) {
+                if (response.ok && result.ok) {
                     showFeedback(result.message || 'Cache cleaned successfully.', 'success');
                     if (result.sizes) {
                         updateCacheSizeDisplays(result.sizes);
@@ -2816,13 +2812,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     showFeedback(result.error || 'Operation failed.', 'error');
                 }
             } catch (err) {
-                console.error('AJAX maintenance failed, falling back to form submit:', err);
-                if (cleanupForm && cleanupTargetInput) {
-                    cleanupTargetInput.value = target;
-                    cleanupForm.submit();
-                    return;
-                }
-                showFeedback('Network error during maintenance: ' + err.message, 'error');
+                console.error('Maintenance request failed:', err);
+                showFeedback('Could not confirm the maintenance result. Check the current state before retrying.', 'error');
             } finally {
                 maintenanceButtons.forEach((button) => { button.disabled = false; });
                 btn.removeAttribute('aria-busy');

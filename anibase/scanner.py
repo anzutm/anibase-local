@@ -715,19 +715,26 @@ def cleanup_all_thumbnails_cache(summary=None):
 
 
 def optimize_database():
-    """Menjalankan VACUUM dan ANALYZE pada database SQLite library.db."""
+    from anibase.db import db_connection, is_sqlite_busy
+
+    busy = {"ok": False, "retryable": True, "error": "Database is busy. Try again shortly."}
+    if not _constants.LIBRARY_SYNC_LOCK.acquire(blocking=False):
+        return busy
     try:
-        from anibase.db import db_connection
-        with db_connection() as conn:
-            conn.execute("VACUUM")
-            conn.execute("ANALYZE")
-        return {
-            "ok": True,
-            "message": "Database SQLite berhasil dioptimalkan dan dikompresi (VACUUM & ANALYZE selesai)."
-        }
-    except Exception as e:
-        app_log(f"Database optimization failed: {e}", "WARN")
-        return {"ok": False, "error": str(e)}
+        if not _constants.WATCH_DATA_LOCK.acquire(blocking=False):
+            return busy
+        try:
+            with db_connection(timeout=0.3) as conn:
+                conn.execute("VACUUM")
+                conn.execute("ANALYZE")
+            return {"ok": True, "message": "SQLite database optimized and compacted (VACUUM & ANALYZE complete)."}
+        finally:
+            _constants.WATCH_DATA_LOCK.release()
+    except Exception as error:
+        app_log(f"Database optimization failed: {error}", "WARN")
+        return busy if is_sqlite_busy(error) else {"ok": False, "error": "Database optimization failed."}
+    finally:
+        _constants.LIBRARY_SYNC_LOCK.release()
 
 
 def get_path_size_bytes(path):

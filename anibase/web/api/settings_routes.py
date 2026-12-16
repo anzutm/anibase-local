@@ -382,6 +382,12 @@ def cleanup_cache_settings():
         return json_error("invalid_target", "Invalid maintenance target.", 400)
     target = target.strip().lower()
 
+    want_json = (
+        request.is_json
+        or request.headers.get("X-Requested-With") == "XMLHttpRequest"
+        or "application/json" in request.headers.get("Accept", "")
+    )
+
     if target == "subtitles":
         summary = api.cleanup_all_subtitles_cache()
         message = f"Subtitles cache cleaned. Removed {summary['removed_files']} files and {summary['removed_dirs']} folders."
@@ -393,7 +399,11 @@ def cleanup_cache_settings():
         if opt_res.get("ok"):
             message = "SQLite database optimized and compacted (VACUUM & ANALYZE complete)."
         else:
-            message = f"Database optimization failed: {opt_res.get('error')}"
+            message = opt_res.get("error") or "Database optimization failed."
+            if want_json:
+                retryable = bool(opt_res.get("retryable"))
+                return jsonify(ok=False, error=message, retryable=retryable), 503 if retryable else 500
+            return redirect(f"/settings?cache_error={quote_plus(message)}")
         summary = api.make_cache_cleanup_summary()
     else:
         target = "orphan"
@@ -403,12 +413,6 @@ def cleanup_cache_settings():
             f"{summary['removed_dirs']} folders, and {summary['removed_watch_entries']} watch entries. "
             f"Skipped {summary['skipped']} items."
         )
-
-    want_json = (
-        request.is_json
-        or request.headers.get("X-Requested-With") == "XMLHttpRequest"
-        or "application/json" in request.headers.get("Accept", "")
-    )
 
     if want_json:
         return jsonify({

@@ -8,6 +8,7 @@ import json
 import time
 import html
 import shutil
+import sqlite3
 import threading
 from concurrent.futures import ThreadPoolExecutor
 import requests
@@ -361,17 +362,19 @@ def get_season_anilist_info(anime_name, season_name):
     return info
 
 
-def resolve_episode_metadata(anime_name, episode):
+def resolve_episode_metadata(anime_name, episode, *, cache_only=False):
     """Menentukan metadata (AniList/Tenrai info, MAL ID, judul, musim) yang tepat untuk sebuah episode.
     Mendukung anime dengan folder Season bertingkat, anime movie, dan file tanpa folder.
     """
     anime_name = str(anime_name or "").strip()
     norm_ep = str(episode or "").replace("\\", "/").strip()
 
+    read_metadata = get_cached_metadata_only if cache_only else get_cached_anilist_info
+
     # 1. Kasus Movie
     if anime_name == "Movies":
         movie_title = clean_movie_title(os.path.basename(norm_ep))
-        info = get_cached_anilist_info(movie_title) or get_cached_metadata_only(movie_title) or {}
+        info = read_metadata(movie_title) or get_cached_metadata_only(movie_title) or {}
         mal_id = normalize_provider_id(info.get("mal_id"))
         if not mal_id:
             mapping = get_metadata_mapping(movie_title)
@@ -407,9 +410,9 @@ def resolve_episode_metadata(anime_name, episode):
     # 3. Jika Season terdeteksi, coba ambil metadata spesifik musim tersebut
     if season_name:
         metadata_name = get_season_metadata_name(anime_name, season_name)
-        info = get_season_anilist_info(anime_name, season_name) or {}
+        info = {} if cache_only else get_season_anilist_info(anime_name, season_name) or {}
         if not info:
-            info = get_cached_anilist_info(metadata_name) or {}
+            info = read_metadata(metadata_name) or {}
         if not info:
             info = get_cached_metadata_only(metadata_name) or {}
         mal_id = normalize_provider_id(info.get("mal_id"))
@@ -436,7 +439,7 @@ def resolve_episode_metadata(anime_name, episode):
             }
 
     # 4. Fallback ke anime_name tingkat utama
-    info = get_cached_anilist_info(anime_name) or {}
+    info = read_metadata(anime_name) or {}
     if not info:
         info = get_cached_metadata_only(anime_name) or {}
     mal_id = normalize_provider_id(info.get("mal_id"))
@@ -444,6 +447,18 @@ def resolve_episode_metadata(anime_name, episode):
         mapping = get_metadata_mapping(anime_name)
         if mapping:
             mal_id = normalize_provider_id(mapping.get("mal_id"))
+
+    if cache_only and not info:
+        try:
+            from anibase.db import db_connection
+            with db_connection(timeout=0.15) as conn:
+                row = conn.execute(
+                    "SELECT episodes, status FROM anime_library WHERE name = ?", (anime_name,),
+                ).fetchone()
+                if row:
+                    info = {"episodes": row[0], "status": row[1]}
+        except (sqlite3.Error, OSError):
+            pass
 
     episodes_count = 0
     if info.get("episodes"):
@@ -1348,6 +1363,7 @@ def get_anilist_poster(anime_name):
 def fetch_external_anime_metadata(anilist_id=None, mal_id=None, title_hint=None):
     from anibase.integrations.anilist import (
         EXTERNAL_ANIME_QUERY,
+        post_anilist_graphql,
         can_attempt_anilist,
         mark_anilist_available,
         mark_anilist_unavailable,
@@ -1367,7 +1383,7 @@ def fetch_external_anime_metadata(anilist_id=None, mal_id=None, title_hint=None)
                 query_str = None
 
             if query_str:
-                response = requests.post(
+                response = post_anilist_graphql(
                     _constants.ANILIST_API_URL,
                     json={
                         "query": query_str,
@@ -1536,7 +1552,9 @@ def fetch_external_anime_metadata(anilist_id=None, mal_id=None, title_hint=None)
                             mark_anilist_available()
                             return result
 
-        except Exception as e:
+        except requests.RequestException as error:
+            app_log(f"AniList external metadata request did not complete: {error}", "WARN")
+        except (ValueError, TypeError, AttributeError) as e:
             mark_anilist_unavailable()
             app_log(f"Error fetching external anime metadata for id {anilist_id or mal_id}: {e}", "ERROR")
 
@@ -1605,13 +1623,19 @@ def get_cached_external_anime_info(anilist_id=None, mal_id=None, force=False, ti
 def get_airing_schedule():
     from anibase.integrations.anilist import (
         can_attempt_anilist,
+        post_anilist_graphql,
         mark_anilist_available,
         mark_anilist_unavailable,
     )
     from anibase.integrations.tenrai import get_tenrai_airing_schedule
 
+    deadline = time.monotonic() + 15
+    def fallback(cause):
+        entries, error = get_tenrai_airing_schedule(deadline=deadline)
+        return entries, f"{cause} {error}" if error else None
+
     if not can_attempt_anilist():
-        return get_tenrai_airing_schedule()
+        return fallback("AniList is in a retry cooldown.")
 
     now_local = datetime.now().astimezone()
     start_dt = now_local.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -1655,7 +1679,7 @@ def get_airing_schedule():
 
     try:
         while page <= max_pages:
-            response = requests.post(
+            response = post_anilist_graphql(
                 _constants.ANILIST_API_URL,
                 json={
                     "query": query,
@@ -1665,7 +1689,7 @@ def get_airing_schedule():
                         "page": page
                     }
                 },
-                timeout=10
+                timeout=8, deadline=deadline - 4
             )
 
             try:
@@ -1673,7 +1697,7 @@ def get_airing_schedule():
             except ValueError as e:
                 mark_anilist_unavailable()
                 app_log(f"Schedule API JSON error: {e}", "ERROR")
-                return get_tenrai_airing_schedule()
+                return fallback("AniList returned invalid schedule data.")
 
             if response.status_code >= 400:
                 retry_hdr = response.headers.get("Retry-After") if hasattr(response, "headers") else None
@@ -1683,19 +1707,19 @@ def get_airing_schedule():
                     retry_val = None
                 mark_anilist_unavailable(retry_after=retry_val)
                 app_log(f"Schedule API HTTP {response.status_code}", "ERROR")
-                return get_tenrai_airing_schedule()
+                return fallback(f"AniList returned HTTP {response.status_code}.")
 
             errors = data.get("errors")
             if errors:
                 mark_anilist_unavailable()
                 app_log(f"Schedule API GraphQL errors: {errors}", "ERROR")
-                return get_tenrai_airing_schedule()
+                return fallback("AniList could not complete the schedule query.")
 
             page_data = (data.get("data") or {}).get("Page") if isinstance(data, dict) else None
             if not page_data:
                 mark_anilist_unavailable()
                 app_log(f"Schedule API missing page data: {data}", "ERROR")
-                return get_tenrai_airing_schedule()
+                return fallback("AniList returned no schedule data.")
 
             page_info = page_data.get("pageInfo") or {}
             page_schedules = page_data.get("airingSchedules") or []
@@ -1710,26 +1734,41 @@ def get_airing_schedule():
         return schedules, None
 
     except requests.RequestException as e:
-        mark_anilist_unavailable()
         app_log(f"Schedule API request error: {e}", "ERROR")
-        return get_tenrai_airing_schedule()
+        return fallback("AniList schedule request did not complete.")
+
+
+_SCHEDULE_REFRESH_LOCK = threading.Lock()
 
 
 def get_cached_airing_schedule():
-    now_monotonic = time.monotonic()
-    with _constants.SCHEDULE_CACHE_LOCK:
-        if _constants.SCHEDULE_CACHE["expires_at"] > now_monotonic:
-            return list(_constants.SCHEDULE_CACHE["airing_list"]), _constants.SCHEDULE_CACHE["error"]
+    def snapshot():
+        with _constants.SCHEDULE_CACHE_LOCK:
+            return dict(_constants.SCHEDULE_CACHE)
 
-    airing_list, schedule_error = get_airing_schedule()
-    ttl = 15.0 if (schedule_error and not airing_list) else float(_constants.SCHEDULE_CACHE_TTL_SECONDS)
+    cached = snapshot()
+    if cached["expires_at"] > time.monotonic():
+        return list(cached["airing_list"]), cached["error"]
+    if not _SCHEDULE_REFRESH_LOCK.acquire(blocking=False):
+        return list(cached["airing_list"]), cached["error"] or "Schedule refresh in progress."
 
-    with _constants.SCHEDULE_CACHE_LOCK:
-        _constants.SCHEDULE_CACHE["airing_list"] = airing_list
-        _constants.SCHEDULE_CACHE["error"] = schedule_error
-        _constants.SCHEDULE_CACHE["expires_at"] = time.monotonic() + ttl
-
-    return list(airing_list), schedule_error
+    try:
+        cached = snapshot()
+        if cached["expires_at"] > time.monotonic():
+            return list(cached["airing_list"]), cached["error"]
+        try:
+            airing_list, error = get_airing_schedule()
+        except (requests.RequestException, ValueError, TypeError, AttributeError) as exc:
+            app_log(f"Schedule refresh failed: {type(exc).__name__}", "WARN")
+            airing_list, error = [], "Schedule is temporarily unavailable."
+        if error and not airing_list:
+            airing_list = cached["airing_list"]
+        ttl = 15.0 if error else float(_constants.SCHEDULE_CACHE_TTL_SECONDS)
+        with _constants.SCHEDULE_CACHE_LOCK:
+            _constants.SCHEDULE_CACHE.update(airing_list=list(airing_list), error=error, expires_at=time.monotonic() + ttl)
+        return list(airing_list), error
+    finally:
+        _SCHEDULE_REFRESH_LOCK.release()
 
 
 def find_schedule_library_match(title_candidates, existing_anime_names):

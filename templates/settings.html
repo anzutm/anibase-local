@@ -155,7 +155,13 @@
             </div>
             {% endif %}
 
-            {% if cache_cleaned %}
+            {% if request.args.get('cache_error') %}
+            <div class="settings-banner settings-error" id="maintenanceAlertBanner" role="alert">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4m0 4h.01"></path></svg>
+                <span>{{ request.args.get('cache_error') }}</span>
+                {{ close_svg }}
+            </div>
+            {% elif cache_cleaned %}
             <div class="settings-banner settings-success" id="maintenanceAlertBanner" role="status">
                 <span>
                     {% if request.args.get('cache_msg') %}
@@ -2028,5 +2034,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/settings.js', v='32') }}" defer></script>
+<script src="{{ url_for('static', filename='js/settings.js', v='33') }}" defer></script>
 {% endblock %}

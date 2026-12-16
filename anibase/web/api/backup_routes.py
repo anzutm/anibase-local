@@ -1,13 +1,22 @@
 # anibase/web/api/backup_routes.py
 """Portable settings, mappings, watch history, and user review backup/restore endpoints."""
 
+import copy
 import json
+import math
+import os
+import sqlite3
+import time
 from datetime import datetime, timezone
 from io import BytesIO
 from urllib.parse import quote_plus
 
 from flask import jsonify, redirect, request, send_file
 
+from anibase import watch
+from anibase.db import is_sqlite_busy
+from anibase.integrations.mal import _owner_id, get_mal_session, load_mal_scrobble_history
+from anibase.utils import atomic_write_json_file, get_watch_backup_file
 from anibase.web.api._compat import routes_api as _api
 from anibase.web.helpers import host_only, require_action_token
 
@@ -70,62 +79,225 @@ def _validate_backup_payload(payload, max_schema_version):
     if "tracker" in payload and not isinstance(payload["tracker"], dict):
         return False, "Invalid backup schema: 'tracker' must be an object"
 
+    try:
+        _validate_restore_rows(payload)
+    except (TypeError, ValueError, OverflowError, OSError):
+        return False, "Invalid backup data in watch history, reviews, mappings, or tracker"
     return True, ""
 
 
-def _snapshot_restore_state(api):
-    """Capture pre-restore state so partial restore failures can be rolled back cleanly."""
-    snap_settings = dict(api.load_settings())
-    snap_history = dict(api.load_history_data())
-    snap_status = {
-        anime: dict(eps) if isinstance(eps, dict) else eps
-        for anime, eps in (api.load_watch_status() or {}).items()
-    }
-    snap_reviews = []
+_MAPPING_KEYS = ("anilist_mappings", "auto_import_mappings", "episode_display_names")
+
+
+def _number(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise ValueError("Invalid number")
+    converted = float(value)
+    if not math.isfinite(converted):
+        raise ValueError("Invalid number")
+    return converted
+
+
+def _stamp(value):
+    if not value:
+        return 0
+    if isinstance(value, str):
+        try:
+            return datetime.fromisoformat(value).timestamp()
+        except ValueError:
+            pass
+    return _number(value)
+
+
+def _validate_restore_rows(payload):
+    for section in ("watch_history", "watch_status"):
+        items = payload.get(section, {})
+        if section == "watch_status":
+            if any(not isinstance(row, dict) for eps in items.values() for row in eps.values()):
+                raise ValueError("Invalid episode status")
+            rows = (row for eps in items.values() for row in eps.values())
+        else:
+            rows = items.values()
+        for row in rows:
+            _stamp(row.get("updated_at"))
+            for field in ("episode_num", "last_seconds", "duration", "progress", "current_seconds"):
+                if row.get(field) not in (None, ""):
+                    _number(row[field])
+            for field in ("episode", "media_name", "time_str", "display_name", "episode_display_name"):
+                if row.get(field) is not None and not isinstance(row[field], str):
+                    raise ValueError("Invalid watch data")
+    for row in payload.get("user_reviews", []):
+        if not isinstance(row.get("anime_name"), str) or not row["anime_name"].strip():
+            raise ValueError("Missing review title")
+        if not 0 <= int(row.get("score") or 0) <= 10:
+            raise ValueError("Invalid review score")
+        if row.get("mal_id") and _owner_id(row["mal_id"]) is None:
+            raise ValueError("Invalid review ID")
+        _stamp(row.get("updated_at"))
+        if row.get("comments") is not None and not isinstance(row["comments"], str):
+            raise ValueError("Invalid review comment")
+    settings = payload.get("settings", {})
+    maps = payload.get("mappings", settings)
+    if any(not isinstance(episodes, dict) for episodes in maps.get("episode_display_names", {}).values()):
+        raise ValueError("Invalid episode display names")
+    tracker = payload.get("tracker", {})
+    for section in ("mal_pending_scrobbles", "ongoing_watchlist"):
+        if section in tracker and (not isinstance(tracker[section], list)
+                                   or any(not isinstance(row, dict) for row in tracker[section])):
+            raise ValueError("Invalid tracker rows")
+    if "mal_scrobble_cache" in tracker and not isinstance(tracker["mal_scrobble_cache"], dict):
+        raise ValueError("Invalid scrobble history")
+    if tracker.get("mal_owner_id") is not None and _owner_id(tracker["mal_owner_id"]) is None:
+        raise ValueError("Invalid MyAnimeList owner")
+    manual_updates = tracker.get("mal_manual_updates", {})
+    if not isinstance(manual_updates, dict) or any(
+        not _owner_id(key) or _number(value) < 0 for key, value in manual_updates.items()
+    ):
+        raise ValueError("Invalid manual progress timestamps")
+    for item in tracker.get("mal_pending_scrobbles", []):
+        if not all(isinstance(item.get(key), str) and item[key].strip() for key in ("anime_name", "episode")):
+            raise ValueError("Invalid tracker title or episode")
+        if not _owner_id(item.get("ep_num")) or (item.get("mal_id") and not _owner_id(item["mal_id"])):
+            raise ValueError("Invalid tracker episode or ID")
+        for field in ("created_at", "attempts", "last_attempt_at", "retry_at"):
+            if item.get(field) is not None and _number(item[field]) < 0:
+                raise ValueError("Invalid retry data")
+    for item in tracker.get("mal_scrobble_cache", {}).values():
+        if not isinstance(item, dict):
+            raise ValueError("Invalid scrobble history row")
+        for key in ("mal_id", "ep_num"):
+            if item.get(key) is not None and not _owner_id(item[key]):
+                raise ValueError("Invalid scrobble history ID")
+        if item.get("timestamp") is not None:
+            _number(item["timestamp"])
+
+
+def _settings_for_restore(api, payload, current, do_settings, do_mappings):
+    settings = copy.deepcopy(current)
+    stats = []
+    if do_settings and "settings" in payload:
+        allowed = api.get_default_settings().keys() - {"action_token", "vlc_path", "lendrive_cookie", *_MAPPING_KEYS}
+        settings.update({key: value for key, value in payload["settings"].items() if key in allowed})
+        stats.append("Preferences")
+    if do_mappings:
+        source = payload.get("mappings", payload.get("settings", {}))
+        if any(key in source for key in _MAPPING_KEYS):
+            for key in _MAPPING_KEYS[:2]:
+                settings.setdefault(key, {}).update(source.get(key, {}))
+            for anime, episodes in source.get("episode_display_names", {}).items():
+                settings.setdefault("episode_display_names", {}).setdefault(anime, {}).update(episodes)
+            stats.append("Mappings")
+    return settings, stats
+
+
+def _restore_watch_rows(api, conn, payload):
+    mirrors = {}
+    for section, path, label, read, seed in (
+        ("watch_history", api.constants.WATCH_HISTORY_FILE, "Watch history", watch.load_history_data, watch._seed_history),
+        ("watch_status", api.constants.WATCH_STATUS_FILE, "Watch status", watch.load_watch_status, watch._seed_status),
+    ):
+        imported = payload.get(section)
+        if not imported:
+            continue
+        sqlite_store = watch._use_sqlite_watch_store(path)
+        if sqlite_store:
+            seed(conn)
+        current = read(strict=True, conn=conn)
+        if section == "watch_history":
+            for key, row in imported.items():
+                if key in current and _stamp(current[key].get("updated_at")) > _stamp(row.get("updated_at")):
+                    continue
+                if sqlite_store:
+                    watch.db_save_watch_history_entry(key, row, conn=conn)
+                current[key] = row
+        else:
+            for name, episodes in imported.items():
+                target = current.setdefault(name, {})
+                for filename, row in episodes.items():
+                    if filename in target and _stamp(target[filename].get("updated_at")) > _stamp(row.get("updated_at")):
+                        continue
+                    if sqlite_store:
+                        watch.db_save_episode_watch_status(name, filename, row, conn=conn)
+                    target[filename] = row
+        mirrors[path] = (read(strict=True, conn=conn) if sqlite_store else current, label)
+    return mirrors
+
+
+def _restore_mal_tracker(conn, tracker, session):
+    owner = _owner_id(tracker.get("mal_owner_id"))
+    owned = session is not None and owner is not None and session.owner_id == owner
+    waiting = tracker.get("mal_pending_scrobbles", [])
+    history = tracker.get("mal_scrobble_cache", {})
+    watermarks = tracker.get("mal_manual_updates", {})
+    if not owned:
+        return 0, len(waiting) + len(history) + len(watermarks)
+    count = skipped = 0
+    for mal_id, updated in watermarks.items():
+        conn.execute("""
+            INSERT INTO mal_mutation_watermarks VALUES (?, ?, ?)
+            ON CONFLICT(owner_id, mal_id) DO UPDATE SET manual_at = max(manual_at, excluded.manual_at)
+        """, (owner, int(mal_id), _number(updated)))
+    for row in waiting:
+        if _owner_id(row.get("owner_id")) != owner:
+            skipped += 1
+            continue
+        conn.execute("""
+            INSERT INTO mal_pending_scrobbles (
+                owner_id, auth_generation, anime_name, episode, ep_num, mal_id, status,
+                attempts, last_attempt_at, last_error, created_at, retry_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(owner_id, anime_name, episode) DO NOTHING
+        """, (
+            owner, session.generation, row["anime_name"], row["episode"],
+            int(row["ep_num"]), _owner_id(row.get("mal_id")), str(row.get("status") or "watching"),
+            int(row.get("attempts") or 0), float(row.get("last_attempt_at") or 0),
+            str(row.get("last_error") or "")[:255], float(row.get("created_at") or 0),
+            float(row.get("retry_at") or 0),
+        ))
+        count += 1
+    for row in history.values():
+        if not _owner_id(row.get("mal_id")) or not _owner_id(row.get("ep_num")):
+            skipped += 1
+            continue
+        conn.execute("""
+            INSERT OR IGNORE INTO mal_scrobble_history VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            owner, int(row["mal_id"]), int(row["ep_num"]), float(row.get("timestamp") or 0),
+            str(row.get("status") or "watching"), str(row.get("title") or ""),
+        ))
+        count += 1
+    return count, skipped
+
+
+def _read_restore_files(paths):
+    files = {}
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8") as handle:
+                files[path] = {"exists": True, "data": json.load(handle)}
+        except FileNotFoundError:
+            files[path] = {"exists": False}
+    return files
+
+
+def _remove_restore_file(path):
     try:
-        with api.db_connection() as conn:
-            snap_reviews = conn.execute(
-                "SELECT anime_name, mal_id, score, comments, updated_at FROM anime_user_reviews"
-            ).fetchall()
-    except Exception:
+        os.unlink(path)
+    except FileNotFoundError:
         pass
-    return {
-        "settings": snap_settings,
-        "watch_history": snap_history,
-        "watch_status": snap_status,
-        "reviews": snap_reviews,
-    }
 
 
-def _rollback_restore_state(api, snapshot):
-    """Best-effort rollback of settings, watch data, and reviews."""
-    try:
-        api.save_settings(snapshot["settings"])
-        api.apply_settings(api.load_settings())
-    except Exception as err:
-        api.app_log(f"Backup rollback failed for settings: {err}", "ERROR")
-    try:
-        with api.db_connection() as conn:
-            conn.execute("DELETE FROM watch_history")
-            conn.execute("DELETE FROM episode_watch_status")
-        api.save_watch_history(snapshot["watch_history"])
-        api.save_watch_status(snapshot["watch_status"])
-    except Exception as err:
-        api.app_log(f"Backup rollback failed for watch data: {err}", "ERROR")
-    try:
-        with api.db_connection() as conn:
-            conn.execute("DELETE FROM anime_user_reviews")
-            if snapshot["reviews"]:
-                conn.executemany(
-                    """
-                    INSERT OR REPLACE INTO anime_user_reviews
-                    (anime_name, mal_id, score, comments, updated_at)
-                    VALUES (?, ?, ?, ?, ?)
-                    """,
-                    snapshot["reviews"],
-                )
-    except Exception as err:
-        api.app_log(f"Backup rollback failed for database tables: {err}", "ERROR")
+def _rollback_restore_files(api, files, previous_settings, observer_changed):
+    for path, snapshot in files.items():
+        if snapshot["exists"]:
+            atomic_write_json_file(path, snapshot["data"], "Backup restore rollback", private=True)
+        else:
+            _remove_restore_file(path)
+    if observer_changed:
+        api.apply_settings(previous_settings)
+        api.reconfigure_library_observer(strict=True)
+    if _read_restore_files(files) != files:
+        raise OSError("Restored files do not match the recovery snapshot")
 
 
 @host_only
@@ -227,30 +399,29 @@ def export_settings_backup():
         tracker_data = {}
         try:
             with api.db_connection() as conn:
-                tracker_data["mal_pending_scrobbles"] = [
-                    {
-                        "anime_name": r[0],
-                        "episode": r[1],
-                        "ep_num": r[2],
-                        "mal_id": r[3],
-                        "status": r[4],
-                        "created_at": r[5],
-                    }
-                    for r in conn.execute(
-                        "SELECT anime_name, episode, ep_num, mal_id, status, created_at FROM mal_pending_scrobbles"
-                    ).fetchall()
-                ]
+                session = get_mal_session()
+                owner = session.owner_id if session else None
+                tracker_data["mal_owner_id"] = owner
+                tracker_data["mal_manual_updates"] = dict(conn.execute(
+                    "SELECT mal_id, manual_at FROM mal_mutation_watermarks WHERE owner_id = ?", (owner,),
+                ))
+                conn.row_factory = sqlite3.Row
+                tracker_data["mal_pending_scrobbles"] = [dict(row) for row in conn.execute("""
+                    SELECT owner_id, anime_name, episode, ep_num, mal_id, status, created_at,
+                           attempts, last_attempt_at, last_error, retry_at
+                    FROM mal_pending_scrobbles WHERE owner_id = ? OR owner_id IS NULL
+                """, (owner,))]
         except Exception as e:
             api.app_log(f"Export tracker tables error: {e}", "WARN")
             export_warnings.append("Failed to export tracker tables.")
             tracker_data = None
 
         if tracker_data is not None:
-            try:
-                from anibase.integrations.mal import load_mal_scrobble_history
-                tracker_data["mal_scrobble_cache"] = load_mal_scrobble_history()
-            except Exception:
-                tracker_data["mal_scrobble_cache"] = {}
+            with api.constants.MAL_AUTH_LOCK:
+                current = get_mal_session()
+                tracker_data["mal_scrobble_cache"] = (
+                    load_mal_scrobble_history() if current == session else {}
+                )
             payload["tracker"] = tracker_data
             included_sections.append("tracker")
 
@@ -368,132 +539,94 @@ def import_settings_backup():
     if not valid:
         return _backup_error_response(err_msg, 400, want_json=want_json)
 
-    has_selective_flags = any(k.startswith("restore_") for k in request.form.keys())
-    if has_selective_flags:
-        do_settings = "restore_settings" in request.form
-        do_mappings = "restore_mappings" in request.form
-        do_watch_history = "restore_watch_history" in request.form
-        do_reviews = "restore_reviews" in request.form
-        do_tracker = "restore_tracker" in request.form
-    else:
-        do_settings = True
-        do_mappings = True
-        do_watch_history = True
-        do_reviews = True
-        do_tracker = True
+    selected = {key for key in request.form if key.startswith("restore_")}
+    do_settings = not selected or "restore_settings" in selected
+    do_mappings = not selected or "restore_mappings" in selected
+    do_history = not selected or "restore_watch_history" in selected
+    do_reviews = not selected or "restore_reviews" in selected
+    do_tracker = "restore_tracker" in selected
 
-    snapshot = _snapshot_restore_state(api)
-    stats = []
+    stats, warnings = [], []
+    constants = api.constants
+    journal_path = os.path.join(os.path.dirname(constants.DB_PATH), "backup-restore-recovery.json")
+    with constants.WATCH_DATA_LOCK, constants.MAL_AUTH_LOCK, constants.SETTINGS_LOCK:
+        if os.path.exists(journal_path):
+            return _backup_error_response("An earlier restore needs recovery before you can restore again.", 409, want_json)
+        previous_settings = api.load_settings()
+        merged, settings_sections = _settings_for_restore(api, payload, previous_settings, do_settings, do_mappings)
+        files = {}
+        observer_changed = False
+        try:
+            with api.db_connection(timeout=0.3) as conn:
+                conn.execute("BEGIN IMMEDIATE")
+                mirrors = _restore_watch_rows(api, conn, payload) if do_history else {}
+                if mirrors:
+                    stats.append("Watch History & Progress")
 
-    try:
-        if do_settings and "settings" in payload and isinstance(payload["settings"], dict):
-            defaults = api.get_default_settings()
-            allowed_keys = set(defaults.keys()) - {"action_token", "vlc_path"}
-            imported = {k: v for k, v in payload["settings"].items() if k in allowed_keys}
-            current = api.load_settings()
-            if not do_mappings:
-                imported["anilist_mappings"] = current.get("anilist_mappings", {})
-                imported["auto_import_mappings"] = current.get("auto_import_mappings", {})
-                imported["episode_display_names"] = current.get("episode_display_names", {})
+                if do_reviews:
+                    count = 0
+                    for row in payload.get("user_reviews", []):
+                        count += api.save_user_anime_review(
+                            row["anime_name"], mal_id=row.get("mal_id"), score=row.get("score", 0),
+                            comments=row.get("comments", ""), conn=conn,
+                            updated_at=_stamp(row.get("updated_at") or payload.get("created_at")),
+                        )
+                    if count:
+                        stats.append(f"{count} Reviews")
 
-            merged = defaults
-            merged.update(current)
-            merged.update(imported)
-            merged["action_token"] = current.get("action_token", "")
-            merged["vlc_path"] = current.get("vlc_path", "")
-            api.save_settings(merged)
-            api.apply_settings(api.load_settings())
-            api.reconfigure_library_observer()
-            api.start_auto_import_worker()
-            stats.append("Preferences")
+                tracker = payload.get("tracker", {})
+                if tracker and do_tracker:
+                    restored, held = _restore_mal_tracker(conn, tracker, get_mal_session())
+                    if restored:
+                        stats.append("MyAnimeList Tracker")
+                    if held:
+                        warnings.append(f"{held} MyAnimeList tracker items were held because ownership could not be verified.")
+                elif tracker:
+                    warnings.append("Tracker data was skipped. Select Tracker to restore it.")
 
-        if do_mappings:
-            mappings_dict = payload.get("mappings")
-            if (
-                not isinstance(mappings_dict, dict)
-                and not do_settings
-                and "settings" in payload
-                and isinstance(payload["settings"], dict)
-            ):
-                mappings_dict = {
-                    "anilist_mappings": payload["settings"].get("anilist_mappings", {}),
-                    "auto_import_mappings": payload["settings"].get("auto_import_mappings", {}),
-                    "episode_display_names": payload["settings"].get("episode_display_names", {}),
-                }
-            if isinstance(mappings_dict, dict):
-                current = api.load_settings()
-                if "anilist_mappings" in mappings_dict and isinstance(mappings_dict["anilist_mappings"], dict):
-                    cur_maps = current.get("anilist_mappings", {})
-                    cur_maps.update(mappings_dict["anilist_mappings"])
-                    current["anilist_mappings"] = cur_maps
-                if "auto_import_mappings" in mappings_dict and isinstance(mappings_dict["auto_import_mappings"], dict):
-                    cur_aimaps = current.get("auto_import_mappings", {})
-                    cur_aimaps.update(mappings_dict["auto_import_mappings"])
-                    current["auto_import_mappings"] = cur_aimaps
-                if "episode_display_names" in mappings_dict and isinstance(mappings_dict["episode_display_names"], dict):
-                    cur_names = current.get("episode_display_names", {})
-                    for anime, ep_dict in mappings_dict["episode_display_names"].items():
-                        if isinstance(ep_dict, dict):
-                            cur_names.setdefault(anime, {}).update(ep_dict)
-                    current["episode_display_names"] = cur_names
-                api.save_settings(current)
-                api.apply_settings(api.load_settings())
-            if not do_settings or "mappings" in payload:
-                stats.append("Mappings")
-
-        if do_watch_history:
-            watch_hist = payload.get("watch_history")
-            watch_stat = payload.get("watch_status")
-            restored_hist = False
-            restored_stat = False
-            if isinstance(watch_hist, dict) and watch_hist:
-                cur_hist = api.load_history_data()
-                cur_hist.update(watch_hist)
-                api.save_watch_history(cur_hist)
-                restored_hist = True
-            if isinstance(watch_stat, dict) and watch_stat:
-                cur_stat = api.load_watch_status()
-                for anime, eps in watch_stat.items():
-                    if isinstance(eps, dict):
-                        cur_stat.setdefault(anime, {}).update(eps)
-                api.save_watch_status(cur_stat)
-                restored_stat = True
-            if restored_hist or restored_stat:
-                stats.append("Watch History & Progress")
-
-        if do_reviews and "user_reviews" in payload and isinstance(payload["user_reviews"], list):
-            reviews_count = 0
-            for r in payload["user_reviews"]:
-                if isinstance(r, dict) and r.get("anime_name"):
-                    if api.save_user_anime_review(
-                        r["anime_name"],
-                        mal_id=r.get("mal_id"),
-                        score=r.get("score", 0),
-                        comments=r.get("comments", ""),
+                paths = [path for main_path in mirrors for path in (main_path, get_watch_backup_file(main_path))]
+                if settings_sections:
+                    paths.append(constants.SETTINGS_FILE)
+                if paths:
+                    files = _read_restore_files(paths)
+                    atomic_write_json_file(journal_path, {"files": files}, "Backup restore recovery", private=True)
+                for path, (data, label) in mirrors.items():
+                    watch.save_watch_json_file(path, data, label, strict=True)
+                    if any(
+                        snapshot.get("data") != data
+                        for snapshot in _read_restore_files((path, get_watch_backup_file(path))).values()
                     ):
-                        reviews_count += 1
-            if reviews_count > 0:
-                stats.append(f"{reviews_count} Reviews")
-    except Exception as exc:
-        api.app_log(f"Backup restore failed; rolling back to pre-restore state: {exc}", "ERROR")
-        _rollback_restore_state(api, snapshot)
-        return _backup_error_response(
-            "Backup restore failed and was rolled back to the previous state.",
-            500,
-            want_json=want_json,
-        )
+                        raise OSError("Could not verify the restored watch mirror")
+                if settings_sections:
+                    api.save_settings(merged)
+                    applied = api.load_settings()
+                    observer_changed = True
+                    api.apply_settings(applied)
+                    if "Preferences" in settings_sections:
+                        api.reconfigure_library_observer(strict=True)
+                        api.start_auto_import_worker()
+                    stats[:0] = settings_sections
+        except Exception as exc:
+            api.app_log(f"Backup restore failed: {exc}", "ERROR")
+            if files:
+                try:
+                    _rollback_restore_files(api, files, previous_settings, observer_changed)
+                    _remove_restore_file(journal_path)
+                except Exception as rollback_error:
+                    api.app_log(f"Backup restore recovery is pending: {rollback_error}", "ERROR")
+                    return _backup_error_response("Backup restore failed. A recovery snapshot was kept.", 500, want_json)
+            if is_sqlite_busy(exc):
+                return _backup_error_response("Backup storage is busy. Try again shortly.", 503, want_json)
+            return _backup_error_response("Backup restore failed and was rolled back to the previous state.", 500, want_json)
 
-    summary_msg = (
-        f"Backup restored successfully: {', '.join(stats)}."
-        if stats
-        else "Backup restored (no matching data sections found)."
-    )
+        try:
+            _remove_restore_file(journal_path)
+        except OSError:
+            warnings.append("Restore succeeded, but the recovery snapshot could not be cleared.")
 
+    summary = f"Backup restored successfully: {', '.join(stats)}." if stats else "Backup restored (no matching data sections found)."
+    if warnings:
+        summary += " " + " ".join(warnings)
     if want_json:
-        return jsonify({
-            "ok": True,
-            "message": summary_msg,
-            "sections_restored": stats,
-        })
-
-    return redirect(f"/settings?backup_imported=1&backup_msg={quote_plus(summary_msg)}")
+        return jsonify(ok=True, message=summary, sections_restored=stats, warnings=warnings)
+    return redirect(f"/settings?backup_imported=1&backup_msg={quote_plus(summary)}")

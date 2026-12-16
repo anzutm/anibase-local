@@ -249,13 +249,13 @@ def adapt_tenrai_anime_metadata(anime_payload, characters_payload=None, recommen
     })
 
 
-def tenrai_wait_for_rate_limit():
+def tenrai_wait_for_rate_limit(max_wait=3.0):
     """Reserve a public Tenrai request slot (4 requests per second).
     Returns False if an active Retry-After cooldown exceeds the inline wait budget."""
     with _constants.PROVIDER_REQUEST_STATE_LOCK:
         now = time.monotonic()
         remaining = max(0.0, _constants.TENRAI_NEXT_REQUEST_AT - now)
-        if remaining > 3.0:
+        if remaining > max_wait:
             return False
         wait_seconds = remaining
         _constants.TENRAI_NEXT_REQUEST_AT = max(now, _constants.TENRAI_NEXT_REQUEST_AT) + _constants.TENRAI_MIN_REQUEST_INTERVAL_SECONDS
@@ -264,15 +264,22 @@ def tenrai_wait_for_rate_limit():
     return True
 
 
-def fetch_tenrai_json(path, params=None):
-    if not tenrai_wait_for_rate_limit():
+def fetch_tenrai_json(path, params=None, *, deadline=None):
+    remaining = deadline - time.monotonic() if deadline is not None else None
+    if remaining is not None and remaining <= 0:
+        return None
+    if not tenrai_wait_for_rate_limit(max_wait=min(3.0, remaining / 3) if remaining is not None else 3.0):
         app_log(f"Tenrai request skipped during active Retry-After cooldown: {path}", "DEBUG")
         return None
+    remaining = deadline - time.monotonic() if deadline is not None else None
+    if remaining is not None and remaining <= 0:
+        return None
+    timeout = (5, 20) if remaining is None else (min(2.0, remaining / 3), min(5.0, remaining * 2 / 3))
     try:
         response = requests.get(
             f"{_constants.TENRAI_BASE_URL}/{str(path).lstrip('/')}",
             params=params or {},
-            timeout=(5, 20),
+            timeout=timeout,
         )
         try:
             payload = response.json()
@@ -402,8 +409,8 @@ def adapt_tenrai_schedule(payload, now=None, lookahead_days=None):
     return sorted(adapted, key=lambda item: item["airingAt"])
 
 
-def get_tenrai_airing_schedule():
-    payload = fetch_tenrai_json("/schedules", {"limit": 50})
+def get_tenrai_airing_schedule(*, deadline=None):
+    payload = fetch_tenrai_json("/schedules", {"limit": 50}, deadline=deadline)
     entries = adapt_tenrai_schedule(payload)
     if not entries:
         return [], "Tenrai schedule is temporarily unavailable."

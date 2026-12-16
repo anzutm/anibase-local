@@ -394,6 +394,77 @@ class MalAccountIsolationTests(_IsolatedB5Base):
         self.assertFalse(_mal.complete_mal_oauth("first", "test-client", {"access_token": "old", "user_id": 1}))
         self.assertEqual(_mal.load_mal_auth()["user_id"], 2)
 
+    def test_replay_respects_remote_progress_and_preserves_newer_queue_revision(self):
+        self.sign_in(1)
+        _settings.save_settings({"mal_scrobble_enabled": True})
+        self.assertTrue(_mal.enqueue_pending_scrobble("Anime", "Ep 01.mkv", 1, 55))
+        with patch.object(_mal, "_fetch_mal_anime_status", return_value={
+            "ok": True, "data": {"status": "watching", "num_episodes_watched": 9},
+        }), patch.object(_mal.requests, "patch") as send:
+            result = _mal.flush_pending_scrobbles()
+        send.assert_not_called()
+        self.assertEqual(result["succeeded"], 1)
+        self.assertEqual(result["remaining"], 0)
+
+        self.assertTrue(_mal.enqueue_pending_scrobble("Anime", "Ep 01.mkv", 1, 55))
+
+        def enqueue_during_send(*args, **kwargs):
+            self.assertTrue(_mal.enqueue_pending_scrobble("Anime", "Ep 01.mkv", 2, 55))
+            response = MagicMock(status_code=200)
+            response.json.return_value = {"num_episodes_watched": 1}
+            return response
+
+        with patch.object(_mal, "_fetch_mal_anime_status", return_value={"ok": True, "data": None}), \
+             patch.object(_mal.requests, "patch", side_effect=enqueue_during_send):
+            result = _mal.flush_pending_scrobbles()
+        self.assertEqual(result["remaining"], 1)
+        self.assertEqual(_mal.get_pending_scrobbles()[0]["ep_num"], 2)
+
+    def test_manual_progress_fences_older_queue_and_rate_limit_stops_flush(self):
+        self.sign_in(1)
+        _settings.save_settings({"mal_scrobble_enabled": True})
+        self.assertTrue(_mal.enqueue_pending_scrobble("Anime", "Ep 05.mkv", 5, 55))
+        success = MagicMock(status_code=200)
+        success.json.return_value = {"num_episodes_watched": 2}
+        with patch.object(_mal.requests, "patch", return_value=success):
+            self.assertTrue(_mal.update_mal_user_anime_status(55, num_watched=2)["ok"])
+        with patch.object(_mal.requests, "get") as remote_status:
+            self.assertEqual(_mal.flush_pending_scrobbles()["succeeded"], 1)
+        remote_status.assert_not_called()
+
+        self.assertTrue(_mal.enqueue_pending_scrobble("Anime", "Ep 06.mkv", 6, 55))
+        self.assertTrue(_mal.enqueue_pending_scrobble("Other", "Ep 01.mkv", 1, 56))
+        rate_limit = MagicMock(status_code=429, headers={"Retry-After": "120"})
+        with patch.object(_mal, "_MAL_RETRY_UNTIL", 0), \
+             patch.object(_mal.requests, "get", return_value=rate_limit) as remote_status, \
+             patch.object(_mal.requests, "patch") as send:
+            result = _mal.flush_pending_scrobbles()
+            self.assertGreater(_mal._mal_cooldown_remaining(), 110)
+        self.assertEqual(result["reason"], "rate_limited")
+        self.assertEqual(result["remaining"], 2)
+        remote_status.assert_called_once()
+        send.assert_not_called()
+
+    def test_parallel_expiring_tokens_share_one_refresh(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        _mal.save_mal_auth({
+            "access_token": "old", "refresh_token": "refresh", "user_id": 1,
+            "client_id": "client", "expires_at": 0,
+        })
+        response = MagicMock(status_code=200)
+        response.json.return_value = {"access_token": "new", "expires_in": 3600}
+        barrier = threading.Barrier(3)
+
+        def token():
+            barrier.wait(timeout=3)
+            return _mal.get_valid_mal_token()
+
+        with patch.object(_mal.requests, "post", return_value=response) as post, ThreadPoolExecutor(3) as pool:
+            futures = [pool.submit(token) for _ in range(3)]
+            self.assertEqual([future.result(timeout=4) for future in futures], ["new"] * 3)
+        post.assert_called_once()
+
     def test_connection_checks_report_failure_and_do_not_rewrite_auth(self):
         from flask import Flask
         from anibase.web.api import tracking_routes

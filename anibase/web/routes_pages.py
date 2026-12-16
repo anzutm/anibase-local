@@ -93,7 +93,6 @@ from anibase.integrations.mal import (
     load_mal_auth,
     get_mal_user_full_profile,
     get_mal_user_animelist,
-    load_mal_animelist_cache,
     enrich_mal_list_with_local_library,
     format_mal_status_label,
     _list_local_season_folders,
@@ -2008,13 +2007,12 @@ def mal_profile_page():
 
     profile_data = get_mal_user_full_profile(force=force_refresh)
     user_info = profile_data.get("user") or {}
-    raw_animelist = get_mal_user_animelist(status=status_filter, force=force_refresh)
-    enriched_list = enrich_mal_list_with_local_library(raw_animelist)
+    list_result = get_mal_user_animelist(status=status_filter, force=force_refresh, with_status=True)
+    enriched_list = enrich_mal_list_with_local_library(list_result["items"])
 
-    is_stale = bool(profile_data.get("is_stale", False))
+    is_stale = bool(profile_data.get("is_stale") or list_result["error"])
     cached_at = profile_data.get("cached_at")
-    animelist_cache = load_mal_animelist_cache(status_filter) or {}
-    list_has_more = bool((animelist_cache.get("paging") or {}).get("next"))
+    list_has_more = bool((list_result["paging"] or {}).get("next"))
 
     current_session = get_mal_session()
     if current_session is None or (
@@ -2022,17 +2020,7 @@ def mal_profile_page():
     ):
         return redirect(url_for("mal_profile_page", status=status_filter))
 
-    stats = user_info.get("anime_statistics") or {}
-    expected_count_map = {
-        "watching": stats.get("num_items_watching", 0),
-        "plan_to_watch": stats.get("num_items_plan_to_watch", 0),
-        "completed": stats.get("num_items_completed", 0),
-        "on_hold": stats.get("num_items_on_hold", 0),
-        "dropped": stats.get("num_items_dropped", 0),
-        "all": stats.get("num_items", 0),
-    }
-    expected_count = expected_count_map.get(status_filter, 0) or 0
-    list_error = bool(is_stale and not enriched_list and expected_count > 0)
+    list_error = bool(list_result["error"] and not enriched_list)
     local_matched_count = sum(1 for item in enriched_list if item.get("in_library"))
 
     return render_template(

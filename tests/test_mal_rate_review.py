@@ -153,7 +153,7 @@ class MalRateReviewTests(unittest.TestCase):
 
         # Case 1: Final episode completed of a finished show
         with patch.object(main, "is_setup_complete", return_value=True), \
-             patch.object(main, "get_cached_anilist_info", return_value={"status": "FINISHED", "episodes": 12, "mal_id": 12345}), \
+             patch.object(main, "get_cached_metadata_only", return_value={"status": "FINISHED", "episodes": 12, "mal_id": 12345}), \
              patch.object(main, "get_episode_number", return_value=12):
             client = main.app.test_client()
             resp = client.post(
@@ -177,7 +177,7 @@ class MalRateReviewTests(unittest.TestCase):
 
         # Case 2: Intermediate episode should NOT be completed
         with patch.object(main, "is_setup_complete", return_value=True), \
-             patch.object(main, "get_cached_anilist_info", return_value={"status": "FINISHED", "episodes": 12, "mal_id": 12345}), \
+             patch.object(main, "get_cached_metadata_only", return_value={"status": "FINISHED", "episodes": 12, "mal_id": 12345}), \
              patch.object(main, "get_episode_number", return_value=5):
             client = main.app.test_client()
             resp = client.post(

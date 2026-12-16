@@ -1067,7 +1067,7 @@ class TenraiAdapterTests(unittest.TestCase):
                 main.requests.RequestException("AniList down")
             )
             fallback = [{"airingAt": 1, "media": {"title": {"english": "Fallback"}}}]
-            main.get_tenrai_airing_schedule = lambda: (fallback, None)
+            main.get_tenrai_airing_schedule = lambda **kwargs: (fallback, None)
 
             entries, error = main.get_airing_schedule()
 
@@ -1096,7 +1096,7 @@ class TenraiAdapterTests(unittest.TestCase):
                     }}}
 
             main.requests.post = lambda *_args, **_kwargs: EmptyResponse()
-            main.get_tenrai_airing_schedule = lambda: self.fail(
+            main.get_tenrai_airing_schedule = lambda **kwargs: self.fail(
                 "Tenrai must not replace a valid empty AniList schedule"
             )
 
