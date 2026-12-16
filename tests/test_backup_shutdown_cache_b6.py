@@ -3,6 +3,7 @@ import io
 import json
 import logging as py_logging
 import os
+import socket
 import tempfile
 import time
 import unittest
@@ -271,6 +272,23 @@ class RateLimitShutdownAndBindTests(_IsolatedB6Base):
             tray_ui.run_flask()
         self.assertTrue(tray_ui.flask_ready_event.is_set())
         self.assertIn("Address already in use", tray_ui.flask_startup_error or "")
+
+    def test_tray_startup_stops_when_werkzeug_cannot_bind(self):
+        import tray_ui
+        with socket.socket() as occupied:
+            occupied.bind(("127.0.0.1", 0))
+            occupied.listen()
+            port = occupied.getsockname()[1]
+            with patch.object(tray_ui, "APP_PORT", port), \
+                 patch.object(tray_ui, "get_bind_host", return_value="127.0.0.1"), \
+                 patch.object(tray_ui, "flask_ready_event", tray_ui.threading.Event()), \
+                 patch.object(tray_ui, "flask_startup_error", None), \
+                 patch.object(tray_ui, "start_scanner") as scanner, \
+                 patch.object(tray_ui, "fallback_log"), \
+                 patch.object(tray_ui, "show_startup_message") as message:
+                self.assertFalse(tray_ui.start_background_services())
+        scanner.assert_not_called()
+        self.assertIn(str(port), message.call_args.args[0])
 
 
 class EnospcFontsThumbnailsAndLoggingTests(_IsolatedB6Base):

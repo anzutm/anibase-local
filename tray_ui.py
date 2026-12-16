@@ -294,8 +294,12 @@ def run_flask():
         )
         flask_ready_event.set()
         flask_server.serve_forever()
-    except Exception as error:
-        flask_startup_error = str(error)
+    except (Exception, SystemExit) as error:
+        flask_startup_error = (
+            f"Could not bind the local server on port {APP_PORT}. Check whether another program is using it."
+            if isinstance(error, SystemExit)
+            else str(error) or type(error).__name__
+        )
         flask_ready_event.set()
         if callable(app_log):
             app_log(f"Flask server failed on port {APP_PORT}: {error}", "ERROR")
@@ -321,8 +325,9 @@ def shutdown_flask_server():
 
 
 def start_background_services():
-    global flask_thread, scanner_thread, sync_thread
+    global flask_thread, scanner_thread, sync_thread, flask_startup_error
 
+    flask_startup_error = None
     flask_ready_event.clear()
     flask_thread = threading.Thread(
         target=run_flask,
@@ -330,14 +335,11 @@ def start_background_services():
         daemon=True,
     )
     flask_thread.start()
-    flask_ready_event.wait(timeout=3.0)
+    if not flask_ready_event.wait(timeout=3.0):
+        flask_startup_error = f"The local server did not start on port {APP_PORT} within 3 seconds."
     if flask_startup_error:
-        if callable(app_log):
-            app_log(
-                f"Background server did not bind port {APP_PORT}: {flask_startup_error}",
-                "ERROR",
-            )
-        fallback_log(f"Background server did not bind port {APP_PORT}: {flask_startup_error}")
+        show_startup_message(flask_startup_error, error=True)
+        return False
 
     scanner_thread = threading.Thread(
         target=start_scanner,
@@ -352,7 +354,6 @@ def start_background_services():
         daemon=True,
     )
     sync_thread.start()
-
     start_auto_import_worker()
     log_startup_summary(
         mode="tray",
@@ -362,6 +363,22 @@ def start_background_services():
         periodic_sync_enabled=True,
         auto_import_worker_enabled=True,
     )
+    return True
+
+
+def show_startup_message(message, *, error=False):
+    fallback_log(message)
+    if os.name == "nt":
+        ctypes.windll.user32.MessageBoxW(None, message, "AniBase", 0x10 if error else 0x30)
+    elif sys.stderr is not None:
+        print(message, file=sys.stderr)
+
+
+def verify_windows_webview_renderer(gui_engine):
+    from webview.guilib import initialize
+
+    if initialize(gui_engine).renderer == "mshtml":
+        raise RuntimeError("Microsoft Edge WebView2 Runtime is required for the desktop window.")
 
 
 def get_icon_path():
@@ -1511,7 +1528,8 @@ def main():
             pass
 
         load_application_components()
-        start_background_services()
+        if not start_background_services():
+            return 1
 
         global tray_proc
         tray_proc = None
@@ -1573,6 +1591,8 @@ def main():
             configure_webview2_environment(storage_path)
 
             import webview
+            if os.name == "nt":
+                verify_windows_webview_renderer(gui_engine)
             create_desktop_window(APP_URL)
             icon_file = get_icon_path()
             if os.name != "nt":
@@ -1614,8 +1634,14 @@ def main():
             return 0
         except Exception as error:
             error_msg = str(error)
-            fallback_log(f"Desktop GUI launch failed: {error_msg}. Launching standalone app window mode.")
-            launch_app_window(APP_URL)
+            if os.name == "nt":
+                show_startup_message(
+                    f"The desktop window could not start. AniBase will open in your default browser.\n\n{error_msg}"
+                )
+                webbrowser.open(APP_URL)
+            else:
+                fallback_log(f"Desktop GUI launch failed: {error_msg}. Launching standalone app window mode.")
+                launch_app_window(APP_URL)
             if qt_thread and qt_thread.is_alive():
                 qt_thread.join()
             elif tray_proc and tray_proc.poll() is None:

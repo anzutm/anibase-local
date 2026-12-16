@@ -16,6 +16,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -51,6 +52,7 @@ FFMPEG_WIN_SHA256 = os.environ.get("ANIBASE_FFMPEG_WIN_SHA256", "").strip().lowe
 PROJECT_ROOT = base_build.PROJECT_ROOT
 CACHE_DIR = PROJECT_ROOT / ".cache" / "win_portable_build"
 RELEASES_DIR = base_build.RELEASES_DIR
+APP_VERSION_ASSIGNMENT = re.compile(r'^APP_VERSION\s*=\s*"([^"\r\n]+)"[ \t]*$', re.MULTILINE)
 
 
 def verify_file_sha256(file_path: Path, expected_sha256: str, label: str = "") -> str:
@@ -722,6 +724,19 @@ def validate_windows_release_zip(zip_path: Path) -> None:
         if "site-packages" not in pth_text or "import site" not in pth_text:
             raise RuntimeError("Windows release ZIP python*._pth is missing site-packages or import site.")
 
+        release_root = exe_entry.filename.rpartition("/")[0]
+        prefix = f"{base_build.APP_NAME} "
+        if not release_root.startswith(prefix):
+            raise RuntimeError("Windows release ZIP is missing its versioned root folder.")
+        release_version = release_root[len(prefix):].removeprefix("v").removeprefix("V")
+        try:
+            constants = zf.read(f"{release_root}/anibase/constants.py").decode("utf-8")
+        except KeyError as error:
+            raise RuntimeError("Windows release ZIP is missing anibase/constants.py.") from error
+        versions = APP_VERSION_ASSIGNMENT.findall(constants)
+        if versions != [release_version]:
+            raise RuntimeError(f"Windows package runtime version {versions!r} does not match {release_version}.")
+
 
 def build_windows_portable(version: str, refresh_wheels: bool = False) -> Path:
     normalized_ver = base_build.normalize_version(version)
@@ -767,7 +782,7 @@ def build_windows_portable(version: str, refresh_wheels: bool = False) -> Path:
     out_zip = RELEASES_DIR / f"{base_build.APP_NAME}-{normalized_ver}-win64.zip"
 
     _ignore_bytecode = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo")
-    with tempfile.TemporaryDirectory(prefix="anibase-win-portable-") as tmp_root:
+    with tempfile.TemporaryDirectory(prefix=".anibase-win-portable-", dir=RELEASES_DIR) as tmp_root:
         stage_dir = Path(tmp_root) / f"{base_build.APP_NAME} {normalized_ver}"
         stage_dir.mkdir(parents=True, exist_ok=True)
 
@@ -782,6 +797,16 @@ def build_windows_portable(version: str, refresh_wheels: bool = False) -> Path:
 
         for pkg in base_build.SOURCE_RELEASE_PACKAGES:
             shutil.copytree(PROJECT_ROOT / pkg, stage_dir / pkg, ignore=_ignore_bytecode)
+
+        constants_path = stage_dir / "anibase" / "constants.py"
+        runtime_version = normalized_ver[1:]
+        constants, replacements = APP_VERSION_ASSIGNMENT.subn(
+            lambda _match: f"APP_VERSION = {json.dumps(runtime_version, ensure_ascii=False)}",
+            constants_path.read_text(encoding="utf-8"),
+        )
+        if replacements != 1:
+            raise RuntimeError("Expected exactly one APP_VERSION assignment in anibase/constants.py.")
+        constants_path.write_text(constants, encoding="utf-8")
 
         # 2. Unpack Windows Embeddable Python safely (anti Zip-Slip & symlink)
         py_dir = stage_dir / "python"
@@ -812,23 +837,24 @@ def build_windows_portable(version: str, refresh_wheels: bool = False) -> Path:
             "=====================================================\r\n\r\n"
             "No Python or FFmpeg installation required.\r\n"
             "1. Extract the full contents of this ZIP archive to any folder.\r\n"
-            "2. Double-click 'AniBase.exe' to launch AniBase.\r\n",
+            "2. Double-click 'AniBase.exe' to launch AniBase.\r\n"
+            "The desktop window uses Microsoft Edge WebView2 Runtime. If WebView2 is "
+            "unavailable, AniBase opens in your default web browser.\r\n",
             encoding="utf-8",
         )
 
         # 6. Validate assets, pack ZIP, and validate final archive
         base_build.validate_packaged_assets(stage_dir, executable=False)
-        if out_zip.exists():
-            out_zip.unlink()
-
         print(f"Packing Windows Portable ZIP: {out_zip.name}...")
-        with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        candidate_zip = Path(tmp_root) / out_zip.name
+        with zipfile.ZipFile(candidate_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
             for item in sorted(stage_dir.rglob("*")):
                 if item.is_file():
                     arcname = item.relative_to(stage_dir.parent).as_posix()
                     zf.write(item, arcname)
 
-    validate_windows_release_zip(out_zip)
+        validate_windows_release_zip(candidate_zip)
+        candidate_zip.replace(out_zip)
     base_build.write_release_sha256_manifest(out_zip)
     size_mb = out_zip.stat().st_size / (1024 * 1024)
     print(f"Windows Portable Release complete: {out_zip} ({size_mb:.1f} MB)")

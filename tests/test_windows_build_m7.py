@@ -165,6 +165,7 @@ class TestWindowsBuildM7(unittest.TestCase):
             zf.writestr("AniBase v1.6.0/AniBase.exe", b"MZ-valid-pe")
             zf.writestr("AniBase v1.6.0/tray_ui.py", b"print('tray')")
             zf.writestr("AniBase v1.6.0/main.py", b"print('main')")
+            zf.writestr("AniBase v1.6.0/anibase/constants.py", 'APP_VERSION = "1.6.0"\n')
             zf.writestr("AniBase v1.6.0/python/pythonw.exe", b"MZ-pyw")
             zf.writestr("AniBase v1.6.0/python/python312._pth", b"python312.zip\r\n.\r\n..\r\nLib\\site-packages\r\nimport site\r\n")
             zf.writestr("AniBase v1.6.0/tools/ffmpeg.exe", b"MZ-ff")
@@ -177,6 +178,14 @@ class TestWindowsBuildM7(unittest.TestCase):
         self.assertEqual(_updater.verify_archive_sha256(good_zip, expected_hash), expected_hash)
         extracted = _updater.safe_extract_update_zip(str(good_zip), str(self.root / "win_stage"), is_windows=True)
         self.assertTrue((extracted / "AniBase.exe").is_file())
+
+        mismatched_zip = self.root / "mismatched.zip"
+        with zipfile.ZipFile(good_zip) as source, zipfile.ZipFile(mismatched_zip, "w") as target:
+            for name in source.namelist():
+                payload = b'APP_VERSION = "2.0.0"\n' if name.endswith("/constants.py") else source.read(name)
+                target.writestr(name, payload)
+        with self.assertRaisesRegex(RuntimeError, "runtime version"):
+            build_windows.validate_windows_release_zip(mismatched_zip)
 
         # Missing FFMPEG_LICENSE.txt fails
         no_lic = self.root / "no_lic.zip"

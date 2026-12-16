@@ -677,6 +677,15 @@ class LinuxDesktopShellCompatibilityTests(unittest.TestCase):
              patch.dict("os.environ", {}, clear=True):
             self.assertEqual(desktop_shell.get_desktop_gui_engine(), "edgechromium")
 
+    def test_windows_desktop_rejects_mshtml_renderer(self):
+        import tray_ui
+        with patch("webview.guilib.initialize") as initialize:
+            initialize.return_value.renderer = "mshtml"
+            with self.assertRaisesRegex(RuntimeError, "WebView2 Runtime"):
+                tray_ui.verify_windows_webview_renderer("edgechromium")
+            initialize.return_value.renderer = "edgechromium"
+            tray_ui.verify_windows_webview_renderer("edgechromium")
+
     def test_get_desktop_gui_engine_override(self):
         with patch.dict("os.environ", {"ANIBASE_WEBVIEW_GUI": "gtk"}):
             self.assertEqual(desktop_shell.get_desktop_gui_engine(), "gtk")
