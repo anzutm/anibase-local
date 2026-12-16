@@ -1,6 +1,6 @@
 # M14 · Rencana eksekusi elevasi AniBase v2
 
-**Status** · Usulan implementasi untuk [audit M13](m13-v2-elevation-audit.md) di `public` revisi `b4a1873`. Seluruh surface di `AGENTS.md` §5 berstatus locked. Pengguna menyetujui Batch 01–14 dan opsi O1–O6. Batch 01–03 sudah diterapkan. Batch lanjutan dan opsi mengikuti permintaan tahap berikutnya.
+**Status** · Batch 01–03 sudah diterapkan dan dipertahankan. Pengguna membatalkan Batch 04–14 dan opsi O1–O6 setelah meninjau Home. Rencana yang dibatalkan disimpan sebagai arsip dan persetujuan sebelumnya dicabut. Rujukan awal ada di [audit M13](m13-v2-elevation-audit.md).
 
 ## Urutan dan batas perubahan
 
@@ -72,7 +72,7 @@ Nomor menentukan urutan yang disarankan. Prasyarat menentukan kapan sebuah batch
 - Fixture HTTP Chromium meliputi Ctrl+K, Tab, Escape, buka ulang, respons terlambat, pemilihan hasil, satu request ketika tombol simpan diklik dua kali, payload Anime dan Movie, serta Schedule kosong, tidak tersedia dan data lama. Simpan Match Folder memakai respons kegagalan terkontrol untuk memeriksa pemulihan UI. Koneksi AniList langsung dan tampilan native desktop belum diperiksa.
 - Pemulihan mencakup CSS overlay, script Spotlight dan Schedule, pemuatan ulang script Match Folder, entri aset build dan versi referensi template.
 
-## Fase II · Halaman utama
+## Fase II · Halaman utama (arsip, dibatalkan)
 
 ### Batch 04 · Home hero dan Resume
 
@@ -124,7 +124,7 @@ Nomor menentukan urutan yang disarankan. Prasyarat menentukan kapan sebuah batch
 
 **Lulus bila** playback tidak dimulai ulang karena animasi, satu sumber audio aktif, subtitle terbaca, waktu dan volume sesuai, satu perubahan status per aksi. Jalankan `tests.test_shortcuts`, `tests.test_movie_player`, `tests.test_seek_preview`, `tests.test_watch_history`, `tests.test_discord_presence` dan `tests.test_mal_rate_review`. Pulihkan 08B langsung jika handoff gagal.
 
-## Fase III · Penemuan dan profil
+## Fase III · Penemuan dan profil (arsip, dibatalkan)
 
 ### Batch 09 · External Anime dan Schedule
 
@@ -155,7 +155,7 @@ Nomor menentukan urutan yang disarankan. Prasyarat menentukan kapan sebuah batch
 
 **Lulus bila** setiap kategori dapat dikenali tanpa warna, jumlah akhir sesuai data dan klik ganda tidak menambah dua episode selama pending. Jalankan `tests.test_mal_profile`, `tests.test_mal_scrobble` dan `tests.test_mal_rate_review`.
 
-## Fase IV · Utilitas dan penyelesaian
+## Fase IV · Utilitas dan penyelesaian (arsip, dibatalkan)
 
 ### Batch 12 · Settings, integrasi dan backup
 
@@ -224,7 +224,7 @@ Target berikut adalah kriteria usulan untuk implementasi. Gunakan perangkat GPU 
 
 Untuk tiap batch isi catatan dengan revisi awal/akhir, ID M13, file berubah, lingkungan, tangkapan sebelum/sesudah, hasil tes dan skip, temuan visual, frame terlewat, langkah pemulihan dan keputusan pengguna. Jika pemeriksaan belum tersedia, laporkan perangkat atau keadaan yang belum tercakup secara spesifik.
 
-## Opsional (Butuh Persetujuan)
+## Opsi O1–O6 (arsip, dibatalkan)
 
 Eksperimen berikut berada di luar Batch 01–14. Lihat konsep dan file lengkap di [M13](m13-v2-elevation-audit.md#opsional-butuh-persetujuan). Tiap opsi berdiri sendiri dan dapat dibatalkan dengan mengembalikan commit eksperimennya.
 
