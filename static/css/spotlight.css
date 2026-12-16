@@ -8,24 +8,30 @@
     align-items: flex-start;
     justify-content: center;
     padding: clamp(44px, 11vh, 112px) 16px 24px;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.2s ease, visibility 0.2s ease;
     pointer-events: none;
 }
 
+.spotlight-overlay[hidden] {
+    display: none;
+}
+
 .spotlight-overlay.is-open {
-    opacity: 1;
-    visibility: visible;
     pointer-events: auto;
 }
 
 .spotlight-backdrop {
     position: absolute;
     inset: 0;
+    opacity: 0;
+    transition: opacity 130ms cubic-bezier(.4, 0, 1, 1);
     background: var(--v2-modal-backdrop, color-mix(in srgb, var(--v2-canvas) 56%, transparent));
     backdrop-filter: var(--v2-modal-backdrop-blur, blur(6px));
     -webkit-backdrop-filter: var(--v2-modal-backdrop-blur, blur(6px));
+}
+
+.spotlight-overlay.is-open .spotlight-backdrop {
+    opacity: 1;
+    transition-duration: 160ms;
 }
 
 /* Modal Shell — unified with Metadata Match Command Palette */
@@ -47,12 +53,15 @@
         0 8px 24px rgba(0, 0, 0, 0.45),
         inset 0 1px 0 rgba(255, 255, 255, 0.12));
     color: var(--v2-ink);
-    transform: translate3d(0, 10px, 0) scale(0.98);
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translate3d(0, 8px, 0) scale(.985);
+    opacity: 0;
+    transition: transform 130ms cubic-bezier(.4, 0, 1, 1), opacity 130ms ease;
 }
 
 .spotlight-overlay.is-open .spotlight-modal {
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: none;
+    opacity: 1;
+    transition: transform 220ms cubic-bezier(.16, 1, .3, 1), opacity 160ms ease;
 }
 
 /* 1. Seamless Borderless Search Bar */
@@ -243,7 +252,9 @@
 }
 
 .spotlight-item.is-selected {
-    background: color-mix(in srgb, var(--v2-accent-soft) 52%, rgba(255, 255, 255, 0.04));
+    background: var(--v2-accent-soft);
+    outline: 1px solid var(--v2-accent-bright);
+    outline-offset: -1px;
 }
 
 .spotlight-item.is-selected::before {
@@ -570,4 +581,38 @@
     .search-box-shortcut {
         display: none;
     }
+}
+
+.spotlight-skeleton {
+    width: min(220px, 70%);
+    height: 10px;
+    border-radius: 5px;
+    background: var(--v2-glass-border);
+}
+
+.spotlight-empty-text[data-kind="error"] {
+    color: var(--v2-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spotlight-overlay :is(.spotlight-modal, .spotlight-backdrop),
+    .spotlight-overlay.is-open :is(.spotlight-modal, .spotlight-backdrop) {
+        transition: none;
+        transform: none;
+    }
+}
+
+.spotlight-toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 100000;
+    max-width: calc(100vw - 48px);
+    padding: 12px 18px;
+    border: 1px solid var(--v2-modal-border);
+    border-radius: 10px;
+    background: var(--v2-surface);
+    color: var(--v2-ink);
+    box-shadow: var(--v2-modal-shadow);
+    font-size: .9rem;
 }

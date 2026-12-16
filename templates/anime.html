@@ -65,13 +65,13 @@
     <link rel="preload" as="image" href="{{ (anime_info.banner or anime_info.poster) if anime_info else url_for('banner', anime_name=anime_name) }}" fetchpriority="high">
     {% endif %}
     <link rel="expect" href="#v2RenderReady" blocking="render">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='25') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/topbar.css', v='30') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='26') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/topbar.css', v='31') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/anime-redesign.css', v='142') }}">
     {% if is_movie %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/movie-detail.css', v='40') }}">
     {% endif %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/spotlight.css', v='10') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/spotlight.css', v='11') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/global-mini-player.css', v='8') }}">
 </head>
 
@@ -1752,238 +1752,12 @@ document.addEventListener('click', async function(event) {
 </script>
 <script
     id="metadataMatchScript"
+    src="{{ url_for('static', filename='js/metadata-match.js', v='1') }}"
     data-anime-name="{{ anime_name|e }}"
     data-season-name="{{ selected_season|default('', true)|e }}"
     data-media-type="{{ 'movie' if is_movie else 'anime' }}"
     data-movie-filename="{{ episodes[0].file|e if is_movie and episodes else '' }}"
->
-window.initializeMetadataMatch = function initializeMetadataMatch() {
-    const modal = document.getElementById('metadataMatchModal');
-    const form = document.getElementById('metadataSearchForm');
-    const input = document.getElementById('metadataSearchInput');
-    const results = document.getElementById('metadataSearchResults');
-    const status = document.getElementById('metadataMatchStatus');
-    const automaticButton = document.getElementById('metadataAutoMatchBtn');
-    const scriptElement = document.getElementById('metadataMatchScript');
-    const animeName = scriptElement?.dataset.animeName || '';
-    const seasonName = scriptElement?.dataset.seasonName || '';
-    const mediaType = scriptElement?.dataset.mediaType || 'anime';
-    const movieFilename = scriptElement?.dataset.movieFilename || '';
-    let requestSequence = 0;
-
-    if (!modal || !form || !input || !results || !status) return;
-
-    function setStatus(message, kind = '') {
-        status.textContent = message;
-        status.dataset.kind = kind;
-    }
-
-    function actionHeaders() {
-        const headers = { 'Content-Type': 'application/json' };
-        if (window.ANIBASE_ACTION_TOKEN) {
-            headers['X-AniBase-Action-Token'] = window.ANIBASE_ACTION_TOKEN;
-        }
-        return headers;
-    }
-
-    function closeModal() {
-        modal.hidden = true;
-        document.body.classList.remove('metadata-modal-open');
-    }
-
-    async function openModal() {
-        modal.hidden = false;
-        document.body.classList.add('metadata-modal-open');
-        input.focus();
-        if (!results.children.length) {
-            await searchAniList();
-        }
-    }
-
-    function addText(element, text) {
-        if (text !== null && text !== undefined && text !== '') {
-            element.textContent = String(text);
-        }
-    }
-
-    function renderResults(items) {
-        results.replaceChildren();
-        if (!items.length) {
-            const empty = document.createElement('div');
-            empty.className = 'metadata-results-empty';
-            empty.textContent = 'No matching anime found. Try another title or its romaji name.';
-            results.appendChild(empty);
-            return;
-        }
-
-        items.forEach((item) => {
-            const card = document.createElement('article');
-            card.className = 'metadata-result-card';
-
-            const poster = document.createElement('div');
-            poster.className = 'metadata-result-poster';
-            if (item.poster) {
-                const image = document.createElement('img');
-                image.src = item.poster;
-                image.alt = '';
-                image.loading = 'lazy';
-                poster.appendChild(image);
-            } else {
-                poster.textContent = 'No image';
-            }
-
-            const copy = document.createElement('div');
-            copy.className = 'metadata-result-copy';
-            const title = document.createElement('h3');
-            addText(title, item.title || item.romaji_title || 'Untitled');
-            copy.appendChild(title);
-
-            if (item.romaji_title && item.romaji_title !== item.title) {
-                const alternate = document.createElement('p');
-                addText(alternate, item.romaji_title);
-                copy.appendChild(alternate);
-            }
-
-            const facts = document.createElement('div');
-            facts.className = 'metadata-result-facts';
-            [item.format, item.year, item.season, item.episodes ? `${item.episodes} eps` : null]
-                .filter(Boolean)
-                .forEach((fact) => {
-                    const chip = document.createElement('span');
-                    addText(chip, fact);
-                    facts.appendChild(chip);
-                });
-            copy.appendChild(facts);
-
-            const select = document.createElement('button');
-            select.type = 'button';
-            select.className = 'metadata-result-select';
-            select.dataset.provider = item.provider || 'anilist';
-            select.dataset.anilistId = item.anilist_id || '';
-            select.dataset.malId = item.mal_id || '';
-            select.dataset.title = item.title || item.romaji_title || '';
-            select.textContent = 'Use match';
-
-            card.append(poster, copy, select);
-            results.appendChild(card);
-        });
-    }
-
-    async function searchAniList() {
-        const query = input.value.trim();
-        if (query.length < 2) {
-            setStatus('Enter at least two characters.', 'error');
-            return;
-        }
-
-        const sequence = ++requestSequence;
-        form.classList.add('is-busy');
-        setStatus('Searching metadata...', 'loading');
-        try {
-            const movieFilter = mediaType === 'movie' ? '&media_type=movie' : '';
-            const response = await fetch(`/api/anilist/search?q=${encodeURIComponent(query)}${movieFilter}`);
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok || !data.ok) {
-                throw new Error(data.message || 'Metadata search failed.');
-            }
-            if (sequence !== requestSequence) return;
-            renderResults(Array.isArray(data.results) ? data.results : []);
-            setStatus(`${data.results.length} result${data.results.length === 1 ? '' : 's'} found.`, 'success');
-        } catch (error) {
-            if (sequence !== requestSequence) return;
-            results.replaceChildren();
-            setStatus(error.message || 'Unable to search metadata.', 'error');
-        } finally {
-            if (sequence === requestSequence) form.classList.remove('is-busy');
-        }
-    }
-
-    async function saveMatch(button) {
-        const provider = button.dataset.provider || 'anilist';
-        const providerId = Number(provider === 'tenrai' ? button.dataset.malId : button.dataset.anilistId);
-        if (!Number.isInteger(providerId) || providerId <= 0) return;
-
-        results.querySelectorAll('button').forEach((item) => { item.disabled = true; });
-        setStatus(`Loading metadata for ${button.dataset.title || 'selected title'}...`, 'loading');
-        try {
-            const response = await fetch('/api/anime/metadata-match', {
-                method: 'POST',
-                headers: actionHeaders(),
-                body: JSON.stringify({
-                    anime_name: animeName,
-                    ...(seasonName ? { season_name: seasonName } : {}),
-                    ...(mediaType === 'movie' ? { media_type: 'movie', movie_filename: movieFilename } : {}),
-                    provider,
-                    ...(provider === 'tenrai' ? { mal_id: providerId } : { anilist_id: providerId })
-                })
-            });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok || !data.ok) {
-                throw new Error(data.message || 'Could not save this match.');
-            }
-            setStatus('Match saved. Refreshing the page...', 'success');
-            window.location.reload();
-        } catch (error) {
-            results.querySelectorAll('button').forEach((item) => { item.disabled = false; });
-            setStatus(error.message || 'Could not save this match.', 'error');
-        }
-    }
-
-    document.querySelectorAll('[data-metadata-match-open]').forEach((button) => {
-        button.addEventListener('click', openModal);
-    });
-    document.querySelectorAll('[data-metadata-match-close]').forEach((button) => {
-        button.addEventListener('click', closeModal);
-    });
-    form.addEventListener('submit', (event) => {
-        event.preventDefault();
-        searchAniList();
-    });
-    results.addEventListener('click', (event) => {
-        const target = event.target instanceof Element
-            ? event.target.closest('.metadata-result-select')
-            : null;
-        if (target) saveMatch(target);
-    });
-
-    if (automaticButton) {
-        automaticButton.addEventListener('click', async () => {
-            if (!confirm('Remove the manual match and return to folder-name matching?')) return;
-            automaticButton.disabled = true;
-            setStatus('Restoring automatic matching...', 'loading');
-            try {
-                const response = await fetch('/api/anime/metadata-match', {
-                    method: 'POST',
-                    headers: actionHeaders(),
-                    body: JSON.stringify({
-                        anime_name: animeName,
-                        ...(seasonName ? { season_name: seasonName } : {}),
-                        ...(mediaType === 'movie' ? { media_type: 'movie', movie_filename: movieFilename } : {}),
-                        automatic: true
-                    })
-                });
-                const data = await response.json().catch(() => ({}));
-                if (!response.ok || !data.ok) {
-                    throw new Error(data.message || 'Could not restore automatic matching.');
-                }
-                window.location.reload();
-            } catch (error) {
-                automaticButton.disabled = false;
-                setStatus(error.message || 'Could not restore automatic matching.', 'error');
-            }
-        });
-    }
-
-    if (window._anibaseMetadataMatchKeydown) {
-        document.removeEventListener('keydown', window._anibaseMetadataMatchKeydown);
-    }
-    window._anibaseMetadataMatchKeydown = (event) => {
-        if (event.key === 'Escape' && !modal.hidden) closeModal();
-    };
-    document.addEventListener('keydown', window._anibaseMetadataMatchKeydown);
-};
-window.initializeMetadataMatch();
-</script>
+></script>
 <script>
 (function() {
     function initDetailTabs() {
@@ -2029,11 +1803,11 @@ window.initializeMetadataMatch();
     }
 })();
 </script>
-<script src="{{ url_for('static', filename='js/topbar-notifications.js', v='8') }}"></script>
+<script src="{{ url_for('static', filename='js/topbar-notifications.js', v='9') }}"></script>
 <script src="{{ url_for('static', filename='js/episode-thumbnails.js', v='2') }}"></script>
 <script src="{{ url_for('static', filename='js/anime-hero-motion.js', v='29') }}"></script>
 {% include "_spotlight.html" %}
-<script src="{{ url_for('static', filename='js/spotlight.js', v='7') }}"></script>
+<script src="{{ url_for('static', filename='js/spotlight.js', v='8') }}"></script>
 {% include "_global_mini_player.html" %}
 <script src="{{ url_for('static', filename='js/global-mini-player.js', v='5') }}"></script>
 <script src="{{ url_for('static', filename='js/desktop-shell.js', v='2') }}"></script>

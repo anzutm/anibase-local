@@ -15,6 +15,9 @@
                 placeholder="Search anime, movies, genres, or commands..."
                 autocomplete="off"
                 spellcheck="false"
+                role="combobox"
+                aria-label="Search library"
+                aria-expanded="true"
                 aria-autocomplete="list"
                 aria-controls="spotlightResults"
             >
@@ -29,6 +32,8 @@
                 <p class="spotlight-empty-text" id="spotlightEmptyText">Type to search your local library...</p>
             </div>
         </div>
+
+        <span class="sr-only" id="spotlightStatus" role="status"></span>
 
         <div class="spotlight-footer">
             <div class="spotlight-footer-hints">

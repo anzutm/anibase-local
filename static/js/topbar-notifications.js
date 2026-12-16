@@ -44,6 +44,12 @@
         bell.dataset.notifBound = 'true';
 
         let alertsLoaded = false;
+        let loadingAlerts = false;
+        let stale = false;
+        let badgeLabel = '';
+        let badgeAnimation = null;
+        let alertRows = [];
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
         let alerts = [];
         let serverNowMs = Date.now();
         let loadedAtMs = Date.now();
@@ -94,39 +100,50 @@
 
         function syncScheduleBadge(relevantCount) {
             const count = Math.max(0, Number(relevantCount) || 0);
-            if (count <= 0) {
-                badge.hidden = true;
-                badge.textContent = '';
-            } else {
-                badge.hidden = false;
-                badge.textContent = count > 9 ? '9+' : String(count);
+            const label = count <= 0 ? '' : count > 9 ? '9+' : String(count);
+            if (badgeLabel === label) return;
+            badgeLabel = label;
+            badge.hidden = !label;
+            badge.textContent = label;
+            badgeAnimation?.cancel();
+            if (label && !reducedMotion.matches) {
+                badgeAnimation = badge.animate(
+                    [{ opacity: .65, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }],
+                    { duration: 120, easing: 'cubic-bezier(.2,0,0,1)' }
+                );
             }
+        }
+
+        function updateCountdowns() {
+            const nowMs = getAlertsNowMs();
+            let airing = 0;
+            let upcoming = 0;
+            let relevant = 0;
+            alertRows.forEach(({ item, node, countdown }) => {
+                const state = getAlertState(item, nowMs);
+                if (state.mode === 'live') airing++;
+                if (state.mode === 'upcoming') upcoming++;
+                if (state.badgeRelevant) relevant++;
+                node.className = `notification-item is-${state.mode}`;
+                countdown.className = `notification-item-countdown is-${state.mode}`;
+                if (countdown.textContent !== state.label) countdown.textContent = state.label;
+            });
+            syncScheduleBadge(relevant);
+            const text = `${airing} airing · ${upcoming} upcoming${stale ? ' · Refresh failed' : ''}`;
+            if (summary.textContent !== text) summary.textContent = text;
         }
 
         function renderAlerts() {
             if (!list || !summary) return;
-            const nowMs = getAlertsNowMs();
-            let airingNow = 0;
-            let upcoming = 0;
-            let badgeRelevant = 0;
-
-            list.innerHTML = '';
-
+            list.replaceChildren();
+            alertRows = [];
             if (!alerts.length) {
-                syncScheduleBadge(0);
-                summary.textContent = '0 airing · 0 upcoming';
                 list.innerHTML = '<div class="notification-empty">No schedule alerts for the rest of today.</div>';
-                return;
             }
 
             alerts.forEach(item => {
-                const state = getAlertState(item, nowMs);
-                if (state.mode === 'live') airingNow++;
-                if (state.mode === 'upcoming') upcoming++;
-                if (state.badgeRelevant) badgeRelevant++;
-
                 const node = document.createElement(item.detail_url ? 'a' : 'div');
-                node.className = `notification-item is-${state.mode}`;
+                node.className = 'notification-item';
                 if (item.detail_url) {
                     node.href = item.detail_url;
                 }
@@ -182,40 +199,48 @@
                 body.append(title, metaLine);
 
                 const countdown = document.createElement('span');
-                countdown.className = `notification-item-countdown is-${state.mode}`;
-                countdown.textContent = state.label;
-
                 node.append(image, body, countdown);
                 list.appendChild(node);
+                alertRows.push({ item, node, countdown });
             });
-
-            syncScheduleBadge(badgeRelevant);
-            summary.textContent = `${airingNow} airing · ${upcoming} upcoming`;
+            updateCountdowns();
         }
 
         async function loadAlerts() {
-            if (alertsLoaded || !bell.dataset.alertsUrl) return;
+            if (loadingAlerts || (alertsLoaded && !stale && Date.now() - loadedAtMs < 60000) ||
+                !bell.dataset.alertsUrl) return;
+            loadingAlerts = true;
 
             try {
                 const response = await fetch(bell.dataset.alertsUrl, { headers: { 'Accept': 'application/json' } });
                 const data = await response.json();
-
-                alertsLoaded = true;
-                alerts = Array.isArray(data.items) ? data.items : [];
-                serverNowMs = data.now_iso ? Date.parse(data.now_iso) : Date.now();
-                loadedAtMs = Date.now();
-
-                if (!response.ok || data.ok === false) {
-                    if (summary) summary.textContent = 'Schedule unavailable';
-                    if (list) list.innerHTML = '<div class="notification-empty">Schedule alerts are unavailable right now.</div>';
-                    return;
+                if (!response.ok || data.ok === false || !Array.isArray(data.items)) {
+                    throw new Error('Schedule unavailable');
                 }
-
-                renderAlerts();
-            } catch (error) {
+                const parsedNow = Date.parse(data.now_iso);
+                const now = Date.now();
+                const previousLink = list.contains(document.activeElement) ? document.activeElement.href : null;
+                const sameItems = alertsLoaded && JSON.stringify(alerts) === JSON.stringify(data.items);
                 alertsLoaded = true;
-                if (summary) summary.textContent = 'Schedule unavailable';
-                if (list) list.innerHTML = '<div class="notification-empty">Schedule alerts are unavailable right now.</div>';
+                stale = false;
+                alerts = data.items;
+                serverNowMs = Number.isFinite(parsedNow) ? parsedNow : now;
+                loadedAtMs = now;
+                if (sameItems) updateCountdowns();
+                else renderAlerts();
+                if (previousLink && !sameItems) {
+                    const nextLink = alertRows.find(({ node }) => node.href === previousLink)?.node;
+                    (nextLink || bell).focus({ preventScroll: true });
+                }
+            } catch (_) {
+                stale = true;
+                if (alertsLoaded) updateCountdowns();
+                else {
+                    summary.textContent = 'Schedule unavailable';
+                    list.innerHTML = '<div class="notification-empty">Schedule alerts are unavailable right now.</div>';
+                }
+            } finally {
+                loadingAlerts = false;
             }
         }
 
@@ -245,13 +270,15 @@
 
         document.addEventListener('click', closePanel);
         document.addEventListener('keydown', function(event) {
-            if (event.key === 'Escape') closePanel();
+            if (event.key !== 'Escape' || panel.hidden) return;
+            if (panel.contains(document.activeElement)) bell.focus({ preventScroll: true });
+            closePanel();
         });
 
         loadAlerts();
 
         window.setInterval(function() {
-            if (alertsLoaded) renderAlerts();
+            if (alertsLoaded) updateCountdowns();
         }, 60000);
     }
 

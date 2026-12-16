@@ -4,7 +4,6 @@
         class="home-micro-icon"
         id="notificationBell"
         aria-label="Notifications"
-        aria-haspopup="true"
         aria-expanded="false"
         aria-controls="scheduleNotificationPanel"
         title="Notifications"
@@ -29,7 +28,7 @@
                 <div class="notification-empty">Loading schedule...</div>
             </div>
             <div class="notification-panel-footer">
-                <span class="notification-footer-status" id="notificationSummary">Loading schedule...</span>
+                <span class="notification-footer-status" id="notificationSummary" role="status">Loading schedule...</span>
                 <a href="{{ url_for('schedule') }}" class="notif-footer-action">View schedule &rarr;</a>
             </div>
         </div>

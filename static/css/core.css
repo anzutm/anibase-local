@@ -867,7 +867,8 @@ body.metadata-modal-open {
     background: var(--v2-modal-backdrop);
     backdrop-filter: var(--v2-modal-backdrop-blur);
     -webkit-backdrop-filter: var(--v2-modal-backdrop-blur);
-    animation: v2ModalBackdropIn 220ms ease;
+    opacity: 0;
+    transition: opacity 130ms ease;
 }
 
 .metadata-match-dialog {
@@ -885,22 +886,35 @@ body.metadata-modal-open {
     -webkit-backdrop-filter: var(--v2-modal-blur);
     box-shadow: var(--v2-modal-shadow);
     color: var(--v2-ink);
-    animation: v2ModalDialogIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(.985);
+    transition: opacity 130ms ease, transform 130ms cubic-bezier(.4, 0, 1, 1);
 }
 
-@keyframes v2ModalBackdropIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+.metadata-match-modal.is-open .metadata-match-backdrop {
+    opacity: 1;
+    transition-duration: 160ms;
 }
 
-@keyframes v2ModalDialogIn {
-    from {
-        opacity: 0;
-        transform: translate3d(0, 10px, 0) scale(0.98);
-    }
-    to {
-        opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1);
+.metadata-match-modal.is-open .metadata-match-dialog {
+    opacity: 1;
+    transform: none;
+    transition: opacity 160ms ease, transform 220ms cubic-bezier(.16, 1, .3, 1);
+}
+
+.metadata-search-skeleton {
+    width: min(220px, 70%);
+    height: 10px;
+    margin: 20px 0;
+    border-radius: 5px;
+    background: var(--v2-glass-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .metadata-match-modal :is(.metadata-match-backdrop, .metadata-match-dialog),
+    .metadata-match-modal.is-open :is(.metadata-match-backdrop, .metadata-match-dialog) {
+        transition: none;
+        transform: none;
     }
 }
 
@@ -1096,7 +1110,7 @@ body.metadata-modal-open {
 
 .metadata-result-card {
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr) auto;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
     gap: 14px;
     align-items: center;
     padding: 14px 20px;
@@ -1118,12 +1132,13 @@ body.metadata-modal-open {
 .metadata-result-poster {
     display: grid;
     place-items: center;
-    width: 48px;
-    height: 68px;
+    width: 40px;
+    aspect-ratio: 2 / 3;
+    contain: layout paint;
     overflow: hidden;
     border-radius: 8px;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--v2-surface);
     color: var(--v2-muted);
     font-size: 9.5px;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.40);
@@ -1133,6 +1148,8 @@ body.metadata-modal-open {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    font-size: 0;
+    color: transparent;
     transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -1219,7 +1236,8 @@ body.metadata-modal-open {
 
 .metadata-search-form.is-busy button,
 .metadata-result-select:disabled,
-.metadata-auto-match-btn:disabled {
+.metadata-auto-match-btn:disabled,
+.metadata-match-dialog button[aria-disabled="true"] {
     cursor: wait;
     opacity: 0.55;
 }
@@ -1261,7 +1279,7 @@ body.metadata-modal-open {
 }
 
 .metadata-match-status[data-kind="success"] {
-    color: rgba(244, 244, 245, 0.56);
+    color: var(--v2-muted);
 }
 
 .metadata-match-status[data-kind="loading"] {

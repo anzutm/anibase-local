@@ -8,7 +8,14 @@
 
     let isOpen = false;
     let isInitialized = false;
-    let currentQuery = '';
+    let previousFocus = null;
+    let restoringFocus = false;
+    let refreshingLibrary = false;
+    let previousOverflow = '';
+    let closeTimer = null;
+    let loadingTimer = null;
+    let status = null;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let selectedIndex = 0;
     let visibleItems = [];
     let debounceTimer = null;
@@ -34,6 +41,7 @@
         resultsContainer = document.getElementById('spotlightResults');
         clearBtn = document.getElementById('spotlightClearBtn');
         escBtn = document.getElementById('spotlightEscBtn');
+        status = document.getElementById('spotlightStatus');
 
         const backdrop = document.getElementById('spotlightBackdrop');
         backdrop?.addEventListener('click', closeSpotlight);
@@ -77,9 +85,8 @@
             openSpotlight(topbarSearch.value);
         });
 
-        topbarSearch.addEventListener('focus', (e) => {
-            e.preventDefault();
-            topbarSearch.blur();
+        topbarSearch.addEventListener('focus', () => {
+            if (restoringFocus) return;
             openSpotlight();
         });
     }
@@ -87,31 +94,28 @@
     function openSpotlight(initialQuery = '') {
         if (!overlay && !initSpotlightDOM()) return;
 
+        if (isOpen) {
+            input?.focus({ preventScroll: true });
+            return;
+        }
+        if (document.querySelector('.metadata-match-modal:not([hidden]):not([inert])')) return;
+        clearTimeout(closeTimer);
+        previousFocus = document.activeElement;
+        previousOverflow = document.body.style.overflow;
         isOpen = true;
         overlay.hidden = false;
+        overlay.inert = false;
         overlay.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
 
-        // Trigger reflow for transition
+        // Flush the starting pose before revealing the separate backdrop and panel.
         void overlay.offsetWidth;
         overlay.classList.add('is-open');
 
-        const queryToSearch = (typeof initialQuery === 'string') ? initialQuery : '';
-        if (input) {
-            input.value = queryToSearch;
-            const focusInput = () => {
-                if (!isOpen || !input) return;
-                input.focus({ preventScroll: true });
-                if (queryToSearch) input.select();
-            };
-            focusInput();
-            requestAnimationFrame(focusInput);
-            setTimeout(() => {
-                if (isOpen && input && document.activeElement !== input) {
-                    focusInput();
-                }
-            }, 50);
-        }
+        const queryToSearch = typeof initialQuery === 'string' ? initialQuery : '';
+        input.value = queryToSearch;
+        input.focus({ preventScroll: true });
+        if (queryToSearch) input.select();
 
         if (clearBtn) {
             clearBtn.hidden = false;
@@ -127,19 +131,24 @@
 
         isOpen = false;
         overlay.classList.remove('is-open');
+        document.body.style.overflow = previousOverflow;
+        restoringFocus = true;
+        if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+        restoringFocus = false;
+        if (overlay.contains(document.activeElement)) document.activeElement.blur();
+        overlay.inert = true;
         overlay.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = '';
+        cancelSearch();
+        if (reducedMotion.matches) overlay.hidden = true;
+        else closeTimer = setTimeout(() => { overlay.hidden = true; }, 130);
+    }
 
-        if (fetchController) {
-            fetchController.abort();
-            fetchController = null;
-        }
-
-        setTimeout(() => {
-            if (!isOpen && overlay) {
-                overlay.hidden = true;
-            }
-        }, 220);
+    function cancelSearch() {
+        clearTimeout(debounceTimer);
+        clearTimeout(loadingTimer);
+        fetchController?.abort();
+        fetchController = null;
+        resultsContainer.removeAttribute('aria-busy');
     }
 
     function toggleSpotlight() {
@@ -157,7 +166,8 @@
             clearBtn.title = query ? 'Clear query' : 'Close (Esc)';
         }
 
-        clearTimeout(debounceTimer);
+        cancelSearch();
+        resetResults();
         debounceTimer = setTimeout(() => {
             fetchSpotlightData(query);
         }, 120);
@@ -166,9 +176,10 @@
     function renderLoading(query = '') {
         if (!resultsContainer) return;
         const msg = query ? `Searching for "${escapeHtml(query)}"...` : 'Loading recommendations...';
+        status.textContent = query ? 'Searching library…' : 'Loading recommendations…';
         resultsContainer.innerHTML = `
             <div class="spotlight-empty-state">
-                <div class="spotlight-spinner" role="status" aria-label="Loading"></div>
+                <div class="spotlight-skeleton" aria-hidden="true"></div>
                 <p class="spotlight-empty-text">${msg}</p>
             </div>
         `;
@@ -176,6 +187,7 @@
 
     function renderEmpty(query = '') {
         if (!resultsContainer) return;
+        status.textContent = query ? 'No results found.' : '';
         const msg = query
             ? `No results found for "${escapeHtml(query)}"`
             : 'Type to search your local library...';
@@ -188,46 +200,53 @@
 
     function renderError(message = 'Unable to search library.') {
         if (!resultsContainer) return;
+        status.textContent = message;
         resultsContainer.innerHTML = `
             <div class="spotlight-empty-state">
-                <p class="spotlight-empty-text" style="color: #f87171;">${escapeHtml(message)}</p>
+                <p class="spotlight-empty-text" data-kind="error">${escapeHtml(message)}</p>
             </div>
         `;
     }
 
-    async function fetchSpotlightData(query) {
-        currentQuery = query;
-        const normalizedQuery = (query || '').trim();
-        const cacheKey = normalizedQuery.toLowerCase();
+    function resetResults() {
+        visibleItems = [];
+        input.removeAttribute('aria-activedescendant');
+        resultsContainer.replaceChildren();
+        status.textContent = '';
+    }
 
+    async function fetchSpotlightData(query) {
+        if (!isOpen) return;
+        cancelSearch();
+        resetResults();
+        const cacheKey = query.toLowerCase();
         if (queryCache.has(cacheKey)) {
-            renderResults(queryCache.get(cacheKey), normalizedQuery);
+            renderResults(queryCache.get(cacheKey), query);
             return;
         }
 
-        renderLoading(normalizedQuery);
-
-        if (fetchController) {
-            fetchController.abort();
-        }
-        fetchController = new AbortController();
+        const controller = new AbortController();
+        fetchController = controller;
+        resultsContainer.setAttribute('aria-busy', 'true');
+        loadingTimer = setTimeout(() => renderLoading(query), 150);
 
         try {
-            const response = await fetch(`/api/search/spotlight?q=${encodeURIComponent(normalizedQuery)}&limit=15`, {
-                signal: fetchController.signal,
+            const response = await fetch(`/api/search/spotlight?q=${encodeURIComponent(query)}&limit=15`, {
+                signal: controller.signal,
                 headers: { 'Accept': 'application/json' }
             });
             if (!response.ok) throw new Error('Search request failed');
             const data = await response.json();
+            if (fetchController !== controller || !isOpen) return;
             queryCache.set(cacheKey, data);
-            if (currentQuery === query) {
-                renderResults(data, normalizedQuery);
-            }
+            renderResults(data, query);
         } catch (err) {
-            if (err.name !== 'AbortError') {
-                if (currentQuery === query) {
-                    renderError('Unable to search library.');
-                }
+            if (fetchController === controller && isOpen && err.name !== 'AbortError') renderError();
+        } finally {
+            if (fetchController === controller) {
+                fetchController = null;
+                clearTimeout(loadingTimer);
+                resultsContainer.removeAttribute('aria-busy');
             }
         }
     }
@@ -249,6 +268,8 @@
             renderEmpty(query);
             return;
         }
+
+        status.textContent = `${totalFound} result${totalFound === 1 ? '' : 's'} found.`;
 
         // 1. Anime Series Section
         if (animeList.length > 0) {
@@ -458,15 +479,6 @@
             if (visibleItems.length === 0) return;
             selectedIndex = (selectedIndex - 1 + visibleItems.length) % visibleItems.length;
             highlightSelectedItem();
-        } else if (e.key === 'Tab') {
-            e.preventDefault();
-            if (visibleItems.length === 0) return;
-            if (e.shiftKey) {
-                selectedIndex = (selectedIndex - 1 + visibleItems.length) % visibleItems.length;
-            } else {
-                selectedIndex = (selectedIndex + 1) % visibleItems.length;
-            }
-            highlightSelectedItem();
         } else if (e.key === 'Enter') {
             e.preventDefault();
             executeSelected();
@@ -479,7 +491,9 @@
             item.element.classList.toggle('is-selected', isSelected);
             item.element.setAttribute('aria-selected', isSelected ? 'true' : 'false');
             if (isSelected) {
-                item.element.scrollIntoView({ block: 'nearest' });
+                item.element.id = `spotlight-option-${index}`;
+                input.setAttribute('aria-activedescendant', item.element.id);
+                item.element.scrollIntoView({ block: 'nearest', behavior: 'instant' });
             }
         });
     }
@@ -508,50 +522,38 @@
         }
     }
 
-    function triggerLibraryRefresh() {
+    async function triggerLibraryRefresh() {
+        if (refreshingLibrary) return;
+        refreshingLibrary = true;
         const token = window.ANIBASE_ACTION_TOKEN || '';
-        fetch('/api/library/refresh', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                ...(token ? { 'X-Action-Token': token } : {})
+        try {
+            const response = await fetch('/api/library/refresh', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { 'X-Action-Token': token } : {})
+                }
+            });
+            const data = await response.json();
+            if (!response.ok || data.ok === false) {
+                throw new Error(data.message || 'Unable to start library refresh.');
             }
-        }).then(r => r.json()).then(data => {
-            showToast(data.message || 'Library refresh started in background.', 'info');
-        }).catch(() => {
-            showToast('Unable to start library refresh.', 'error');
-        });
+            queryCache.clear();
+            showToast(data.message || 'Library refresh started in background.');
+        } catch (error) {
+            showToast(error.message || 'Unable to start library refresh.', true);
+        } finally {
+            refreshingLibrary = false;
+        }
     }
 
-    function showToast(message, type = 'info') {
+    function showToast(message, isError = false) {
         const toast = document.createElement('div');
-        toast.style.cssText = `
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            z-index: 100000;
-            background: color-mix(in srgb, var(--bg2, #03050a) 94%, transparent);
-            color: var(--text, #f8fafc);
-            border: 1px solid color-mix(in srgb, var(--cyan, #00d8ff) 35%, var(--border, rgba(255, 255, 255, 0.15)));
-            padding: 12px 18px;
-            border-radius: 10px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5), 0 0 20px var(--glow-cyan, rgba(0, 216, 255, 0.18));
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            font-size: 0.9rem;
-            font-weight: 500;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            animation: spotlightFadeIn 0.2s ease;
-        `;
-        toast.textContent = message;
+        toast.className = 'spotlight-toast';
+        toast.setAttribute('role', isError ? 'alert' : 'status');
         document.body.appendChild(toast);
-        setTimeout(() => {
-            toast.style.opacity = '0';
-            toast.style.transition = 'opacity 0.3s ease';
-            setTimeout(() => toast.remove(), 300);
-        }, 3200);
+        toast.textContent = message;
+        setTimeout(() => toast.remove(), isError ? 6500 : 3200);
     }
 
     function escapeHtml(str) {
@@ -575,6 +577,12 @@
         }
         if (!isOpen) return;
 
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            (e.target === input ? clearBtn : input).focus({ preventScroll: true });
+            return;
+        }
+
         if (e.key === 'Escape') {
             e.preventDefault();
             closeSpotlight();
@@ -582,7 +590,7 @@
         }
 
         // Keep Arrow/Enter navigation working even if focus slipped off the input
-        if (e.target !== input && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter')) {
+        if (e.target !== input && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
             handleKeyNavigation(e);
             return;
         }
