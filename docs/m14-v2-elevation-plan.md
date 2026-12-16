@@ -1,6 +1,6 @@
 # M14 · Rencana eksekusi elevasi AniBase v2
 
-**Status** · Usulan implementasi untuk [audit M13](m13-v2-elevation-audit.md) di `public` revisi `b4a1873`. Seluruh surface di `AGENTS.md` §5 berstatus locked. Pengguna menyetujui Batch 01–14 dan opsi O1–O6. Batch 01 dan 02 sudah diterapkan. Batch lanjutan dan opsi mengikuti permintaan tahap berikutnya.
+**Status** · Usulan implementasi untuk [audit M13](m13-v2-elevation-audit.md) di `public` revisi `b4a1873`. Seluruh surface di `AGENTS.md` §5 berstatus locked. Pengguna menyetujui Batch 01–14 dan opsi O1–O6. Batch 01–03 sudah diterapkan. Batch lanjutan dan opsi mengikuti permintaan tahap berikutnya.
 
 ## Urutan dan batas perubahan
 
@@ -65,6 +65,12 @@ Nomor menentukan urutan yang disarankan. Prasyarat menentukan kapan sebuah batch
 3. Ringkas gerak notifikasi ke perubahan jumlah yang relevan. Jangan membuat timer atau sumber hitungan baru. Verifikasi stale, kosong dan error secara terpisah.
 
 **Lulus bila** Ctrl+K dapat diketik segera, panah dan Enter memilih hasil yang tampak, scroll kembali ke tempat semula, dan satu aksi simpan mengirim satu request. Uji `tests.test_spotlight` dan `tests.test_external_anime` serta cocokkan metadata Anime dan Movie secara manual di runtime uji.
+
+**Hasil Batch 03** · Spotlight dan Match Folder memisahkan fade backdrop dari panel, mengembalikan fokus saat ditutup, dan membatalkan pencarian lama. Spotlight menahan keyboard pada input dan tombol tutup. Match Folder menahan permintaan simpan ganda dan memasang ulang listener saat musim berubah. Notifikasi Schedule membedakan hasil kosong, gagal dimuat, dan data terakhir setelah refresh gagal. Hitung mundur memperbarui baris yang sama dan badge bergerak hanya ketika angka tampilannya berubah.
+
+- 67 tes lulus pada Spotlight, External Anime, Movie Player dan Build. Pemeriksaan sintaks tiga skrip, kurung CSS dan whitespace diff lulus.
+- Fixture HTTP Chromium meliputi Ctrl+K, Tab, Escape, buka ulang, respons terlambat, pemilihan hasil, satu request ketika tombol simpan diklik dua kali, payload Anime dan Movie, serta Schedule kosong, tidak tersedia dan data lama. Simpan Match Folder memakai respons kegagalan terkontrol untuk memeriksa pemulihan UI. Koneksi AniList langsung dan tampilan native desktop belum diperiksa.
+- Pemulihan mencakup CSS overlay, script Spotlight dan Schedule, pemuatan ulang script Match Folder, entri aset build dan versi referensi template.
 
 ## Fase II · Halaman utama
 
