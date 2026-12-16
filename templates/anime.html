@@ -1748,7 +1748,7 @@ document.addEventListener('click', async function(event) {
         const data = await response.json().catch(() => ({}));
 
         if (data.status === 'success') {
-            alert(isMovie ? 'Movie deleted successfully.' : 'Anime deleted successfully.');
+            alert(data.warning || (isMovie ? 'Movie deleted successfully.' : 'Anime deleted successfully.'));
             window.location.href = isMovie ? '/movies' : '/';
         } else {
             alert('Failed to delete: ' + (data.message || 'Unknown error'));

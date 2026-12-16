@@ -5,6 +5,7 @@ from functools import wraps
 import math
 import os
 import secrets
+from threading import Lock, Thread
 import time
 from urllib.parse import quote_plus
 
@@ -240,6 +241,21 @@ def mal_recent_scrobbles():
     })
 
 
+# Keep only the latest job. The worker never uses Flask request state.
+_RESYNC_JOB_LOCK = Lock()
+_RESYNC_JOB = None
+
+
+def _run_resync_job(api, job):
+    try:
+        result = api.flush_pending_scrobbles(expected_session=job["session"])
+    except Exception as error:
+        api.app_log(f"Manual MyAnimeList sync failed: {error}", "WARN")
+        result = {"reason": "storage_unavailable"}
+    with _RESYNC_JOB_LOCK:
+        job["result"] = result
+
+
 @host_only
 @require_action_token
 def mal_resync_pending():
@@ -247,7 +263,36 @@ def mal_resync_pending():
     if not api.is_mal_authenticated():
         return jsonify({"ok": False, "error": "Not authenticated with MyAnimeList"}), 401
 
-    result = api.flush_pending_scrobbles()
+    global _RESYNC_JOB
+    if "job" in request.args or request.args.get("background") == "1":
+        session = mal.get_mal_session()
+        if session is None or session.owner_id is None:
+            return jsonify(ok=False, error="Verify the MyAnimeList account first."), 400
+        with _RESYNC_JOB_LOCK:
+            job_id = request.args.get("job")
+            job = _RESYNC_JOB
+            if job_id is not None:
+                if not job or job["id"] != job_id or job["session"] != session:
+                    return jsonify(ok=False, error="Sync job is no longer available."), 404
+                if job["result"] is None:
+                    return jsonify(ok=True, pending=True, job=job_id), 202
+                result = job["result"]
+            else:
+                if job and job["result"] is None:
+                    if job["session"] == session:
+                        return jsonify(ok=True, pending=True, job=job["id"]), 202
+                    return jsonify(ok=False, error="The queue is already syncing."), 409
+                job = {"id": secrets.token_urlsafe(18), "session": session, "result": None}
+                _RESYNC_JOB = job
+                try:
+                    Thread(target=_run_resync_job, args=(api, job), daemon=True,
+                           name="mal-manual-resync").start()
+                except RuntimeError:
+                    _RESYNC_JOB = None
+                    return jsonify(ok=False, error="Could not start the sync worker."), 503
+                return jsonify(ok=True, pending=True, job=job["id"]), 202
+    else:
+        result = api.flush_pending_scrobbles()
     reason = result.get("reason")
     if reason or result.get("failed") or result.get("remaining"):
         messages = {

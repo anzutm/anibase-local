@@ -364,6 +364,7 @@ def make_cache_cleanup_summary():
         "removed_dirs": 0,
         "removed_watch_entries": 0,
         "skipped": 0,
+        "failed": 0,
         "details": []
     }
 
@@ -384,6 +385,7 @@ def remove_cache_file_if_safe(summary, path, label):
         summary["details"].append(f"Removed file: {label}")
     except OSError as e:
         summary["skipped"] += 1
+        summary["failed"] = summary.get("failed", 0) + 1
         summary["details"].append(f"Skipped file {label}: {e}")
 
 
@@ -398,6 +400,7 @@ def remove_cache_dir_if_safe(summary, path, label):
         summary["details"].append(f"Removed folder: {label}")
     except OSError as e:
         summary["skipped"] += 1
+        summary["failed"] = summary.get("failed", 0) + 1
         summary["details"].append(f"Skipped folder {label}: {e}")
 
 

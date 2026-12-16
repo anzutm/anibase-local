@@ -1439,10 +1439,12 @@ def _ack_pending(session, item, result):
         return False
 
 
-def flush_pending_scrobbles(max_items=25):
+def flush_pending_scrobbles(max_items=25, *, expected_session=None):
     deadline = time.monotonic() + _MAL_REPLAY_BUDGET
     result = {"processed": 0, "succeeded": 0, "failed": 0, "remaining": 0}
     session = get_mal_session()
+    if expected_session is not None and expected_session != session:
+        return dict(result, reason="account_changed")
     if not load_settings().get("mal_scrobble_enabled") or not session or session.owner_id is None:
         return dict(result, reason="not_enabled")
     if not _PENDING_FLUSH_LOCK.acquire(blocking=False):

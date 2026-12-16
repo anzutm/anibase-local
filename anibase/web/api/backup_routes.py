@@ -494,7 +494,8 @@ def inspect_settings_backup():
     tracker_dict = payload.get("tracker") if isinstance(payload.get("tracker"), dict) else {}
     pending_scrobbles = tracker_dict.get("mal_pending_scrobbles") or []
     has_tracker = bool(
-        (isinstance(pending_scrobbles, list) and pending_scrobbles)
+        tracker_dict.get("mal_manual_updates")
+        or (isinstance(pending_scrobbles, list) and pending_scrobbles)
         or (isinstance(tracker_dict.get("mal_scrobble_cache"), dict) and tracker_dict.get("mal_scrobble_cache"))
     )
 

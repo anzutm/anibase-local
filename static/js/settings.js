@@ -466,38 +466,35 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
         }
 
-        function resyncMalQueue() {
-            if (btnResyncQueue) {
-                btnResyncQueue.disabled = true;
-                btnResyncQueue.textContent = 'Syncing...';
-            }
+        async function resyncMalQueue() {
+            btnResyncQueue.disabled = true;
+            btnResyncQueue.textContent = 'Syncing...';
             const token = getSettingsActionToken();
-            fetch('/api/mal/resync-pending', {
-                method: 'POST',
-                headers: {
-                    'X-AniBase-Action-Token': token,
-                    'X-Action-Token': token,
-                },
-            })
-                .then((r) => r.json())
-                .then((data) => {
-                    if (data.ok) {
-                        window.location.reload();
-                    } else {
-                        alert('Resync error: ' + (data.error || 'Failed'));
-                        if (btnResyncQueue) {
-                            btnResyncQueue.disabled = false;
-                            btnResyncQueue.textContent = 'Resync Queue';
-                        }
-                    }
-                })
-                .catch((err) => {
-                    alert('Network error: ' + err);
-                    if (btnResyncQueue) {
-                        btnResyncQueue.disabled = false;
-                        btnResyncQueue.textContent = 'Resync Queue';
-                    }
+            async function requestSync(query) {
+                const response = await fetch('/api/mal/resync-pending?' + query, {
+                    method: 'POST',
+                    headers: { 'X-AniBase-Action-Token': token },
                 });
+                const data = await response.json();
+                if (!response.ok || !data.ok) throw new Error(data.error || 'Sync failed.');
+                return data;
+            }
+
+            try {
+                let data = await requestSync('background=1');
+                const deadline = Date.now() + 60000;
+                while (data.pending && Date.now() < deadline) {
+                    await new Promise((resolve) => setTimeout(resolve, 1000));
+                    data = await requestSync('job=' + encodeURIComponent(data.job));
+                }
+                if (data.pending) throw new Error('Sync is still running. Refresh recent activity to check its progress.');
+                window.location.reload();
+            } catch (err) {
+                alert('Resync error: ' + err.message);
+            } finally {
+                btnResyncQueue.disabled = false;
+                btnResyncQueue.textContent = 'Resync Queue';
+            }
         }
 
         if (btnTestMal) btnTestMal.addEventListener('click', testMalConnection);
@@ -552,6 +549,7 @@ document.addEventListener('DOMContentLoaded', () => {
             mappings: document.getElementById('chkRestoreMappings'),
             history: document.getElementById('chkRestoreHistory'),
             reviews: document.getElementById('chkRestoreReviews'),
+            tracker: document.getElementById('chkRestoreTracker'),
         };
 
         function formatBytes(bytes) {
@@ -593,8 +591,15 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        if (backupInput) {
+        let inspectionRevision = 0;
+        if (backupInput && supportsAjaxRestore) {
             backupInput.addEventListener('change', async () => {
+                const revision = ++inspectionRevision;
+                if (checkEls.tracker) {
+                    checkEls.tracker.checked = false;
+                    checkEls.tracker.disabled = true;
+                }
+                if (btnConfirmRestore) btnConfirmRestore.disabled = true;
                 const file = backupInput.files && backupInput.files[0];
                 if (!file) {
                     if (backupName) backupName.textContent = 'Choose a backup file';
@@ -636,7 +641,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         throw new Error(data.error || 'Invalid backup file');
                     }
 
+                    if (revision !== inspectionRevision) return;
                     const sum = data.summary || {};
+                    if (checkEls.tracker) checkEls.tracker.disabled = !sum.has_tracker;
+                    if (btnConfirmRestore) btnConfirmRestore.disabled = false;
                     if (statEls.badge) statEls.badge.textContent = `Version ${data.version} Backup`;
                     if (statEls.date) statEls.date.textContent = data.created_at ? `Created: ${data.created_at.slice(0, 10)}` : 'Created: Unknown';
                     if (statEls.settings) statEls.settings.textContent = sum.settings_count || 0;
@@ -667,11 +675,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         checkEls.reviews.disabled = !sum.has_reviews;
                     }
                 } catch (err) {
+                    if (revision !== inspectionRevision) return;
                     if (inspectCard) inspectCard.hidden = true;
                     if (defaultSubmitWrap) defaultSubmitWrap.hidden = false;
                     showRestoreFeedback('Inspection failed: ' + err.message, 'error');
                 } finally {
-                    if (inspectCard) inspectCard.removeAttribute('aria-busy');
+                    if (inspectCard && revision === inspectionRevision) inspectCard.removeAttribute('aria-busy');
                 }
             });
         }
@@ -696,6 +705,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (restoreFeedback) restoreFeedback.hidden = true;
 
                 const formData = new FormData(restoreForm);
+                if (e.submitter === btnConfirmRestore && !Object.keys(checkEls).some((key) =>
+                    checkEls[key] && checkEls[key].checked && !checkEls[key].disabled)) {
+                    showRestoreFeedback('Select at least one section to restore.', 'error');
+                    btnConfirmRestore.disabled = false;
+                    btnConfirmRestore.removeAttribute('aria-busy');
+                    btnConfirmRestore.textContent = 'Restore selected data';
+                    return;
+                }
                 formData.set('action_token', actionToken);
 
                 try {

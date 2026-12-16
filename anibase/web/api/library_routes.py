@@ -655,33 +655,51 @@ def api_delete_anime():
             api.app_log(f"Failed to delete movie file {target_path}: {e}", "ERROR")
             return json_error("delete_failed", "Failed to delete movie file.", 500)
 
-        try:
-            movies_cache_dir = os.path.join(api.CACHE_DIR, "Movies")
-            if os.path.isdir(movies_cache_dir):
-                for ext in (".jpg", ".vtt"):
-                    cache_file = api.safe_join_media_path(movies_cache_dir, f"{filename}{ext}")
-                    if cache_file and os.path.isfile(cache_file):
-                        os.remove(cache_file)
+        cleanup_summary = api.make_cache_cleanup_summary()
+        movies_cache_dir = os.path.join(api.CACHE_DIR, "Movies")
 
-            cleanup_summary = api.make_cache_cleanup_summary()
-            api.cleanup_thumbnails_for_video_paths(
-                [target_path, os.path.join("Movies", filename)],
-                cleanup_summary,
-                thumbnail_cache_dir=api.THUMBNAIL_CACHE,
-            )
+        def remove_legacy_cache(ext):
+            cache_file = api.safe_join_media_path(movies_cache_dir, f"{filename}{ext}")
+            if cache_file and os.path.isfile(cache_file):
+                os.remove(cache_file)
 
-            api.remove_watch_history_entry(api.get_watch_history_key("Movies", filename))
-
-            remove_episode_watch_status("Movies", filename)
-
+        def remove_title_cache():
             clean_title = api.clean_movie_title(filename)
             if clean_title:
-                api.cleanup_anime_cache(clean_title, include_watch_data=True)
-        except Exception as e:
-            api.app_log(f"Failed to clean cache for movie {filename}: {e}", "WARN")
+                api.cleanup_anime_cache(clean_title, summary=cleanup_summary, include_watch_data=True)
 
-        api.app_log(f"Deleted movie file and caches for: {filename}", "INFO")
-        return jsonify({"status": "success", "ok": True, "deleted": True})
+        steps = (
+            ("legacy image", lambda: remove_legacy_cache(".jpg")),
+            ("legacy seek index", lambda: remove_legacy_cache(".vtt")),
+            ("thumbnails", lambda: api.cleanup_thumbnails_for_video_paths(
+                [target_path, os.path.join("Movies", filename)], cleanup_summary,
+                thumbnail_cache_dir=api.THUMBNAIL_CACHE,
+            )),
+            ("watch history", lambda: api.remove_watch_history_entry(
+                api.get_watch_history_key("Movies", filename),
+            )),
+            ("watch status", lambda: remove_episode_watch_status("Movies", filename)),
+            ("title cache", remove_title_cache),
+        )
+        failed = []
+        for label, cleanup in steps:
+            previous_failures = cleanup_summary["failed"]
+            try:
+                cleanup()
+            except Exception as error:
+                api.app_log(f"Movie cleanup failed for {filename} ({label}): {error}", "WARN")
+                failed.append(label)
+            else:
+                if cleanup_summary["failed"] > previous_failures:
+                    api.app_log(f"Movie cleanup incomplete for {filename} ({label})", "WARN")
+                    failed.append(label)
+
+        api.app_log(f"Deleted movie file: {filename}", "INFO")
+        if failed:
+            return jsonify(status="success", ok=True, deleted=True, cleanup_complete=False,
+                           warning="The movie file was deleted, but some cache or watch data could not be removed.",
+                           cleanup_failed=failed)
+        return jsonify(status="success", ok=True, deleted=True, cleanup_complete=True)
 
     target_path = api.find_anime_path(anime_name)
     if not target_path or not os.path.isdir(target_path):

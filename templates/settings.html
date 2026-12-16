@@ -1906,6 +1906,13 @@
                                         <small>Personal anime scores, star ratings, and written episode/series comments.</small>
                                     </div>
                                 </label>
+                                <label class="backup-option-item">
+                                    <input type="checkbox" name="include_tracker" value="1">
+                                    <div class="backup-option-copy">
+                                        <strong>Tracker Data</strong>
+                                        <small>Includes local tracking data such as pending MyAnimeList updates.</small>
+                                    </div>
+                                </label>
                             </div>
 
                             <div class="backup-action-footer">
@@ -1988,6 +1995,10 @@
                                             <input type="checkbox" name="restore_reviews" value="1" checked id="chkRestoreReviews">
                                             <span>User Reviews</span>
                                         </label>
+                                        <label class="backup-check-item">
+                                            <input type="checkbox" name="restore_tracker" value="1" id="chkRestoreTracker" disabled>
+                                            <span>Tracker Data</span>
+                                        </label>
                                     </div>
                                 </div>
 
@@ -2034,5 +2045,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/settings.js', v='33') }}" defer></script>
+<script src="{{ url_for('static', filename='js/settings.js', v='34') }}" defer></script>
 {% endblock %}
