@@ -78,7 +78,9 @@ Jumlah thread dan entri descriptor kembali ke angka awal. RSS tetap sekitar 2,6 
 - **API-05 dan API-06** diuji melalui burst, duplikasi key, penolakan saat kapasitas habis, koneksi upstream putus, kegagalan menulis cache, retry, dan shutdown. Timeout proxy mencakup redirect dan baca respons. Durasi resolver DNS sistem tetap di luar kontrol aplikasi.
 - **INT-07 dan INT-08** diuji melalui IPC Linux yang tidak menjawab handshake, clear yang gagal, penutupan worker, validasi izin POSIX, dan path yang hanya berbeda huruf besar dan kecil. Aturan skrip Windows diuji dengan fixture. Discord Desktop dan player pada Windows native masih perlu uji langsung.
 - **CT-05** diverifikasi dari registrasi route, pemanggil web, re-export, dan tes. Kompatibilitas untuk klien luar repo dipertahankan karena pemakainya belum diketahui. Perintah repair berhasil membangun ulang indeks yang sengaja dihapus dari database sementara pada kedua checkout.
-- **CT-01** masih menyisakan pemilihan tracker pada UI Settings. Restore melalui backend sudah memerlukan pilihan eksplisit dan pemilik MAL yang cocok. **INT-04** masih menjalankan resync manual di request Settings, dengan retry dan anggaran flush yang sudah dibatasi. **API-07** masih mencatat kegagalan cleanup cache Movie setelah penghapusan file sebagai peringatan. Jalur katalog anime sudah punya penanda rekonsiliasi.
+- **CT-01** Settings menyediakan pilihan Tracker Data pada ekspor dan restore. Restore bersifat opt-in, hanya tersedia setelah inspeksi menemukan data tracker, dan tetap memeriksa kecocokan pemilik MAL.
+- **INT-04** Settings menjalankan resync manual di satu worker dan membaca statusnya secara berkala. Job terikat ke sesi MAL. Pemanggil API lama tetap dapat meminta hasil sinkron.
+- **API-07** Penghapusan Movie mencoba setiap langkah cleanup secara terpisah. API dan halaman detail melaporkan cleanup parsial jika file sudah dihapus tetapi sebagian cache atau data tontonan gagal dibersihkan.
 
 ## Kontrak eksekusi
 
