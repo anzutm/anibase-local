@@ -78,6 +78,35 @@ class SpotlightSearchApiTests(unittest.TestCase):
         self.assertEqual(len(data["results"]["anime"]), 0)
         self.assertEqual(len(data["results"]["movies"]), 0)
 
+    def test_spotlight_preserves_japanese_substrings_aliases_and_tie_order(self):
+        entries = [
+            ("Alpha", "旅の魔法", ["Northern Light"]),
+            ("Beta", "旅の魔法", ["Northern Light"]),
+            ("Gamma", "魔法の旅", ["Light"]),
+            ("Zeta", "別の物語", ["魔法"]),
+        ]
+        metadata = {
+            name: {"title": title, "synonyms": aliases, "genres": []}
+            for name, title, aliases in entries
+        }
+        with _db.db_connection() as conn:
+            conn.executemany(
+                "INSERT INTO anime_library (name, episodes, status) VALUES (?, 12, 'FINISHED')",
+                [(name,) for name, _, _ in reversed(entries)],
+            )
+
+        with patch("anibase.web.helpers.get_cached_metadata_only", side_effect=metadata.get), \
+             patch("anibase.web.helpers.load_watch_status", return_value={}):
+            for query, expected in (
+                ("魔法", [("Gamma", 100), ("Alpha", 50), ("Beta", 50), ("Zeta", 0)]),
+                ("の魔", [("Alpha", 50), ("Beta", 50)]),
+                ("THERN LIGHT", [("Alpha", 0), ("Beta", 0)]),
+            ):
+                with self.subTest(query=query):
+                    response = self.client.get("/api/search/spotlight", query_string={"q": query})
+                    anime = response.get_json()["results"]["anime"]
+                    self.assertEqual([(item["name"], item["relevance"]) for item in anime], expected)
+
     def test_spotlight_templates_and_assets_integrated(self):
         import os
         from scripts.build_arch_linux import REQUIRED_ASSETS

@@ -295,20 +295,18 @@ class TestSpotlightFtsIntegration(unittest.TestCase):
 
     def test_spotlight_results_with_fts_synopsis(self):
         """Verify spotlight search identifies anime matching keywords via FTS."""
-        with patch("anibase.web.helpers.get_anime") as mock_get_anime, \
+        with patch("anibase.web.helpers._load_anime_library_rows") as mock_anime_rows, \
+             patch("anibase.web.helpers.load_watch_status", return_value={}), \
              patch("anibase.web.helpers.search_anime_fts") as mock_fts, \
              patch("anibase.web.helpers.get_cached_metadata_only") as mock_meta, \
              patch("anibase.web.helpers.get_movies") as mock_movies:
 
-            mock_get_anime.return_value = [
+            mock_anime_rows.return_value = [
                 {
                     "name": "Bocchi the Rock!",
                     "score": 8.8,
                     "episodes": 12,
                     "year": 2022,
-                    "watch_status_kind": "watching",
-                    "watch_status_label": "Watching",
-                    "watch_progress_label": "Ep 5 / 12",
                 }
             ]
             mock_movies.return_value = []

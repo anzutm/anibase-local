@@ -9,6 +9,8 @@ import time
 import secrets
 import hashlib
 import threading
+from copy import deepcopy
+from functools import lru_cache
 import anibase.constants as _constants
 from anibase.logging import app_log, debug_log
 from anibase.utils import (
@@ -343,21 +345,30 @@ def seek_preview_frames(duration):
     return interval, frames
 
 
+@lru_cache(maxsize=64)
+def _read_seek_manifest(path, version, fingerprint):
+    with open(path, encoding="utf-8") as handle:
+        data = json.load(handle)
+    if not isinstance(data, dict) or data.get("version") != version:
+        return None, ()
+    frames = data.get("frames")
+    if not isinstance(frames, list) or not frames or len(frames) > 180:
+        return None, ()
+    if any(not isinstance(frame, dict)
+           or not re.fullmatch(r"sprite-0[12]\.jpg", str(frame.get("text", "")))
+           for frame in frames):
+        return None, ()
+    return data, tuple({frame["text"] for frame in frames})
+
+
 def read_seek_preview(folder, version):
     try:
-        with open(os.path.join(folder, "manifest.json"), encoding="utf-8") as handle:
-            data = json.load(handle)
-        if not isinstance(data, dict) or data.get("version") != version or not data.get("frames"):
-            return None
-        if not isinstance(data["frames"], list) or len(data["frames"]) > 180:
-            return None
-        if any(not isinstance(frame, dict)
-               or not re.fullmatch(r"sprite-0[12]\.jpg", str(frame.get("text", "")))
-               for frame in data["frames"]):
-            return None
-        if all(is_valid_cache_file(os.path.join(folder, name))
-               for name in {frame["text"] for frame in data["frames"]}):
-            return data
+        path = os.path.join(folder, "manifest.json")
+        stat = os.stat(path)
+        fingerprint = (stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+        data, sprite_names = _read_seek_manifest(path, version, fingerprint)
+        if data is not None and all(is_valid_cache_file(os.path.join(folder, name)) for name in sprite_names):
+            return deepcopy(data)
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return None

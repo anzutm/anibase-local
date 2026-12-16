@@ -130,19 +130,27 @@ body.anime-detail-body.anime-v2 .parallax__black-line-overflow {
     pointer-events: none;
 }
 
-/* Bottom hard seam seal (under hero-overlay so CTA stays 100% crisp, above backdrop layers) */
+/* Anchor the fade to the hero edge while the artwork and veil move. */
 body.anime-detail-body.anime-v2 .hero::after {
     content: "";
     position: absolute;
     inset: auto 0 0 0;
-    height: 120px;
+    height: max(244px, 42%);
     z-index: 4;
     pointer-events: none;
     background: linear-gradient(
         180deg,
-        color-mix(in srgb, var(--v2-canvas) 0%, transparent) 0%,
-        color-mix(in srgb, var(--v2-canvas) 80%, transparent) 68%,
-        var(--anime-canvas) 100%
+        transparent 0%,
+        color-mix(in srgb, var(--anime-canvas) 4%, transparent) 11%,
+        color-mix(in srgb, var(--anime-canvas) 16%, transparent) 22%,
+        color-mix(in srgb, var(--anime-canvas) 32%, transparent) 33%,
+        color-mix(in srgb, var(--anime-canvas) 50%, transparent) 44%,
+        color-mix(in srgb, var(--anime-canvas) 68%, transparent) 55%,
+        color-mix(in srgb, var(--anime-canvas) 84%, transparent) 66%,
+        color-mix(in srgb, var(--anime-canvas) 91%, transparent) 74%,
+        color-mix(in srgb, var(--anime-canvas) 97%, transparent) 84%,
+        color-mix(in srgb, var(--anime-canvas) 99%, transparent) 90%,
+        var(--anime-canvas) 94%
     );
 }
 
@@ -188,19 +196,19 @@ body.anime-detail-body.anime-v2 .hero-scene-banner.is-banner-mode {
     opacity: 0 !important;
 }
 
-/* Layer 2 (Osmo yPercent ~52%): Translucent Upper-Right Editorial Ghost Index */
+/* Layer 2 (Osmo yPercent ~52%): Translucent episode mark above the bottom fade. */
 body.anime-detail-body.anime-v2 .hero-px-layer--mid {
-    z-index: 2;
+    z-index: 5;
     display: flex;
-    align-items: flex-start;
+    align-items: flex-end;
     justify-content: flex-end;
-    padding: 94px var(--anime-rail-pad) 0;
-    transform: translate3d(0, var(--px-l2-y, 0px), 0);
+    padding: 0 var(--anime-rail-pad) clamp(24px, 3.2vh, 38px);
+    transform: translate3d(0, calc(var(--px-l2-y, 0px) - 15%), 0);
 }
 
 body.anime-detail-body.anime-v2 .hero-px-ghost-mark {
     font-family: var(--anime-font);
-    font-size: clamp(110px, 15vw, 220px);
+    font-size: clamp(64px, 15vw, 220px);
     font-weight: 800;
     line-height: .84;
     letter-spacing: -.05em;
@@ -220,9 +228,8 @@ body.anime-detail-body.anime-v2 .hero-px-layer--fade {
     background: linear-gradient(
         180deg,
         color-mix(in srgb, var(--v2-canvas) 0%, transparent) 0%,
-        color-mix(in srgb, var(--v2-canvas) 54%, transparent) 46%,
-        color-mix(in srgb, var(--v2-canvas) 92%, transparent) 82%,
-        var(--anime-canvas) 100%
+        color-mix(in srgb, var(--anime-canvas) 12%, transparent) 46%,
+        color-mix(in srgb, var(--anime-canvas) 30%, transparent) 82%
     );
 }
 
@@ -241,10 +248,7 @@ body.anime-detail-body.anime-v2 .hero-overlay {
         linear-gradient(
             180deg,
             color-mix(in srgb, var(--v2-canvas) 42%, transparent) 0%,
-            color-mix(in srgb, var(--v2-canvas) 0%, transparent) 18%,
-            color-mix(in srgb, var(--v2-canvas) 0%, transparent) 58%,
-            color-mix(in srgb, var(--v2-canvas) 54%, transparent) 86%,
-            var(--anime-canvas) 100%
+            transparent 18%
         );
 }
 
@@ -598,17 +602,6 @@ body.anime-detail-body.anime-v2 .detail-scroll-flow {
     display: flex;
     flex-direction: column;
     gap: 54px;
-}
-
-body.anime-detail-body.anime-v2 .detail-scroll-flow::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: -42px;
-    height: 42px;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--v2-canvas) 0%, transparent) 0%, var(--anime-canvas) 100%);
-    pointer-events: none;
 }
 
 body.anime-detail-body.anime-v2 .detail-section {

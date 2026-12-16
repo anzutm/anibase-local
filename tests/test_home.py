@@ -135,7 +135,7 @@ class HomeRenderTests(unittest.TestCase):
 
 
 class HomeIndexContextTests(unittest.TestCase):
-    def _index_context(self, path="/", anime=None, movies=None, history=None, cookie=None):
+    def _index_context(self, path="/", anime=None, movies=None, history=None, cookie=None, metadata=None):
         captured = {}
 
         def capture(template, **context):
@@ -155,11 +155,22 @@ class HomeIndexContextTests(unittest.TestCase):
                  patch.object(routes_pages, "get_anime", return_value=(anime, None)), \
                  patch.object(routes_pages, "get_movies", return_value=movies), \
                  patch.object(routes_pages, "load_history_data", return_value=history), \
-                 patch.object(routes_pages, "get_cached_anilist_info", return_value=None), \
+                 patch.object(routes_pages, "get_cached_metadata_only", side_effect=(metadata or {}).get), \
+                 patch.object(routes_pages, "_schedule_metadata_refresh") as refresh, \
+                 patch.object(routes_pages, "get_cached_anilist_info", side_effect=AssertionError("Home must not fetch metadata synchronously")), \
                  patch.object(routes_pages, "render_template", side_effect=capture):
                 with main.app.test_request_context(path, headers=headers):
                     routes_pages.index()
+        refreshed_names = [call.args[0] for call in refresh.call_args_list]
+        self.assertEqual(refreshed_names, [slide["anime"]["name"] for slide in captured["featured_slides"]])
         return captured
+
+    def test_featured_slides_use_cached_metadata_and_keep_cold_candidates(self):
+        anime = [anime_entry("Cached"), anime_entry("Cold")]
+        info = {"year": 2024, "genres": ["Fantasy"]}
+        context = self._index_context(anime=anime, metadata={"Cached": info})
+        slides = {slide["anime"]["name"]: slide["info"] for slide in context["featured_slides"]}
+        self.assertEqual(slides, {"Cached": info, "Cold": None})
 
     def test_featured_slides_are_stable_within_a_session(self):
         anime = [anime_entry(f"Anime {index}") for index in range(8)]

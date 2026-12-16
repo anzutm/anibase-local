@@ -492,7 +492,7 @@ def probe_movie_tech_info(video_path):
     return dict(info)
 
 
-def get_episode_cache(anime_name, video_path, season_name=None):
+def _episode_cache_path(anime_name, season_name):
     cache_name = anime_name
 
     if season_name:
@@ -505,16 +505,35 @@ def get_episode_cache(anime_name, video_path, season_name=None):
         .replace(":", "")
     )
 
-    cache_file = os.path.join(
+    return os.path.join(
         _constants.EPISODE_CACHE,
         f"{cache_name}.json"
     )
 
-    filename = os.path.basename(video_path)
 
+def get_episode_cache(anime_name, video_path, season_name=None):
+    cache_file = _episode_cache_path(anime_name, season_name)
     with _constants.EPISODE_CACHE_LOCK:
         cache_data = load_episode_cache_file(cache_file)
 
+    return _get_cached_episode(cache_file, video_path, cache_data)
+
+
+def get_episode_cache_batch(anime_name, video_paths, season_name=None):
+    if not video_paths:
+        return {}
+    cache_file = _episode_cache_path(anime_name, season_name)
+    with _constants.EPISODE_CACHE_LOCK:
+        cache_data = load_episode_cache_file(cache_file)
+
+    return {
+        video_path: _get_cached_episode(cache_file, video_path, cache_data)
+        for video_path in video_paths
+    }
+
+
+def _get_cached_episode(cache_file, video_path, cache_data):
+    filename = os.path.basename(video_path)
     if filename in cache_data:
         return cache_data[filename]
 
@@ -525,12 +544,11 @@ def get_episode_cache(anime_name, video_path, season_name=None):
     }
 
     with _constants.EPISODE_CACHE_LOCK:
-        cache_data = load_episode_cache_file(cache_file)
-
-        if filename in cache_data:
-            return cache_data[filename]
-
-        cache_data[filename] = episode_cache_entry
-        save_episode_cache_file(cache_file, cache_data)
+        # Merge against the latest on-disk cache after probing outside the lock.
+        latest = load_episode_cache_file(cache_file)
+        if filename not in latest:
+            latest[filename] = episode_cache_entry
+            save_episode_cache_file(cache_file, latest)
+        cache_data.update(latest)
 
     return cache_data[filename]

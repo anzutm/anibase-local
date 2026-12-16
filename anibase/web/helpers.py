@@ -886,16 +886,22 @@ def get_title_language(title):
     return "en"
 
 
-def get_anime(return_error=False):
+def _load_anime_library_rows():
+    with db_connection() as conn:
+        conn.row_factory = sqlite3.Row
+        return [
+            dict(row) for row in
+            conn.execute("SELECT * FROM anime_library ORDER BY name COLLATE NOCASE")
+        ]
+
+
+def get_anime(return_error=False, *, status_data=None):
     """Mengambil daftar anime dari database SQLite (Instan)."""
     anime_list = []
-    status_data = load_watch_status()
-    rows = []
+    if status_data is None:
+        status_data = load_watch_status()
     try:
-        with db_connection() as conn:
-            conn.row_factory = sqlite3.Row
-            cursor = conn.execute("SELECT * FROM anime_library ORDER BY name COLLATE NOCASE")
-            rows = [dict(row) for row in cursor]
+        rows = _load_anime_library_rows()
     except Exception as e:
         app_log(f"Database query error: {e}", "ERROR")
         if return_error:
@@ -940,7 +946,7 @@ def get_anime(return_error=False):
     return anime_list
 
 
-def get_movies():
+def get_movies(*, status_data=None):
     movie_path = constants.MOVIE_PATH
     movies = []
 
@@ -951,7 +957,7 @@ def get_movies():
     async_refresh = (get_cached_anilist_info is _DEFAULT_GET_CACHED_ANILIST_INFO)
     movies_status = {}
     if use_bulk_status:
-        all_status = load_watch_status()
+        all_status = load_watch_status() if status_data is None else status_data
         raw_movies_status = all_status.get("Movies", {}) if isinstance(all_status, dict) else {}
         if isinstance(raw_movies_status, dict):
             movies_status = raw_movies_status
@@ -1107,147 +1113,126 @@ def get_spotlight_results(query="", limit=20):
             if any(norm_query in w for w in words):
                 matched_actions.append(action)
 
-    all_anime = get_anime()
-    matched_anime = []
-
     fts_rank_map = {}
     if norm_query:
-        fts_matches = search_anime_fts(norm_query, limit=limit * 3)
-        for m in fts_matches:
-            if m.get("name"):
-                fts_rank_map[m["name"]] = m.get("rank")
+        fts_rank_map = {
+            match["name"]: match.get("rank")
+            for match in search_anime_fts(norm_query, limit=limit * 3)
+            if match.get("name")
+        }
 
-    for item in all_anime:
+    try:
+        anime_rows = _load_anime_library_rows()
+    except Exception as error:
+        app_log(f"Database query error: {error}", "ERROR")
+        anime_rows = []
+    status_data = load_watch_status() if anime_rows else {}
+    anime_matches = []
+    for item in anime_rows:
         name = item["name"]
+        if is_configured_movie_folder_name(name):
+            continue
         metadata = get_cached_metadata_only(name) or {}
-        display_title = metadata.get("title") or name
-        score = item.get("score")
+        title = metadata.get("title") or name
         genres = metadata.get("genres") or []
         if isinstance(genres, str):
             try:
                 genres = json.loads(genres)
             except Exception:
-                genres = [g.strip() for g in genres.split(",") if g.strip()]
+                genres = [genre.strip() for genre in genres.split(",") if genre.strip()]
 
-        poster_url = internal_url_for("poster", anime_name=name)
-        detail_url = internal_url_for("anime_detail", anime_name=name)
-
-        if not norm_query:
-            # Query kosong: prioritaskan anime yang sedang ditonton
-            relevance = 10 if item.get("watch_status_kind") == "watching" else 5
-            matched_anime.append({
-                "type": "anime",
-                "name": name,
-                "title": display_title,
-                "folder_name": name,
-                "url": detail_url,
-                "poster": poster_url,
-                "year": item.get("year"),
-                "score": f"{score:.1f}" if score else None,
-                "episodes": item.get("episodes"),
-                "genres": genres[:3],
-                "watch_status_label": item.get("watch_status_label"),
-                "watch_status_kind": item.get("watch_status_kind"),
-                "watch_progress_label": item.get("watch_progress_label"),
-                "relevance": relevance
-            })
-        else:
-            searchable_text = f"{name} {display_title} {' '.join(genres)}".casefold()
+        relevance = 5
+        if norm_query:
+            # FTS prefix matching cannot replace the substring search, including aliases.
+            searchable_text = f"{name} {title} {' '.join(genres)}".casefold()
             synonyms = metadata.get("synonyms") or []
             if isinstance(synonyms, list):
-                searchable_text += " " + " ".join(str(s).casefold() for s in synonyms)
+                searchable_text += " " + " ".join(str(alias).casefold() for alias in synonyms)
+            if name not in fts_rank_map and norm_query not in searchable_text:
+                continue
 
-            is_fts_match = name in fts_rank_map
-            is_substring_match = norm_query in searchable_text
+            relevance = 0
+            folded_name, folded_title = name.casefold(), title.casefold()
+            if folded_name.startswith(norm_query) or folded_title.startswith(norm_query):
+                relevance += 100
+            elif norm_query in folded_name or norm_query in folded_title:
+                relevance += 50
+            if any(norm_query in genre.casefold() for genre in genres):
+                relevance += 20
+            if name in fts_rank_map:
+                rank = fts_rank_map[name]
+                relevance += 40 if rank is not None and rank < -1.0 else 25
 
-            if is_substring_match or is_fts_match:
-                relevance = 0
-                if name.casefold().startswith(norm_query) or display_title.casefold().startswith(norm_query):
-                    relevance += 100
-                elif norm_query in display_title.casefold() or norm_query in name.casefold():
-                    relevance += 50
-                if any(norm_query in g.casefold() for g in genres):
-                    relevance += 20
-                if item.get("watch_status_kind") == "watching":
-                    relevance += 10
+        watch = get_anime_watch_summary(
+            name, item["episodes"], anime_status=item.get("status"), status_data=status_data
+        )
+        if watch["watch_status_kind"] == "watching":
+            relevance += 10 if norm_query else 5
+        anime_matches.append((relevance, item, title, genres, watch))
 
-                if is_fts_match:
-                    fts_rank = fts_rank_map.get(name)
-                    relevance += 25
-                    if fts_rank is not None and fts_rank < -1.0:
-                        relevance += 15
+    # Stable sort keeps the catalog order when relevance is tied.
+    anime_matches.sort(key=lambda match: match[0], reverse=True)
+    matched_anime = []
+    for relevance, item, title, genres, watch in anime_matches[:limit]:
+        name = item["name"]
+        score = item.get("score")
+        matched_anime.append({
+            "type": "anime",
+            "name": name,
+            "title": title,
+            "folder_name": name,
+            "url": internal_url_for("anime_detail", anime_name=name),
+            "poster": internal_url_for("poster", anime_name=name),
+            "year": item.get("year"),
+            "score": f"{score:.1f}" if score else None,
+            "episodes": item.get("episodes"),
+            "genres": genres[:3],
+            "watch_status_label": watch["watch_status_label"],
+            "watch_status_kind": watch["watch_status_kind"],
+            "watch_progress_label": watch["watch_progress_label"],
+            "relevance": relevance,
+        })
 
-                matched_anime.append({
-                    "type": "anime",
-                    "name": name,
-                    "title": display_title,
-                    "folder_name": name,
-                    "url": detail_url,
-                    "poster": poster_url,
-                    "year": item.get("year"),
-                    "score": f"{score:.1f}" if score else None,
-                    "episodes": item.get("episodes"),
-                    "genres": genres[:3],
-                    "watch_status_label": item.get("watch_status_label"),
-                    "watch_status_kind": item.get("watch_status_kind"),
-                    "watch_progress_label": item.get("watch_progress_label"),
-                    "relevance": relevance
-                })
+    movie_matches = []
+    for movie in get_movies():
+        title = movie.get("title", "")
+        genres = movie.get("genres") or []
+        filename = movie.get("file", "")
+        relevance = 5
+        if norm_query:
+            if norm_query not in f"{title} {filename} {' '.join(genres)}".casefold():
+                continue
+            relevance = 50 if title.casefold().startswith(norm_query) else 25
+        movie_matches.append((relevance, movie, title, genres, filename))
 
-    matched_anime.sort(key=lambda x: x["relevance"], reverse=True)
-
-    all_movies = get_movies()
+    movie_matches.sort(key=lambda match: match[0], reverse=True)
     matched_movies = []
-    for m in all_movies:
-        m_title = m.get("title", "")
-        m_genres = m.get("genres") or []
-        m_file = m.get("file", "")
-        player_url = internal_url_for("player", anime_name="Movies", episode=m_file) if m_file else internal_url_for("movies")
-        if not norm_query:
-            matched_movies.append({
-                "type": "movie",
-                "title": m_title,
-                "file": m_file,
-                "url": player_url,
-                "detail_url": internal_url_for("movies"),
-                "poster": m.get("poster"),
-                "year": m.get("year"),
-                "score": f"{m['score']:.1f}" if m.get("score") else None,
-                "genres": m_genres[:3],
-                "watch_status_label": m.get("watch_status_label"),
-                "watch_status_kind": m.get("watch_status_kind"),
-                "relevance": 5
-            })
-        else:
-            m_text = f"{m_title} {m_file} {' '.join(m_genres)}".casefold()
-            if norm_query in m_text:
-                relevance = 50 if m_title.casefold().startswith(norm_query) else 25
-                matched_movies.append({
-                    "type": "movie",
-                    "title": m_title,
-                    "file": m_file,
-                    "url": player_url,
-                    "detail_url": internal_url_for("movies"),
-                    "poster": m.get("poster"),
-                    "year": m.get("year"),
-                    "score": f"{m['score']:.1f}" if m.get("score") else None,
-                    "genres": m_genres[:3],
-                    "watch_status_label": m.get("watch_status_label"),
-                    "watch_status_kind": m.get("watch_status_kind"),
-                    "relevance": relevance
-                })
-
-    matched_movies.sort(key=lambda x: x["relevance"], reverse=True)
+    for relevance, movie, title, genres, filename in movie_matches[:5]:
+        detail_url = internal_url_for("movies")
+        matched_movies.append({
+            "type": "movie",
+            "title": title,
+            "file": filename,
+            "url": internal_url_for("player", anime_name="Movies", episode=filename) if filename else detail_url,
+            "detail_url": detail_url,
+            "poster": movie.get("poster"),
+            "year": movie.get("year"),
+            "score": f"{movie['score']:.1f}" if movie.get("score") else None,
+            "genres": genres[:3],
+            "watch_status_label": movie.get("watch_status_label"),
+            "watch_status_kind": movie.get("watch_status_kind"),
+            "relevance": relevance,
+        })
 
     return {
         "ok": True,
         "query": query,
         "results": {
-            "anime": matched_anime[:limit],
-            "movies": matched_movies[:5],
+            "anime": matched_anime,
+            "movies": matched_movies,
             "actions": matched_actions[:6]
         },
-        "total": len(matched_anime[:limit]) + len(matched_movies[:5]) + len(matched_actions[:6])
+        "total": len(matched_anime) + len(matched_movies) + len(matched_actions[:6])
     }
 
 

@@ -1412,8 +1412,17 @@ def sync_all_library(trigger_label="Full library sync", enrich_metadata=True, pr
 
             if found_data:
                 conn.executemany("""
-                    INSERT OR REPLACE INTO anime_library (name, episodes, score, genres, year, season, status)
+                    INSERT INTO anime_library (name, episodes, score, genres, year, season, status)
                     VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(name) DO UPDATE SET
+                        episodes = excluded.episodes, score = excluded.score, genres = excluded.genres,
+                        year = excluded.year, season = excluded.season, status = excluded.status
+                    WHERE anime_library.episodes IS NOT excluded.episodes
+                       OR anime_library.score IS NOT excluded.score
+                       OR anime_library.genres IS NOT excluded.genres
+                       OR anime_library.year IS NOT excluded.year
+                       OR anime_library.season IS NOT excluded.season
+                       OR anime_library.status IS NOT excluded.status
                 """, found_data)
 
             fts_items = []

@@ -5,7 +5,7 @@
 
 {% block body_class %}home-page{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css', v='122') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css', v='125') }}">
 {% if featured_slides %}
 <link rel="preload" as="image" href="{{ url_for('banner', anime_name=featured_slides[0].anime.name) }}" fetchpriority="high">
 {% endif %}
@@ -128,7 +128,6 @@
         <div class="home-resume-title-wrap">
             <span class="home-resume-eyebrow">Resume</span>
         </div>
-        <span class="home-resume-count" id="homeResumeCount" aria-label="{{ continue_watching|length }} items">{{ continue_watching|length }}</span>
     </div>
     <div class="home-resume-strip" id="continueGrid">
         {% for item in continue_watching %}
@@ -477,6 +476,6 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/home-motion.js', v='10') }}"></script>
-<script src="{{ url_for('static', filename='js/home-scatter.js', v='30') }}"></script>
-<script src="{{ url_for('static', filename='js/home.js', v='4') }}"></script>
+<script src="{{ url_for('static', filename='js/home-scatter.js', v='32') }}"></script>
+<script src="{{ url_for('static', filename='js/home.js', v='6') }}"></script>
 {% endblock %}

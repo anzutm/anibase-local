@@ -576,7 +576,6 @@ body.home-page {
 
 .home-page #homeCollectionSection {
     position: relative;
-    min-height: 100svh;
     display: flex;
     flex-direction: column;
     animation: none !important;
@@ -1525,7 +1524,7 @@ body.home-page {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
     gap: 20px 16px;
-    padding: 18px clamp(28px, 3.2vw, 64px) 124px;
+    padding: 4px clamp(28px, 3.2vw, 64px) 124px;
 }
 
 .home-page #animeCollectionGrid .card {
@@ -1888,7 +1887,7 @@ body.home-page {
     width: 100%;
     max-width: none;
     margin: 0;
-    padding: 8px clamp(28px, 3.2vw, 64px) 10px;
+    padding: 4px clamp(28px, 3.2vw, 64px);
 }
 
 .home-page .home-resume-band[hidden] {
@@ -1907,6 +1906,10 @@ body.home-page {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+}
+
+.home-page .home-library-header:has(+ .scatter-stage[data-view-mode="list"]:not([hidden])) .home-resume-bar {
+    margin-bottom: 0;
 }
 
 .home-page .home-library-header h2 {
@@ -2289,7 +2292,7 @@ body.home-page {
 
     .home-page .home-library-header,
     .home-page .home-resume-band {
-        padding: 8px 16px 10px;
+        padding: 4px 16px;
     }
 
     .home-page .home-resume-card {

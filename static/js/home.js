@@ -63,6 +63,7 @@ document.addEventListener('DOMContentLoaded', function() {
     let currentStatus = document.querySelector('.home-dock-chip[data-filter].active')?.getAttribute('data-filter') || 'ALL';
     let currentWatchStatus = document.querySelector('.home-dock-chip[data-watch-filter].active')?.getAttribute('data-watch-filter') || 'all';
     let currentSort = 'default';
+    let appliedSort;
 
     function closeDockMenus() {
         if (filterControl && filterTrigger && filterPopover) {
@@ -133,7 +134,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function sortCards() {
-        if (!collectionGrid) {
+        if (!collectionGrid || appliedSort === currentSort) {
             return;
         }
 
@@ -167,6 +168,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         sortedCards.forEach(card => collectionGrid.appendChild(card));
+        appliedSort = currentSort;
     }
 
     function applyFilters() {
@@ -182,11 +184,14 @@ document.addEventListener('DOMContentLoaded', function() {
             const matchesStatus = (currentStatus === 'ALL' || status === currentStatus);
             const matchesWatchStatus = (currentWatchStatus === 'all' || watchStatus === currentWatchStatus);
 
-            if (matchesStatus && matchesWatchStatus) {
-                card.style.display = "flex";
+            const visible = matchesStatus && matchesWatchStatus;
+            const display = visible ? "flex" : "none";
+            if (card.style.display !== display) {
+                card.style.display = display;
+            }
+            if (visible) {
                 visibleCount++;
-            } else {
-                card.style.display = "none";
+            } else if (card.classList.contains('filter-item')) {
                 card.classList.remove('filter-item');
             }
         });
@@ -317,14 +322,8 @@ document.addEventListener('DOMContentLoaded', function() {
     document.addEventListener('home:dock-hide', closeDockMenus);
 
     const continueGrid = document.getElementById('continueGrid');
-    const continueCountBadge = document.getElementById('homeResumeCount');
-
     function updateContinueCount() {
         const items = continueGrid ? Array.from(continueGrid.querySelectorAll('.home-resume-card')) : [];
-        if (continueCountBadge) {
-            continueCountBadge.textContent = String(items.length);
-            continueCountBadge.setAttribute('aria-label', `${items.length} items`);
-        }
         if (continueSection) {
             continueSection.hidden = items.length === 0;
         }

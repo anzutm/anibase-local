@@ -301,6 +301,12 @@ def sync_anime_fts_batch(conn, items, replace_all=False, chunk_size=400):
     if not _fts_is_enabled(conn):
         return 0
     if replace_all:
+        existing_rows = conn.execute(
+            "SELECT name, title, genres, synonyms, description FROM anime_fts ORDER BY rowid"
+        )
+        # Keep the current index when the canonical rows and their tie order match.
+        if [tuple(row) for row in existing_rows] == rows:
+            return len(rows)
         conn.execute("DELETE FROM anime_fts")
     elif names:
         for start in range(0, len(names), chunk_size):

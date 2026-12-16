@@ -44,15 +44,18 @@ from anibase.settings import (
 )
 from anibase.watch import (
     load_history_data,
+    load_watch_status,
     get_watch_history_key,
     get_watch_history_display_name,
     get_continue_progress_percent,
     get_episode_watch_status,
+    get_episode_watch_status_batch,
 )
 from anibase.media import (
     get_episode_sort_key,
     parse_episode_identity,
     get_episode_cache,
+    get_episode_cache_batch,
     probe_movie_tech_info,
 )
 from anibase.metadata import (
@@ -113,6 +116,7 @@ from anibase.watcher import (
     build_auto_import_overview,
 )
 from anibase.web.helpers import (
+    _schedule_metadata_refresh,
     host_only,
     is_local_request,
     validate_action_token,
@@ -1340,12 +1344,13 @@ def index():
     if status_filter not in {"ALL", "RELEASING", "FINISHED"}:
         status_filter = "ALL"
 
-    anime_result = get_anime(return_error=True)
+    status_data = load_watch_status()
+    anime_result = get_anime(return_error=True, status_data=status_data)
     if isinstance(anime_result, tuple):
         anime_list, library_error = anime_result
     else:
         anime_list, library_error = anime_result, None
-    home_movies = get_movies()
+    home_movies = get_movies(status_data=status_data)
 
     all_count = len(anime_list) + len(home_movies)
     library_is_empty = all_count == 0 and not library_error
@@ -1384,22 +1389,24 @@ def index():
                 min(len(banner_candidates), 5)
             )
             for item in slider_candidates:
-                info = get_cached_anilist_info(item["name"])
+                info = get_cached_metadata_only(item["name"])
+                _schedule_metadata_refresh(item["name"])
                 featured_slides.append({
                     "anime": item,
                     "info": info
                 })
 
-    # Helper function to get history could be used here
     history = load_history_data()
     valid_anime_names = {item.get("name") for item in anime_list if item.get("name")}
     valid_movie_files = {item.get("file") for item in home_movies if item.get("file")}
 
     continue_watching = []
-    for history_key, data in history.items():
-        if not isinstance(data, dict):
-            continue
-
+    recent_items = sorted(
+        ((key, data) for key, data in history.items() if isinstance(data, dict)),
+        key=lambda entry: str(entry[1].get("updated_at") or ""),
+        reverse=True,
+    )
+    for history_key, data in recent_items:
         episode = data.get("episode")
         if not episode:
             continue
@@ -1451,8 +1458,8 @@ def index():
             "progress_percent": get_continue_progress_percent(data)
         })
 
-    continue_watching.sort(key=lambda x: x["updated_at"], reverse=True)
-    continue_watching = continue_watching[:6]
+        if len(continue_watching) == 6:
+            break
 
     response = make_response(render_template(
         "index.html",
@@ -1468,6 +1475,40 @@ def index():
         finished_count=finished_count
     ))
     return response
+
+
+_DEFAULT_GET_EPISODE_CACHE = get_episode_cache
+_DEFAULT_GET_EPISODE_WATCH_STATUS = get_episode_watch_status
+
+
+def _episode_page_data(anime_name, folder, season, files, *, movie_catalog=False):
+    if not files:
+        return
+
+    paths = [os.path.join(folder, filename) for filename in files]
+    cache_season = None if movie_catalog else season
+    cache = None
+    if get_episode_cache is _DEFAULT_GET_EPISODE_CACHE:
+        cache = get_episode_cache_batch(anime_name, paths, cache_season)
+
+    statuses = None
+    if get_episode_watch_status is _DEFAULT_GET_EPISODE_WATCH_STATUS:
+        statuses = get_episode_watch_status_batch(anime_name)
+
+    for filename, path in zip(files, paths):
+        relative_path = os.path.join(season, filename) if season else filename
+        relative_path = relative_path.replace(os.sep, "/")
+        if cache is not None:
+            info = cache[path]
+        elif movie_catalog:
+            info = get_episode_cache(anime_name, path)
+        else:
+            info = get_episode_cache(anime_name, path, season)
+        status = (
+            statuses.get(relative_path, {}) if statuses is not None
+            else get_episode_watch_status(anime_name, relative_path)
+        )
+        yield filename, relative_path, info, status
 
 
 def anime_detail(anime_name):
@@ -1545,33 +1586,12 @@ def anime_detail(anime_name):
     )
     episode_name_settings = load_settings()
 
-    for index, file in enumerate(
-        video_files,
-        start=1
-    ):
+    page_data = _episode_page_data(anime_name, episode_source_path, selected_season, video_files)
+    for index, (file, relative_file, episode_info, watch_status) in enumerate(page_data, start=1):
         episode_identity = parse_episode_identity(file)
         episode_number = episode_identity["number"]
         episode_label = episode_identity["label"]
 
-        video_path = os.path.join(
-            episode_source_path,
-            file
-        )
-
-        episode_info = get_episode_cache(
-            anime_name,
-            video_path,
-            selected_season
-        )
-
-        relative_file = file
-        if selected_season:
-            relative_file = os.path.join(selected_season, file).replace(os.sep, "/")
-
-        watch_status = get_episode_watch_status(
-            anime_name,
-            relative_file
-        )
         custom_display_name = get_episode_display_override(
             anime_name,
             relative_file,
@@ -1744,27 +1764,10 @@ def player(anime_name, episode):
     settings = load_settings()
     episode_name_settings = settings
 
-    for index, file in enumerate(
-        video_files,
-        start=1
-    ):
-        video_path = os.path.join(
-            episode_dir,
-            file
-        )
-
-        relative_file = file
-        if season_name:
-            relative_file = os.path.join(
-                season_name,
-                file
-            )
-
-        relative_url = relative_file.replace(
-            os.sep,
-            "/"
-        )
-
+    page_data = _episode_page_data(
+        anime_name, episode_dir, season_name, video_files, movie_catalog=anime_name == "Movies"
+    )
+    for index, (file, relative_url, episode_info, watch_status) in enumerate(page_data, start=1):
         if anime_name == "Movies":
             m_item = movie_file_map.get(file) if "movie_file_map" in locals() else None
             m_title = (m_item.get("title") if m_item else None) or clean_movie_title(file)
@@ -1775,26 +1778,9 @@ def player(anime_name, episode):
                 "kind": "movie",
                 "end_number": None
             }
-            episode_info = get_episode_cache(
-                anime_name,
-                video_path
-            )
-            watch_status = get_episode_watch_status(
-                anime_name,
-                relative_url
-            )
             custom_display_name = m_title
         else:
             episode_identity = parse_episode_identity(file)
-            episode_info = get_episode_cache(
-                anime_name,
-                video_path,
-                season_name
-            )
-            watch_status = get_episode_watch_status(
-                anime_name,
-                relative_url
-            )
             custom_display_name = get_episode_display_override(
                 anime_name,
                 relative_url,
@@ -1891,7 +1877,8 @@ def player(anime_name, episode):
     )
 
     # Get last watch time for resume feature
-    history = load_history_data()
+    history_keys = (watch_history_key, "Movies") if anime_name == "Movies" else (watch_history_key,)
+    history = load_history_data(history_keys=history_keys)
     resume_time = 0
     h_data = history.get(watch_history_key)
     if not h_data and anime_name == "Movies":

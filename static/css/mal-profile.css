@@ -458,7 +458,7 @@ body.mal-profile-page-body::before {
 
 .mal-dist-segment.on_hold,
 .mal-legend-dot.on_hold {
-    background: var(--mal-warn);
+    background: #a78bfa;
 }
 
 .mal-dist-segment.dropped,

@@ -449,6 +449,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let fallbackListeners = [];
     let listRevealTargets = [];
     let listRevealed = new WeakSet();
+    let listRevealStart = 0;
     let listRevealRaf = null;
     let listCardW = 280;
     let listRowH = 102;
@@ -713,7 +714,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const { cols } = getBatchLayoutSpec(W, 'list');
         const rows = Math.ceil(entries.length / cols);
         const padX = W < 640 ? 16 : Math.max(28, W * 0.032);
-        const top = 32;
+        const top = 4;
         const bottom = 124;
         const gapX = 14;
         const gapY = 12;
@@ -815,7 +816,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const revealCutoffY = visibleHeightInStage + 60;
 
         const batch = [];
-        for (let i = 0; i < activeEntries.length; i++) {
+        for (let i = listRevealStart; i < activeEntries.length; i++) {
             const el = activeEntries[i];
             if (listRevealed.has(el)) continue;
             const target = listRevealTargets[i];
@@ -884,6 +885,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (idx >= 0) listCardAnimations.splice(idx, 1);
             };
         }
+
+        while (listRevealStart < activeEntries.length && listRevealed.has(activeEntries[listRevealStart])) {
+            listRevealStart++;
+        }
     }
 
     function scheduleListReveal() {
@@ -902,12 +907,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (currentMode === 'list') {
             listRevealTargets = targets;
             listRevealed = new WeakSet();
+            listRevealStart = 0;
             pendingArrival = false;
             hasArrivedOnce = true;
             resetDepthParallax();
             if (reducedMotion.matches) {
                 placeListCardsAtTargets(targets, { pending: false });
                 listRevealed = new WeakSet(activeEntries);
+                listRevealStart = activeEntries.length;
                 return;
             }
             placeListCardsAtTargets(targets, { pending: true });
@@ -919,6 +926,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (reducedMotion.matches) {
             listRevealTargets = [];
             listRevealed = new WeakSet();
+            listRevealStart = 0;
             activeEntries.forEach((el, i) => setInstant(el, { ...targets[i], opacity: depthTargetOpacity(targets[i].depth) }));
             pendingArrival = false;
             hasArrivedOnce = true;
@@ -931,6 +939,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         listRevealTargets = [];
         listRevealed = new WeakSet();
+        listRevealStart = 0;
         busy = true;
         activeEntries.forEach((el, i) => {
             const delay = Math.min(0.04 + i * 0.022, 0.52);
@@ -1208,6 +1217,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const targets = currentTargets();
             listRevealTargets = targets;
             listRevealed = new WeakSet();
+            listRevealStart = 0;
             placeListCardsAtTargets(targets, { pending: true });
             pendingArrival = true;
         } else {

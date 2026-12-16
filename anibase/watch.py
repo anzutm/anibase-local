@@ -215,21 +215,31 @@ def save_watch_json_file(path, data, label, *, strict=False):
             app_log(f"{label} saved, but backup write failed: {e}", "WARN")
 
 
-def load_history_data(*, strict=False, conn=None):
+def load_history_data(*, strict=False, conn=None, history_keys=None):
     if not _use_sqlite_watch_store(_constants.WATCH_HISTORY_FILE):
-        return load_watch_json_file(_constants.WATCH_HISTORY_FILE, "Watch history")
+        history = load_watch_json_file(_constants.WATCH_HISTORY_FILE, "Watch history")
+        return history if history_keys is None else {key: history[key] for key in history_keys if key in history}
 
     history = {}
+    where = ""
+    params = ()
+    if history_keys is not None:
+        params = tuple(history_keys)
+        if not params:
+            return history
+        where = "WHERE history_key IN (" + ", ".join("?" for _ in params) + ")"
     try:
         with (nullcontext(conn) if conn is not None else db_connection(timeout=0.15)) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
-                """
+                f"""
                 SELECT history_key, episode, episode_num, updated_at, time_str,
                        last_seconds, duration, media_name, display_name, episode_display_name
                 FROM watch_history
+                {where}
                 ORDER BY updated_at DESC
-                """
+                """,
+                params,
             ).fetchall()
             for row in rows:
                 history[row["history_key"]] = {
@@ -247,7 +257,8 @@ def load_history_data(*, strict=False, conn=None):
         if strict:
             raise
         debug_log(f"Watch history SQLite read failed: {error}")
-        return load_watch_json_file(_constants.WATCH_HISTORY_FILE, "Watch history", repair=False)
+        history = load_watch_json_file(_constants.WATCH_HISTORY_FILE, "Watch history", repair=False)
+        return history if history_keys is None else {key: history[key] for key in params if key in history}
 
     return history
 
@@ -425,6 +436,10 @@ def _read_episode_status(conn, anime_name, episode):
     ).fetchone()
     if row is None:
         return {}
+    return _episode_status_from_row(row)
+
+
+def _episode_status_from_row(row):
     return {
         "watched": bool(row[0]),
         "progress": row[1] or 0,
@@ -447,6 +462,28 @@ def get_episode_watch_status(anime_name, episode):
     else:
         data = load_watch_status()
     return data.get(anime_name, {}).get(episode, {})
+
+
+def get_episode_watch_status_batch(anime_name):
+    if not anime_name:
+        return {}
+    if _use_sqlite_watch_store(_constants.WATCH_STATUS_FILE):
+        try:
+            with db_connection(timeout=0.15) as conn:
+                rows = conn.execute(
+                    """
+                    SELECT watched, progress, duration, current_seconds, updated_at, episode
+                    FROM episode_watch_status WHERE anime_name = ?
+                    """,
+                    (str(anime_name),),
+                )
+                return {row[5]: _episode_status_from_row(row) for row in rows}
+        except (sqlite3.Error, OSError) as error:
+            debug_log(f"Episode SQLite read failed: {error}")
+            data = load_watch_json_file(_constants.WATCH_STATUS_FILE, "Watch status", repair=False)
+    else:
+        data = load_watch_status()
+    return data.get(anime_name, {})
 
 
 def _episode_transition(previous, data, threshold):
