@@ -1,18 +1,18 @@
 ---
-status: in_progress
+status: completed
 baseline: 5a6dbcd
 ---
 
 # M2 — Rencana perbaikan backend
 
-Sumber temuan dan tingkat risiko ada di [M1 — Audit backend global](m1-backend-global-audit.md). Batch 1–8 sudah diimplementasikan dan diverifikasi. Batch 9–11 masih direncanakan.
+Sumber temuan dan tingkat risiko ada di [M1 — Audit backend global](m1-backend-global-audit.md). Batch 1–11 sudah dikerjakan. Bagian penutupan mencatat batas verifikasi dan temuan yang masih terbuka.
 
 | Batch | Status | Commit public |
 | --- | --- | --- |
 | 1–3 | Diimplementasikan dan diverifikasi | `ce71855` |
 | 4–5 | Diimplementasikan dan diverifikasi | `2c3ab3e` |
 | 6–8 | Diimplementasikan dan diverifikasi di kedua checkout | `43fca50` |
-| 9–11 | Belum dikerjakan | — |
+| 9–11 | Diimplementasikan dan diverifikasi di kedua checkout | `4394b5a` |
 
 ## Hasil implementasi Batch 1–3
 
@@ -48,6 +48,37 @@ Route dan field sukses tetap sama. Gagal menyimpan progres karena SQLite sibuk m
 Verifikasi di Linux memakai runtime sementara dan respons provider yang disimulasikan. Rangkaian tes terarah lulus dengan 375 tes di public dan 387 di private. Regresi mencakup revisi antrean saat replay berlangsung, penurunan progres manual, HTTP 429, refresh token bersamaan, kegagalan observer saat restore, VACUUM sibuk, dan refresh Schedule bersamaan. Pemeriksaan sintaks `settings.js` lulus di kedua checkout.
 
 Settings tetap memakai field sukses yang ada dan menampilkan detail ketika resync gagal atau masih menyisakan item. Profil MAL memakai status animelist yang dikembalikan provider atau cache. Pemulihan ke versi yang hanya mendukung SQLite v2 memerlukan snapshot yang kompatibel. Jika kompensasi restore gagal, snapshot lokal disimpan dan restore berikutnya ditahan sampai pemulihan diselesaikan.
+
+## Hasil implementasi Batch 9–11
+
+| Batch | Perubahan |
+| --- | --- |
+| 9 | Pekerjaan gambar metadata dibatasi menjadi empat worker dan 24 pekerjaan termasuk yang sedang berjalan. Pemanasan poster, refresh metadata, dan pemulihan AniList menolak duplikat serta pekerjaan yang melewati kapasitas. Watchdog memakai satu scheduler dengan batas 256 judul. Proxy membatasi empat fetch aktif dan 16 penunggu, memakai satu fetch untuk URL yang sama, dan menulis gambar ke file sementara sebelum menerbitkannya ke cache. |
+| 10 | Worker Discord memiliki koneksi dan loop IPC. Handshake, respons, tes koneksi, dan penutupan diberi batas waktu. Gagal clear tetap diikuti penutupan transport. Deteksi dan launch player memakai aturan executable yang sama. Satu monitor memeriksa proses player agar request tidak membuat satu thread tunggu untuk setiap launch. |
+| 11 | Endpoint lama `POST /clear_rpc` dan wrapper `dispatch_discord_rpc_update()` tetap tersedia untuk pemanggil lama. Player web memakai `POST /api/discord/presence`. `rebuild_anime_fts()` sekarang dapat dijalankan sebagai operasi perbaikan indeks dengan `.venv/bin/python -m anibase.repair_search`. Jalankan dari root repo setelah menutup AniBase dan tray. Perintah memakai lokasi data runtime yang sama dengan aplikasi. |
+
+Pemeriksaan rilis sumber `scripts/release_check.py --project-only` lulus 3/3 di kedua checkout, memakai runtime sementara. Repo public menjalankan 711 tes dengan 707 lulus. Repo private menjalankan 807 tes dengan 803 lulus. Masing-masing melewati empat tes. Pemeriksaan ini mencakup kompilasi Python, rangkaian tes, dan aset proyek.
+
+### Pengukuran Linux
+
+Satu proses dengan database dan cache sementara menerima burst 256 pekerjaan gambar serta menjalankan siklus Discord dan player dengan Unix socket simulasi dan proses anak singkat. Sebanyak 24 pekerjaan gambar diterima. Tujuh request proxy berhasil berbagi empat fetch upstream. Request untuk URL tambahan saat semua slot aktif menerima HTTP 503.
+
+| Fase | Thread | RSS | Isi `/proc/self/fd` |
+| --- | ---: | ---: | ---: |
+| Sebelum beban | 1 | 51.292 KiB | 4 |
+| Saat burst proxy dan metadata aktif | 13 | 53.268 KiB | 8 |
+| Setelah proxy dan metadata selesai | 1 | 53.888 KiB | 4 |
+| Saat Discord dan player aktif | 4 | 53.960 KiB | 10 |
+| Setelah shutdown | 1 | 53.980 KiB | 4 |
+
+Jumlah thread dan entri descriptor kembali ke angka awal. RSS tetap sekitar 2,6 MiB di atas baseline pada akhir pengukuran singkat ini. Pengukuran ini belum membuktikan penggunaan memori stabil selama berhari-hari.
+
+### Penutupan audit
+
+- **API-05 dan API-06** diuji melalui burst, duplikasi key, penolakan saat kapasitas habis, koneksi upstream putus, kegagalan menulis cache, retry, dan shutdown. Timeout proxy mencakup redirect dan baca respons. Durasi resolver DNS sistem tetap di luar kontrol aplikasi.
+- **INT-07 dan INT-08** diuji melalui IPC Linux yang tidak menjawab handshake, clear yang gagal, penutupan worker, validasi izin POSIX, dan path yang hanya berbeda huruf besar dan kecil. Aturan skrip Windows diuji dengan fixture. Discord Desktop dan player pada Windows native masih perlu uji langsung.
+- **CT-05** diverifikasi dari registrasi route, pemanggil web, re-export, dan tes. Kompatibilitas untuk klien luar repo dipertahankan karena pemakainya belum diketahui. Perintah repair berhasil membangun ulang indeks yang sengaja dihapus dari database sementara pada kedua checkout.
+- **CT-01** masih menyisakan pemilihan tracker pada UI Settings. Restore melalui backend sudah memerlukan pilihan eksplisit dan pemilik MAL yang cocok. **INT-04** masih menjalankan resync manual di request Settings, dengan retry dan anggaran flush yang sudah dibatasi. **API-07** masih mencatat kegagalan cleanup cache Movie setelah penghapusan file sebagai peringatan. Jalur katalog anime sudah punya penanda rekonsiliasi.
 
 ## Kontrak eksekusi
 
