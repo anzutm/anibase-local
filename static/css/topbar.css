@@ -1,12 +1,12 @@
 /* AniBase Unified Floating Glass Pill Topbar (default across all pages via base.html) */
 
 #anibaseTopbar {
-    --topbar-accent: var(--v2-accent, #3b82f6);
-    --topbar-accent-bright: var(--v2-accent-bright, #60a5fa);
-    --topbar-accent-soft: var(--v2-accent-soft, rgba(59, 130, 246, .14));
-    --topbar-accent-border: var(--v2-accent-border, rgba(59, 130, 246, .40));
-    --topbar-ink: #f4f4f5;
-    --topbar-font: 'Neue Montreal', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --topbar-accent: var(--v2-accent);
+    --topbar-accent-bright: var(--v2-accent-bright);
+    --topbar-accent-soft: var(--v2-accent-soft);
+    --topbar-accent-border: var(--v2-accent-border);
+    --topbar-ink: var(--v2-ink);
+    --topbar-font: var(--font-sans);
     position: fixed;
     top: 20px;
     left: clamp(24px, 4.5vw, 64px);
@@ -38,11 +38,6 @@
     opacity: 0;
 }
 
-#anibaseTopbar :is(a, button):focus-visible {
-    outline: 2px solid var(--topbar-accent);
-    outline-offset: 2px;
-}
-
 /* Left Brand Pill (Cinema Frame Mark + AniBase Wordmark) */
 #anibaseTopbar .home-micro-brand {
     display: inline-flex;
@@ -51,13 +46,13 @@
     height: 38px;
     padding: 0 15px 0 11px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, .13);
-    background: var(--v2-modal-bg, rgba(22, 22, 24, 0.78));
+    border: 1px solid color-mix(in srgb, var(--v2-ink) 13%, transparent);
+    background: var(--v2-glass-bg-strong);
     backdrop-filter: blur(18px) saturate(145%);
     -webkit-backdrop-filter: blur(18px) saturate(145%);
     box-shadow:
-        0 14px 36px rgba(0, 0, 0, .58),
-        inset 0 1px 0 rgba(255, 255, 255, .11);
+        0 8px 20px color-mix(in srgb, var(--v2-canvas) 65%, transparent),
+        inset 0 1px 0 color-mix(in srgb, var(--v2-ink) 11%, transparent);
     color: var(--topbar-ink);
     text-decoration: none;
     pointer-events: auto;
@@ -65,8 +60,8 @@
 }
 
 #anibaseTopbar .home-micro-brand:hover {
-    border-color: rgba(255, 255, 255, .24);
-    background: var(--v2-glass-bg-strong, rgba(24, 24, 26, 0.88));
+    border-color: color-mix(in srgb, var(--v2-ink) 24%, transparent);
+    background: var(--v2-glass-bg-strong);
 }
 
 #anibaseTopbar .home-brand-mark {
@@ -90,12 +85,35 @@
     font-weight: 700;
     letter-spacing: -.025em;
     line-height: 1;
-    color: rgba(244, 244, 245, .84);
+    color: var(--v2-ink);
 }
 
 #anibaseTopbar .home-brand-word b {
     font-weight: 700;
-    color: #ffffff;
+    color: var(--v2-ink);
+}
+
+#anibaseTopbar .home-micro-back {
+    min-width: 0;
+    gap: 7px;
+    padding-inline: 12px 15px;
+}
+
+#anibaseTopbar .home-micro-back svg {
+    flex: none;
+    transition: transform .2s cubic-bezier(.16, 1, .3, 1);
+}
+
+#anibaseTopbar .home-micro-back:hover svg {
+    transform: translateX(-2px);
+}
+
+#anibaseTopbar .home-micro-back .home-brand-word {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* Right 3-Zone Dark Glass Pill: [Nav] | [Search Ctrl K] | [Utils & Profile] */
@@ -105,6 +123,7 @@
     display: inline-flex;
     align-items: center;
     gap: 3px;
+    flex-shrink: 0;
     padding: 5px 7px;
     border-radius: 999px;
     border: none;
@@ -119,13 +138,13 @@
     inset: 0;
     z-index: -1;
     border-radius: inherit;
-    border: 1px solid rgba(255, 255, 255, .11);
-    background: var(--v2-modal-bg, rgba(22, 22, 24, 0.78));
+    border: 1px solid color-mix(in srgb, var(--v2-ink) 11%, transparent);
+    background: var(--v2-glass-bg-strong);
     backdrop-filter: blur(18px) saturate(145%);
     -webkit-backdrop-filter: blur(18px) saturate(145%);
     box-shadow:
-        0 14px 36px rgba(0, 0, 0, .58),
-        inset 0 1px 0 rgba(255, 255, 255, .09);
+        0 8px 20px color-mix(in srgb, var(--v2-canvas) 65%, transparent),
+        inset 0 1px 0 color-mix(in srgb, var(--v2-ink) 9%, transparent);
     pointer-events: none;
 }
 
@@ -145,7 +164,7 @@
     border: 0;
     border-radius: 999px;
     background: transparent;
-    color: rgba(244, 244, 245, .84);
+    color: var(--v2-ink);
     font-family: var(--topbar-font);
     font-size: 12.5px;
     font-weight: 500;
@@ -159,16 +178,16 @@
 
 #anibaseTopbar .home-micro-link:hover,
 #anibaseTopbar .home-micro-btn:hover {
-    background: rgba(255, 255, 255, .1);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1);
-    color: #ffffff;
+    background: color-mix(in srgb, var(--v2-ink) 10%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--v2-ink) 10%, transparent);
+    color: var(--v2-ink);
 }
 
 #anibaseTopbar .home-micro-link.active,
 #anibaseTopbar .home-micro-link[aria-current="page"] {
-    background: rgba(255, 255, 255, .13);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
-    color: #ffffff;
+    background: color-mix(in srgb, var(--v2-ink) 13%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--v2-ink) 12%, transparent);
+    color: var(--v2-ink);
     font-weight: 600;
 }
 
@@ -178,9 +197,9 @@
     height: 18px;
     padding: 0 5px;
     border-radius: 5px;
-    border: 1px solid rgba(255, 255, 255, .1);
-    background: rgba(255, 255, 255, .05);
-    color: rgba(244, 244, 245, .52);
+    border: 1px solid color-mix(in srgb, var(--v2-ink) 10%, transparent);
+    background: color-mix(in srgb, var(--v2-ink) 5%, transparent);
+    color: var(--v2-ink);
     font-family: var(--topbar-font);
     font-size: 9.5px;
     font-weight: 500;
@@ -192,7 +211,7 @@
 #anibaseTopbar .home-micro-sep {
     width: 1px;
     height: 15px;
-    background: rgba(255, 255, 255, .14);
+    background: color-mix(in srgb, var(--v2-ink) 14%, transparent);
     margin: 0 4px;
     flex-shrink: 0;
 }
@@ -213,7 +232,7 @@
     border: 0;
     border-radius: 999px;
     background: transparent;
-    color: rgba(244, 244, 245, .82);
+    color: var(--v2-ink);
     text-decoration: none;
     cursor: pointer;
     transition: background-color .18s ease, box-shadow .18s ease, color .18s ease;
@@ -223,9 +242,9 @@
 #anibaseTopbar .home-micro-icon.active,
 #anibaseTopbar .home-micro-icon[aria-current="page"],
 #anibaseTopbar .home-micro-icon[aria-expanded="true"] {
-    background: rgba(255, 255, 255, .1);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1);
-    color: #ffffff;
+    background: color-mix(in srgb, var(--v2-ink) 10%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--v2-ink) 10%, transparent);
+    color: var(--v2-ink);
 }
 
 #anibaseTopbar .home-micro-notif {
@@ -242,9 +261,9 @@
     height: 14px;
     padding: 0 3.5px;
     border-radius: 999px;
-    border: 1.5px solid var(--v2-canvas, #141414);
-    background: var(--topbar-accent);
-    color: #04101c;
+    border: 1.5px solid var(--v2-canvas);
+    background: var(--topbar-accent-bright);
+    color: var(--v2-ink-dark);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -267,8 +286,8 @@
     height: 26px;
     margin-left: 2px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, .22);
-    background: rgba(255, 255, 255, .1);
+    border: 1px solid color-mix(in srgb, var(--v2-ink) 22%, transparent);
+    background: color-mix(in srgb, var(--v2-ink) 10%, transparent);
     color: var(--topbar-ink);
     display: inline-flex;
     align-items: center;
@@ -284,7 +303,7 @@
 #anibaseTopbar .home-micro-avatar:hover,
 #anibaseTopbar .home-micro-avatar.active,
 #anibaseTopbar .home-micro-avatar[aria-current="page"] {
-    border-color: var(--topbar-accent);
+    border-color: var(--topbar-accent-bright);
     transform: scale(1.05);
 }
 
@@ -303,15 +322,12 @@
     width: min(430px, calc(100vw - 28px));
     padding: 0;
     overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--topbar-accent-border) 34%, rgba(255, 255, 255, .11));
+    border: 1px solid var(--v2-modal-border);
     border-radius: 18px;
-    background: color-mix(in srgb, var(--v2-surface) 78%, transparent);
-    box-shadow:
-        0 28px 72px rgba(0, 0, 0, .78),
-        0 8px 24px rgba(0, 0, 0, .45),
-        inset 0 1px 0 rgba(255, 255, 255, .12);
-    backdrop-filter: blur(28px) saturate(150%);
-    -webkit-backdrop-filter: blur(28px) saturate(150%);
+    background: color-mix(in srgb, var(--v2-surface) 80%, var(--v2-modal-bg));
+    box-shadow: var(--v2-modal-shadow);
+    backdrop-filter: var(--v2-modal-blur);
+    -webkit-backdrop-filter: var(--v2-modal-blur);
     transform-origin: calc(100% - 52px) top;
     animation: topbarPanelIn .2s cubic-bezier(.16, 1, .3, 1) both;
 }
@@ -323,7 +339,7 @@
     justify-content: space-between;
     gap: 10px;
     padding: 0 12px 0 16px;
-    border-bottom: 1px solid rgba(255, 255, 255, .08);
+    border-bottom: 1px solid color-mix(in srgb, var(--v2-ink) 8%, transparent);
     background: transparent;
 }
 
@@ -347,7 +363,7 @@
     border: 0;
     border-radius: 0;
     background: transparent;
-    color: rgba(244, 244, 245, .52);
+    color: var(--v2-muted);
     font-family: var(--topbar-font);
     font-size: 12.5px;
     font-weight: 600;
@@ -372,12 +388,12 @@
 }
 
 #anibaseTopbar .notif-tab-btn:hover {
-    color: rgba(244, 244, 245, .86);
+    color: var(--v2-ink);
     background: transparent;
 }
 
 #anibaseTopbar .notif-tab-btn.active {
-    color: #ffffff;
+    color: var(--v2-ink);
     background: transparent;
     border-bottom: 0;
 }
@@ -404,7 +420,7 @@
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: rgba(244, 244, 245, .50);
+    color: var(--v2-muted);
     display: inline-grid;
     place-items: center;
     cursor: pointer;
@@ -413,8 +429,8 @@
 }
 
 #anibaseTopbar .notif-refresh-icon-btn:hover {
-    background: rgba(255, 255, 255, .08);
-    color: #ffffff;
+    background: color-mix(in srgb, var(--v2-ink) 8%, transparent);
+    color: var(--v2-ink);
 }
 
 #anibaseTopbar .notif-refresh-icon-btn:disabled {
@@ -440,14 +456,14 @@
     padding: 0 0 10px;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, .15) transparent;
+    scrollbar-color: color-mix(in srgb, var(--v2-ink) 15%, transparent) transparent;
     mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 20px), transparent 100%);
     -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 20px), transparent 100%);
 }
 
 #anibaseTopbar .ongoing-notif-sep {
     margin: 0 5px;
-    color: rgba(244, 244, 245, .32);
+    color: var(--v2-muted);
     flex-shrink: 0;
 }
 
@@ -461,7 +477,7 @@
     padding: 10px 16px;
     margin: 0;
     border: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, .055);
+    border-bottom: 1px solid color-mix(in srgb, var(--v2-ink) 5.5%, transparent);
     border-radius: 0;
     color: inherit;
     background: transparent;
@@ -475,16 +491,16 @@
 }
 
 #anibaseTopbar .notification-item[href]:hover {
-    background: rgba(255, 255, 255, .04);
+    background: color-mix(in srgb, var(--v2-ink) 4%, transparent);
 }
 
 #anibaseTopbar .notification-item img {
     width: 38px;
     height: 52px;
     object-fit: cover;
-    border: 1px solid rgba(255, 255, 255, .08);
+    border: 1px solid color-mix(in srgb, var(--v2-ink) 8%, transparent);
     border-radius: 6px;
-    background: var(--v2-surface, #1c1c1e);
+    background: var(--v2-surface);
     box-shadow: 0 5px 12px rgba(0, 0, 0, .38);
 }
 
@@ -497,7 +513,7 @@
 
 #anibaseTopbar .notification-item strong {
     overflow: hidden;
-    color: rgba(244, 244, 245, .94);
+    color: var(--v2-ink);
     font-size: 13px;
     font-weight: 600;
     line-height: 1.3;
@@ -507,7 +523,7 @@
 }
 
 #anibaseTopbar .notification-item small {
-    color: rgba(244, 244, 245, .48);
+    color: var(--v2-muted);
     font-size: 11.5px;
     font-variant-numeric: tabular-nums;
     line-height: 1.35;
@@ -530,7 +546,7 @@
     font-size: 11.5px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-    color: rgba(244, 244, 245, .56);
+    color: var(--v2-muted);
     white-space: nowrap;
     text-align: right;
 }
@@ -551,12 +567,12 @@
 }
 
 #anibaseTopbar .notification-item.is-aired {
-    opacity: .56;
+    color: var(--v2-muted);
 }
 
 #anibaseTopbar .notification-empty {
     padding: 36px 20px;
-    color: rgba(244, 244, 245, .46);
+    color: var(--v2-muted);
     font-size: 12.5px;
     line-height: 1.5;
     text-align: center;
@@ -569,13 +585,13 @@
     justify-content: space-between;
     gap: 12px;
     padding: 10px 16px;
-    border-top: 1px solid rgba(255, 255, 255, .08);
-    background: rgba(255, 255, 255, .015);
+    border-top: 1px solid color-mix(in srgb, var(--v2-ink) 8%, transparent);
+    background: color-mix(in srgb, var(--v2-ink) 1.5%, transparent);
     font-size: 11.5px;
 }
 
 #anibaseTopbar .notification-footer-status {
-    color: rgba(244, 244, 245, .44);
+    color: var(--v2-muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     overflow: hidden;
@@ -586,7 +602,7 @@
     border: 0;
     padding: 0;
     background: transparent;
-    color: rgba(244, 244, 245, .68);
+    color: var(--v2-muted);
     font-family: var(--topbar-font);
     font-size: 11.5px;
     font-weight: 600;
@@ -611,12 +627,24 @@
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    #anibaseTopbar .home-micro-brand,
+    #anibaseTopbar .home-micro-pill::before,
+    #anibaseTopbar .notification-panel {
+        background: var(--v2-surface);
+    }
+}
+
+#anibaseTopbar :is(a, button, .home-micro-brand):focus-visible {
+    outline: 2px solid var(--topbar-accent-bright);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--v2-canvas);
+}
+
 /* Responsive */
 @media (max-width: 860px) {
     #anibaseTopbar {
         top: 14px;
-        left: 16px;
-        right: 16px;
         gap: 10px;
     }
 
@@ -632,6 +660,10 @@
 }
 
 @media (max-width: 520px) {
+    #anibaseTopbar {
+        gap: 7px;
+    }
+
     #anibaseTopbar .home-micro-btn span {
         display: none;
     }
@@ -643,12 +675,18 @@
     }
 
     #anibaseTopbar .notification-panel {
-        right: -8px;
-        width: calc(100vw - 24px);
+        position: fixed;
+        top: 66px;
+        right: clamp(24px, 4.5vw, 64px);
+        width: calc(100vw - 2 * clamp(24px, 4.5vw, 64px));
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
+    #anibaseTopbar .home-micro-back:hover svg {
+        transform: none;
+    }
+
     #anibaseTopbar *,
     #anibaseTopbar *::before {
         animation: none !important;

@@ -162,33 +162,33 @@
 /* Forward (default): old scene dims gently, new scene wipes open upward like a cinema curtain */
 ::view-transition-old(root) {
     z-index: 1;
-    animation: v2CurtainOldDim 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: v2CurtainOldDim 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 ::view-transition-new(root) {
     z-index: 2;
     background-color: var(--v2-canvas);
-    animation: v2CurtainWipeUp 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: v2CurtainWipeUp 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Back: new scene wipes open downward smoothly */
 :root[data-nav-dir="back"]::view-transition-old(root) {
     z-index: 1;
-    animation: v2CurtainOldDim 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: v2CurtainOldDim 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 :root[data-nav-dir="back"]::view-transition-new(root) {
     z-index: 2;
     background-color: var(--v2-canvas);
-    animation: v2CurtainWipeDown 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: v2CurtainWipeDown 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes v2CurtainOldDim {
     from {
-        filter: brightness(1);
+        opacity: 1;
     }
     to {
-        filter: brightness(0.45);
+        opacity: 0.45;
     }
 }
 
@@ -260,16 +260,11 @@ html.v2-curtain-enter body {
 
 /* Leave phase: obsidian curtain sweeps across while #anibaseTopbar stays fixed above (z-index: 900) */
 html.v2-curtain-leaving.v2-curtain-forward .v2-cinema-curtain {
-    animation: v2CurtainCoverUp 180ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    animation: v2CurtainCoverUp 110ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 html.v2-curtain-leaving.v2-curtain-back .v2-cinema-curtain {
-    animation: v2CurtainCoverDown 180ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-html.v2-curtain-leaving .v2-page-stage {
-    transition: filter 180ms ease;
-    filter: brightness(0.5);
+    animation: v2CurtainCoverDown 110ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 /* Enter prep pose (applied synchronously in <head> before first paint) */
@@ -279,11 +274,11 @@ html.v2-curtain-prep .v2-cinema-curtain {
 
 /* Enter active reveal: curtain sweeps off cleanly over pixel-locked scene */
 html.v2-curtain-enter.v2-curtain-forward .v2-cinema-curtain {
-    animation: v2CurtainRevealUp 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: v2CurtainRevealUp 190ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 html.v2-curtain-enter.v2-curtain-back .v2-cinema-curtain {
-    animation: v2CurtainRevealDown 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: v2CurtainRevealDown 190ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes v2CurtainCoverUp {
@@ -323,6 +318,10 @@ html.v2-curtain-enter.v2-curtain-back .v2-cinema-curtain {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    @view-transition {
+        navigation: none;
+    }
+
     ::view-transition-group(root),
     ::view-transition-old(root),
     ::view-transition-new(root) {
@@ -331,14 +330,6 @@ html.v2-curtain-enter.v2-curtain-back .v2-cinema-curtain {
 
     .v2-cinema-curtain {
         display: none !important;
-    }
-
-    html.v2-curtain-leaving .v2-page-stage,
-    html.v2-curtain-prep .v2-page-stage,
-    html.v2-curtain-enter .v2-page-stage {
-        transform: none !important;
-        filter: none !important;
-        transition: none !important;
     }
 }
 
@@ -466,8 +457,8 @@ html.v2-curtain-enter.v2-curtain-back .v2-cinema-curtain {
    ========================================================================== */
 
 html {
-    background-color: var(--bg2);
-    color: var(--text);
+    background-color: var(--v2-canvas);
+    color: var(--v2-ink);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -475,11 +466,11 @@ html {
 
 body {
     font-family: var(--font-sans);
-    color: var(--text);
+    color: var(--v2-ink);
     min-height: 100vh;
     margin: 0;
     padding: 0;
-    background: var(--bg2);
+    background: var(--v2-canvas);
     overflow-x: hidden;
 }
 
