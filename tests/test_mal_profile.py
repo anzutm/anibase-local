@@ -68,6 +68,7 @@ class MalProfileTests(unittest.TestCase):
             self.assertEqual(res2["mal_picture"], "https://cdn.myanimelist.net/test.jpg")
 
     def test_profile_cache_crud(self):
+        main.save_mal_auth({"access_token": "token", "user_id": 12345})
         self.assertIsNone(main.load_mal_profile_cache())
 
         dummy = {
@@ -90,6 +91,7 @@ class MalProfileTests(unittest.TestCase):
         self.assertIsNone(main.load_mal_profile_cache())
 
     def test_animelist_cache_crud(self):
+        main.save_mal_auth({"access_token": "token", "user_id": 12345})
         status = "watching"
         self.assertIsNone(main.load_mal_animelist_cache(status))
 
@@ -112,6 +114,7 @@ class MalProfileTests(unittest.TestCase):
     @patch("main.get_valid_mal_token")
     @patch("requests.get")
     def test_get_mal_user_full_profile_fetch_and_cache(self, mock_get, mock_token):
+        main.save_mal_auth({"access_token": "token_abc"})
         mock_token.return_value = "token_abc"
         mock_resp = MagicMock()
         mock_resp.status_code = 200

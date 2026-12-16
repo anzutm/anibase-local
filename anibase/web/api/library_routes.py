@@ -20,6 +20,7 @@ from anibase.constants import RESOURCE_DIR
 from anibase.logging import app_log
 from anibase.utils import open_directory_fd, open_media_file
 from anibase.scanner import acquire_library_sync, _schedule_pending_sync_drain, reconcile_catalog_deletion, queue_pending_anime_sync
+from anibase.watch import remove_episode_watch_status
 from anibase.web.api._compat import routes_api as _api
 from anibase.web.helpers import (
     get_json_body,
@@ -581,14 +582,7 @@ def api_delete_anime():
 
             api.remove_watch_history_entry(api.get_watch_history_key("Movies", filename))
 
-            status_data = api.load_watch_status()
-            movies_status = status_data.get("Movies")
-            if isinstance(movies_status, dict) and filename in movies_status:
-                movies_status.pop(filename, None)
-                if not movies_status:
-                    status_data.pop("Movies", None)
-                api.save_watch_status(status_data)
-                api.db_remove_episode_watch_status("Movies", filename)
+            remove_episode_watch_status("Movies", filename)
 
             clean_title = api.clean_movie_title(filename)
             if clean_title:

@@ -8,16 +8,15 @@ from contextlib import contextmanager
 import anibase.constants as _constants
 from anibase.logging import app_log, debug_log
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 @contextmanager
-def db_connection(path=None):
+def db_connection(path=None, *, timeout=30.0):
     """Context manager untuk koneksi SQLite dengan auto-commit, rollback, timeout aman, dan WAL optimasi."""
     target_path = path or _constants.DB_PATH
-    conn = sqlite3.connect(target_path, timeout=30.0)
+    conn = sqlite3.connect(target_path, timeout=timeout)
     try:
-        conn.execute("PRAGMA busy_timeout = 30000")
         conn.execute("PRAGMA synchronous = NORMAL")
         conn.execute("PRAGMA temp_store = MEMORY")
         conn.execute("PRAGMA cache_size = -16000")
@@ -31,6 +30,25 @@ def db_connection(path=None):
         raise
     finally:
         conn.close()
+
+
+def is_sqlite_busy(error):
+    code = getattr(error, "sqlite_errorcode", 0) or 0
+    return (code & 0xFF) in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+
+
+def _enable_wal(conn):
+    for attempt in range(4):
+        try:
+            mode = conn.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+        except sqlite3.OperationalError as error:
+            if attempt == 3 or not is_sqlite_busy(error):
+                raise
+            time.sleep(0.05 * (attempt + 1))
+        else:
+            if mode != "wal":
+                raise sqlite3.OperationalError(f"Could not enable WAL: {mode}")
+            return
 
 
 def _create_fts_index(conn):
@@ -69,9 +87,7 @@ def init_db(db_path=None):
     os.makedirs(os.path.dirname(os.path.abspath(target_path)), exist_ok=True)
 
     with db_connection(target_path) as conn:
-        mode = conn.execute("PRAGMA journal_mode=WAL").fetchone()[0]
-        if mode != "wal":
-            raise sqlite3.OperationalError(f"Could not enable WAL: {mode}")
+        _enable_wal(conn)
         conn.execute("BEGIN IMMEDIATE")
         version = conn.execute("PRAGMA user_version").fetchone()[0]
         if version > SCHEMA_VERSION:
@@ -135,22 +151,39 @@ def init_db(db_path=None):
         """)
         conn.execute("CREATE INDEX IF NOT EXISTS idx_episode_status_anime ON episode_watch_status(anime_name)")
 
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS mal_pending_scrobbles (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                anime_name TEXT NOT NULL,
-                episode TEXT NOT NULL,
-                ep_num INTEGER NOT NULL,
-                mal_id INTEGER,
-                status TEXT NOT NULL DEFAULT 'watching',
-                attempts INTEGER DEFAULT 0,
-                last_attempt_at REAL DEFAULT 0,
-                last_error TEXT,
-                created_at REAL NOT NULL,
-                UNIQUE (anime_name, episode)
-            )
-        """)
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_mal_pending_created ON mal_pending_scrobbles(created_at ASC)")
+        pending_columns = {row[1] for row in conn.execute("PRAGMA table_info(mal_pending_scrobbles)")}
+        if "owner_id" not in pending_columns:
+            if pending_columns:
+                conn.execute("ALTER TABLE mal_pending_scrobbles RENAME TO mal_pending_scrobbles_legacy")
+            conn.execute("""
+                CREATE TABLE mal_pending_scrobbles (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    owner_id INTEGER,
+                    auth_generation TEXT,
+                    anime_name TEXT NOT NULL,
+                    episode TEXT NOT NULL,
+                    ep_num INTEGER NOT NULL,
+                    mal_id INTEGER,
+                    status TEXT NOT NULL DEFAULT 'watching',
+                    attempts INTEGER DEFAULT 0,
+                    last_attempt_at REAL DEFAULT 0,
+                    last_error TEXT,
+                    created_at REAL NOT NULL,
+                    UNIQUE (owner_id, anime_name, episode)
+                )
+            """)
+            if pending_columns:
+                conn.execute("""
+                    INSERT INTO mal_pending_scrobbles (
+                        id, anime_name, episode, ep_num, mal_id, status, attempts,
+                        last_attempt_at, last_error, created_at
+                    )
+                    SELECT id, anime_name, episode, ep_num, mal_id, status, attempts,
+                           last_attempt_at, last_error, created_at
+                    FROM mal_pending_scrobbles_legacy
+                """)
+                conn.execute("DROP TABLE mal_pending_scrobbles_legacy")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_mal_pending_owner_created ON mal_pending_scrobbles(owner_id, created_at)")
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS anime_user_reviews (

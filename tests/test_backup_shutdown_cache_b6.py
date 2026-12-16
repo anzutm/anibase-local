@@ -228,12 +228,12 @@ class EnospcFontsThumbnailsAndLoggingTests(_IsolatedB6Base):
     """AUD-27, AUD-31, AUD-34: ENOSPC MAL/download, ASS font cleanup, stale thumbnail mtime, verbose logs, orphan rows."""
 
     def test_mal_scrobble_enospc_on_local_cache_does_not_retry_patch_3_times(self):
+        _mal.save_mal_auth({"access_token": "valid-tok", "user_id": 1})
         ok_resp = MagicMock()
         ok_resp.status_code = 200
         ok_resp.json.return_value = {"status": "watching", "num_episodes_watched": 1}
 
-        with patch.object(_mal, "is_mal_authenticated", return_value=True), \
-             patch.object(_mal, "get_valid_mal_token", return_value="valid-tok"), \
+        with patch.object(_mal, "get_valid_mal_token", return_value="valid-tok"), \
              patch.object(_mal, "load_settings", return_value={"mal_scrobble_enabled": True, "mal_rewatch_mode": "ignore"}), \
              patch("anibase.metadata.resolve_episode_metadata", return_value={"mal_id": 52991, "info": {"status": "RELEASING"}, "metadata_name": "Frieren", "total_episodes": 28}), \
              patch.object(_mal, "load_mal_scrobble_history", return_value={}), \

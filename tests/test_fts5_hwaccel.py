@@ -54,8 +54,28 @@ class TestFTS5Search(unittest.TestCase):
         init_db(legacy_path)
         init_db(legacy_path)
         with db_connection(legacy_path) as conn:
-            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (1,))
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (2,))
             self.assertEqual(conn.execute("SELECT episodes FROM anime_library").fetchone(), (4,))
+
+    def test_v1_pending_scrobbles_are_migrated_without_assigning_an_owner(self):
+        with db_connection(self.db_path) as conn:
+            conn.execute("DROP TABLE mal_pending_scrobbles")
+            conn.execute("""
+                CREATE TABLE mal_pending_scrobbles (
+                    id INTEGER PRIMARY KEY, anime_name TEXT, episode TEXT, ep_num INTEGER,
+                    mal_id INTEGER, status TEXT, attempts INTEGER, last_attempt_at REAL,
+                    last_error TEXT, created_at REAL, UNIQUE (anime_name, episode)
+                )
+            """)
+            conn.execute("INSERT INTO mal_pending_scrobbles VALUES (7, 'Anime', 'Ep 1', 1, 5, 'watching', 2, 10, 'offline', 9)")
+            conn.execute("PRAGMA user_version = 1")
+        init_db(self.db_path)
+        init_db(self.db_path)
+        with db_connection(self.db_path) as conn:
+            row = conn.execute(
+                "SELECT id, owner_id, auth_generation, attempts, last_error FROM mal_pending_scrobbles",
+            ).fetchall()
+            self.assertEqual(row, [(7, None, None, 2, "offline")])
 
     def test_concurrent_initialization_of_legacy_database(self):
         legacy_path = os.path.join(self.temp_dir.name, "parallel.db")
@@ -73,7 +93,7 @@ class TestFTS5Search(unittest.TestCase):
             for future in futures:
                 future.result(timeout=10)
         with db_connection(legacy_path) as conn:
-            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (1,))
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone(), (2,))
 
     def test_fts_write_failure_rolls_back_catalog_and_index(self):
         with db_connection(self.db_path) as conn:

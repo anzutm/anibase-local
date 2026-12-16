@@ -199,6 +199,7 @@ def initialize_runtime():
         for message in RUNTIME_MIGRATION_LOG_MESSAGES:
             app_log(message)
         init_db()
+        migrate_watch_data_from_json_to_db()
         apply_settings(load_settings())
         _runtime_initialized = True
 

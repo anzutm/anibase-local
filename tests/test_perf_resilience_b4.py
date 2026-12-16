@@ -377,5 +377,76 @@ class WatchHeartbeatBatchFtsAndMalIndexTests(_IsolatedB4Base):
             self.assertEqual(spy_seasons.call_count, 2)
 
 
+class WatchTransactionTests(_IsolatedB4Base):
+    def test_legacy_rows_do_not_return_after_the_last_delete(self):
+        _watch.save_watch_json_file(
+            _constants.WATCH_HISTORY_FILE, {"Anime": {"episode": "Ep 01.mkv"}}, "Watch history",
+        )
+        _watch.save_watch_json_file(
+            _constants.WATCH_STATUS_FILE, {"Anime": {"Ep 01.mkv": {"watched": True}}}, "Watch status",
+        )
+        _watch.migrate_watch_data_from_json_to_db()
+        self.assertTrue(_watch.remove_watch_history_entry("Anime"))
+        self.assertTrue(_watch.remove_episode_watch_status("Anime", "Ep 01.mkv"))
+
+        # Reopen before the debounced mirror is updated.
+        _db.init_db()
+        _watch.migrate_watch_data_from_json_to_db()
+        self.assertEqual(_watch.load_history_data(), {})
+        self.assertEqual(_watch.get_episode_watch_status("Anime", "Ep 01.mkv"), {})
+        self.assertEqual(_watch.load_watch_status(), {})
+
+    def test_overlapping_heartbeats_only_scrobble_the_committed_transition(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        ready = threading.Barrier(2)
+        episode = "Ep 01.mkv"
+
+        def on_watched(anime_name, filename):
+            self.assertTrue(_watch.get_episode_watch_status(anime_name, filename)["watched"])
+            committed.append(filename)
+
+        def heartbeat(progress):
+            ready.wait(timeout=3)
+            return _watch.update_episode_watch_status(
+                "Anime", episode, {"progress": progress}, threshold=90, on_watched=on_watched,
+            )
+
+        committed = []
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            first, second = [workers.submit(heartbeat, progress) for progress in (90, 95)]
+            self.assertTrue(first.result(timeout=4)["watched"])
+            self.assertTrue(second.result(timeout=4)["watched"])
+        self.assertEqual(committed, [episode])
+
+        _watch.mark_episode_unwatched("Anime", episode, allow_scrobble=False)
+        status = _watch.update_episode_watch_status("Anime", episode, {"progress": 87}, threshold=90)
+        self.assertFalse(status["watched"])
+        _watch.mark_episode_watched("Anime", episode, allow_scrobble=False)
+        status = _watch.update_episode_watch_status("Anime", episode, {"progress": 87}, threshold=90)
+        self.assertTrue(status["watched"])
+
+    def test_failed_writes_return_http_errors_without_queueing_effects(self):
+        import errno
+        from flask import Flask
+        from anibase.web.api import tracking_routes
+
+        app = Flask(__name__)
+        view = tracking_routes.api_update_watch_status_progress.__wrapped__
+        payload = ("Anime", "Ep 01.mkv", {"progress": 99}, None)
+        with app.test_request_context(), patch.object(tracking_routes, "get_watch_status_payload", return_value=payload), \
+             patch.object(_watch, "_schedule_watch_json_backup_flush") as backup, \
+             patch("anibase.web.routes_api.trigger_mal_scrobble_if_enabled") as scrobble:
+            with _db.db_connection() as conn:
+                conn.execute("BEGIN IMMEDIATE")
+                self.assertEqual(view()[1], 503)
+
+            with patch.object(_watch, "db_save_episode_watch_status", side_effect=OSError(errno.ENOSPC, "Full")):
+                self.assertEqual(view()[1], 507)
+
+            backup.assert_not_called()
+            scrobble.assert_not_called()
+        self.assertEqual(_watch.load_watch_status(), {})
+
 if __name__ == "__main__":
     unittest.main()

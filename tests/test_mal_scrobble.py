@@ -20,11 +20,14 @@ class MalScrobbleTests(unittest.TestCase):
         self.cache_dir = self.root / "cache"
         self.cache_dir.mkdir(parents=True, exist_ok=True)
 
+        self.orig_db_path = main.DB_PATH
         self.orig_auth_file = main.MAL_AUTH_FILE
         self.orig_scrobble_file = main.MAL_SCROBBLE_CACHE
         self.test_auth_file = str(self.cache_dir / "mal_auth.json")
         self.test_scrobble_file = str(self.cache_dir / "mal_scrobble_cache.json")
 
+        main.DB_PATH = str(self.cache_dir / "library.db")
+        main.init_db()
         main.MAL_AUTH_FILE = self.test_auth_file
         main.MAL_SCROBBLE_CACHE = self.test_scrobble_file
         self.addCleanup(self.restore_globals)
@@ -47,6 +50,7 @@ class MalScrobbleTests(unittest.TestCase):
             _MAL_USER_ANIME_STATUS_CACHE.clear()
 
     def restore_globals(self):
+        main.DB_PATH = self.orig_db_path
         main.MAL_AUTH_FILE = self.orig_auth_file
         main.MAL_SCROBBLE_CACHE = self.orig_scrobble_file
 
@@ -142,6 +146,7 @@ class MalScrobbleTests(unittest.TestCase):
     def test_scrobble_success_and_deduplication(self):
         auth_data = {
             "access_token": "test_token",
+            "user_id": 1,
             "expires_at": time.time() + 3600,
             "username": "AnimeFan"
         }
@@ -317,10 +322,8 @@ class MalScrobbleTests(unittest.TestCase):
             self.assertIn("/settings?mal_error=", resp.headers.get("Location", ""))
 
     def test_oauth_callback_endpoint_exchanges_token(self):
-        main.MAL_OAUTH_SESSIONS["state_123"] = {
-            "verifier": "verifier_abc",
-            "timestamp": time.time()
-        }
+        from anibase.integrations.mal import start_mal_oauth
+        start_mal_oauth("state_123", "verifier_abc", "http://localhost/api/mal/callback", "my_client_id")
 
         mock_resp = MagicMock()
         mock_resp.status_code = 200
@@ -360,7 +363,7 @@ class MalScrobbleTests(unittest.TestCase):
             self.assertIn("pending_scrobbles", data)
 
     def test_offline_scrobble_queue_and_flush(self):
-        main.save_mal_auth({"access_token": "valid_token", "username": "OtakuUser"})
+        main.save_mal_auth({"access_token": "valid_token", "username": "OtakuUser", "user_id": 1})
         settings = {"mal_scrobble_enabled": True}
 
         # Clear any existing pending items in DB
@@ -509,6 +512,7 @@ class MalScrobbleTests(unittest.TestCase):
             self.assertEqual(call_kwargs[1]["data"]["num_watched_episodes"], 1)
 
     def test_get_mal_user_anime_status_caching(self):
+        main.save_mal_auth({"access_token": "tok_123", "user_id": 1})
         mock_resp = MagicMock()
         mock_resp.status_code = 200
         mock_resp.json.return_value = {
@@ -634,6 +638,8 @@ class MalScrobbleTests(unittest.TestCase):
 
     def test_recent_scrobbles_log(self):
         from anibase.integrations.mal import record_mal_scrobble, get_recent_mal_scrobbles
+
+        main.save_mal_auth({"access_token": "token", "user_id": 1})
 
         # Pastikan awalnya kosong
         self.assertEqual(get_recent_mal_scrobbles(), [])

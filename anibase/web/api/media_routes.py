@@ -15,6 +15,8 @@ from datetime import datetime
 
 from werkzeug.wsgi import ClosingIterator
 from anibase.utils import open_media_file
+from anibase.watch import WatchStorageError
+from anibase.web.api.tracking_routes import watch_storage_error_response
 
 from flask import Response, abort, jsonify, request, send_file, url_for
 
@@ -555,6 +557,8 @@ def play_episode(anime_name, episode):
 
         return jsonify({"ok": True, "status": "playing"})
 
+    except WatchStorageError as error:
+        return watch_storage_error_response(error)
     except PermissionError:
         return jsonify({
             "ok": False,

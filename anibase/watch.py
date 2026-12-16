@@ -2,10 +2,12 @@
 """Manajemen riwayat tontonan (watch history) dan status episode (watch status)
 dengan penyimpanan ganda: SQLite (utama) dan JSON (fallback/backup)."""
 
+import errno
 import os
 import sys
 import sqlite3
 import threading
+from contextlib import contextmanager
 from datetime import datetime
 import anibase.constants as _constants
 from anibase.logging import app_log, debug_log
@@ -19,7 +21,7 @@ from anibase.utils import (
     safe_cache_name,
     is_shutdown_requested,
 )
-from anibase.db import db_connection
+from anibase.db import db_connection, is_sqlite_busy
 
 _WATCH_JSON_FLUSH_LOCK = threading.Lock()
 _WATCH_JSON_FLUSH_TIMERS = {}
@@ -59,7 +61,7 @@ def _flush_watch_json_backup(kind, expected_db_path=None, expected_json_path=Non
 
     try:
         with _constants.WATCH_DATA_LOCK:
-            data = load_history_data() if kind == "history" else load_watch_status()
+            data = load_history_data(strict=True) if kind == "history" else load_watch_status(strict=True)
             save_watch_json_file(json_path, data, label)
         return True
     except Exception as e:
@@ -110,35 +112,60 @@ def flush_pending_watch_json_backups():
     return flushed
 
 
-def _ensure_sqlite_watch_history_seeded():
-    if not _use_sqlite_watch_store(_constants.WATCH_HISTORY_FILE):
-        return
+class WatchStorageError(RuntimeError):
+    def __init__(self, error):
+        code = getattr(error, "sqlite_errorcode", 0) or 0
+        self.busy = is_sqlite_busy(error)
+        self.full = (code & 0xFF) == sqlite3.SQLITE_FULL or getattr(error, "errno", None) == errno.ENOSPC
+        super().__init__(str(error))
+
+
+@contextmanager
+def _watch_write():
+    # Retry acquisition only. Once the transaction starts, a failure rolls it back.
     try:
-        with db_connection() as conn:
-            has_row = conn.execute("SELECT 1 FROM watch_history LIMIT 1").fetchone()
-        if has_row is None and os.path.isfile(_constants.WATCH_HISTORY_FILE):
-            fallback = load_watch_json_file(_constants.WATCH_HISTORY_FILE, "Watch history")
-            if fallback:
-                db_sync_all_watch_history(fallback)
-    except Exception as e:
-        debug_log(f"_ensure_sqlite_watch_history_seeded error: {e}")
+        for attempt in range(3):
+            with db_connection(timeout=0.15) as conn:
+                try:
+                    conn.execute("BEGIN IMMEDIATE")
+                except sqlite3.OperationalError as error:
+                    if attempt == 2 or not is_sqlite_busy(error):
+                        raise
+                    continue
+                yield conn
+                return
+    except (sqlite3.Error, OSError) as error:
+        raise WatchStorageError(error) from error
 
 
-def _ensure_sqlite_watch_status_seeded():
-    if not _use_sqlite_watch_store(_constants.WATCH_STATUS_FILE):
+def _seed_watch_store(conn, table, path, label, sync):
+    marker = f"{table}_legacy_seeded"
+    if conn.execute("SELECT 1 FROM schema_features WHERE name = ?", (marker,)).fetchone():
         return
-    try:
-        with db_connection() as conn:
-            has_row = conn.execute("SELECT 1 FROM episode_watch_status LIMIT 1").fetchone()
-        if has_row is None and os.path.isfile(_constants.WATCH_STATUS_FILE):
-            fallback = load_watch_json_file(_constants.WATCH_STATUS_FILE, "Watch status")
-            if fallback:
-                db_sync_all_watch_status(fallback)
-    except Exception as e:
-        debug_log(f"_ensure_sqlite_watch_status_seeded error: {e}")
+    if not conn.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():
+        data, error = read_json_dict_file(path, label)
+        if error is not None:
+            backup, backup_error = read_json_dict_file(get_watch_backup_file(path), label)
+            if backup_error is None:
+                data = backup
+        if data:
+            sync(data, conn=conn)
+    conn.execute("INSERT INTO schema_features (name) VALUES (?)", (marker,))
 
 
-def load_watch_json_file(path, label):
+def _seed_history(conn):
+    if _use_sqlite_watch_store(_constants.WATCH_HISTORY_FILE):
+        _seed_watch_store(conn, "watch_history", _constants.WATCH_HISTORY_FILE,
+                          "Watch history", db_sync_all_watch_history)
+
+
+def _seed_status(conn):
+    if _use_sqlite_watch_store(_constants.WATCH_STATUS_FILE):
+        _seed_watch_store(conn, "episode_watch_status", _constants.WATCH_STATUS_FILE,
+                          "Watch status", db_sync_all_watch_status)
+
+
+def load_watch_json_file(path, label, *, repair=True):
     with _constants.WATCH_DATA_LOCK:
         data, error = read_json_dict_file(path, label)
 
@@ -151,14 +178,16 @@ def load_watch_json_file(path, label):
             debug_log(f"{label} file missing, checking backup: {backup_path}")
         else:
             app_log(f"{label} file could not be loaded ({error}), checking backup.", "WARN")
-            preserve_corrupt_watch_file(path, label, error)
+            if repair:
+                preserve_corrupt_watch_file(path, label, error)
 
         backup_data, backup_error = read_json_dict_file(backup_path, f"{label} backup")
 
         if backup_error is None:
             app_log(f"{label} recovered from backup: {backup_path}", "WARN")
             try:
-                atomic_write_json_file(path, backup_data, label)
+                if repair:
+                    atomic_write_json_file(path, backup_data, label)
             except OSError as e:
                 app_log(f"{label} recovery loaded backup but could not restore main file: {e}", "ERROR")
             return backup_data
@@ -172,7 +201,10 @@ def save_watch_json_file(path, data, label):
         raise ValueError(f"{label} data must be a dictionary")
 
     with _constants.WATCH_DATA_LOCK:
-        atomic_write_json_file(path, data, label)
+        try:
+            atomic_write_json_file(path, data, label)
+        except OSError as error:
+            raise WatchStorageError(error) from error
 
         backup_path = get_watch_backup_file(path)
         try:
@@ -181,14 +213,13 @@ def save_watch_json_file(path, data, label):
             app_log(f"{label} saved, but backup write failed: {e}", "WARN")
 
 
-def load_history_data():
-    """Memuat watch history. Menggunakan SQLite sebagai sumber utama, dengan fallback ke JSON jika DB kosong atau diarahkan ke mock."""
-    if os.path.dirname(os.path.abspath(_constants.WATCH_HISTORY_FILE)) != os.path.dirname(os.path.abspath(_constants.DB_PATH)):
+def load_history_data(*, strict=False):
+    if not _use_sqlite_watch_store(_constants.WATCH_HISTORY_FILE):
         return load_watch_json_file(_constants.WATCH_HISTORY_FILE, "Watch history")
 
     history = {}
     try:
-        with db_connection() as conn:
+        with db_connection(timeout=0.15) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
                 """
@@ -210,23 +241,24 @@ def load_history_data():
                     "display_name": row["display_name"] or row["history_key"],
                     "episode_display_name": row["episode_display_name"],
                 }
-    except Exception as e:
-        debug_log(f"load_history_data SQLite read error: {e}")
-
-    if not history:
-        fallback = load_watch_json_file(_constants.WATCH_HISTORY_FILE, "Watch history")
-        if fallback:
-            db_sync_all_watch_history(fallback)
-            return fallback
+    except (sqlite3.Error, OSError) as error:
+        if strict:
+            raise
+        debug_log(f"Watch history SQLite read failed: {error}")
+        return load_watch_json_file(_constants.WATCH_HISTORY_FILE, "Watch history", repair=False)
 
     return history
 
 
 def save_watch_history(history):
-    _cancel_watch_json_flush_timer("history")
-    save_watch_json_file(_constants.WATCH_HISTORY_FILE, history, "Watch history")
-    if _use_sqlite_watch_store(_constants.WATCH_HISTORY_FILE):
-        db_sync_all_watch_history(history)
+    with _constants.WATCH_DATA_LOCK:
+        if _use_sqlite_watch_store(_constants.WATCH_HISTORY_FILE):
+            with _watch_write() as conn:
+                _seed_history(conn)
+                db_sync_all_watch_history(history, conn=conn)
+            history = load_history_data(strict=True)
+        _cancel_watch_json_flush_timer("history")
+        save_watch_json_file(_constants.WATCH_HISTORY_FILE, history, "Watch history")
 
 
 def get_watch_history_key(anime_name, episode):
@@ -282,8 +314,9 @@ def update_watch_history(
         }
 
         if _use_sqlite_watch_store(_constants.WATCH_HISTORY_FILE):
-            _ensure_sqlite_watch_history_seeded()
-            db_save_watch_history_entry(history_key, entry)
+            with _watch_write() as conn:
+                _seed_history(conn)
+                db_save_watch_history_entry(history_key, entry, conn=conn)
             _schedule_watch_json_backup_flush("history")
             return
 
@@ -295,17 +328,11 @@ def update_watch_history(
 def remove_watch_history_entry(history_key):
     with _constants.WATCH_DATA_LOCK:
         if _use_sqlite_watch_store(_constants.WATCH_HISTORY_FILE):
-            _ensure_sqlite_watch_history_seeded()
-            removed = False
-            try:
-                with db_connection() as conn:
-                    cur = conn.execute(
-                        "DELETE FROM watch_history WHERE history_key = ?",
-                        (str(history_key),),
-                    )
-                    removed = cur.rowcount > 0
-            except Exception as e:
-                debug_log(f"remove_watch_history_entry SQLite error: {e}")
+            with _watch_write() as conn:
+                _seed_history(conn)
+                removed = conn.execute(
+                    "DELETE FROM watch_history WHERE history_key = ?", (str(history_key),)
+                ).rowcount > 0
             if removed:
                 _schedule_watch_json_backup_flush("history")
             return removed
@@ -319,14 +346,34 @@ def remove_watch_history_entry(history_key):
         return True
 
 
-def load_watch_status():
-    """Memuat episode watch status. Menggunakan SQLite sebagai sumber utama, dengan fallback ke JSON jika DB kosong atau diarahkan ke mock."""
-    if os.path.dirname(os.path.abspath(_constants.WATCH_STATUS_FILE)) != os.path.dirname(os.path.abspath(_constants.DB_PATH)):
+def remove_episode_watch_status(anime_name, episode):
+    with _constants.WATCH_DATA_LOCK:
+        if _use_sqlite_watch_store(_constants.WATCH_STATUS_FILE):
+            with _watch_write() as conn:
+                _seed_status(conn)
+                removed = db_remove_episode_watch_status(anime_name, episode, conn=conn)
+            if removed:
+                _schedule_watch_json_backup_flush("status")
+            return removed
+
+        status = load_watch_status()
+        episodes = status.get(anime_name)
+        if not isinstance(episodes, dict) or episode not in episodes:
+            return False
+        episodes.pop(episode)
+        if not episodes:
+            status.pop(anime_name)
+        save_watch_json_file(_constants.WATCH_STATUS_FILE, status, "Watch status")
+        return True
+
+
+def load_watch_status(*, strict=False):
+    if not _use_sqlite_watch_store(_constants.WATCH_STATUS_FILE):
         return load_watch_json_file(_constants.WATCH_STATUS_FILE, "Watch status")
 
     status_data = {}
     try:
-        with db_connection() as conn:
+        with db_connection(timeout=0.15) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
                 """
@@ -346,142 +393,118 @@ def load_watch_status():
                     "current_seconds": row["current_seconds"] if row["current_seconds"] is not None else 0,
                     "updated_at": row["updated_at"] or ""
                 }
-    except Exception as e:
-        debug_log(f"load_watch_status SQLite read error: {e}")
-
-    if not status_data:
-        fallback = load_watch_json_file(_constants.WATCH_STATUS_FILE, "Watch status")
-        if fallback:
-            db_sync_all_watch_status(fallback)
-            return fallback
+    except (sqlite3.Error, OSError) as error:
+        if strict:
+            raise
+        debug_log(f"Watch status SQLite read failed: {error}")
+        return load_watch_json_file(_constants.WATCH_STATUS_FILE, "Watch status", repair=False)
 
     return status_data
 
 
 def save_watch_status(status_data):
-    _cancel_watch_json_flush_timer("status")
-    save_watch_json_file(_constants.WATCH_STATUS_FILE, status_data, "Watch status")
-    if _use_sqlite_watch_store(_constants.WATCH_STATUS_FILE):
-        db_sync_all_watch_status(status_data)
+    with _constants.WATCH_DATA_LOCK:
+        if _use_sqlite_watch_store(_constants.WATCH_STATUS_FILE):
+            with _watch_write() as conn:
+                _seed_status(conn)
+                db_sync_all_watch_status(status_data, conn=conn)
+            status_data = load_watch_status(strict=True)
+        _cancel_watch_json_flush_timer("status")
+        save_watch_json_file(_constants.WATCH_STATUS_FILE, status_data, "Watch status")
+
+
+def _read_episode_status(conn, anime_name, episode):
+    row = conn.execute(
+        """
+        SELECT watched, progress, duration, current_seconds, updated_at
+        FROM episode_watch_status WHERE anime_name = ? AND episode = ?
+        """,
+        (str(anime_name), str(episode)),
+    ).fetchone()
+    if row is None:
+        return {}
+    return {
+        "watched": bool(row[0]),
+        "progress": row[1] or 0,
+        "duration": row[2] or 0,
+        "current_seconds": row[3] or 0,
+        "updated_at": row[4] or "",
+    }
 
 
 def get_episode_watch_status(anime_name, episode):
-    """Mengambil status nonton satu episode secara cepat dari SQLite via indexed primary key."""
     if not anime_name or not episode:
         return {}
-
-    if os.path.dirname(os.path.abspath(_constants.WATCH_STATUS_FILE)) != os.path.dirname(os.path.abspath(_constants.DB_PATH)):
-        return load_watch_status().get(anime_name, {}).get(episode, {})
-
-    try:
-        with db_connection() as conn:
-            conn.row_factory = sqlite3.Row
-            row = conn.execute(
-                """
-                SELECT watched, progress, duration, current_seconds, updated_at
-                FROM episode_watch_status
-                WHERE anime_name = ? AND episode = ?
-                """,
-                (str(anime_name), str(episode))
-            ).fetchone()
-            if row is not None:
-                return {
-                    "watched": bool(row["watched"]),
-                    "progress": row["progress"] if row["progress"] is not None else 0,
-                    "duration": row["duration"] if row["duration"] is not None else 0,
-                    "current_seconds": row["current_seconds"] if row["current_seconds"] is not None else 0,
-                    "updated_at": row["updated_at"] or ""
-                }
-            has_any_row = conn.execute("SELECT 1 FROM episode_watch_status LIMIT 1").fetchone()
-            if has_any_row is not None:
-                return {}
-    except Exception as e:
-        debug_log(f"get_episode_watch_status SQLite read error: {e}")
-
-    return load_watch_status().get(anime_name, {}).get(episode, {})
+    if _use_sqlite_watch_store(_constants.WATCH_STATUS_FILE):
+        try:
+            with db_connection(timeout=0.15) as conn:
+                return _read_episode_status(conn, anime_name, episode)
+        except (sqlite3.Error, OSError) as error:
+            debug_log(f"Episode SQLite read failed: {error}")
+            data = load_watch_json_file(_constants.WATCH_STATUS_FILE, "Watch status", repair=False)
+    else:
+        data = load_watch_status()
+    return data.get(anime_name, {}).get(episode, {})
 
 
-def update_episode_watch_status(anime_name, episode, data):
+def _episode_transition(previous, data, threshold):
+    status = {"watched": False, "progress": 0, "duration": 0}
+    status.update(previous)
+    status.update(data or {})
+    if threshold is not None:
+        status["watched"] = bool(previous.get("watched")) or status["progress"] >= threshold
+    status["updated_at"] = datetime.now().isoformat()
+    return status
+
+
+def update_episode_watch_status(anime_name, episode, data, *, threshold=None, on_watched=None,
+                                on_unwatched=None):
     with _constants.WATCH_DATA_LOCK:
         if _use_sqlite_watch_store(_constants.WATCH_STATUS_FILE):
-            _ensure_sqlite_watch_status_seeded()
-            existing = get_episode_watch_status(anime_name, episode) or {}
-            episode_status = {
-                "watched": False,
-                "progress": 0,
-                "duration": 0,
-            }
-            episode_status.update(existing)
-            episode_status.update(data or {})
-            episode_status["updated_at"] = datetime.now().isoformat()
-
-            db_save_episode_watch_status(anime_name, episode, episode_status)
+            with _watch_write() as conn:
+                _seed_status(conn)
+                previous = _read_episode_status(conn, anime_name, episode)
+                status = _episode_transition(previous, data, threshold)
+                db_save_episode_watch_status(anime_name, episode, status, conn=conn)
             _schedule_watch_json_backup_flush("status")
-            return episode_status
+        else:
+            status_data = load_watch_status()
+            anime_status = status_data.setdefault(anime_name, {})
+            previous = anime_status.get(episode, {})
+            status = _episode_transition(previous, data, threshold)
+            anime_status[episode] = status
+            save_watch_json_file(_constants.WATCH_STATUS_FILE, status_data, "Watch status")
 
-        status_data = load_watch_status()
-        anime_status = status_data.setdefault(anime_name, {})
-        episode_status = anime_status.setdefault(episode, {
-            "watched": False,
-            "progress": 0,
-            "duration": 0
-        })
+    # The committed transition controls whether this request dispatches a callback.
+    if bool(previous.get("watched")) != bool(status["watched"]):
+        callback = on_watched if status["watched"] else on_unwatched
+        if callback:
+            try:
+                callback(anime_name, episode)
+            except Exception as error:
+                debug_log(f"Watch status callback failed: {error}")
+    return status
 
-        episode_status.setdefault("watched", False)
-        episode_status.setdefault("progress", 0)
-        episode_status.setdefault("duration", 0)
-        episode_status.update(data or {})
-        episode_status["updated_at"] = datetime.now().isoformat()
 
-        save_watch_json_file(_constants.WATCH_STATUS_FILE, status_data, "Watch status")
-        return episode_status
+def _watch_callback(name):
+    main_callback = getattr(sys.modules.get("main"), name, None)
+    if callable(main_callback):
+        return main_callback
+    from anibase.integrations import mal
+    return getattr(mal, name)
 
 
 def mark_episode_watched(anime_name, episode, scrobble_callback=None, allow_scrobble=True):
-    result = update_episode_watch_status(
-        anime_name,
-        episode,
-        {
-            "watched": True,
-            "progress": 100
-        }
+    callback = (scrobble_callback or _watch_callback("trigger_mal_scrobble_if_enabled")) if allow_scrobble else None
+    return update_episode_watch_status(
+        anime_name, episode, {"watched": True, "progress": 100}, on_watched=callback,
     )
-    if not allow_scrobble:
-        return result
-    if scrobble_callback:
-        scrobble_callback(anime_name, episode)
-    else:
-        main_mod = sys.modules.get("main")
-        scrobble_fn = getattr(main_mod, "trigger_mal_scrobble_if_enabled", None) if main_mod else None
-        if not callable(scrobble_fn):
-            from anibase.integrations.mal import trigger_mal_scrobble_if_enabled as scrobble_fn
-        try:
-            scrobble_fn(anime_name, episode)
-        except Exception as e:
-            debug_log(f"mark_episode_watched MAL scrobble failed: {e}")
-    return result
 
 
 def mark_episode_unwatched(anime_name, episode, clear_scrobble_callback=None, allow_scrobble=True):
-    if allow_scrobble:
-        if clear_scrobble_callback:
-            clear_scrobble_callback(anime_name, episode)
-        else:
-            main_mod = sys.modules.get("main")
-            clear_fn = getattr(main_mod, "clear_mal_scrobble_record", None) if main_mod else None
-            if not callable(clear_fn):
-                from anibase.integrations.mal import clear_mal_scrobble_record as clear_fn
-            try:
-                clear_fn(anime_name, episode)
-            except Exception as e:
-                debug_log(f"mark_episode_unwatched MAL clear failed: {e}")
+    callback = (clear_scrobble_callback or _watch_callback("clear_mal_scrobble_record")) if allow_scrobble else None
     return update_episode_watch_status(
-        anime_name,
-        episode,
-        {
-            "watched": False,
-            "progress": 0
-        }
+        anime_name, episode, {"watched": False, "progress": 0}, on_unwatched=callback,
     )
 
 
@@ -509,11 +532,9 @@ def db_save_watch_history_entry(history_key, entry, conn=None):
     if conn is not None:
         conn.execute(query, params)
     else:
-        try:
-            with db_connection() as c:
-                c.execute(query, params)
-        except Exception as e:
-            debug_log(f"db_save_watch_history_entry error: {e}")
+        with _watch_write() as c:
+            _seed_history(c)
+            c.execute(query, params)
 
 
 def db_remove_watch_history_entry(history_key, conn=None):
@@ -523,11 +544,9 @@ def db_remove_watch_history_entry(history_key, conn=None):
     if conn is not None:
         conn.execute(query, (str(history_key),))
     else:
-        try:
-            with db_connection() as c:
-                c.execute(query, (str(history_key),))
-        except Exception as e:
-            debug_log(f"db_remove_watch_history_entry error: {e}")
+        with _watch_write() as c:
+            _seed_history(c)
+            c.execute(query, (str(history_key),))
 
 
 def db_save_episode_watch_status(anime_name, episode, entry, conn=None):
@@ -550,11 +569,9 @@ def db_save_episode_watch_status(anime_name, episode, entry, conn=None):
     if conn is not None:
         conn.execute(query, params)
     else:
-        try:
-            with db_connection() as c:
-                c.execute(query, params)
-        except Exception as e:
-            debug_log(f"db_save_episode_watch_status error: {e}")
+        with _watch_write() as c:
+            _seed_status(c)
+            c.execute(query, params)
 
 
 def db_sync_all_watch_history(history_dict, conn=None):
@@ -567,11 +584,9 @@ def db_sync_all_watch_history(history_dict, conn=None):
     if conn is not None:
         _do_sync(conn)
     else:
-        try:
-            with db_connection() as c:
-                _do_sync(c)
-        except Exception as e:
-            debug_log(f"db_sync_all_watch_history error: {e}")
+        with _watch_write() as c:
+            _seed_history(c)
+            _do_sync(c)
 
 
 def db_sync_all_watch_status(status_dict, conn=None):
@@ -586,11 +601,9 @@ def db_sync_all_watch_status(status_dict, conn=None):
     if conn is not None:
         _do_sync(conn)
     else:
-        try:
-            with db_connection() as c:
-                _do_sync(c)
-        except Exception as e:
-            debug_log(f"db_sync_all_watch_status error: {e}")
+        with _watch_write() as c:
+            _seed_status(c)
+            _do_sync(c)
 
 
 def db_remove_episode_watch_status(anime_name, episode=None, conn=None):
@@ -604,13 +617,11 @@ def db_remove_episode_watch_status(anime_name, episode=None, conn=None):
         params = (str(anime_name),)
 
     if conn is not None:
-        conn.execute(query, params)
+        return conn.execute(query, params).rowcount > 0
     else:
-        try:
-            with db_connection() as c:
-                c.execute(query, params)
-        except Exception as e:
-            debug_log(f"db_remove_episode_watch_status error: {e}")
+        with _watch_write() as c:
+            _seed_status(c)
+            return c.execute(query, params).rowcount > 0
 
 
 def db_cleanup_watch_data_for_anime(anime_name, safe_name=None, conn=None):
@@ -645,7 +656,8 @@ def cleanup_watch_data_for_anime(anime_name, safe_name, summary):
         _cancel_watch_json_flush_timer("history")
         _cancel_watch_json_flush_timer("status")
 
-        history = load_history_data()
+        migrate_watch_data_from_json_to_db()
+        history = load_history_data(strict=True)
         cleaned_history = {}
         removed_history = 0
         removed_history_keys = set()
@@ -667,13 +679,12 @@ def cleanup_watch_data_for_anime(anime_name, safe_name, summary):
             cleaned_history[history_key] = data
 
         if removed_history:
-            save_watch_json_file(_constants.WATCH_HISTORY_FILE, cleaned_history, "Watch history")
             summary["removed_watch_entries"] += removed_history
             summary["details"].append(
                 f"Removed {removed_history} watch history entries for {anime_name}"
             )
 
-        status_data = load_watch_status()
+        status_data = load_watch_status(strict=True)
         removed_status = 0
         removed_status_keys = set()
         for status_key in list(status_data.keys()):
@@ -683,57 +694,38 @@ def cleanup_watch_data_for_anime(anime_name, safe_name, summary):
                 removed_status_keys.add(status_key)
 
         if removed_status:
-            save_watch_json_file(_constants.WATCH_STATUS_FILE, status_data, "Watch status")
             summary["removed_watch_entries"] += removed_status
             summary["details"].append(
                 f"Removed {removed_status} watch status entries for {anime_name}"
             )
 
-        if _use_sqlite_watch_store(_constants.WATCH_HISTORY_FILE) or _use_sqlite_watch_store(_constants.WATCH_STATUS_FILE):
-            try:
-                with db_connection() as conn:
-                    status_targets = {str(anime_name), str(safe_name), *(str(k) for k in removed_status_keys)}
-                    for key in status_targets:
-                        conn.execute("DELETE FROM episode_watch_status WHERE anime_name = ?", (key,))
-                    history_targets = {str(anime_name), str(safe_name), *(str(k) for k in removed_history_keys)}
-                    for key in history_targets:
+        sqlite_history = _use_sqlite_watch_store(_constants.WATCH_HISTORY_FILE)
+        sqlite_status = _use_sqlite_watch_store(_constants.WATCH_STATUS_FILE)
+        if sqlite_history or sqlite_status:
+            with _watch_write() as conn:
+                if sqlite_status:
+                    for key in {anime_name, safe_name, *removed_status_keys}:
+                        db_remove_episode_watch_status(key, conn=conn)
+                if sqlite_history:
+                    for key in {anime_name, safe_name, *removed_history_keys}:
                         conn.execute(
                             "DELETE FROM watch_history WHERE history_key = ? OR media_name = ?",
                             (key, key),
                         )
-            except Exception as e:
-                debug_log(f"cleanup_watch_data_for_anime SQLite cleanup error: {e}")
+        if removed_history or sqlite_history:
+            save_watch_json_file(_constants.WATCH_HISTORY_FILE, cleaned_history, "Watch history")
+        if removed_status or sqlite_status:
+            save_watch_json_file(_constants.WATCH_STATUS_FILE, status_data, "Watch status")
 
 
 def migrate_watch_data_from_json_to_db(conn=None):
-    """Migrasi data satu kali dari file JSON ke tabel SQLite jika tabel kosong."""
-    def _migrate(c):
-        try:
-            count_history = c.execute("SELECT COUNT(*) FROM watch_history").fetchone()[0]
-        except sqlite3.OperationalError:
-            return
-        if count_history == 0 and os.path.exists(_constants.WATCH_HISTORY_FILE):
-            data, err = read_json_dict_file(_constants.WATCH_HISTORY_FILE, "Watch history migration")
-            if not err and isinstance(data, dict) and data:
-                db_sync_all_watch_history(data, conn=c)
-                app_log(f"Migrated {len(data)} watch history entries from JSON to SQLite.", "INFO")
-
-        try:
-            count_status = c.execute("SELECT COUNT(*) FROM episode_watch_status").fetchone()[0]
-        except sqlite3.OperationalError:
-            return
-        if count_status == 0 and os.path.exists(_constants.WATCH_STATUS_FILE):
-            data, err = read_json_dict_file(_constants.WATCH_STATUS_FILE, "Watch status migration")
-            if not err and isinstance(data, dict) and data:
-                total_episodes = sum(len(eps) for eps in data.values() if isinstance(eps, dict))
-                db_sync_all_watch_status(data, conn=c)
-                app_log(f"Migrated {total_episodes} episode status records from JSON to SQLite.", "INFO")
-
+    """Seed each legacy watch store once, inside the transaction that records its marker."""
     if conn is not None:
-        _migrate(conn)
-    else:
-        try:
-            with db_connection() as c:
-                _migrate(c)
-        except Exception as e:
-            app_log(f"Watch data migration to SQLite failed: {e}", "WARN")
+        _seed_history(conn)
+        _seed_status(conn)
+    elif any(_use_sqlite_watch_store(path) for path in (
+        _constants.WATCH_HISTORY_FILE, _constants.WATCH_STATUS_FILE,
+    )):
+        with _constants.WATCH_DATA_LOCK, _watch_write() as conn:
+            _seed_history(conn)
+            _seed_status(conn)

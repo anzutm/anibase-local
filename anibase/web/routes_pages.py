@@ -89,6 +89,7 @@ from anibase.integrations.tenrai import (
     get_cached_tenrai_seiyuu_detail,
 )
 from anibase.integrations.mal import (
+    get_mal_session,
     load_mal_auth,
     get_mal_user_full_profile,
     get_mal_user_animelist,
@@ -1976,8 +1977,8 @@ def _format_mal_cached_at_label(cached_at):
 
 @host_only
 def mal_profile_page():
-    auth = load_mal_auth()
-    authenticated = bool(auth.get("access_token"))
+    session = get_mal_session()
+    authenticated = session is not None
     settings = load_settings()
     theme = get_current_theme()
 
@@ -2014,6 +2015,12 @@ def mal_profile_page():
     cached_at = profile_data.get("cached_at")
     animelist_cache = load_mal_animelist_cache(status_filter) or {}
     list_has_more = bool((animelist_cache.get("paging") or {}).get("next"))
+
+    current_session = get_mal_session()
+    if current_session is None or (
+        session.auth_path != current_session.auth_path or session.generation != current_session.generation
+    ):
+        return redirect(url_for("mal_profile_page", status=status_filter))
 
     stats = user_info.get("anime_statistics") or {}
     expected_count_map = {

@@ -20,8 +20,11 @@ class MalRateReviewTests(unittest.TestCase):
         self.cache_dir = self.root / "cache"
         self.cache_dir.mkdir(parents=True, exist_ok=True)
 
+        self.orig_db_path = main.DB_PATH
         self.orig_auth_file = main.MAL_AUTH_FILE
         self.test_auth_file = str(self.cache_dir / "mal_auth.json")
+        main.DB_PATH = str(self.cache_dir / "library.db")
+        main.init_db()
         main.MAL_AUTH_FILE = self.test_auth_file
         self.addCleanup(self.restore_globals)
 
@@ -37,6 +40,7 @@ class MalRateReviewTests(unittest.TestCase):
             pass
 
     def restore_globals(self):
+        main.DB_PATH = self.orig_db_path
         main.MAL_AUTH_FILE = self.orig_auth_file
 
     def test_db_save_and_get_user_anime_review(self):
@@ -135,6 +139,12 @@ class MalRateReviewTests(unittest.TestCase):
             self.assertEqual(saved["comments"], "Awesome show")
 
     def test_api_watch_status_progress_completion_flags(self):
+        for filename in ("Test Anime - 12.mkv", "Test Anime - 05.mkv"):
+            (self.root / filename).touch()
+        with_media = patch.object(main, "find_media_path", return_value=str(self.root))
+        with_media.start()
+        self.addCleanup(with_media.stop)
+
         token = main.get_action_token()
         headers = {
             "X-AniBase-Action-Token": token,

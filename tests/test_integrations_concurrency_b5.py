@@ -304,5 +304,114 @@ class ConcurrencyAndCacheTtlTests(_IsolatedB5Base):
         self.assertEqual(cached["title"], "Ongoing Show")
 
 
+class MalAccountIsolationTests(_IsolatedB5Base):
+    def sign_in(self, owner):
+        _mal.save_mal_auth({
+            "access_token": f"token-{owner}", "user_id": owner,
+            "expires_at": time.time() + 3600, "username": f"User {owner}",
+        })
+
+    def test_stale_profile_and_animelist_responses_cannot_publish(self):
+        self.sign_in(1)
+
+        def profile_response(*args, **kwargs):
+            _mal.clear_mal_auth()
+            self.sign_in(2)
+            return {"id": 1, "name": "User 1"}
+
+        with patch.object(_mal, "fetch_mal_user_profile", side_effect=profile_response):
+            self.assertIsNone(_mal.get_mal_user_full_profile(force=True)["user"])
+        self.assertEqual(_mal.load_mal_auth()["user_id"], 2)
+        self.assertIsNone(_mal.load_mal_profile_cache())
+
+        self.sign_in(1)
+        def list_response(*args, **kwargs):
+            self.sign_in(2)
+            response = MagicMock(status_code=200)
+            response.json.return_value = {"data": [{"node": {"id": 55}}]}
+            return response
+
+        with patch.object(_mal.requests, "get", side_effect=list_response):
+            self.assertEqual(_mal.get_mal_user_animelist(force=True), [])
+        self.assertIsNone(_mal.load_mal_animelist_cache("watching"))
+        self.assertFalse(os.path.exists(_mal.get_mal_animelist_cache_path("watching")))
+
+    def test_late_token_refresh_does_not_restore_previous_auth(self):
+        _mal.save_mal_auth({
+            "access_token": "expired", "refresh_token": "refresh", "user_id": 1,
+            "client_id": "test-client", "expires_at": 0,
+        })
+
+        def refresh_response(*args, **kwargs):
+            _mal.clear_mal_auth()
+            self.sign_in(2)
+            response = MagicMock(status_code=200)
+            response.json.return_value = {"access_token": "old-account", "refresh_token": "updated"}
+            return response
+
+        with patch.object(_mal.requests, "post", side_effect=refresh_response):
+            self.assertIsNone(_mal.get_valid_mal_token())
+        self.assertEqual(_mal.load_mal_auth()["access_token"], "token-2")
+
+    def test_queue_history_and_status_belong_to_their_original_account(self):
+        # Rows without ownership from earlier versions remain stored and ineligible for replay.
+        with _db.db_connection() as conn:
+            conn.execute("""
+                INSERT INTO mal_pending_scrobbles (anime_name, episode, ep_num, created_at)
+                VALUES ('Legacy', 'Ep 01.mkv', 1, 0)
+            """)
+        self.sign_in(1)
+        self.assertTrue(_mal.enqueue_pending_scrobble("Anime", "Ep 01.mkv", ep_num=1, mal_id=55))
+        _mal.record_mal_scrobble(55, 1)
+        response = MagicMock(status_code=200)
+        response.json.return_value = {"my_list_status": {"status": "completed"}}
+        with patch.object(_mal.requests, "get", return_value=response):
+            self.assertEqual(_mal.get_mal_user_anime_status(55)["status"], "completed")
+
+        self.sign_in(2)
+        self.assertEqual(_mal.get_pending_scrobbles(), [])
+        self.assertEqual(_mal.load_mal_scrobble_history(), {})
+        with patch.object(_mal.requests, "get", side_effect=_mal.requests.Timeout):
+            self.assertIsNone(_mal.get_mal_user_anime_status(55))
+        self.assertTrue(_mal.enqueue_pending_scrobble("Anime", "Ep 01.mkv", ep_num=1, mal_id=55))
+        other_id = _mal.get_pending_scrobbles()[0]["id"]
+
+        self.sign_in(1)
+        pending = _mal.get_pending_scrobbles()
+        self.assertEqual(len(pending), 1)
+        self.assertNotEqual(pending[0]["id"], other_id)
+        self.assertIn("55_1", _mal.load_mal_scrobble_history())
+        with _db.db_connection() as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM mal_pending_scrobbles").fetchone()[0], 3)
+
+    def test_logout_invalidates_callback_in_flight(self):
+        _settings.save_settings({"mal_client_id": "test-client"})
+        first = "http://localhost/api/mal/callback"
+        _mal.start_mal_oauth("first", "verifier", first, "test-client")
+        self.assertIsNotNone(_mal.claim_mal_oauth("first"))
+        _mal.clear_mal_auth()
+        self.sign_in(2)
+        self.assertFalse(_mal.complete_mal_oauth("first", "test-client", {"access_token": "old", "user_id": 1}))
+        self.assertEqual(_mal.load_mal_auth()["user_id"], 2)
+
+    def test_connection_checks_report_failure_and_do_not_rewrite_auth(self):
+        from flask import Flask
+        from anibase.web.api import tracking_routes
+
+        self.sign_in(1)
+        initial = _mal.load_mal_auth()
+        app = Flask(__name__)
+        check = tracking_routes.mal_test_connection.__wrapped__.__wrapped__
+        disconnect = tracking_routes.mal_disconnect.__wrapped__.__wrapped__
+        with app.test_request_context():
+            with patch("anibase.web.routes_api.fetch_mal_user_profile", return_value=None):
+                result, status = check()
+                self.assertEqual(status, 502)
+                self.assertFalse(result.get_json()["valid"])
+            with patch.object(_mal.os, "unlink", side_effect=PermissionError):
+                response = disconnect()
+                self.assertIn("mal_error", response.location)
+        self.assertEqual(_mal.load_mal_auth(), initial)
+
 if __name__ == "__main__":
     unittest.main()
