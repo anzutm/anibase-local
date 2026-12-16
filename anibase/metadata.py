@@ -10,7 +10,7 @@ import html
 import shutil
 import sqlite3
 import threading
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait as wait_for_futures
 import requests
 from difflib import SequenceMatcher
 from datetime import datetime, timedelta
@@ -44,10 +44,12 @@ _METADATA_ONLY_CACHE_MAX = 512
 _META_IMG_LOCK = threading.Lock()
 _META_IMG_EXECUTOR = None
 _META_IMG_IN_FLIGHT = set()
+_META_IMG_FUTURES = set()
 _META_IMG_NEG_CACHE = {}
 _META_IMG_NEG_TTL_SECONDS = 600.0
 _META_IMG_NEG_MAX = 2048
 _META_IMG_MAX_WORKERS = 4
+_META_IMG_MAX_PENDING = 24
 
 
 def normalize_provider_id(value):
@@ -1038,12 +1040,14 @@ def _download_metadata_image(
     Content-Type, image magic-byte validation, size cap & atomic write."""
     if not url or not dest_path or not str(url).startswith(("http://", "https://")):
         return False
+    deadline = time.monotonic() + timeout
     resp = None
     tmp_path = f"{dest_path}.{os.getpid()}.{threading.get_ident()}.tmp"
     try:
         resp = safe_provider_get(
             url,
             timeout=timeout,
+            deadline=deadline,
             max_redirects=3,
             stream=True,
             requester=requests.get,
@@ -1064,7 +1068,9 @@ def _download_metadata_image(
             return False
         if hasattr(resp, "iter_content"):
             chunks = bytearray()
-            for chunk in resp.iter_content(chunk_size=65536):
+            for chunk in resp.iter_content(chunk_size=4096):
+                if is_shutdown_requested() or time.monotonic() >= deadline:
+                    return False
                 if not chunk:
                     continue
                 chunks.extend(chunk)
@@ -1124,7 +1130,8 @@ def enqueue_metadata_image_download(url: str, dest_path: str, timeout: int = 8) 
 
     norm_dest = os.path.abspath(dest_path)
     with _META_IMG_LOCK:
-        if norm_dest in _META_IMG_IN_FLIGHT:
+        if (is_shutdown_requested() or norm_dest in _META_IMG_IN_FLIGHT
+                or len(_META_IMG_IN_FLIGHT) >= _META_IMG_MAX_PENDING):
             return False
         if _META_IMG_EXECUTOR is None:
             _META_IMG_EXECUTOR = ThreadPoolExecutor(
@@ -1132,28 +1139,35 @@ def enqueue_metadata_image_download(url: str, dest_path: str, timeout: int = 8) 
                 thread_name_prefix="anibase-meta-img",
             )
         _META_IMG_IN_FLIGHT.add(norm_dest)
-        executor = _META_IMG_EXECUTOR
-
-    try:
-        executor.submit(_run_background_metadata_image_download, url, norm_dest, timeout)
-        return True
-    except RuntimeError:
-        with _META_IMG_LOCK:
+        try:
+            future = _META_IMG_EXECUTOR.submit(_run_background_metadata_image_download, url, norm_dest, timeout)
+        except RuntimeError:
             _META_IMG_IN_FLIGHT.discard(norm_dest)
-        return False
+            return False
+        _META_IMG_FUTURES.add(future)
+
+    def release(done):
+        with _META_IMG_LOCK:
+            _META_IMG_FUTURES.discard(done)
+            if done.cancelled():
+                _META_IMG_IN_FLIGHT.discard(norm_dest)
+
+    future.add_done_callback(release)
+    return True
 
 
-def shutdown_metadata_image_executor(wait: bool = False) -> None:
+def shutdown_metadata_image_executor(wait: bool = False, *, deadline=None) -> bool:
     global _META_IMG_EXECUTOR
     with _META_IMG_LOCK:
         executor = _META_IMG_EXECUTOR
         _META_IMG_EXECUTOR = None
-        _META_IMG_IN_FLIGHT.clear()
+        futures = tuple(_META_IMG_FUTURES)
     if executor is not None:
-        try:
-            executor.shutdown(wait=wait, cancel_futures=True)
-        except TypeError:
-            executor.shutdown(wait=wait)
+        executor.shutdown(wait=wait, cancel_futures=True)
+    if deadline is not None and futures:
+        return not wait_for_futures([future for future in futures if not future.done()],
+                                    timeout=max(0, deadline - time.monotonic())).not_done
+    return all(future.done() for future in futures)
 
 
 def get_cached_anilist_info(anime_name):

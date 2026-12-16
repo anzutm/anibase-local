@@ -66,7 +66,6 @@ from anibase.metadata import (
 )
 _DEFAULT_GET_CACHED_ANILIST_INFO = get_cached_anilist_info
 _BG_META_LOCK = threading.Lock()
-_BG_META_INFLIGHT = set()
 _BG_META_LAST_ATTEMPT = {}
 _BG_META_COOLDOWN_SECONDS = 300.0
 from anibase.integrations.mal import load_mal_auth
@@ -856,29 +855,28 @@ def get_anime_watch_summary(anime_name, total_episodes, anime_status=None, statu
 
 
 def _schedule_metadata_refresh(anime_name):
-    """Refresh missing/expired AniList metadata asynchronously so page loads stay instant."""
+    """Refresh cached metadata off request threads, with bounded admission and retry history."""
+    from anibase.background import start_background_job
     if not anime_name or is_shutdown_requested():
-        return
-    now = time.time()
+        return False
+    now = time.monotonic()
     with _BG_META_LOCK:
-        if anime_name in _BG_META_INFLIGHT:
-            return
-        last_try = _BG_META_LAST_ATTEMPT.get(anime_name, 0.0)
-        if now - last_try < _BG_META_COOLDOWN_SECONDS:
-            return
-        _BG_META_INFLIGHT.add(anime_name)
+        if now - _BG_META_LAST_ATTEMPT.get(anime_name, float("-inf")) < _BG_META_COOLDOWN_SECONDS:
+            return False
+
+        def worker():
+            try:
+                get_cached_anilist_info(anime_name)
+            except Exception as err:
+                app_log(f"Background metadata refresh failed for {anime_name}: {err}", "DEBUG")
+
+        if not start_background_job("bg-meta-refresh", anime_name, 4, worker):
+            return False
+        _BG_META_LAST_ATTEMPT.pop(anime_name, None)
+        if len(_BG_META_LAST_ATTEMPT) >= 1024:
+            _BG_META_LAST_ATTEMPT.pop(next(iter(_BG_META_LAST_ATTEMPT)))
         _BG_META_LAST_ATTEMPT[anime_name] = now
-
-    def _worker():
-        try:
-            get_cached_anilist_info(anime_name)
-        except Exception as err:
-            app_log(f"Background metadata refresh failed for {anime_name}: {err}", "DEBUG")
-        finally:
-            with _BG_META_LOCK:
-                _BG_META_INFLIGHT.discard(anime_name)
-
-    threading.Thread(target=_worker, name="bg-meta-refresh", daemon=True).start()
+        return True
 
 
 def get_title_language(title):

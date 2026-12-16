@@ -7,6 +7,71 @@ import main
 from tests import test_watch_history as history_tests
 
 
+class DiscordWorkerDeadlineTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == "posix", "requires a Unix socket")
+    def test_stalled_handshake_releases_ipc_and_worker(self):
+        import socket
+        import tempfile
+        import threading
+        from anibase import constants
+        from anibase.integrations import discord
+
+        worker_shutdown = threading.Event()
+        connected = threading.Event()
+        peer_closed = threading.Event()
+        with tempfile.TemporaryDirectory() as directory, socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as server:
+            path = os.path.join(directory, "discord-ipc-0")
+            server.bind(path)
+            server.listen()
+            server.settimeout(2)
+
+            def stall():
+                peer, _ = server.accept()
+                with peer:
+                    peer.settimeout(2)
+                    if peer.recv(1024):
+                        connected.set()
+                        if not peer.recv(1024):
+                            peer_closed.set()
+
+            worker = threading.Thread(target=stall, daemon=True)
+            worker.start()
+            with patch.object(constants, "SHUTDOWN_EVENT", worker_shutdown), \
+                 patch.object(discord, "_ipc_paths", return_value=[path]), \
+                 patch.object(discord, "_IPC_TIMEOUT", 0.15):
+                try:
+                    with self.assertRaises(TimeoutError):
+                        discord.probe_discord_connection("123456789012345678")
+                    self.assertTrue(connected.wait(1))
+                    self.assertTrue(peer_closed.wait(1))
+                finally:
+                    worker_shutdown.set()
+                    for thread in discord.discord_threads_for_shutdown():
+                        if thread is not None:
+                            thread.join(1)
+            worker.join(1)
+        self.assertIsNone(constants.RPC_WORKER_THREAD)
+
+    def test_reset_closes_client_even_when_clear_raises(self):
+        from anibase import constants
+        from anibase.integrations import discord
+
+        class FailingClear(history_tests.DiscordRpcLifecycleTests.FakePresence):
+            def clear(self):
+                raise OSError("disconnected")
+
+        with patch.object(constants, "Presence", FailingClear), \
+             patch.object(constants, "DISCORD_RPC_ENABLED", True), \
+             patch.object(constants, "DISCORD_CLIENT_ID", "123456789012345678"):
+            discord.reset_discord_rpc()
+            discord.update_discord_rpc("Anime", 1, owner_id="test")
+            client = constants.rpc
+            self.assertIsNotNone(client)
+            discord.reset_discord_rpc()
+            self.assertTrue(client.closed)
+            self.assertIsNone(constants.rpc)
+
+
 class DiscordPresenceTests(unittest.TestCase):
     def setUp(self):
         for name, value in {

@@ -149,13 +149,17 @@ class TestSettingsLibraryPaths(unittest.TestCase):
         with open(flatpak_bin, "w", encoding="utf-8") as f:
             f.write("#!/bin/sh\nexec flatpak run io.github.celluloid_player.Celluloid \"$@\"\n")
 
-        orig_isfile = os.path.isfile
+        os.chmod(flatpak_bin, 0o700)
+        orig_isfile, orig_exists, orig_access = os.path.isfile, os.path.exists, os.access
+        simulated = "/var/lib/flatpak/exports/bin/io.github.celluloid_player.Celluloid"
         def fake_isfile(p):
             if os.path.normpath(p) == "/var/lib/flatpak/exports/bin/io.github.celluloid_player.Celluloid":
                 return True
             return orig_isfile(p)
 
-        with patch("anibase.player.os.path.isfile", side_effect=fake_isfile):
+        with patch("anibase.player.os.path.isfile", side_effect=fake_isfile), \
+             patch("anibase.player.os.path.exists", side_effect=lambda path: path == simulated or orig_exists(path)), \
+             patch("anibase.player.os.access", side_effect=lambda path, mode: path == simulated or orig_access(path, mode)):
             detected = detect_installed_media_players()
         celluloid_entries = [p for p in detected if "Celluloid" in p["name"]]
         self.assertTrue(celluloid_entries)
@@ -166,6 +170,22 @@ class TestSettingsLibraryPaths(unittest.TestCase):
         diag = diagnose_vlc_path(flatpak_bin)
         self.assertTrue(diag["available"])
         self.assertEqual(diag["status"], "available")
+
+    @unittest.skipUnless(os.name == "posix", "POSIX permissions and case sensitivity")
+    def test_player_detection_preserves_case_and_requires_execute_permission(self):
+        from anibase.player import detect_installed_media_players, diagnose_vlc_path
+
+        upper = os.path.join(self.tmp_dir.name, "Player")
+        lower = os.path.join(self.tmp_dir.name, "player")
+        for path in (upper, lower):
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write("#!/bin/sh\nexit 0\n")
+        self.assertFalse(diagnose_vlc_path(lower)["available"])
+        for path in (upper, lower):
+            os.chmod(path, 0o700)
+        with patch("anibase.player.shutil.which", side_effect=lambda command: {"vlc": upper, "mpv": lower}.get(command)):
+            paths = {entry["path"] for entry in detect_installed_media_players()}
+        self.assertTrue({upper, lower}.issubset(paths))
 
     def test_inspect_folder_path_returns_posters_cap_and_disk_pct(self):
         anime_dir = os.path.join(self.tmp_dir.name, "ManyAnime")

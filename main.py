@@ -240,8 +240,14 @@ if __name__ == "__main__":
         auto_import_worker_enabled=workers_enabled
     )
 
-    app.run(
-        host=bind_host,
-        port=5000,
-        debug=flask_debug
-    )
+    try:
+        app.run(
+            host=bind_host,
+            port=5000,
+            debug=flask_debug
+        )
+    finally:
+        join_background_workers({
+            "library-watchdog": scanner_thread if workers_enabled else None,
+            "periodic-sync": periodic_sync_thread if workers_enabled else None,
+        })

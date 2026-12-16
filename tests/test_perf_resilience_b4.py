@@ -481,5 +481,54 @@ class WatchTransactionTests(_IsolatedB4Base):
             scrobble.assert_not_called()
         self.assertEqual(_watch.load_watch_status(), {})
 
+class WorkerAdmissionTests(_IsolatedB4Base):
+    def test_metadata_executor_rejects_pending_overflow_and_releases_keys_on_shutdown(self):
+        release = threading.Event()
+        started = threading.Event()
+
+        def fetch(*args, **kwargs):
+            started.set()
+            return release.wait(3)
+
+        work = [(f"https://s4.anilist.co/{i}.jpg", os.path.join(self.cache_dir, f"{i}.jpg")) for i in range(5)]
+        with patch.object(_metadata, "_download_metadata_image", side_effect=fetch), \
+             patch.object(_metadata, "_META_IMG_MAX_WORKERS", 1), patch.object(_metadata, "_META_IMG_MAX_PENDING", 3):
+            try:
+                self.assertTrue(_metadata.enqueue_metadata_image_download(*work[0]))
+                self.assertTrue(started.wait(1))
+                self.assertFalse(_metadata.enqueue_metadata_image_download(*work[0]))
+                self.assertTrue(_metadata.enqueue_metadata_image_download(*work[1]))
+                self.assertTrue(_metadata.enqueue_metadata_image_download(*work[2]))
+                self.assertFalse(_metadata.enqueue_metadata_image_download(*work[3]))
+                _utils.request_shutdown()
+                _metadata.shutdown_metadata_image_executor(wait=False)
+                self.assertEqual(len(_metadata._META_IMG_IN_FLIGHT), 1)
+                self.assertFalse(_metadata.enqueue_metadata_image_download(*work[4]))
+            finally:
+                release.set()
+                until = time.monotonic() + 2
+                while _metadata._META_IMG_IN_FLIGHT and time.monotonic() < until:
+                    time.sleep(0.01)
+        self.assertFalse(_metadata._META_IMG_IN_FLIGHT)
+
+    def test_debounce_uses_one_thread_and_coalesces_keys(self):
+        from anibase import watcher
+
+        with patch.object(watcher, "_DEBOUNCE_MAX_TITLES", 3), \
+             patch.object(_constants, "LIBRARY_SYNC_DEBOUNCE_SECONDS", 5):
+            try:
+                self.assertTrue(watcher.queue_anime_sync("First"))
+                worker = watcher._DEBOUNCE_THREAD
+                for title in ("First", "Second", "Third"):
+                    self.assertTrue(watcher.queue_anime_sync(title))
+                self.assertFalse(watcher.queue_anime_sync("Overflow"))
+                self.assertIs(watcher._DEBOUNCE_THREAD, worker)
+                self.assertEqual(len(_constants.LIBRARY_SYNC_TIMERS), 3)
+            finally:
+                watcher._clear_debounced_syncs()
+                worker.join(1)
+        self.assertFalse(worker.is_alive())
+
+
 if __name__ == "__main__":
     unittest.main()

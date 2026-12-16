@@ -15,6 +15,7 @@ from anibase.integrations import mal
 from anibase.watch import WatchStorageError
 from anibase.web.api._compat import routes_api as _api
 from anibase.web.helpers import (
+    _schedule_metadata_refresh,
     get_json_body,
     get_watch_status_payload,
     host_only,
@@ -580,6 +581,8 @@ def api_update_watch_status_progress():
     mal_id = meta.get("mal_id")
     metadata_name = meta.get("metadata_name") or anime_name
     anime_title = meta.get("anime_title") or anime_name
+    if local_client and not info.get("title"):
+        _schedule_metadata_refresh(metadata_name)
 
     ep_num = api.get_episode_number(os.path.basename(episode))
     total_episodes = meta.get("total_episodes") or 0
@@ -636,7 +639,7 @@ def api_remove_watch_history_entry():
 @host_only
 @require_action_token
 def clear_rpc_route():
-    """Endpoint for clearing Discord status manually."""
+    """Compatibility endpoint for clients predating /api/discord/presence."""
     api = _api()
     owner_id = request.headers.get("X-AniBase-RPC-Session", "").strip() or None
     with api.RPC_STATE_LOCK:

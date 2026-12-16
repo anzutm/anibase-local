@@ -5,12 +5,13 @@ import hashlib
 import json
 import os
 import re
-import secrets
 import sqlite3
 import sys
 import threading
+import tempfile
+import time
+from dataclasses import dataclass, field
 from functools import wraps
-from io import BytesIO
 from urllib.parse import urlparse
 
 import requests
@@ -18,7 +19,8 @@ from flask import abort, jsonify, request, send_file
 
 from anibase.constants import RESOURCE_DIR
 from anibase.logging import app_log
-from anibase.utils import open_directory_fd, open_media_file
+from anibase.utils import is_shutdown_requested, open_directory_fd, open_media_file
+from anibase.background import start_background_job
 from anibase.scanner import acquire_library_sync, _schedule_pending_sync_drain, reconcile_catalog_deletion, queue_pending_anime_sync
 from anibase.watch import remove_episode_watch_status
 from anibase.web.api._compat import routes_api as _api
@@ -29,12 +31,20 @@ from anibase.web.helpers import (
     require_action_token,
 )
 
-_POSTER_WARM_LOCK = threading.Lock()
-_POSTER_WARM_INFLIGHT = set()
-_POSTER_WARM_SLOTS = threading.BoundedSemaphore(4)
 _IMAGE_PROXY_CACHE_LOCK = threading.Lock()
-IMAGE_PROXY_MAX_CACHE_BYTES = 128 * 1024 * 1024  # 128 MiB cap
+_IMAGE_PROXY_FLIGHT_LOCK = threading.Lock()
+_IMAGE_PROXY_FLIGHTS = {}
+_IMAGE_PROXY_WAITING = threading.BoundedSemaphore(16)
+_IMAGE_PROXY_MAX_FETCHES = 4
+_IMAGE_PROXY_TIMEOUT = 9.0
+IMAGE_PROXY_MAX_CACHE_BYTES = 128 * 1024 * 1024
 IMAGE_PROXY_MAX_CACHE_FILES = 500
+
+
+@dataclass
+class _ImageFlight:
+    done: threading.Event = field(default_factory=threading.Event)
+    status: int = 503
 
 
 def _prune_image_proxy_cache(cache_dir: str) -> None:
@@ -86,27 +96,13 @@ def _placeholder_image_response():
 
 
 def _warm_poster_cache(api, anime_name):
-    """Warm the poster cache without blocking the image request."""
-    with _POSTER_WARM_LOCK:
-        if anime_name in _POSTER_WARM_INFLIGHT:
-            return
-        _POSTER_WARM_INFLIGHT.add(anime_name)
-
-    def _worker():
-        if not _POSTER_WARM_SLOTS.acquire(blocking=False):
-            with _POSTER_WARM_LOCK:
-                _POSTER_WARM_INFLIGHT.discard(anime_name)
-            return
+    def warm():
         try:
             api.get_anilist_poster(anime_name)
         except Exception as error:
             app_log(f"Async poster warm failed for {anime_name}: {error}", "WARN")
-        finally:
-            _POSTER_WARM_SLOTS.release()
-            with _POSTER_WARM_LOCK:
-                _POSTER_WARM_INFLIGHT.discard(anime_name)
 
-    threading.Thread(target=_worker, name="poster-cache-warm", daemon=True).start()
+    return start_background_job("poster-cache-warm", anime_name, 4, warm)
 
 
 @host_only
@@ -431,89 +427,183 @@ def character_img(anime_name, filename):
     abort(404)
 
 
-def image_proxy():
-    """Serve provider images locally so browser CDN/hotlink issues do not break cards."""
-    api = _api()
-    image_url = api.sanitize_external_url(request.args.get("url"))
-    if not image_url:
-        abort(400)
-    parsed = urlparse(image_url)
-    allowed_hosts = {
-        "cdn.myanimelist.net",
-        "s4.anilist.co",
-        "img.anili.st",
-    }
-    host = (parsed.hostname or "").casefold()
-    if host not in allowed_hosts:
-        abort(403)
+_PROXY_HOSTS = {"cdn.myanimelist.net", "s4.anilist.co", "img.anili.st"}
+_PROXY_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 
-    cache_key = hashlib.sha256(image_url.encode("utf-8")).hexdigest()
-    extension = os.path.splitext(parsed.path)[1].lower()
-    if extension not in {".jpg", ".jpeg", ".png", ".webp", ".gif"}:
-        extension = ".img"
-    cache_path = os.path.join(api.IMAGE_PROXY_CACHE, cache_key + extension)
-    if os.path.isfile(cache_path) and os.path.getsize(cache_path) > 0:
+
+def _proxy_image_type(signature):
+    if signature.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if signature.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if signature.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if signature.startswith(b"RIFF") and signature[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def _cached_proxy_image(cache_dir, name):
+    handle = None
+    try:
+        handle = open_media_file(cache_dir, name)
+        length = os.fstat(handle.fileno()).st_size
+        if not length:
+            handle.close()
+            return None
+        signature = handle.read(12)
+        handle.seek(0)
+        mime = _proxy_image_type(signature)
+        if mime not in _PROXY_TYPES:
+            handle.close()
+            return None
         try:
-            os.utime(cache_path, None)
+            os.utime(os.path.join(cache_dir, name), None)
         except OSError:
             pass
-        return send_file(cache_path, max_age=86400)
+        response = send_file(handle, mimetype=mime, max_age=86400)
+        response.content_length = length
+        return response
+    except OSError:
+        if handle is not None:
+            handle.close()
+        return None
+    except BaseException:
+        if handle is not None:
+            handle.close()
+        raise
 
+
+def _proxy_chunks(response):
+    # urllib3 read1 yields available bytes without filling an entire chunk.
+    raw = getattr(response, "raw", None)
+    read = getattr(raw, "read1", None)
+    if isinstance(response, requests.Response) and callable(read):
+        from urllib3.exceptions import HTTPError, TimeoutError as UpstreamTimeout
+        try:
+            while chunk := read(65536, decode_content=True):
+                yield chunk
+        except UpstreamTimeout as exc:
+            raise requests.Timeout("Upstream image read timed out") from exc
+        except HTTPError as exc:
+            raise requests.RequestException("Upstream image read failed") from exc
+    else:
+        yield from response.iter_content(chunk_size=4096)
+
+
+def _fetch_proxy_image(api, url, cache_dir, name, deadline):
     max_bytes = 8 * 1024 * 1024
-    upstream = None
+    tmp_path = upstream = None
     try:
         upstream = api.safe_provider_get(
-            image_url,
-            timeout=12,
-            headers={"User-Agent": "AniBase/1.0 image proxy"},
-            allowed_hosts=allowed_hosts,
-            max_redirects=3,
-            stream=True,
-            requester=api.requests.get,
+            url, headers={"User-Agent": "AniBase/1.0 image proxy", "Accept-Encoding": "identity"},
+            allowed_hosts=_PROXY_HOSTS, max_redirects=3, stream=True, requester=api.requests.get,
+            deadline=deadline,
         )
-        if upstream.status_code != 200:
-            abort(404)
-        content_type = (upstream.headers.get("Content-Type") or "").split(";", 1)[0].lower()
-        if content_type not in {"image/jpeg", "image/png", "image/webp", "image/gif"}:
-            abort(404)
-        content_length = upstream.headers.get("Content-Length")
-        if content_length and content_length.isdigit() and int(content_length) > max_bytes:
-            abort(413)
-        chunks = bytearray()
-        for chunk in upstream.iter_content(chunk_size=65536):
-            if not chunk:
-                continue
-            chunks.extend(chunk)
-            if len(chunks) > max_bytes:
-                abort(413)
-        if not chunks:
-            abort(404)
-        payload = bytes(chunks)
-        os.makedirs(api.IMAGE_PROXY_CACHE, exist_ok=True)
-        tmp_path = os.path.join(api.IMAGE_PROXY_CACHE, f".{cache_key}.{secrets.token_hex(6)}.tmp")
-        try:
-            with open(tmp_path, "wb") as handle:
-                handle.write(payload)
-            os.replace(tmp_path, cache_path)
-            with _IMAGE_PROXY_CACHE_LOCK:
-                _prune_image_proxy_cache(api.IMAGE_PROXY_CACHE)
-        except OSError:
-            try:
-                if os.path.exists(tmp_path):
-                    os.remove(tmp_path)
-            except OSError:
-                pass
-        return send_file(BytesIO(payload), mimetype=content_type, max_age=86400)
+        content_type = (upstream.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        if upstream.status_code != 200 or content_type not in _PROXY_TYPES:
+            return 404
+        length = upstream.headers.get("Content-Length")
+        if length and length.isdigit() and int(length) > max_bytes:
+            return 413
+        os.makedirs(cache_dir, exist_ok=True)
+        size = 0
+        with tempfile.NamedTemporaryFile(dir=cache_dir, prefix=".image-proxy-", suffix=".tmp",
+                                         mode="w+b", delete=False) as out:
+            tmp_path = out.name
+            for chunk in _proxy_chunks(upstream):
+                if is_shutdown_requested():
+                    return 503
+                if time.monotonic() >= deadline:
+                    return 504
+                size += len(chunk)
+                if size > max_bytes:
+                    return 413
+                out.write(chunk)
+            if time.monotonic() >= deadline:
+                return 504
+            out.seek(0)
+            if not size or _proxy_image_type(out.read(12)) != content_type:
+                return 404
+        with _IMAGE_PROXY_CACHE_LOCK:
+            os.replace(tmp_path, os.path.join(cache_dir, name))
+            tmp_path = None
+            _prune_image_proxy_cache(cache_dir)
+        return 200
     except ValueError:
-        abort(403)
+        return 403
+    except requests.Timeout:
+        return 504
     except requests.RequestException:
-        abort(404)
+        return 404
+    except OSError:
+        return 503
     finally:
-        if upstream is not None and hasattr(upstream, "close"):
+        if upstream is not None:
             try:
                 upstream.close()
             except Exception:
                 pass
+        if tmp_path is not None:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+
+def image_proxy():
+    """Coalesce provider fetches per cache key and stream completed images from disk."""
+    api = _api()
+    url = api.sanitize_external_url(request.args.get("url"))
+    if not url:
+        abort(400)
+    parsed = urlparse(url)
+    if (parsed.hostname or "").casefold() not in _PROXY_HOSTS:
+        abort(403)
+    extension = os.path.splitext(parsed.path)[1].lower()
+    if extension not in {".jpg", ".jpeg", ".png", ".webp", ".gif"}:
+        extension = ".img"
+    name = hashlib.sha256(url.encode("utf-8")).hexdigest() + extension
+    cache_dir = api.IMAGE_PROXY_CACHE
+    key = (os.path.abspath(cache_dir), name)
+    cached = _cached_proxy_image(cache_dir, name)
+    if cached is not None:
+        return cached
+
+    deadline = time.monotonic() + _IMAGE_PROXY_TIMEOUT
+    with _IMAGE_PROXY_FLIGHT_LOCK:
+        # A leader may have published the file since the initial miss.
+        cached = _cached_proxy_image(cache_dir, name)
+        if cached is not None:
+            return cached
+        flight = _IMAGE_PROXY_FLIGHTS.get(key)
+        leader = flight is None
+        if is_shutdown_requested() or (leader and len(_IMAGE_PROXY_FLIGHTS) >= _IMAGE_PROXY_MAX_FETCHES):
+            abort(503)
+        if leader:
+            flight = _IMAGE_PROXY_FLIGHTS[key] = _ImageFlight()
+        elif not _IMAGE_PROXY_WAITING.acquire(blocking=False):
+            abort(503)
+    if leader:
+        try:
+            flight.status = _fetch_proxy_image(api, url, cache_dir, name, deadline)
+        finally:
+            with _IMAGE_PROXY_FLIGHT_LOCK:
+                _IMAGE_PROXY_FLIGHTS.pop(key, None)
+                flight.done.set()
+    else:
+        try:
+            while not flight.done.wait(min(0.1, max(0, deadline - time.monotonic()))):
+                if is_shutdown_requested():
+                    abort(503)
+                if time.monotonic() >= deadline:
+                    abort(504)
+        finally:
+            _IMAGE_PROXY_WAITING.release()
+    if flight.status != 200:
+        abort(flight.status)
+    cached = _cached_proxy_image(cache_dir, name)
+    return cached if cached is not None else abort(503)
 
 
 @host_only

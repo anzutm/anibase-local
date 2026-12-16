@@ -1044,11 +1044,17 @@ def make_library_sync_skipped_result(trigger_label, queued=False):
     }
 
 
+_PENDING_SYNC_LIMIT = 256
+
+
 def queue_pending_anime_sync(anime_name):
     if not anime_name or is_shutdown_requested():
         return False
     with _constants.LIBRARY_SYNC_PENDING_LOCK:
-        _constants.LIBRARY_SYNC_PENDING_ANIMES.add(anime_name)
+        pending = _constants.LIBRARY_SYNC_PENDING_ANIMES
+        if anime_name not in pending and len(pending) >= _PENDING_SYNC_LIMIT:
+            return False
+        pending.add(anime_name)
     # Handle the narrow race where LIBRARY_SYNC_LOCK was released right before we queued.
     if not _constants.LIBRARY_SYNC_LOCK.locked():
         _schedule_pending_sync_drain()
@@ -1087,7 +1093,9 @@ def _drain_pending_anime_syncs():
 
             if result.get("skipped") and result.get("reason") == "sync_in_progress":
                 with _constants.LIBRARY_SYNC_PENDING_LOCK:
-                    _constants.LIBRARY_SYNC_PENDING_ANIMES.add(pending_name)
+                    pending = _constants.LIBRARY_SYNC_PENDING_ANIMES
+                    if len(pending) < _PENDING_SYNC_LIMIT:
+                        pending.add(pending_name)
                 if wait_for_shutdown(0.15):
                     return
     finally:

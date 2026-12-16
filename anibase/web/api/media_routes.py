@@ -10,12 +10,12 @@ import secrets
 import select
 import socket
 import subprocess
-import threading
 from datetime import datetime
 
 from werkzeug.wsgi import ClosingIterator
 from anibase.utils import open_media_file
 from anibase.watch import WatchStorageError
+from anibase.player import PlayerMonitorBusy, launch_tracked_player
 from anibase.web.api.tracking_routes import watch_storage_error_response
 
 from flask import Response, abort, jsonify, request, send_file, url_for
@@ -533,9 +533,11 @@ def play_episode(anime_name, episode):
         }), 400
 
     try:
-        from anibase.utils import popen_gui_subprocess
-        player_process = popen_gui_subprocess([effective_player, episode_path])
-
+        rpc_owner_id = f"vlc-{secrets.token_urlsafe(16)}"
+        launch_tracked_player(
+            vlc_diagnostics["path"], episode_path, rpc_owner_id,
+            on_started=lambda: api.start_external_discord_presence(anime_name, episode, rpc_owner_id),
+        )
         episode_num = api.get_episode_number(os.path.basename(episode))
         api.update_watch_history(
             api.get_watch_history_key(anime_name, episode),
@@ -546,17 +548,10 @@ def play_episode(anime_name, episode):
             episode_display_name=api.get_episode_display_override(anime_name, episode)
             or api.get_episode_default_display_name(os.path.basename(episode)),
         )
-        rpc_owner_id = f"vlc-{secrets.token_urlsafe(16)}"
-        api.start_external_discord_presence(anime_name, episode, rpc_owner_id)
-        threading.Thread(
-            target=api.clear_discord_rpc_when_process_exits,
-            args=(player_process, rpc_owner_id),
-            daemon=True,
-            name="discord-rpc-player-monitor",
-        ).start()
-
         return jsonify({"ok": True, "status": "playing"})
 
+    except PlayerMonitorBusy:
+        return json_error("player_busy", "Too many player sessions. Try again shortly.", 503)
     except WatchStorageError as error:
         return watch_storage_error_response(error)
     except PermissionError:

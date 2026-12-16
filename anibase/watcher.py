@@ -702,29 +702,66 @@ def run_debounced_anime_sync(anime_name):
                 _constants.LIBRARY_SYNC_TIMERS.pop(anime_name, None)
 
 
+_DEBOUNCE_READY = threading.Condition(_constants.LIBRARY_SYNC_DEBOUNCE_LOCK)
+_DEBOUNCE_THREAD = None
+_DEBOUNCE_MAX_TITLES = 256
+
+
+def _run_debounce_scheduler():
+    global _DEBOUNCE_THREAD
+    current = threading.current_thread()
+    with _DEBOUNCE_READY:
+        _constants.LIBRARY_SYNC_ACTIVE_THREADS.add(current)
+    try:
+        while True:
+            with _DEBOUNCE_READY:
+                deadlines = _constants.LIBRARY_SYNC_TIMERS
+                if is_shutdown_requested() or not deadlines:
+                    _DEBOUNCE_THREAD = None
+                    return
+                name = min(deadlines, key=deadlines.get)
+                remaining = deadlines[name] - time.monotonic()
+                if remaining > 0:
+                    _DEBOUNCE_READY.wait(min(remaining, 0.2))
+                    continue
+                deadlines.pop(name)
+            try:
+                sync_anime_to_db(name, trigger_label=f"Watchdog sync for {name}")
+            except Exception as error:
+                app_log(f"Watchdog sync failed: {name}: {error}", "ERROR")
+    finally:
+        with _DEBOUNCE_READY:
+            if _DEBOUNCE_THREAD is current:
+                _DEBOUNCE_THREAD = None
+            _constants.LIBRARY_SYNC_ACTIVE_THREADS.discard(current)
+
+
 def queue_anime_sync(anime_name):
+    global _DEBOUNCE_THREAD
     if not anime_name or is_shutdown_requested():
-        return
+        return False
+    with _DEBOUNCE_READY:
+        deadlines = _constants.LIBRARY_SYNC_TIMERS
+        if is_shutdown_requested() or (anime_name not in deadlines and len(deadlines) >= _DEBOUNCE_MAX_TITLES):
+            # Periodic full sync recovers events beyond the burst limit.
+            return False
+        deadlines[anime_name] = time.monotonic() + _constants.LIBRARY_SYNC_DEBOUNCE_SECONDS
+        if _DEBOUNCE_THREAD is None:
+            _DEBOUNCE_THREAD = threading.Thread(target=_run_debounce_scheduler, daemon=True, name="watchdog-debounce")
+            try:
+                _DEBOUNCE_THREAD.start()
+            except RuntimeError:
+                _DEBOUNCE_THREAD = None
+                deadlines.pop(anime_name, None)
+                return False
+        _DEBOUNCE_READY.notify()
+        return True
 
-    with _constants.LIBRARY_SYNC_DEBOUNCE_LOCK:
-        existing_timer = _constants.LIBRARY_SYNC_TIMERS.get(anime_name)
-        if existing_timer is not None:
-            existing_timer.cancel()
-            should_log_queue = False
-        else:
-            should_log_queue = True
 
-        timer = threading.Timer(
-            _constants.LIBRARY_SYNC_DEBOUNCE_SECONDS,
-            run_debounced_anime_sync,
-            args=(anime_name,)
-        )
-        timer.daemon = True
-        _constants.LIBRARY_SYNC_TIMERS[anime_name] = timer
-        timer.start()
-
-    if should_log_queue:
-        debug_log(f"Watchdog sync queued: {anime_name}")
+def _clear_debounced_syncs():
+    with _DEBOUNCE_READY:
+        _constants.LIBRARY_SYNC_TIMERS.clear()
+        _DEBOUNCE_READY.notify_all()
 
 
 class LibraryHandler(FileSystemEventHandler):
@@ -808,20 +845,14 @@ def stop_library_observer(timeout=5):
 
     with _constants.LIBRARY_OBSERVER_LOCK:
         if _constants.LIBRARY_OBSERVER is None:
-            with _constants.LIBRARY_SYNC_DEBOUNCE_LOCK:
-                for timer in _constants.LIBRARY_SYNC_TIMERS.values():
-                    timer.cancel()
-                _constants.LIBRARY_SYNC_TIMERS.clear()
+            _clear_debounced_syncs()
             return
 
         _constants.LIBRARY_OBSERVER.stop()
         _constants.LIBRARY_OBSERVER.join(timeout=timeout)
         _constants.LIBRARY_OBSERVER = None
 
-    with _constants.LIBRARY_SYNC_DEBOUNCE_LOCK:
-        for timer in _constants.LIBRARY_SYNC_TIMERS.values():
-            timer.cancel()
-        _constants.LIBRARY_SYNC_TIMERS.clear()
+    _clear_debounced_syncs()
 
 
 def reconfigure_library_observer(*, strict=False):
@@ -834,10 +865,7 @@ def reconfigure_library_observer(*, strict=False):
             _constants.LIBRARY_OBSERVER.stop()
             _constants.LIBRARY_OBSERVER.join(timeout=5)
             _constants.LIBRARY_OBSERVER = None
-            with _constants.LIBRARY_SYNC_DEBOUNCE_LOCK:
-                for timer in _constants.LIBRARY_SYNC_TIMERS.values():
-                    timer.cancel()
-                _constants.LIBRARY_SYNC_TIMERS.clear()
+            _clear_debounced_syncs()
 
         valid_paths = get_valid_anime_paths()
         if not valid_paths:
@@ -912,26 +940,28 @@ def join_thread_with_timeout(thread, timeout, label):
 
 
 def join_background_workers(threads=None, timeout=5):
+    from anibase.background import join_background_jobs
+    from anibase.integrations.discord import discord_threads_for_shutdown
+    from anibase.player import player_monitor_for_shutdown
+
     request_shutdown()
-    stop_library_observer(timeout=timeout)
+    deadline = time.monotonic() + max(0, timeout)
+    stop_library_observer(timeout=max(0, deadline - time.monotonic()))
+    monitor, rpc_worker = discord_threads_for_shutdown()
+    workers = {
+        **(threads or {}), "auto-import": get_auto_import_thread(),
+        "discord-presence": monitor, "discord-ipc": rpc_worker,
+        "external-player-monitor": player_monitor_for_shutdown(),
+    }
+    with _constants.LIBRARY_SYNC_DEBOUNCE_LOCK:
+        for index, thread in enumerate(_constants.LIBRARY_SYNC_ACTIVE_THREADS, 1):
+            workers[f"watchdog-sync-{index}"] = thread
 
     all_stopped = True
-    for label, thread in (threads or {}).items():
-        all_stopped = join_thread_with_timeout(thread, timeout, label) and all_stopped
-
-    auto_thread = get_auto_import_thread()
-    all_stopped = join_thread_with_timeout(auto_thread, timeout, "auto-import") and all_stopped
-
-    with _constants.RPC_LOCK:
-        rpc_thread = _constants.RPC_MONITOR_THREAD
-    all_stopped = join_thread_with_timeout(rpc_thread, timeout, "discord-presence") and all_stopped
-
-    with _constants.LIBRARY_SYNC_DEBOUNCE_LOCK:
-        active_sync_threads = list(_constants.LIBRARY_SYNC_ACTIVE_THREADS)
-    current_thread = threading.current_thread()
-    for idx, sync_thread in enumerate(active_sync_threads):
-        if sync_thread is not None and sync_thread is not current_thread:
-            all_stopped = join_thread_with_timeout(sync_thread, timeout, f"watchdog-sync-{idx + 1}") and all_stopped
+    for label, thread in workers.items():
+        if thread is not threading.current_thread():
+            all_stopped = join_thread_with_timeout(thread, max(0, deadline - time.monotonic()), label) and all_stopped
+    all_stopped = join_background_jobs(deadline) and all_stopped
 
     try:
         from anibase.watch import flush_pending_watch_json_backups
@@ -939,11 +969,8 @@ def join_background_workers(threads=None, timeout=5):
     except Exception:
         pass
 
-    try:
-        from anibase.metadata import shutdown_metadata_image_executor
-        shutdown_metadata_image_executor(wait=False)
-    except Exception:
-        pass
+    from anibase.metadata import shutdown_metadata_image_executor
+    all_stopped = shutdown_metadata_image_executor(wait=False, deadline=deadline) and all_stopped
 
     return all_stopped
 

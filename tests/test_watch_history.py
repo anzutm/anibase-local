@@ -2630,6 +2630,7 @@ class MediaDependencyDiagnosticsTests(unittest.TestCase):
 
     def test_vlc_path_valid(self):
         path = self.make_file("VLC/vlc.exe")
+        os.chmod(path, 0o700)
 
         result = main.diagnose_vlc_path(path)
 
@@ -2653,6 +2654,7 @@ class MediaDependencyDiagnosticsTests(unittest.TestCase):
 
     def test_vlc_path_with_spaces_and_unicode(self):
         path = self.make_file("VLC 試験/vlc player.exe")
+        os.chmod(path, 0o700)
 
         result = main.diagnose_vlc_path(path)
 

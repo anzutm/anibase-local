@@ -6,10 +6,10 @@ import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import math
-import threading
 import requests
 import anibase.constants as _constants
 from anibase.logging import app_log
+from anibase.background import start_background_job
 from anibase.utils import (
     safe_cache_name,
     safe_join_media_path,
@@ -249,25 +249,9 @@ def refresh_anilist_metadata(anime_name, mapped_anilist_id=None):
 
 
 def start_anilist_recovery(anime_name, mapped_anilist_id=None):
-    """Start at most one recovery worker for an anime and return immediately."""
-    with _constants.ANILIST_RECOVERY_LOCK:
-        if anime_name in _constants.ANILIST_RECOVERY_IN_FLIGHT:
-            return False
-        _constants.ANILIST_RECOVERY_IN_FLIGHT.add(anime_name)
-
-    def worker():
-        try:
-            refresh_anilist_metadata(anime_name, mapped_anilist_id=mapped_anilist_id)
-        finally:
-            with _constants.ANILIST_RECOVERY_LOCK:
-                _constants.ANILIST_RECOVERY_IN_FLIGHT.discard(anime_name)
-
-    threading.Thread(
-        target=worker,
-        name=f"anilist-recovery-{safe_cache_name(anime_name)[:32]}",
-        daemon=True,
-    ).start()
-    return True
+    """Queue at most two recovery jobs, with one job per anime."""
+    return start_background_job("anilist-recovery", anime_name, 2,
+                                refresh_anilist_metadata, anime_name, mapped_anilist_id)
 
 
 def get_anilist_info(anime_name, anilist_id=None, mal_id=None):

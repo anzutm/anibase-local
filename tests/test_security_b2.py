@@ -226,7 +226,7 @@ class BatchB2SecurityTests(unittest.TestCase):
             resp.iter_content.return_value = [b"\xff\xd8\xff\xe0" + b"A" * 12]
             return resp
 
-        with patch.object(routes_api.requests, "get", side_effect=_fake_get) as mock_get, \
+        with patch.object(routes_api, "safe_provider_get", side_effect=_fake_get) as mock_get, \
              patch.object(library_routes, "IMAGE_PROXY_MAX_CACHE_FILES", 2), \
              patch.object(library_routes, "IMAGE_PROXY_MAX_CACHE_BYTES", 1024):
             for idx in range(3):
@@ -251,6 +251,67 @@ class BatchB2SecurityTests(unittest.TestCase):
             self.assertEqual(res_hit.status_code, 200)
             res_hit.close()
             self.assertEqual(mock_get.call_count, 3)
+
+    def test_image_proxy_coalesces_concurrent_miss_and_cleans_failed_file(self):
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+
+        started = threading.Event()
+        release = threading.Event()
+        path = "/image-proxy?url=https://s4.anilist.co/concurrent.jpg"
+        image = MagicMock(status_code=200, headers={"Content-Type": "image/jpeg"})
+        image.iter_content.return_value = [b"\xff\xd8\xff\xe0" + b"x" * 12]
+
+        def fetch(*args, **kwargs):
+            started.set()
+            if not release.wait(3):
+                raise AssertionError("Image request was not released")
+            return image
+
+        def get():
+            with self.client.application.test_client().get(path) as response:
+                return response.status_code
+
+        with patch.object(routes_api, "safe_provider_get", side_effect=fetch) as upstream, \
+             ThreadPoolExecutor(max_workers=4) as pool:
+            jobs = [pool.submit(get) for _ in range(4)]
+            self.assertTrue(started.wait(1))
+            release.set()
+            self.assertEqual([job.result(timeout=3) for job in jobs], [200] * 4)
+        upstream.assert_called_once()
+        image.close.assert_called_once()
+
+        image.reset_mock()
+        with patch.object(routes_api, "safe_provider_get", return_value=image), \
+             patch.object(library_routes.os, "replace", side_effect=OSError("disk full")):
+            failed = self.client.get("/image-proxy?url=https://s4.anilist.co/retry.jpg")
+            self.assertEqual(failed.status_code, 503)
+        self.assertFalse(any(name.endswith(".tmp") for name in os.listdir(self.image_proxy_cache)))
+        image.close.assert_called_once()
+        with patch.object(routes_api, "safe_provider_get", return_value=image):
+            self.assertEqual(self.client.get("/image-proxy?url=https://s4.anilist.co/retry.jpg").status_code, 200)
+
+    def test_image_proxy_closes_interrupted_upstream_and_refuses_shutdown_work(self):
+        import threading
+        import requests
+
+        target = "/image-proxy?url=https://s4.anilist.co/interrupt.jpg"
+        image = MagicMock(status_code=200, headers={"Content-Type": "image/jpeg"})
+
+        def drop_connection(chunk_size):
+            yield b"\xff\xd8\xff\xe0" + b"x" * 12
+            raise requests.ConnectionError("upstream disconnected")
+
+        image.iter_content.side_effect = drop_connection
+        shutdown = threading.Event()
+        with patch.object(library_routes, "is_shutdown_requested", side_effect=shutdown.is_set), \
+             patch.object(routes_api, "safe_provider_get", return_value=image) as fetch:
+            self.assertEqual(self.client.get(target).status_code, 404)
+            image.close.assert_called_once()
+            self.assertFalse(any(name.endswith(".tmp") for name in os.listdir(self.image_proxy_cache)))
+            shutdown.set()
+            self.assertEqual(self.client.get(target).status_code, 503)
+            fetch.assert_called_once()
 
     # ------------------------------------------------------------------
     # AUD-20: SSRF fail-closed DNS, IP pinning, metadata image download, host checks

@@ -534,19 +534,21 @@ def api_settings_test_discord():
             "message": "pypresence library is not installed.",
         })
 
-    test_client = None
+    from anibase.integrations.discord import probe_discord_connection
     try:
-        test_client = api.constants.Presence(client_id)
-        test_client.connect()
-        try:
-            test_client.close()
-        except Exception:
-            pass
+        probe_discord_connection(client_id)
         return jsonify({
             "ok": True,
             "connected": True,
             "status": "connected",
             "message": "Connected! Discord Desktop is active and Client ID is valid.",
+        })
+    except TimeoutError:
+        return jsonify({
+            "ok": False,
+            "connected": False,
+            "status": "timeout",
+            "message": "Discord did not respond in time. Try again shortly.",
         })
     except Exception as e:
         err_name = type(e).__name__
@@ -571,12 +573,6 @@ def api_settings_test_discord():
             "status": "error",
             "message": f"Connection failed: {err_str}",
         })
-    finally:
-        if test_client is not None:
-            try:
-                test_client.close()
-            except Exception:
-                pass
 
 
 def schedule_alerts():

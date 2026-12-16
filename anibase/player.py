@@ -3,7 +3,9 @@
 
 import os
 import shutil
-from anibase.utils import normalize_library_path
+import threading
+import time
+from anibase.utils import is_shutdown_requested, normalize_library_path, wait_for_shutdown
 from anibase.ffmpeg import make_dependency_result
 
 
@@ -62,6 +64,11 @@ def diagnose_vlc_path(vlc_path):
             "",
             "path_invalid",
             "Media Player path should point to a Windows executable (.exe)."
+        )
+
+    if os.name != "nt" and not os.access(path, os.X_OK):
+        return make_dependency_result(
+            False, path, "", "path_invalid", "The Media Player file is not executable."
         )
 
     return make_dependency_result(
@@ -160,16 +167,83 @@ def detect_installed_media_players():
     seen = set()
     for name, paths in candidates:
         for p in paths:
-            norm = os.path.normpath(p)
-            if norm.lower() in seen:
+            diagnostic = diagnose_vlc_path(p)
+            if not diagnostic["available"]:
                 continue
-            if os.path.isfile(p):
-                seen.add(norm.lower())
-                detected.append({
-                    "name": name,
-                    "path": norm,
-                    "exists": True
-                })
-                break
+            path = diagnostic["path"]
+            key = os.path.normcase(os.path.realpath(path))
+            if key in seen:
+                continue
+            seen.add(key)
+            detected.append({"name": name, "path": path, "exists": True})
+            break
 
     return detected
+
+_PLAYER_LOCK = threading.Lock()
+_PLAYERS = {}
+_PLAYER_MONITOR = None
+_MAX_PLAYERS = 32
+
+
+class PlayerMonitorBusy(RuntimeError):
+    pass
+
+
+def launch_tracked_player(executable, media_path, owner, *, on_started=None):
+    """Start a player with capacity reserved before launching it."""
+    from anibase.utils import popen_gui_subprocess
+    global _PLAYER_MONITOR
+    with _PLAYER_LOCK:
+        if is_shutdown_requested() or len(_PLAYERS) >= _MAX_PLAYERS:
+            raise PlayerMonitorBusy
+        # Validate again at launch, using the same rules as Settings detection.
+        diagnostics = diagnose_vlc_path(executable)
+        if not diagnostics["available"]:
+            raise PermissionError(diagnostics["message"])
+        if _PLAYER_MONITOR is None:
+            _PLAYER_MONITOR = threading.Thread(target=_monitor_players, daemon=True, name="external-player-monitor")
+            try:
+                _PLAYER_MONITOR.start()
+            except RuntimeError as error:
+                _PLAYER_MONITOR = None
+                raise PlayerMonitorBusy from error
+        process = popen_gui_subprocess([diagnostics["path"], media_path])
+        _PLAYERS[owner] = (process, time.monotonic())
+        if on_started is not None:
+            try:
+                on_started()
+            except Exception as error:
+                from anibase.logging import debug_log
+                debug_log(f"External player presence failed: {error}")
+
+
+def _monitor_players():
+    from anibase.integrations.discord import external_player_finished
+    global _PLAYER_MONITOR
+    current = threading.current_thread()
+    try:
+        while not is_shutdown_requested():
+            with _PLAYER_LOCK:
+                if not _PLAYERS:
+                    _PLAYER_MONITOR = None
+                    return
+                done = []
+                for owner, (process, started) in tuple(_PLAYERS.items()):
+                    if process.poll() is not None:
+                        _PLAYERS.pop(owner)
+                        done.append((owner, started))
+            for owner, started in done:
+                external_player_finished(owner, started)
+            if wait_for_shutdown(0.25):
+                return
+    finally:
+        with _PLAYER_LOCK:
+            if _PLAYER_MONITOR is current:
+                _PLAYER_MONITOR = None
+                _PLAYERS.clear()
+
+
+def player_monitor_for_shutdown():
+    with _PLAYER_LOCK:
+        return _PLAYER_MONITOR

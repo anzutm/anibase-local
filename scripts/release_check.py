@@ -3,6 +3,7 @@ import subprocess
 import sys
 import os
 import argparse
+import tempfile
 from pathlib import Path
 
 try:
@@ -74,20 +75,28 @@ def run_unit_tests():
     if not tests_dir.is_dir():
         raise FileNotFoundError("tests directory not found")
 
-    command = [sys.executable, "-W", "error::ResourceWarning", "-m", "unittest", "discover", "-s", "tests", "-v"]
-    result = subprocess.run(
-        command,
-        cwd=PROJECT_ROOT,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-    )
+    command = [
+        sys.executable, "-W", "error::ResourceWarning", "-c",
+        'import main, unittest; main.ensure_runtime_directories(); main.init_db(); unittest.main(module=None)',
+        "discover", "-s", "tests", "-v",
+    ]
+    with tempfile.TemporaryDirectory(prefix="anibase-release-check-") as runtime:
+        env = dict(os.environ, XDG_DATA_HOME=runtime, LOCALAPPDATA=runtime,
+                   XDG_CONFIG_HOME=runtime, XDG_CACHE_HOME=runtime)
+        for key in ("ANIBASE_PROJECT_RUNTIME", "ANIBASE_USE_PROJECT_RUNTIME"):
+            env.pop(key, None)
+        result = subprocess.run(
+            command, cwd=PROJECT_ROOT, env=env, text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
     if result.returncode != 0:
         output = (result.stdout or "").strip()
         if output:
             print(output)
         raise RuntimeError(f"unit tests failed with exit code {result.returncode}")
-    return "unittest discover passed"
+    summary = [line.strip() for line in result.stdout.splitlines()
+               if line.startswith(("Ran ", "OK (skipped="))]
+    return "unittest discover passed" + (" (" + "; ".join(summary) + ")" if summary else "")
 
 
 def release_dirs():

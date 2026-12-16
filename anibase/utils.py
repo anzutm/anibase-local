@@ -1217,6 +1217,7 @@ def safe_provider_get(
     max_redirects: int = 4,
     stream: bool = False,
     requester=None,
+    deadline=None,
 ):
     """Perform an external HTTP GET with per-hop SSRF validation, IP pinning, and cookie stripping."""
     from urllib.parse import urljoin
@@ -1240,9 +1241,16 @@ def safe_provider_get(
     current_host = _normalize_hostname(urlparse(current_url).hostname or "")
 
     for _ in range(max_redirects + 1):
+        request_timeout = timeout
+        if deadline is not None:
+            from urllib3.util import Timeout
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise _requests_mod.exceptions.Timeout("External fetch deadline expired")
+            request_timeout = Timeout(total=remaining, connect=min(2.0, remaining), read=min(1.5, remaining))
         req_kwargs = {
             "headers": current_headers,
-            "timeout": timeout,
+            "timeout": request_timeout,
             "allow_redirects": False,
         }
         if stream:
