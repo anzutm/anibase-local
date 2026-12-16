@@ -1,5 +1,6 @@
 import atexit
 import ctypes
+from ctypes import wintypes
 import os
 import shutil
 import subprocess
@@ -822,6 +823,8 @@ def run_qt_tray(helper_mode=False):
     class TrayController(QObject):
         notification_requested = Signal(str, str, int)
 
+        helper_exit_requested = Signal()
+
         def __init__(self, qt_app):
             super().__init__()
             self.qt_app = qt_app
@@ -850,6 +853,7 @@ def run_qt_tray(helper_mode=False):
                 pass
 
             if helper_mode:
+                self.helper_exit_requested.connect(qt_app.quit, Qt.ConnectionType.QueuedConnection)
                 self.parent_pid = os.getppid()
                 self.parent_timer = QTimer(self)
                 self.parent_timer.timeout.connect(self.check_parent_alive)
@@ -941,7 +945,11 @@ def run_qt_tray(helper_mode=False):
                 if cur_ppid != self.parent_pid:
                     self.qt_app.quit()
                     return
-                os.kill(self.parent_pid, 0)
+                if os.name == "nt":
+                    if not _windows_process_running(self.parent_pid):
+                        self.qt_app.quit()
+                else:
+                    os.kill(self.parent_pid, 0)
             except OSError:
                 self.qt_app.quit()
 
@@ -1062,12 +1070,12 @@ def run_qt_tray(helper_mode=False):
                             shutdown_ok = (200 <= getattr(resp, "status", 200) < 300)
                     except Exception:
                         pass
-                    if not shutdown_ok and parent_pid and os.getppid() == parent_pid:
+                    if os.name != "nt" and not shutdown_ok and parent_pid and os.getppid() == parent_pid:
                         try:
                             os.kill(parent_pid, signal.SIGTERM)
                         except OSError:
                             pass
-                    QTimer.singleShot(0, self.qt_app.quit)
+                    self.helper_exit_requested.emit()
 
                 threading.Thread(target=_helper_exit, name="qt-helper-exit", daemon=True).start()
                 return
@@ -1418,19 +1426,38 @@ def get_desktop_app_mode():
     return "webview"
 
 
-def _spawn_linux_tray_helper():
-    """Spawn the out-of-process Linux tray helper as fallback when in-process GTK tray isn't used."""
+def _windows_process_running(pid):
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    process = kernel32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+    if not process:
+        return False
+    try:
+        return kernel32.WaitForSingleObject(process, 0) == 258  # WAIT_TIMEOUT
+    finally:
+        kernel32.CloseHandle(process)
+
+
+def _spawn_tray_helper():
+    """Run the tray event loop on the main thread of its own process."""
     global tray_proc
     try:
         if getattr(sys, "frozen", False):
             tray_cmd = [sys.executable, "--tray-helper"]
         else:
-            tray_cmd = [sys.executable, str(Path(__file__).resolve()), "--tray-helper"]
+            executable = Path(sys.executable)
+            if os.name == "nt" and executable.name.lower() == "pythonw.exe":
+                executable = executable.with_name("python.exe")
+            tray_cmd = [str(executable), str(Path(__file__).resolve()), "--tray-helper"]
         tray_proc = subprocess.Popen(
             tray_cmd,
             stdout=subprocess.PIPE,
             text=True,
             bufsize=1,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0,
         )
         threading.Thread(
             target=_monitor_tray_helper_stream,
@@ -1513,7 +1540,7 @@ def _start_sigterm_watcher():
 def main():
     if "--tray-helper" in sys.argv:
         load_tray_helper_components()
-        return run_linux_tray_helper()
+        return run_qt_tray(helper_mode=True) if os.name == "nt" else run_linux_tray_helper()
 
     if not acquire_single_instance_guard():
         return 0
@@ -1533,7 +1560,6 @@ def main():
 
         global tray_proc
         tray_proc = None
-        qt_thread = None
         desktop_mode = get_desktop_app_mode()
 
         if desktop_mode == "browser":
@@ -1571,20 +1597,15 @@ def main():
 
         if os.name != "nt":
             if not use_inprocess_gtk_tray:
-                _spawn_linux_tray_helper()
+                _spawn_tray_helper()
         else:
-            def _run_qt_tray_guarded():
-                try:
-                    run_qt_tray()
-                except Exception as err:
-                    try:
-                        set_system_tray_available(False)
-                    except Exception:
-                        pass
-                    fallback_log(f"Windows/in-process Qt tray failed: {err}")
-
-            qt_thread = threading.Thread(target=_run_qt_tray_guarded, name="qt-tray", daemon=True)
-            qt_thread.start()
+            set_system_tray_available(False)
+            _spawn_tray_helper()
+            try:
+                from anibase.desktop.updater import start_update_checker_service
+                start_update_checker_service()
+            except Exception as err:
+                fallback_log(f"Failed to start update checker service: {err}")
 
         try:
             storage_path = get_desktop_storage_path()
@@ -1612,13 +1633,13 @@ def main():
                             ok = _init_gtk_tray_indicator(helper_mode=False, quit_gtk_on_exit=False)
                             set_system_tray_available(ok)
                             if not ok:
-                                _spawn_linux_tray_helper()
+                                _spawn_tray_helper()
                             return False
 
                         GLib.idle_add(_init_on_main)
                     except Exception:
                         set_system_tray_available(False)
-                        _spawn_linux_tray_helper()
+                        _spawn_tray_helper()
 
                 startup_hook = _start_inprocess_gtk_tray
 
@@ -1642,9 +1663,7 @@ def main():
             else:
                 fallback_log(f"Desktop GUI launch failed: {error_msg}. Launching standalone app window mode.")
                 launch_app_window(APP_URL)
-            if qt_thread and qt_thread.is_alive():
-                qt_thread.join()
-            elif tray_proc and tray_proc.poll() is None:
+            if tray_proc and tray_proc.poll() is None:
                 tray_proc.wait()
             elif os.name != "nt":
                 if _load_appindicator_module() is not None:
@@ -1658,4 +1677,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if os.name == "nt":
+        sys.modules.setdefault("tray_ui", sys.modules[__name__])
     raise SystemExit(main())

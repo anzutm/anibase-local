@@ -677,22 +677,22 @@ def _pick_path_windows(picker_type: str) -> str:
             if os.path.isfile(sibling_py):
                 py_exec = sibling_py
         if py_exec and os.path.isfile(py_exec):
+            qt_script = (
+                "import sys; from PySide6.QtCore import Qt; "
+                "from PySide6.QtWidgets import QApplication, QFileDialog, QWidget; "
+                "app = QApplication(sys.argv); "
+                "owner = QWidget(None, Qt.WindowType.Tool | Qt.WindowType.WindowStaysOnTopHint); "
+                "owner.resize(1, 1); owner.setWindowOpacity(0); "
+                "owner.show(); owner.raise_(); owner.activateWindow(); app.processEvents(); "
+            )
             if picker_type == "file":
-                qt_script = (
-                    "import sys; from PySide6.QtWidgets import QApplication, QFileDialog; "
-                    "from PySide6.QtCore import Qt; "
-                    "app = QApplication(sys.argv); "
-                    "p, _ = QFileDialog.getOpenFileName(None, 'Select Player Executable', '', "
+                qt_script += (
+                    "p, _ = QFileDialog.getOpenFileName(owner, 'Select Player Executable', '', "
                     "'Executable files (*.exe);;All files (*.*)'); "
-                    "sys.stdout.buffer.write((p or '').encode('utf-8'))"
                 )
             else:
-                qt_script = (
-                    "import sys; from PySide6.QtWidgets import QApplication, QFileDialog; "
-                    "app = QApplication(sys.argv); "
-                    "p = QFileDialog.getExistingDirectory(None, 'Select Anime Library Folder'); "
-                    "sys.stdout.buffer.write((p or '').encode('utf-8'))"
-                )
+                qt_script += "p = QFileDialog.getExistingDirectory(owner, 'Select Anime Library Folder'); "
+            qt_script += "sys.stdout.buffer.write((p or '').encode('utf-8'))"
             try:
                 res = subprocess.run(
                     [py_exec, "-c", qt_script],
