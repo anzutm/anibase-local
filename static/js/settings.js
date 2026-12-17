@@ -1275,6 +1275,73 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(checkPlayerPathStatus, 250);
         }
 
+        // Playback: Screenshot Folder Validation
+        const screenshotFolderInput = document.getElementById('screenshot_folder');
+        const screenshotFolderFeedback = document.getElementById('screenshot_folder_feedback');
+
+        async function checkScreenshotFolderStatus() {
+            if (!screenshotFolderInput || !screenshotFolderFeedback) return;
+            const val = screenshotFolderInput.value.trim();
+            if (!val) {
+                screenshotFolderFeedback.innerHTML = '<span class="path-status path-status--muted">Default Pictures folder in use.</span>';
+                return;
+            }
+            try {
+                const actionToken = getSettingsActionToken();
+                const res = await fetch('/api/settings/validate-path', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-AniBase-Action-Token': actionToken,
+                        'X-Action-Token': actionToken,
+                    },
+                    body: JSON.stringify({ path: val, is_movie: false }),
+                });
+                const data = await res.json();
+                if (data.exists && data.is_dir) {
+                    screenshotFolderFeedback.innerHTML = `
+                        <div class="path-feedback-card is-valid">
+                            <div class="path-feedback-main">
+                                <span class="path-badge is-valid">${SVG_ICONS.check} Verified</span>
+                                <span class="path-feedback-detail">Folder ready.</span>
+                            </div>
+                        </div>
+                    `;
+                } else if (data.exists && !data.is_dir) {
+                    screenshotFolderFeedback.innerHTML = `
+                        <div class="path-feedback-card is-invalid">
+                            <div class="path-feedback-main">
+                                <span class="path-badge is-invalid">${SVG_ICONS.crossCircle} File</span>
+                                <span class="path-feedback-detail">Choose a folder, not a file.</span>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    screenshotFolderFeedback.innerHTML = `
+                        <div class="path-feedback-card is-invalid">
+                            <div class="path-feedback-main">
+                                <span class="path-badge is-invalid">${SVG_ICONS.crossCircle} Not Found</span>
+                                <span class="path-feedback-detail">Folder not found.</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            } catch (e) {
+                console.error('Error validating screenshot folder:', e);
+            }
+        }
+
+        if (screenshotFolderInput) {
+            let ssTimer = null;
+            const scheduleSsCheck = () => {
+                clearTimeout(ssTimer);
+                ssTimer = setTimeout(checkScreenshotFolderStatus, 300);
+            };
+            screenshotFolderInput.addEventListener('input', scheduleSsCheck);
+            screenshotFolderInput.addEventListener('change', scheduleSsCheck);
+            setTimeout(checkScreenshotFolderStatus, 260);
+        }
+
         if (autoDetectPlayerBtn) {
             const defaultDetectHtml = autoDetectPlayerBtn.innerHTML;
             autoDetectPlayerBtn.addEventListener('click', async () => {

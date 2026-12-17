@@ -484,7 +484,7 @@
                                         autocomplete="off"
                                         placeholder="C:/Users/You/Pictures"
                                     >
-                                    <div class="settings-path-feedback">
+                                    <div class="settings-path-feedback" id="screenshot_folder_feedback">
                                         <span class="path-badge is-unchecked">
                                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                                             Not checked
@@ -2063,5 +2063,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/settings.js', v='37') }}" defer></script>
+<script src="{{ url_for('static', filename='js/settings.js', v='38') }}" defer></script>
 {% endblock %}
