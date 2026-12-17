@@ -346,9 +346,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function readSavedMode() {
         try {
             const saved = localStorage.getItem(STORAGE_KEY);
-            return VALID_MODES.has(saved) ? saved : 'scatter';
+            return VALID_MODES.has(saved) ? saved : 'grid';
         } catch {
-            return 'scatter';
+            return 'grid';
         }
     }
 

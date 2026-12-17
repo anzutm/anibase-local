@@ -392,8 +392,8 @@
     <div class="home-dock" id="homeFloatingDock" role="toolbar" aria-label="Gallery controls">
         <div class="home-dock-segment" id="homeViewSwitcher" role="group" aria-label="View mode">
             <span class="home-dock-seg-indicator" id="homeViewIndicator" aria-hidden="true"></span>
-            <button type="button" class="home-dock-seg-btn home-view-btn active" data-home-view="scatter" aria-pressed="true">Scatter</button>
-            <button type="button" class="home-dock-seg-btn home-view-btn" data-home-view="grid" aria-pressed="false">Grid</button>
+            <button type="button" class="home-dock-seg-btn home-view-btn" data-home-view="scatter" aria-pressed="false">Scatter</button>
+            <button type="button" class="home-dock-seg-btn home-view-btn active" data-home-view="grid" aria-pressed="true">Grid</button>
             <button type="button" class="home-dock-seg-btn home-view-btn" data-home-view="list" aria-pressed="false">List</button>
         </div>
 
@@ -476,6 +476,6 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/home-motion.js', v='10') }}"></script>
-<script src="{{ url_for('static', filename='js/home-scatter.js', v='32') }}"></script>
+<script src="{{ url_for('static', filename='js/home-scatter.js', v='33') }}"></script>
 <script src="{{ url_for('static', filename='js/home.js', v='6') }}"></script>
 {% endblock %}

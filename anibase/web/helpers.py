@@ -1267,7 +1267,7 @@ def apply_security_headers(response):
         "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; "
         "object-src 'none'; "
         "base-uri 'self'; "
-        "form-action 'self'; "
+        "form-action 'self' https://myanimelist.net; "
         "frame-ancestors 'self'"
     )
     return response
