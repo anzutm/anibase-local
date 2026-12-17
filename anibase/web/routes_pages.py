@@ -244,6 +244,7 @@ def settings_page():
         "settings.html",
         settings=settings,
         cache_sizes=cache_sizes,
+        subtitle_cache_quota_label=f"{max(1, int(constants.SUBTITLE_CACHE_MAX_BYTES // (1024 * 1024)))} MB",
         is_linux=sys.platform.startswith("linux"),
         theme_preview_posters=theme_preview_posters,
         settings_status_cards=build_settings_status_cards(settings, media_diagnostics),

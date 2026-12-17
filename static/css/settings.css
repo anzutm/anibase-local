@@ -3391,6 +3391,14 @@ select.settings-input {
     font-variant-numeric: tabular-nums;
 }
 
+.maintenance-storage-hint {
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--v2-muted);
+    opacity: 0.85;
+    font-variant-numeric: tabular-nums;
+}
+
 .maintenance-storage-item--total .maintenance-storage-value {
     color: var(--v2-accent-bright);
 }

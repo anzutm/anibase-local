@@ -3,7 +3,7 @@
 {% block title %}Settings - AniBase{% endblock %}
 {% block meta_description %}Manage library paths, playback, integrations, and automation on AniBase.{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='64') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css', v='65') }}">
 {% endblock %}
 {% block body_class %}settings-body settings-v2-body{% endblock %}
 
@@ -1751,6 +1751,7 @@
                                 <div class="maintenance-storage-item">
                                     <span class="maintenance-storage-label">Extracted Subtitles</span>
                                     <span class="maintenance-storage-value" id="cacheSizeSubtitles">{{ cache_sizes.subtitles.formatted if cache_sizes else '0 B' }}</span>
+                                    <span class="maintenance-storage-hint">Auto-pruned above {{ subtitle_cache_quota_label or '512 MB' }} &middot; shared font pool</span>
                                 </div>
                                 <div class="maintenance-storage-item">
                                     <span class="maintenance-storage-label">Metadata &amp; Scraper</span>
