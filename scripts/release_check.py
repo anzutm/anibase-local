@@ -174,7 +174,7 @@ def check_portable_media_tools():
 
 def check_project_assets():
     validate_assets(PROJECT_ROOT)
-    return 'templates, Home motion, player ASS/WASM, Inter font, and licenses complete'
+    return 'templates, Home motion, player ASS/WASM, Neue Montreal & Noto Serif JP fonts, and licenses complete'
 
 
 def check_release_assets():

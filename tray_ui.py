@@ -933,7 +933,7 @@ def run_qt_tray(helper_mode=False):
                 if res.get("ok") and not res.get("update_available"):
                     send_desktop_notification(
                         "AniBase Update",
-                        f"AniBase sudah menggunakan versi terbaru (v{APP_VERSION}).",
+                        f"AniBase is already up to date (v{APP_VERSION}).",
                     )
             threading.Thread(target=_check, daemon=True, name="manual-update-check").start()
 
@@ -1266,7 +1266,7 @@ def _init_gtk_tray_indicator(helper_mode=False, quit_gtk_on_exit=False):
                     if res.get("ok") and not res.get("update_available"):
                         _notify_tray_message(
                             "AniBase Update",
-                            f"AniBase sudah menggunakan versi terbaru (v{APP_VERSION}).",
+                            f"AniBase is already up to date (v{APP_VERSION}).",
                         )
                 except Exception:
                     pass

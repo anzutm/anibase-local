@@ -304,7 +304,7 @@ def detect_install_directory() -> Tuple[str, bool, str]:
         return (
             str(install_dir),
             False,
-            "Berjalan dari folder repositori dev (.git). Update otomatis hanya aktif di instalasi release.",
+            "Running from a development repository (.git). Automatic updates are only available in release builds.",
         )
 
     expected_bin = "AniBase.exe" if os.name == "nt" else "AniBase"
@@ -312,7 +312,7 @@ def detect_install_directory() -> Tuple[str, bool, str]:
         return (
             str(install_dir),
             False,
-            f"Binary instalasi {expected_bin} tidak ditemukan di folder aplikasi.",
+            f"Installation binary {expected_bin} was not found in the application directory.",
         )
 
     probe_file = install_dir / f".anibase-update-probe-{os.getpid()}"
@@ -323,7 +323,7 @@ def detect_install_directory() -> Tuple[str, bool, str]:
         return (
             str(install_dir),
             False,
-            f"Folder instalasi ({install_dir}) tidak memiliki izin tulis. Unduh manual dari GitHub.",
+            f"Installation directory ({install_dir}) is not writable. Please download manually from GitHub.",
         )
 
     return str(install_dir), True, ""
@@ -343,7 +343,7 @@ def get_cached_update_status(repo: str = GITHUB_REPO) -> Dict[str, Any]:
     install_dir, can_auto_update, auto_update_reason = detect_install_directory()
     if can_auto_update and update_available and not asset_url:
         can_auto_update = False
-        auto_update_reason = "Paket ZIP otomatis untuk OS ini belum tersedia di rilis GitHub."
+        auto_update_reason = "No automatic ZIP package for this OS is available in the GitHub release."
     return {
         "current_version": APP_VERSION,
         "latest_version": latest_known or APP_VERSION,
@@ -525,8 +525,8 @@ def check_post_update_notification(notify_on_upgrade: bool = True) -> Dict[str, 
         app_log(f"AniBase update detected: v{last_version} -> v{current_version}", "INFO")
         if notify_on_upgrade:
             send_desktop_notification(
-                f"{APP_NAME} Telah Diperbarui",
-                f"AniBase berhasil diperbarui ke versi v{current_version}.",
+                f"{APP_NAME} Updated",
+                f"AniBase was updated to v{current_version}.",
             )
             result["notified"] = True
 
@@ -622,8 +622,8 @@ def _check_github_release_locked(
                 last_notified = state.get("last_notified_release")
                 if last_notified != clean_ver:
                     send_desktop_notification(
-                        f"Pembaruan AniBase Tersedia (v{clean_ver})",
-                        f"Versi v{clean_ver} telah rilis di GitHub. Buka Settings untuk update 1-klik.",
+                        f"AniBase Update Available (v{clean_ver})",
+                        f"Version v{clean_ver} is available on GitHub. Open Settings for 1-click update.",
                     )
                     state["last_notified_release"] = clean_ver
                     notified = True
@@ -632,7 +632,7 @@ def _check_github_release_locked(
             install_dir, can_auto_update, auto_update_reason = detect_install_directory()
             if can_auto_update and update_available and not selected_asset.get("url"):
                 can_auto_update = False
-                auto_update_reason = "Paket ZIP otomatis untuk OS ini belum tersedia di rilis GitHub."
+                auto_update_reason = "No automatic ZIP package for this OS is available in the GitHub release."
             return {
                 "ok": True,
                 "cached": False,
@@ -658,7 +658,7 @@ def _check_github_release_locked(
         try:
             app_log(f"GitHub release check HTTP error: {e}", "DEBUG")
             err_msg = (
-                "Belum ada release yang dipublikasikan di GitHub (HTTP 404)."
+                "No releases have been published on GitHub yet (HTTP 404)."
                 if e.code == 404
                 else f"GitHub API error (HTTP {e.code}): {e.reason}"
             )
@@ -814,7 +814,7 @@ def safe_extract_update_zip(
     expected_bin = "AniBase.exe" if target_windows else "AniBase"
     bin_path = payload_root / expected_bin
     if not bin_path.is_file():
-        raise ValueError(f"Paket update tidak valid: {expected_bin} tidak ditemukan.")
+        raise ValueError(f"Invalid update package: {expected_bin} not found.")
 
     if not target_windows:
         for rel_exec in ("AniBase", "tools/ffmpeg", "tools/ffprobe"):
@@ -834,7 +834,7 @@ def _open_verified_github_stream(download_url: str, accept: str = "application/o
 
     current_url = _safe_asset_download_url(download_url)
     if not current_url:
-        raise ValueError("URL unduhan aset GitHub tidak valid atau tidak diizinkan.")
+        raise ValueError("Invalid or disallowed GitHub asset download URL.")
 
     headers = {
         "User-Agent": f"AniBase/{APP_VERSION}",
@@ -848,7 +848,7 @@ def _open_verified_github_stream(download_url: str, accept: str = "application/o
             location = r.headers.get("Location", "")
             r.close()
             if not location:
-                raise RuntimeError("Redirect kosong dari server unduhan GitHub.")
+                raise RuntimeError("Empty redirect from GitHub download server.")
             next_url = urllib.parse.urljoin(current_url, location.strip())
             parsed_next = urllib.parse.urlparse(next_url)
             ok, safe_next, err = validate_external_provider_url(
@@ -856,14 +856,14 @@ def _open_verified_github_stream(download_url: str, accept: str = "application/o
                 allowed_hosts=_ALLOWED_ASSET_DOWNLOAD_HOSTS,
             )
             if not ok or parsed_next.scheme.lower() != "https":
-                raise ValueError(err or "Redirect unduhan menuju URL tidak aman atau di luar host GitHub.")
+                raise ValueError(err or "Download redirect points to an unsafe or non-GitHub URL.")
             current_url = safe_next
             continue
         resp = r
         break
 
     if resp is None:
-        raise RuntimeError("Terlalu banyak redirect saat mengunduh pembaruan.")
+        raise RuntimeError("Too many redirects while downloading update.")
     return resp
 
 
@@ -909,14 +909,14 @@ def _download_release_archive(
     part_path = dest_zip.with_suffix(".zip.part")
     try:
         if resp.status_code != 200:
-            raise RuntimeError(f"Gagal mengunduh pembaruan (HTTP {resp.status_code}).")
+            raise RuntimeError(f"Failed to download update (HTTP {resp.status_code}).")
 
         content_length_raw = resp.headers.get("Content-Length")
         content_length = int(content_length_raw) if (content_length_raw and str(content_length_raw).isdigit()) else 0
         expected_size_int = int(expected_size or 0)
         total_bytes = content_length or expected_size_int
         if total_bytes > MAX_UPDATE_ARCHIVE_BYTES:
-            raise RuntimeError("Ukuran file pembaruan melebihi batas aman (650 MB).")
+            raise RuntimeError("Update archive exceeds the safe size limit (650 MB).")
 
         dest_zip.parent.mkdir(parents=True, exist_ok=True)
         downloaded = 0
@@ -929,7 +929,7 @@ def _download_release_archive(
                     continue
                 downloaded += len(chunk)
                 if downloaded > MAX_UPDATE_ARCHIVE_BYTES:
-                    raise RuntimeError("Ukuran file pembaruan melebihi batas aman (650 MB).")
+                    raise RuntimeError("Update archive exceeds the safe size limit (650 MB).")
                 out.write(chunk)
                 hasher.update(chunk)
 
@@ -940,12 +940,12 @@ def _download_release_archive(
                         downloaded_bytes=downloaded,
                         total_bytes=total_bytes,
                         progress_percent=min(99.0, pct),
-                        message=f"Mengunduh pembaruan... {pct:.0f}%" if total_bytes > 0 else "Mengunduh pembaruan...",
+                        message=f"Downloading update... {pct:.0f}%" if total_bytes > 0 else "Downloading update...",
                     )
                     last_report = now
 
         if downloaded <= 0:
-            raise RuntimeError("File unduhan pembaruan kosong.")
+            raise RuntimeError("Downloaded update archive is empty.")
         if content_length > 0 and downloaded != content_length:
             raise RuntimeError(
                 f"Incomplete update download (received {downloaded} bytes, Content-Length {content_length})."

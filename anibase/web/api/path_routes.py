@@ -34,7 +34,7 @@ def inspect_folder_path(path_str: str, is_movie: bool = False) -> dict:
             "status": "empty",
             "exists": False,
             "is_dir": False,
-            "message": "Path belum diatur",
+            "message": "Path is not configured",
         }
 
     clean_p = os.path.expanduser(raw)
@@ -44,7 +44,7 @@ def inspect_folder_path(path_str: str, is_movie: bool = False) -> dict:
             "status": "not_found",
             "exists": False,
             "is_dir": False,
-            "message": "Folder tidak ditemukan di disk atau drive belum terhubung",
+            "message": "Folder not found on disk or drive is disconnected",
         }
 
     if not os.path.isdir(clean_p):
@@ -53,7 +53,7 @@ def inspect_folder_path(path_str: str, is_movie: bool = False) -> dict:
             "status": "not_dir",
             "exists": True,
             "is_dir": False,
-            "message": "Path mengarah ke berkas, bukan folder direktori",
+            "message": "Path points to a file instead of a directory",
         }
 
     subfolders = 0

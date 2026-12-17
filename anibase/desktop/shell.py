@@ -703,7 +703,7 @@ def reset_desktop_window() -> dict:
         "x": x,
         "y": y,
         "desktop_active": desktop_window is not None,
-        "message": "Ukuran dan posisi jendela desktop berhasil diatur ulang ke 1280x800 di tengah layar."
+        "message": "Desktop window size and position reset to 1280x800 centered on screen."
     }
 
 

@@ -55,9 +55,6 @@
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="expect" href="#v2RenderReady" blocking="render">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='26') }}">
-    {% if request.endpoint in ['studio_page', 'seiyuu_page', 'schedule'] %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/support-pages.css', v='9') }}">
-    {% endif %}
     {% block extra_head %}{% endblock %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/topbar.css', v='31') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/spotlight.css', v='11') }}">

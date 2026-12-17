@@ -29,7 +29,7 @@
     <meta name="twitter:image" content="{{ url_for('banner', anime_name=watch_display_name if is_movie else anime_name) }}">
 
     <!-- Plyr & SubtitlesOctopus Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/plyr.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/plyr.css', v='1') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/subtitles.css', v='1') }}" />
     <style>
         html,body{background-color:#141414;color:#f4f4f5;font-family:'Neue Montreal',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
@@ -559,7 +559,7 @@
 </div>
 
 <!-- Player Libraries -->
-<script src="{{ url_for('static', filename='js/plyr.js') }}"></script>
+<script src="{{ url_for('static', filename='js/plyr.js', v='1') }}"></script>
 
 <!-- Metadata container for synchronizing data to JavaScript without triggering linter warnings -->
 <div id="player-data-container" style="display: none;"

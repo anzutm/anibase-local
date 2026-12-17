@@ -54,7 +54,7 @@ REQUIRED_ASSETS = (
     'templates/setup.html', 'templates/setup_loading.html', 'templates/_spotlight.html', 'templates/anime_not_found.html',
     'static/css/setup.css', 'static/js/setup.js', 'static/css/setup-loading.css', 'static/js/setup-loading.js',
     'static/css/core.css', 'static/css/topbar.css', 'static/css/about.css', 'static/js/about.js',
-    'static/css/anime-not-found.css', 'static/css/seiyuu.css', 'static/css/studio-redesign.css', 'static/css/support-pages.css',
+    'static/css/anime-not-found.css', 'static/css/seiyuu.css', 'static/css/studio-redesign.css',
     'static/js/home.js', 'static/js/home-motion.js', 'static/js/home-scatter.js', 'static/css/home.css', 'static/js/player.js',
     'static/js/movies.js', 'static/js/movie-detail.js', 'static/js/schedule.js', 'static/js/settings.js',
     'static/js/seiyuu.js', 'static/js/studio.js', 'static/js/studio-canvas.js',
