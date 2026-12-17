@@ -846,15 +846,20 @@ def build_windows_portable(version: str, refresh_wheels: bool = False) -> Path:
         # 6. Validate assets, pack ZIP, and validate final archive
         base_build.validate_packaged_assets(stage_dir, executable=False)
         print(f"Packing Windows Portable ZIP: {out_zip.name}...")
-        candidate_zip = Path(tmp_root) / out_zip.name
-        with zipfile.ZipFile(candidate_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-            for item in sorted(stage_dir.rglob("*")):
-                if item.is_file():
-                    arcname = item.relative_to(stage_dir.parent).as_posix()
-                    zf.write(item, arcname)
+        # Write candidate ZIP directly inside RELEASES_DIR (not TemporaryDirectory)
+        # so NTFS inherits RELEASES_DIR ACLs instead of keeping restricted temp ACLs.
+        candidate_zip = RELEASES_DIR / f".{out_zip.name}.{os.getpid()}.tmp"
+        try:
+            with zipfile.ZipFile(candidate_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+                for item in sorted(stage_dir.rglob("*")):
+                    if item.is_file():
+                        arcname = item.relative_to(stage_dir.parent).as_posix()
+                        zf.write(item, arcname)
 
-        validate_windows_release_zip(candidate_zip)
-        candidate_zip.replace(out_zip)
+            validate_windows_release_zip(candidate_zip)
+            candidate_zip.replace(out_zip)
+        finally:
+            candidate_zip.unlink(missing_ok=True)
     base_build.write_release_sha256_manifest(out_zip)
     size_mb = out_zip.stat().st_size / (1024 * 1024)
     print(f"Windows Portable Release complete: {out_zip} ({size_mb:.1f} MB)")
