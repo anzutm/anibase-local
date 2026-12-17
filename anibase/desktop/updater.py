@@ -1016,14 +1016,14 @@ def _write_and_launch_update_helper(
             f'set "EXE={exe}"\r\n'
             "set /a TRIES=0\r\n"
             ":waitloop\r\n"
-            'tasklist /FI "PID eq %TARGET_PID%" 2>nul | find /I "%TARGET_PID%" >nul\r\n'
+            'tasklist /FI "PID eq %TARGET_PID%" 2>nul | "%SystemRoot%\\System32\\find.exe" /I "%TARGET_PID%" >nul\r\n'
             "if errorlevel 1 goto apply\r\n"
             "set /a TRIES+=1\r\n"
             "if %TRIES% GEQ 25 goto apply\r\n"
-            "timeout /t 1 /nobreak >nul\r\n"
+            "ping -n 2 127.0.0.1 >nul\r\n"
             "goto waitloop\r\n"
             ":apply\r\n"
-            "timeout /t 1 /nobreak >nul\r\n"
+            "ping -n 2 127.0.0.1 >nul\r\n"
             'mkdir "%BKP%" >nul 2>&1\r\n'
             'if exist "%EXE%" copy /Y "%EXE%" "%BKP%\\AniBase.exe" >nul 2>&1\r\n'
             "for %%D in (_internal python anibase static templates tools) do (\r\n"
@@ -1057,14 +1057,18 @@ def _write_and_launch_update_helper(
         )
         helper_path.write_text(script, encoding="utf-8")
         if launch:
+            # CREATE_NO_WINDOW and DETACHED_PROCESS are mutually exclusive on Win32;
+            # combining them causes Windows 11 Terminal to pop up visibly.
             flags = (
                 getattr(subprocess, "CREATE_NO_WINDOW", 0)
-                | getattr(subprocess, "DETACHED_PROCESS", 0)
                 | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
             )
             subprocess.Popen(
                 ["cmd.exe", "/c", str(helper_path)],
                 creationflags=flags,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
                 close_fds=True,
             )
         return helper_path
