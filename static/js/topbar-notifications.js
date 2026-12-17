@@ -53,6 +53,43 @@
         let alerts = [];
         let serverNowMs = Date.now();
         let loadedAtMs = Date.now();
+        const SEEN_STORAGE_KEY = 'anibase_schedule_alerts_seen';
+        let seenKeys = readSeenKeys();
+
+        function readSeenKeys() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(SEEN_STORAGE_KEY) || '[]');
+                return new Set(Array.isArray(parsed) ? parsed.map(String) : []);
+            } catch (_) {
+                return new Set();
+            }
+        }
+
+        function saveSeenKeys() {
+            try {
+                localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify([...seenKeys].slice(-200)));
+            } catch (_) {
+                // Ignore restricted storage errors
+            }
+        }
+
+        function alertKey(item) {
+            return [item.title || '', item.episode || '', item.airing_iso || item.airing_at || ''].join('|');
+        }
+
+        function markVisibleAlertsSeen() {
+            if (!alertRows.length) return;
+            let changed = false;
+            alertRows.forEach(({ item }) => {
+                const key = alertKey(item);
+                if (!seenKeys.has(key)) {
+                    seenKeys.add(key);
+                    changed = true;
+                }
+            });
+            if (changed) saveSeenKeys();
+            updateCountdowns();
+        }
 
         function getAlertsNowMs() {
             return serverNowMs + (Date.now() - loadedAtMs);
@@ -123,7 +160,7 @@
                 const state = getAlertState(item, nowMs);
                 if (state.mode === 'live') airing++;
                 if (state.mode === 'upcoming') upcoming++;
-                if (state.badgeRelevant) relevant++;
+                if (state.badgeRelevant && !seenKeys.has(alertKey(item))) relevant++;
                 node.className = `notification-item is-${state.mode}`;
                 countdown.className = `notification-item-countdown is-${state.mode}`;
                 if (countdown.textContent !== state.label) countdown.textContent = state.label;
@@ -232,6 +269,7 @@
                     const nextLink = alertRows.find(({ node }) => node.href === previousLink)?.node;
                     (nextLink || bell).focus({ preventScroll: true });
                 }
+                if (!panel.hidden) markVisibleAlertsSeen();
             } catch (_) {
                 stale = true;
                 if (alertsLoaded) updateCountdowns();
@@ -247,6 +285,7 @@
         function openPanel() {
             panel.hidden = false;
             bell.setAttribute('aria-expanded', 'true');
+            markVisibleAlertsSeen();
             loadAlerts();
         }
 
