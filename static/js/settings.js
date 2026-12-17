@@ -490,7 +490,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (data.pending) throw new Error('Sync is still running. Refresh recent activity to check its progress.');
                 window.location.reload();
             } catch (err) {
-                alert('Resync error: ' + err.message);
+                window.AniBaseUI?.toast('Resync error: ' + err.message, { type: 'error' });
             } finally {
                 btnResyncQueue.disabled = false;
                 btnResyncQueue.textContent = 'Resync Queue';
@@ -586,7 +586,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const checks = exportForm.querySelectorAll('input[type="checkbox"]:checked');
                 if (checks.length === 0) {
                     e.preventDefault();
-                    alert('Please select at least one data section to export.');
+                    window.AniBaseUI?.toast('Please select at least one data section to export.', { type: 'warning' });
                 }
             });
         }
@@ -692,7 +692,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 e.preventDefault();
                 const file = backupInput && backupInput.files && backupInput.files[0];
                 if (!file) {
-                    alert('Please select a backup file first.');
+                    window.AniBaseUI?.toast('Please select a backup file first.', { type: 'warning' });
                     return;
                 }
 
@@ -894,7 +894,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function showPickerMessage(text, isError) {
             if (!message) {
-                if (isError) alert(text);
+                if (isError) window.AniBaseUI?.toast(text, { type: 'error' });
                 return;
             }
             message.textContent = text;
@@ -1827,7 +1827,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const list = panel ? panel.querySelector('.auto-import-list') : null;
                 const itemCount = list ? list.querySelectorAll('.auto-import-unmatched-row').length : 0;
 
-                if (!confirm(`Clear all ${itemCount} unmatched file${itemCount === 1 ? '' : 's'} from the list?\n\nFiles will not be deleted from disk.`)) {
+                const ok = window.AniBaseUI
+                    ? await window.AniBaseUI.confirm(
+                        `Clear all ${itemCount} unmatched file${itemCount === 1 ? '' : 's'} from the list?\n\nFiles will not be deleted from disk.`,
+                        { title: 'Clear Unmatched List', confirmText: 'Clear All', danger: true }
+                    )
+                    : false;
+                if (!ok) {
                     return;
                 }
 
@@ -1885,7 +1891,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const row = btn.closest('.auto-import-unmatched-row');
             const filename = row?.querySelector('.auto-import-unmatched-main strong')?.textContent.trim() || 'file';
-            if (!confirm(`Remove "${filename}" from the unmatched list?\n\nThe file will not be deleted from disk.`)) {
+            const ok = window.AniBaseUI
+                ? await window.AniBaseUI.confirm(
+                    `Remove "${filename}" from the unmatched list?\n\nThe file will not be deleted from disk.`,
+                    { title: 'Remove Unmatched Entry', confirmText: 'Remove', danger: true }
+                )
+                : false;
+            if (!ok) {
                 return;
             }
 
@@ -1979,8 +1991,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     showLanCopyFeedback('Copied', SVG_ICONS.check);
                     setTimeout(() => copyLanBtn.classList.remove('copied'), 2000);
                 } catch (_err) {
-                    prompt('Copy this LAN URL:', urlToCopy);
-                    showLanCopyFeedback('Copy the address from the prompt.', SVG_ICONS.infoCircle);
+                    window.AniBaseUI?.copyFallback('Copy this LAN URL', urlToCopy);
+                    showLanCopyFeedback('Copy the address from the dialog.', SVG_ICONS.infoCircle);
                 }
             });
         }
@@ -3104,9 +3116,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 if (!confirmDialog || typeof confirmDialog.showModal !== 'function') {
-                    if (window.confirm(confirmation.message)) {
-                        runMaintenanceAction(btn, target);
-                    }
+                    window.AniBaseUI?.confirm(confirmation.message, {
+                        title: confirmation.title || 'Confirm Maintenance',
+                        confirmText: confirmation.confirmText || 'Continue',
+                        danger: true,
+                    }).then((ok) => {
+                        if (ok) runMaintenanceAction(btn, target);
+                    });
                     return;
                 }
 

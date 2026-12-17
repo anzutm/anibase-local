@@ -54,7 +54,7 @@
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Regular.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="preload" href="{{ url_for('static', filename='fonts/neue-montreal/NeueMontreal-Bold.otf') }}" as="font" type="font/otf" crossorigin>
     <link rel="expect" href="#v2RenderReady" blocking="render">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='27') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='28') }}">
     {% block extra_head %}{% endblock %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/topbar.css', v='31') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/spotlight.css', v='11') }}">
@@ -124,7 +124,7 @@
         {% block content %}{% endblock %}
     </main>
 
-    <script src="{{ url_for('static', filename='js/desktop-shell.js', v='3') }}"></script>
+    <script src="{{ url_for('static', filename='js/desktop-shell.js', v='4') }}"></script>
     <script src="{{ url_for('static', filename='js/topbar-notifications.js', v='9') }}"></script>
     {% include "_spotlight.html" %}
     <script src="{{ url_for('static', filename='js/spotlight.js', v='8') }}"></script>

@@ -1841,3 +1841,233 @@ body.metadata-modal-open {
         transform: none;
     }
 }
+
+/* ==========================================================================
+   v2 Global Dark-Glass Toast & Confirm Modal (window.AniBaseUI)
+   ========================================================================== */
+.v2-toast-stack {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1400;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    max-width: min(400px, calc(100vw - 32px));
+    pointer-events: none;
+}
+
+.v2-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--v2-modal-border);
+    background: var(--v2-modal-bg);
+    backdrop-filter: var(--v2-modal-blur);
+    -webkit-backdrop-filter: var(--v2-modal-blur);
+    box-shadow: var(--v2-modal-shadow);
+    color: var(--v2-ink);
+    font-size: 13px;
+    line-height: 1.45;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.v2-toast.is-leaving {
+    opacity: 0;
+    transform: translateY(6px);
+}
+
+.v2-toast-icon {
+    flex-shrink: 0;
+    display: inline-flex;
+    color: var(--v2-accent-bright);
+}
+
+.v2-toast--success .v2-toast-icon {
+    color: #34d399;
+}
+
+.v2-toast--warning .v2-toast-icon {
+    color: #fbbf24;
+}
+
+.v2-toast--error .v2-toast-icon {
+    color: #f97316;
+}
+
+.v2-toast-text {
+    min-width: 0;
+    word-break: break-word;
+}
+
+.v2-toast-close {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--v2-muted);
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.v2-toast-close:hover {
+    color: var(--v2-ink);
+    background: color-mix(in srgb, var(--v2-glass-border) 60%, transparent);
+}
+
+.v2-confirm-host {
+    position: fixed;
+    inset: 0;
+    z-index: 1450;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.v2-confirm-backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--v2-modal-backdrop);
+    backdrop-filter: var(--v2-modal-backdrop-blur);
+    -webkit-backdrop-filter: var(--v2-modal-backdrop-blur);
+}
+
+.v2-confirm-dialog {
+    position: relative;
+    z-index: 1;
+    width: min(440px, 100%);
+    padding: 22px 24px 20px;
+    border-radius: 16px;
+    border: 1px solid var(--v2-modal-border);
+    background: var(--v2-modal-bg);
+    backdrop-filter: var(--v2-modal-blur);
+    -webkit-backdrop-filter: var(--v2-modal-blur);
+    box-shadow: var(--v2-modal-shadow);
+    color: var(--v2-ink);
+}
+
+.v2-confirm-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.v2-confirm-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--v2-ink);
+}
+
+.v2-confirm-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--v2-muted);
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.v2-confirm-close:hover {
+    color: var(--v2-ink);
+    background: color-mix(in srgb, var(--v2-glass-border) 60%, transparent);
+}
+
+.v2-confirm-message {
+    margin: 0 0 20px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--v2-muted);
+    white-space: pre-line;
+}
+
+.v2-confirm-copy-input {
+    width: 100%;
+    margin: 4px 0 18px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--v2-glass-border);
+    background: var(--v2-glass-bg-strong);
+    color: var(--v2-ink);
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.v2-confirm-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.v2-confirm-btn {
+    min-height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.v2-confirm-btn--cancel {
+    background: var(--v2-glass-bg);
+    border-color: var(--v2-glass-border);
+    color: var(--v2-ink);
+}
+
+.v2-confirm-btn--cancel:hover {
+    background: color-mix(in srgb, var(--v2-glass-border) 75%, transparent);
+}
+
+.v2-confirm-btn--primary {
+    background: var(--v2-ink);
+    color: var(--v2-ink-dark);
+}
+
+.v2-confirm-btn--primary:hover {
+    background: var(--v2-accent-bright);
+    color: var(--v2-ink-dark);
+}
+
+.v2-confirm-btn--danger {
+    background: #f97316;
+    color: var(--v2-ink-dark);
+}
+
+.v2-confirm-btn--danger:hover {
+    background: #fb923c;
+    color: var(--v2-ink-dark);
+}
+
+.v2-confirm-btn:focus-visible,
+.v2-confirm-close:focus-visible,
+.v2-toast-close:focus-visible {
+    outline: 2px solid var(--v2-accent-bright);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .v2-toast {
+        transition: none;
+    }
+}

@@ -393,7 +393,7 @@
                 if (resetButton) resetButton.hidden = !data.custom;
                 form.hidden = true;
             } catch (error) {
-                alert(error.message || 'Could not save the display name.');
+                window.AniBaseUI?.toast(error.message || 'Could not save the display name.', { type: 'error' });
             } finally {
                 form.classList.remove('is-saving');
                 form.querySelectorAll('button, input').forEach((control) => { control.disabled = false; });
@@ -656,7 +656,14 @@
             ? 'Warning: This action will permanently delete this movie file and all its cache.\n\nAre you sure you want to delete this movie?'
             : 'Warning: This action will permanently delete this anime folder from your storage and all its cache.\n\nAre you sure you want to delete this anime?';
 
-        if (!confirm(message)) {
+        const confirmed = window.AniBaseUI
+            ? await window.AniBaseUI.confirm(message, {
+                title: isMovie ? 'Delete Movie' : 'Delete Anime',
+                confirmText: 'Delete',
+                danger: true,
+            })
+            : false;
+        if (!confirmed) {
             return;
         }
 
@@ -687,16 +694,19 @@
             const data = await response.json().catch(() => ({}));
 
             if (data.status === 'success') {
-                alert(data.warning || (isMovie ? 'Movie deleted successfully.' : 'Anime deleted successfully.'));
-                window.location.href = isMovie ? '/movies' : '/';
+                window.AniBaseUI?.toast(
+                    data.warning || (isMovie ? 'Movie deleted successfully.' : 'Anime deleted successfully.'),
+                    { type: data.warning ? 'warning' : 'success' }
+                );
+                setTimeout(() => { window.location.href = isMovie ? '/movies' : '/'; }, 450);
             } else {
-                alert('Failed to delete: ' + (data.message || 'Unknown error'));
+                window.AniBaseUI?.toast('Failed to delete: ' + (data.message || 'Unknown error'), { type: 'error' });
                 movieDeleteBtn.disabled = false;
                 movieDeleteBtn.style.opacity = '1';
                 movieDeleteBtn.innerHTML = trashSvg;
             }
         } catch (_) {
-            alert('A network error occurred.');
+            window.AniBaseUI?.toast('A network error occurred.', { type: 'error' });
             movieDeleteBtn.disabled = false;
             movieDeleteBtn.style.opacity = '1';
             movieDeleteBtn.innerHTML = trashSvg;

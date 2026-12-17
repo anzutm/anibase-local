@@ -263,7 +263,13 @@
         if (automaticButton) {
             automaticButton.addEventListener('click', async () => {
                 if (saving || modal.inert) return;
-                if (!confirm('Remove the manual match and return to folder-name matching?')) return;
+                const ok = window.AniBaseUI
+                    ? await window.AniBaseUI.confirm('Remove the manual match and return to folder-name matching?', {
+                        title: 'Reset Metadata Match',
+                        confirmText: 'Reset Match',
+                    })
+                    : false;
+                if (!ok) return;
                 cancelSearch();
                 setSaving(true);
                 setStatus('Restoring automatic matching...', 'loading');

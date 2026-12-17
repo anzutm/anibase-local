@@ -175,4 +175,232 @@
             setTimeout(safeInit, 100);
         });
     }
+
+    // Shared dark-glass v2 Toast, Confirm, and Copy Fallback UI (replaces native alert/confirm/prompt)
+    const TOAST_ICONS = {
+        info: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>',
+        success: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+        warning: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
+        error: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>',
+    };
+
+    function getToastStack() {
+        let stack = document.getElementById('v2ToastStack');
+        if (!stack) {
+            stack = document.createElement('div');
+            stack.id = 'v2ToastStack';
+            stack.className = 'v2-toast-stack';
+            stack.setAttribute('aria-live', 'polite');
+            stack.setAttribute('aria-atomic', 'false');
+            document.body.appendChild(stack);
+        }
+        return stack;
+    }
+
+    function showToast(message, options) {
+        const opts = options && typeof options === 'object' ? options : {};
+        const type = TOAST_ICONS[opts.type] ? opts.type : 'info';
+        const duration = typeof opts.duration === 'number' ? opts.duration : (type === 'error' ? 5000 : 3600);
+        const stack = getToastStack();
+
+        const item = document.createElement('div');
+        item.className = `v2-toast v2-toast--${type}`;
+        item.setAttribute('role', type === 'error' ? 'alert' : 'status');
+
+        const iconWrap = document.createElement('span');
+        iconWrap.className = 'v2-toast-icon';
+        iconWrap.innerHTML = TOAST_ICONS[type];
+
+        const textWrap = document.createElement('span');
+        textWrap.className = 'v2-toast-text';
+        textWrap.textContent = String(message || '');
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'v2-toast-close';
+        closeBtn.setAttribute('aria-label', 'Dismiss notification');
+        closeBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+
+        item.appendChild(iconWrap);
+        item.appendChild(textWrap);
+        item.appendChild(closeBtn);
+        stack.appendChild(item);
+
+        let closed = false;
+        let timer = null;
+        function dismiss() {
+            if (closed) return;
+            closed = true;
+            if (timer) clearTimeout(timer);
+            item.classList.add('is-leaving');
+            setTimeout(function () { item.remove(); }, 180);
+        }
+        closeBtn.addEventListener('click', dismiss);
+        if (duration > 0) {
+            timer = setTimeout(dismiss, duration);
+        }
+        return dismiss;
+    }
+
+    function showConfirm(message, options) {
+        const opts = options && typeof options === 'object' ? options : {};
+        const title = opts.title || 'Confirm Action';
+        const confirmText = opts.confirmText || 'Confirm';
+        const cancelText = opts.cancelText || 'Cancel';
+        const danger = Boolean(opts.danger);
+
+        return new Promise(function (resolve) {
+            const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            const host = document.createElement('div');
+            host.className = 'v2-confirm-host';
+
+            const backdrop = document.createElement('div');
+            backdrop.className = 'v2-confirm-backdrop';
+            backdrop.setAttribute('aria-hidden', 'true');
+
+            const dialog = document.createElement('div');
+            dialog.className = 'v2-confirm-dialog' + (danger ? ' is-danger' : '');
+            dialog.setAttribute('role', 'dialog');
+            dialog.setAttribute('aria-modal', 'true');
+            dialog.setAttribute('aria-labelledby', 'v2ConfirmTitle');
+
+            const head = document.createElement('div');
+            head.className = 'v2-confirm-head';
+            const heading = document.createElement('h3');
+            heading.id = 'v2ConfirmTitle';
+            heading.className = 'v2-confirm-title';
+            heading.textContent = title;
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'v2-confirm-close';
+            closeBtn.setAttribute('aria-label', 'Close dialog');
+            closeBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+            head.appendChild(heading);
+            head.appendChild(closeBtn);
+
+            const body = document.createElement('p');
+            body.className = 'v2-confirm-message';
+            body.textContent = String(message || '');
+
+            const actions = document.createElement('div');
+            actions.className = 'v2-confirm-actions';
+            const cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.className = 'v2-confirm-btn v2-confirm-btn--cancel';
+            cancelBtn.textContent = cancelText;
+            const okBtn = document.createElement('button');
+            okBtn.type = 'button';
+            okBtn.className = 'v2-confirm-btn ' + (danger ? 'v2-confirm-btn--danger' : 'v2-confirm-btn--primary');
+            okBtn.textContent = confirmText;
+            actions.appendChild(cancelBtn);
+            actions.appendChild(okBtn);
+
+            dialog.appendChild(head);
+            dialog.appendChild(body);
+            dialog.appendChild(actions);
+            host.appendChild(backdrop);
+            host.appendChild(dialog);
+            document.body.appendChild(host);
+
+            let settled = false;
+            function finish(result) {
+                if (settled) return;
+                settled = true;
+                document.removeEventListener('keydown', onKeyDown, true);
+                host.remove();
+                if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+                    try { previouslyFocused.focus(); } catch (_) {}
+                }
+                resolve(result);
+            }
+
+            function onKeyDown(e) {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    finish(false);
+                }
+            }
+
+            backdrop.addEventListener('click', function () { finish(false); });
+            closeBtn.addEventListener('click', function () { finish(false); });
+            cancelBtn.addEventListener('click', function () { finish(false); });
+            okBtn.addEventListener('click', function () { finish(true); });
+            document.addEventListener('keydown', onKeyDown, true);
+            (danger ? cancelBtn : okBtn).focus();
+        });
+    }
+
+    function showCopyFallback(message, value) {
+        return new Promise(function (resolve) {
+            const host = document.createElement('div');
+            host.className = 'v2-confirm-host';
+
+            const backdrop = document.createElement('div');
+            backdrop.className = 'v2-confirm-backdrop';
+            backdrop.setAttribute('aria-hidden', 'true');
+
+            const dialog = document.createElement('div');
+            dialog.className = 'v2-confirm-dialog';
+            dialog.setAttribute('role', 'dialog');
+            dialog.setAttribute('aria-modal', 'true');
+
+            const head = document.createElement('div');
+            head.className = 'v2-confirm-head';
+            const heading = document.createElement('h3');
+            heading.className = 'v2-confirm-title';
+            heading.textContent = String(message || 'Copy Link');
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'v2-confirm-close';
+            closeBtn.setAttribute('aria-label', 'Close dialog');
+            closeBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+            head.appendChild(heading);
+            head.appendChild(closeBtn);
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.readOnly = true;
+            input.className = 'v2-confirm-copy-input';
+            input.value = String(value || '');
+
+            const actions = document.createElement('div');
+            actions.className = 'v2-confirm-actions';
+            const doneBtn = document.createElement('button');
+            doneBtn.type = 'button';
+            doneBtn.className = 'v2-confirm-btn v2-confirm-btn--primary';
+            doneBtn.textContent = 'Done';
+            actions.appendChild(doneBtn);
+
+            dialog.appendChild(head);
+            dialog.appendChild(input);
+            dialog.appendChild(actions);
+            host.appendChild(backdrop);
+            host.appendChild(dialog);
+            document.body.appendChild(host);
+
+            function finish() {
+                document.removeEventListener('keydown', onKeyDown, true);
+                host.remove();
+                resolve();
+            }
+            function onKeyDown(e) {
+                if (e.key === 'Escape' || e.key === 'Enter') {
+                    e.preventDefault();
+                    finish();
+                }
+            }
+            backdrop.addEventListener('click', finish);
+            closeBtn.addEventListener('click', finish);
+            doneBtn.addEventListener('click', finish);
+            document.addEventListener('keydown', onKeyDown, true);
+            input.focus();
+            input.select();
+        });
+    }
+
+    window.AniBaseUI = {
+        toast: showToast,
+        confirm: showConfirm,
+        copyFallback: showCopyFallback,
+    };
 })();

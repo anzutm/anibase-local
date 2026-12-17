@@ -65,7 +65,7 @@
     <link rel="preload" as="image" href="{{ (anime_info.banner or anime_info.poster) if anime_info else url_for('banner', anime_name=anime_name) }}" fetchpriority="high">
     {% endif %}
     <link rel="expect" href="#v2RenderReady" blocking="render">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='27') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='28') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/topbar.css', v='31') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/anime-redesign.css', v='154') }}">
     {% if is_movie %}
@@ -1068,7 +1068,7 @@
 
 <script
     id="animeDetailScript"
-    src="{{ url_for('static', filename='js/anime-detail.js', v='1') }}"
+    src="{{ url_for('static', filename='js/anime-detail.js', v='2') }}"
     data-player-anime-name="{{ (folder_name or anime_name) | e }}"
     data-player-url-template="{{ url_for('player', anime_name='__ANIME__', episode='__EPISODE__') }}"
     data-action-token="{{ action_token | e }}"
@@ -1077,11 +1077,11 @@
     data-delete-filename="{{ episodes[0].file | e if episodes else '' }}"
 ></script>
 {% if is_movie and episodes %}
-<script src="{{ url_for('static', filename='js/movie-detail.js', v='3') }}" defer></script>
+<script src="{{ url_for('static', filename='js/movie-detail.js', v='4') }}" defer></script>
 {% endif %}
 <script
     id="metadataMatchScript"
-    src="{{ url_for('static', filename='js/metadata-match.js', v='1') }}"
+    src="{{ url_for('static', filename='js/metadata-match.js', v='2') }}"
     data-anime-name="{{ anime_name|e }}"
     data-season-name="{{ selected_season|default('', true)|e }}"
     data-media-type="{{ 'movie' if is_movie else 'anime' }}"
@@ -1094,7 +1094,7 @@
 <script src="{{ url_for('static', filename='js/spotlight.js', v='8') }}"></script>
 {% include "_global_mini_player.html" %}
 <script src="{{ url_for('static', filename='js/global-mini-player.js', v='5') }}"></script>
-<script src="{{ url_for('static', filename='js/desktop-shell.js', v='3') }}"></script>
+<script src="{{ url_for('static', filename='js/desktop-shell.js', v='4') }}"></script>
 <script type="speculationrules">
 {
   "prefetch": [

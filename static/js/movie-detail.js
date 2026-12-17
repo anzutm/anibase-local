@@ -56,12 +56,12 @@
             const res = await fetch(playUrl, { method: 'POST', headers });
             const data = await res.json().catch(() => ({}));
             if (data.status === 'playing') {
-                alert('Opening movie in Media Player...');
+                window.AniBaseUI?.toast('Opening movie in Media Player...', { type: 'success' });
             } else {
-                alert(data.message || 'Unable to open Media Player');
+                window.AniBaseUI?.toast(data.message || 'Unable to open Media Player', { type: 'error' });
             }
         } catch (_err) {
-            alert('Unable to contact server');
+            window.AniBaseUI?.toast('Unable to contact server', { type: 'error' });
         } finally {
             vlcBtn.disabled = false;
         }
