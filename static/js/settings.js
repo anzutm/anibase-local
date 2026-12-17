@@ -1305,6 +1305,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (vlcPathInput && !vlcPathInput.value.trim()) {
                             vlcPathInput.value = data.players[0].path;
                             vlcPathInput.title = vlcPathInput.value;
+                            vlcPathInput.dispatchEvent(new Event('input', { bubbles: true }));
+                            vlcPathInput.dispatchEvent(new Event('change', { bubbles: true }));
                             checkPlayerPathStatus();
                         }
                     } else if (detectedPlayersList) {
@@ -1333,6 +1335,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (pill && vlcPathInput) {
                     vlcPathInput.value = pill.dataset.playerPath;
                     vlcPathInput.title = vlcPathInput.value;
+                    vlcPathInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    vlcPathInput.dispatchEvent(new Event('change', { bubbles: true }));
                     checkPlayerPathStatus();
                     detectedPlayersList.querySelectorAll('.detected-player-pill').forEach((el) => el.classList.remove('selected'));
                     pill.classList.add('selected');
