@@ -104,11 +104,15 @@ class EpisodeThumbnailScriptUnitTests(unittest.TestCase):
 
     def test_anime_template_invokes_thumbnail_init_on_season_switch(self):
         anime_html_path = os.path.join(self.project_root, "templates", "anime.html")
+        anime_js_path = os.path.join(self.project_root, "static", "js", "anime-detail.js")
         with open(anime_html_path, "r", encoding="utf-8") as f:
             content = f.read()
+        with open(anime_js_path, "r", encoding="utf-8") as f:
+            js_content = f.read()
 
-        self.assertIn("window.initEpisodeThumbnails()", content)
-        self.assertIn("window.initEpisodeThumbnails(grid)", content)
+        self.assertIn("anime-detail.js", content)
+        self.assertIn("window.initEpisodeThumbnails()", js_content)
+        self.assertIn("window.initEpisodeThumbnails(grid)", js_content)
         self.assertIn("episode-thumbnails.js?v=2", content.replace("', v='", "?v=").replace('", v="', "?v="))
 
     def test_player_template_uses_version_2(self):

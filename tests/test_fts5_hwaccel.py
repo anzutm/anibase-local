@@ -380,10 +380,12 @@ class TestMediaPlayerDetection(unittest.TestCase):
     def test_detect_installed_media_players_finds_mocked_vlc(self):
         """detect_installed_media_players() finds VLC when it exists at a known path."""
         from anibase.player import detect_installed_media_players
-        with patch("anibase.player.os.path.isfile") as mock_isfile, \
+        expected = os.path.abspath("/usr/bin/vlc")
+        with patch("anibase.player.os.name", "posix"), \
+             patch("anibase.player.os.path.exists", side_effect=lambda p: os.path.abspath(p) == expected), \
+             patch("anibase.player.os.path.isfile", side_effect=lambda p: os.path.abspath(p) == expected), \
+             patch("anibase.player.os.access", side_effect=lambda p, mode: os.path.abspath(p) == expected), \
              patch("anibase.player.shutil.which", return_value=None):
-            # Only return True for /usr/bin/vlc
-            mock_isfile.side_effect = lambda p: p == "/usr/bin/vlc"
             result = detect_installed_media_players()
             names = [r["name"] for r in result]
             self.assertIn("VLC Media Player", names)
@@ -391,12 +393,12 @@ class TestMediaPlayerDetection(unittest.TestCase):
     def test_detect_installed_media_players_finds_mocked_mpv(self):
         """detect_installed_media_players() finds MPV on Linux via shutil.which."""
         from anibase.player import detect_installed_media_players
+        expected = os.path.abspath("/usr/bin/mpv")
         with patch("anibase.player.os.name", "posix"), \
-             patch("anibase.player.os.path.isfile") as mock_isfile, \
-             patch("anibase.player.shutil.which") as mock_which:
-            mock_which.side_effect = lambda cmd: "/usr/bin/mpv" if cmd == "mpv" else None
-            # which result is prepended, then isfile checks it
-            mock_isfile.side_effect = lambda p: p == "/usr/bin/mpv"
+             patch("anibase.player.os.path.exists", side_effect=lambda p: os.path.abspath(p) == expected), \
+             patch("anibase.player.os.path.isfile", side_effect=lambda p: os.path.abspath(p) == expected), \
+             patch("anibase.player.os.access", side_effect=lambda p, mode: os.path.abspath(p) == expected), \
+             patch("anibase.player.shutil.which", side_effect=lambda cmd: "/usr/bin/mpv" if cmd == "mpv" else None):
             result = detect_installed_media_players()
             names = [r["name"] for r in result]
             self.assertIn("MPV Player", names)

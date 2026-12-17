@@ -17,7 +17,7 @@ from anibase.web import helpers as _helpers
 
 class _IsolatedB8Base(unittest.TestCase):
     def setUp(self):
-        self.tmp_dir = tempfile.TemporaryDirectory()
+        self.tmp_dir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(self.tmp_dir.cleanup)
         self.root = self.tmp_dir.name
         self.library_dir = os.path.join(self.root, "library")

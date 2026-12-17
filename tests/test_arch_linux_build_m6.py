@@ -74,8 +74,9 @@ class TestArchLinuxBuildM6(unittest.TestCase):
              patch.object(build, "is_binary_dynamically_linked_to_ffmpeg", return_value=False):
             build.bundle_media_tools(rel, use_system_ffmpeg=True)
 
-        self.assertTrue((rel / "tools" / "ffmpeg").is_file())
-        self.assertTrue((rel / "tools" / "ffprobe").is_file())
+        suffix = ".exe" if os.name == "nt" else ""
+        self.assertTrue((rel / "tools" / f"ffmpeg{suffix}").is_file())
+        self.assertTrue((rel / "tools" / f"ffprobe{suffix}").is_file())
         self.assertFalse((rel / "tools" / "zenity").exists())
         self.assertFalse((rel / "tools" / "vlc").exists())
 

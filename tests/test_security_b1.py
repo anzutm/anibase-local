@@ -192,10 +192,17 @@ class BatchB1SecurityTests(unittest.TestCase):
             f.write(b"fake-mp4-bytes")
 
         symlink_ep = os.path.join(anime_dir, "escape.mp4")
-        os.symlink(secret_file, symlink_ep)
+        symlink_created = False
+        try:
+            os.symlink(secret_file, symlink_ep)
+            symlink_created = True
+        except OSError as exc:
+            if os.name != "nt" or getattr(exc, "winerror", None) != 1314:
+                raise
 
         utils.safe_join_media_path.cache_clear()
-        self.assertIsNone(utils.safe_join_media_path(anime_dir, "escape.mp4"))
+        if symlink_created:
+            self.assertIsNone(utils.safe_join_media_path(anime_dir, "escape.mp4"))
         self.assertIsNone(utils.safe_join_media_path(anime_dir, "../outside/secret.txt"))
         self.assertIsNone(utils.safe_join_media_path(anime_dir, "."))
         self.assertIsNone(utils.safe_join_media_path(anime_dir, ""))
@@ -203,8 +210,9 @@ class BatchB1SecurityTests(unittest.TestCase):
         self.assertEqual(utils.safe_join_media_path(anime_dir, "ep1.mp4"), os.path.realpath(real_ep))
 
         # End-to-end /stream route blocks symlink escape and serves valid file
-        res_escape = self.client.get("/stream/ShowA/escape.mp4")
-        self.assertEqual(res_escape.status_code, 404)
+        if symlink_created:
+            res_escape = self.client.get("/stream/ShowA/escape.mp4")
+            self.assertEqual(res_escape.status_code, 404)
 
         res_ok = self.client.get("/stream/ShowA/ep1.mp4")
         self.assertEqual(res_ok.status_code, 200)

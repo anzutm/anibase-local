@@ -1628,7 +1628,9 @@ class EpisodeNumberingTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('class="season-switcher"', body)
         self.assertIn('class="season-switcher-tab active"', body)
-        self.assertIn("loadAnimeSeason(seasonLink.href)", body)
+        self.assertIn("anime-detail.js", body)
+        with open(os.path.join(main.BASE_DIR, "static", "js", "anime-detail.js"), "r", encoding="utf-8") as f:
+            self.assertIn("loadAnimeSeason(seasonLink.href)", f.read())
         self.assertIn("season=Season+1", body)
         self.assertIn("season=Season+2", body)
         self.assertIn("<span>1</span>", body)

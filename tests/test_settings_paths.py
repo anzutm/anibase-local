@@ -143,6 +143,7 @@ class TestSettingsLibraryPaths(unittest.TestCase):
         self.assertTrue(data["ok"])
         self.assertIsInstance(data["players"], list)
 
+    @unittest.skipUnless(os.name == "posix", "Linux Flatpak player detection test")
     def test_detect_players_includes_flatpak_celluloid_and_validates_it(self):
         from anibase.player import detect_installed_media_players, diagnose_vlc_path
         flatpak_bin = os.path.join(self.tmp_dir.name, "io.github.celluloid_player.Celluloid")

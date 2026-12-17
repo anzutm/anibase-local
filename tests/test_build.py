@@ -1,3 +1,4 @@
+import os
 import unittest
 import tempfile
 from pathlib import Path
@@ -418,6 +419,7 @@ class BuildPackagingTests(unittest.TestCase):
             mock_archive.assert_called_once()
             mock_win_local.assert_called_once_with("v1.5.5")
 
+    @unittest.skipUnless(os.name == "posix", "POSIX Path instantiation test")
     def test_default_build_produces_arch_linux_folder_and_zip(self):
         with patch("scripts.build_arch_linux.os.name", "posix"), \
              patch.object(build, "is_arch_linux", return_value=True), \

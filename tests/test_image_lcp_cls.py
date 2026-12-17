@@ -145,10 +145,10 @@ class ImageLcpClsTestCase(unittest.TestCase):
         self.assertIn('document.addEventListener(\'visibilitychange\'', index_js)
         self.assertIn('stopHomeAiringTimer()', index_js)
 
-        with open('templates/anime.html', 'r', encoding='utf-8') as f:
-            anime_html = f.read()
-        self.assertIn('document.addEventListener(\'visibilitychange\'', anime_html)
-        self.assertIn('stopDetailAiringTimer()', anime_html)
+        with open('static/js/anime-detail.js', 'r', encoding='utf-8') as f:
+            anime_detail_js = f.read()
+        self.assertIn('document.addEventListener(\'visibilitychange\'', anime_detail_js)
+        self.assertIn('stopDetailAiringTimer()', anime_detail_js)
 
 
 if __name__ == '__main__':

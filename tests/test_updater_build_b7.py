@@ -239,7 +239,8 @@ class TestUpdaterHardeningB7(unittest.TestCase):
         self.assertIn(".vault_key", sh_text)
         self.assertIn("version_state.json", sh_text)
         # Non-rsync fallback must NOT run blind `cp -a <src>/. <dst>/`
-        self.assertNotIn("cp -a '", sh_text)
+        self.assertNotIn("/.' ", sh_text)
+        self.assertNotIn("/. ", sh_text)
 
         # Windows helper script
         bat_path = updater._write_and_launch_update_helper(
@@ -417,7 +418,7 @@ class TestBuildAndReleaseHardeningB7(unittest.TestCase):
     def test_release_check_detects_new_private_files_and_stray_bytecode(self):
         rel = self.root / "AniBase v1.7.0"
         rel.mkdir()
-        (rel / "AniBase").write_bytes(b"ok")
+        (rel / release_check.EXE_NAME).write_bytes(b"ok")
 
         with patch.object(release_check, "RELEASES_DIR", self.root):
             msg = release_check.check_no_private_runtime_files()
