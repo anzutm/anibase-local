@@ -14,14 +14,14 @@ body.anime-detail-body.anime-v2 {
     --anime-surface: var(--v2-surface);
     --anime-glass-blur: blur(12px);
     --anime-line: rgba(255, 255, 255, .07);
-    --anime-ink: #f4f4f5;
-    --anime-ink-dark: #09090b;
-    --anime-muted: #98a2b3;
-    --anime-accent: var(--v2-accent, #3b82f6);
-    --anime-accent-bright: var(--v2-accent-bright, #60a5fa);
-    --anime-accent-soft: var(--v2-accent-soft, rgba(59, 130, 246, .14));
-    --anime-accent-border: var(--v2-accent-border, rgba(59, 130, 246, .42));
-    --anime-cta-hover-bg: var(--primary-hover, #60a5fa);
+    --anime-ink: var(--v2-ink);
+    --anime-ink-dark: var(--v2-ink-dark);
+    --anime-muted: var(--v2-muted);
+    --anime-accent: var(--v2-accent);
+    --anime-accent-bright: var(--v2-accent-bright);
+    --anime-accent-soft: var(--v2-accent-soft);
+    --anime-accent-border: var(--v2-accent-border);
+    --anime-cta-hover-bg: var(--v2-accent-bright);
     --anime-cta-hover-ink: #041022;
     --anime-container-max: none;
     --anime-rail-pad: clamp(24px, 4.5vw, 64px);
@@ -34,29 +34,14 @@ body.anime-detail-body.anime-v2 {
 }
 
 :root[data-theme="dark-green"] body.anime-detail-body.anime-v2 {
-    --anime-accent: #10b981;
-    --anime-accent-bright: #34d399;
-    --anime-accent-soft: rgba(16, 185, 129, .14);
-    --anime-accent-border: rgba(16, 185, 129, .40);
-    --anime-cta-hover-bg: var(--primary-hover, #22c55e);
     --anime-cta-hover-ink: #031a0c;
 }
 
 :root[data-theme="dark-orange"] body.anime-detail-body.anime-v2 {
-    --anime-accent: #f59e0b;
-    --anime-accent-bright: #fbbf24;
-    --anime-accent-soft: rgba(245, 158, 11, .14);
-    --anime-accent-border: rgba(245, 158, 11, .40);
-    --anime-cta-hover-bg: var(--primary-hover, #f59e0b);
     --anime-cta-hover-ink: #1a0c02;
 }
 
 :root[data-theme="dark-rose"] body.anime-detail-body.anime-v2 {
-    --anime-accent: #e11d48;
-    --anime-accent-bright: #fb7185;
-    --anime-accent-soft: rgba(225, 29, 72, .14);
-    --anime-accent-border: rgba(225, 29, 72, .40);
-    --anime-cta-hover-bg: var(--primary-hover, #fb7185);
     --anime-cta-hover-ink: #1a040a;
 }
 

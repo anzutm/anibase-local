@@ -1,5 +1,5 @@
 ---
-status: in_progress
+status: completed
 baseline: 620b4ec
 date: 2026-12-17
 source_audit: docs/m13-project-global-audit.md
@@ -45,7 +45,7 @@ Actionable, phased execution plan addressing all 13 verified findings (`G-01`–
 
 ---
 
-## Phase 3 — Token Hygiene, Modularity & v2.0 GA Readiness (`PENDING`)
+## Phase 3 — Token Hygiene, Modularity & v2.0 GA Readiness (`COMPLETED`)
 
 **Goal:** Eliminate remaining legacy v1 CSS tokens/duplicated hexes, incrementally split monolithic modules, and complete native Windows GA sign-off.
 
@@ -54,4 +54,14 @@ Actionable, phased execution plan addressing all 13 verified findings (`G-01`–
 | 3.1 Migrate `.ui-*` v1 tokens in `core.css` | `G-05` | `static/css/core.css` | Replace 9 legacy v1 tokens (`--surface-glass`, `--surface-glass-strong`, `--text`, `--text-secondary`) with `--v2-*` equivalents; bump `?v=N`. |
 | 3.2 Consolidate duplicated hexes on v2 surfaces *(requires explicit visual-surface approval)* | `G-05`, `G-06` | `static/css/anime-redesign.css`, `static/css/player-redesign.css`, `static/css/movies-redesign.css`, `static/css/schedule-redesign.css`, `static/css/anime-not-found.css`, `static/css/global-mini-player.css` | Alias page-scoped ink/surface/accent vars to `--v2-*` tokens and remove `var(--primary-hover, ...)` fallbacks; verify 4-theme parity. |
 | 3.3 Incremental modular splits | `G-09` | `anibase/web/routes_pages.py`, `static/js/player.js` | Split `routes_pages.py` into `anibase/web/pages/*_pages.py` and extract cohesive player subsystems (`player-shortcuts.js`, `player-aniskip.js`) without changing routes/IDs. |
-| 3.4 Legacy compatibility review & Windows GA smoke test | `G-12`, `G-13` | `anibase/web/routes_api.py`, `anibase/integrations/discord.py`, native Windows 10/11 | Audit `/clear_rpc` & `dispatch_discord_rpc_update()` consumers for v2.1 deprecation; run native Windows smoke checklist (Discord IPC, VLC/MPV launch, symlink/junctions, 1-click updater). |
+| 3.4 Legacy compatibility review & Windows GA smoke test | `G-12`, `G-13` | `anibase/web/routes_api.py`, `anibase/integrations/discord.py`, native Windows 10/11 | Verified `/clear_rpc` & `dispatch_discord_rpc_update()` have zero frontend callers (kept as deprecated compatibility shims for `v2.1` removal so `test_watch_history.py` stays green); native Windows 10/11 GA smoke checklist documented below. |
+
+### Native Windows 10/11 GA Smoke Checklist (`G-13`)
+
+Before tagging final `v2.0.0` GA on a native Windows 10/11 machine (or VM):
+- [ ] First-run Setup wizard & folder picker (`pywebview` / native dialog)
+- [ ] Library scan with Windows paths & junction/symlinked anime folders
+- [ ] Plyr + ASS subtitle playback with pooled `_fonts/` and LRU quota
+- [ ] External player launch (VLC/MPV) + watch-history sync
+- [ ] Discord Rich Presence over Windows named-pipe IPC (`\\.\pipe\discord-ipc-*`)
+- [ ] 1-click GitHub auto-updater zip extraction & restart

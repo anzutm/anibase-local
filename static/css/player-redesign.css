@@ -11,14 +11,14 @@ body.player-body.player-v2 {
     --player-glass-blur: blur(14px);
     --player-line: rgba(255, 255, 255, 0.08);
     --player-line-strong: rgba(255, 255, 255, 0.14);
-    --player-ink: #f4f4f5;
-    --player-ink-dark: #09090b;
-    --player-muted: #98a2b3;
-    --player-accent: var(--v2-accent, #3b82f6);
-    --player-accent-bright: var(--v2-accent-bright, #60a5fa);
-    --player-accent-soft: var(--v2-accent-soft, rgba(59, 130, 246, 0.14));
-    --player-accent-border: var(--v2-accent-border, rgba(59, 130, 246, 0.42));
-    --player-cta-hover-bg: var(--primary-hover, #60a5fa);
+    --player-ink: var(--v2-ink);
+    --player-ink-dark: var(--v2-ink-dark);
+    --player-muted: var(--v2-muted);
+    --player-accent: var(--v2-accent);
+    --player-accent-bright: var(--v2-accent-bright);
+    --player-accent-soft: var(--v2-accent-soft);
+    --player-accent-border: var(--v2-accent-border);
+    --player-cta-hover-bg: var(--v2-accent-bright);
     --player-cta-hover-ink: #041022;
     --player-rail-pad: clamp(18px, 4vw, 56px);
     --player-stage-max: 1460px;
@@ -36,29 +36,14 @@ body.player-body.player-v2 {
 }
 
 :root[data-theme="dark-green"] body.player-body.player-v2 {
-    --player-accent: #10b981;
-    --player-accent-bright: #34d399;
-    --player-accent-soft: rgba(16, 185, 129, 0.14);
-    --player-accent-border: rgba(16, 185, 129, 0.40);
-    --player-cta-hover-bg: var(--primary-hover, #22c55e);
     --player-cta-hover-ink: #031a0c;
 }
 
 :root[data-theme="dark-orange"] body.player-body.player-v2 {
-    --player-accent: #f59e0b;
-    --player-accent-bright: #fbbf24;
-    --player-accent-soft: rgba(245, 158, 11, 0.14);
-    --player-accent-border: rgba(245, 158, 11, 0.40);
-    --player-cta-hover-bg: var(--primary-hover, #f59e0b);
     --player-cta-hover-ink: #1a0c02;
 }
 
 :root[data-theme="dark-rose"] body.player-body.player-v2 {
-    --player-accent: #e11d48;
-    --player-accent-bright: #fb7185;
-    --player-accent-soft: rgba(225, 29, 72, 0.14);
-    --player-accent-border: rgba(225, 29, 72, 0.40);
-    --player-cta-hover-bg: var(--primary-hover, #fb7185);
     --player-cta-hover-ink: #1a040a;
 }
 

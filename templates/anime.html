@@ -65,9 +65,9 @@
     <link rel="preload" as="image" href="{{ (anime_info.banner or anime_info.poster) if anime_info else url_for('banner', anime_name=anime_name) }}" fetchpriority="high">
     {% endif %}
     <link rel="expect" href="#v2RenderReady" blocking="render">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='26') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/core.css', v='27') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/topbar.css', v='31') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/anime-redesign.css', v='153') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/anime-redesign.css', v='154') }}">
     {% if is_movie %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/movie-detail.css', v='40') }}">
     {% endif %}
