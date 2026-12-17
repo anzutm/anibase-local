@@ -218,6 +218,20 @@ class TestWindowsBuildM7(unittest.TestCase):
         src = (base_build.PROJECT_ROOT / "scripts" / "build_windows.py").read_text(encoding="utf-8")
         self.assertNotIn("Tidak perlu install Python", src)
 
+    def test_validate_windows_release_zip_accepts_crlf_constants_version(self):
+        crlf_zip = self.root / "AniBase-v2.0.0-win64.zip"
+        with zipfile.ZipFile(crlf_zip, "w") as zf:
+            zf.writestr("AniBase v2.0.0/AniBase.exe", b"MZ\x90\x00")
+            zf.writestr("AniBase v2.0.0/tray_ui.py", b"print('tray')\n")
+            zf.writestr("AniBase v2.0.0/main.py", b"print('main')\n")
+            zf.writestr("AniBase v2.0.0/anibase/constants.py", b'APP_VERSION = "2.0.0"\r\n')
+            zf.writestr("AniBase v2.0.0/python/pythonw.exe", b"MZ\x90\x00")
+            zf.writestr("AniBase v2.0.0/python/python312._pth", b"python312.zip\r\nLib\\site-packages\r\nimport site\r\n")
+            zf.writestr("AniBase v2.0.0/tools/ffmpeg.exe", b"MZ\x90\x00")
+            zf.writestr("AniBase v2.0.0/tools/ffprobe.exe", b"MZ\x90\x00")
+            zf.writestr("AniBase v2.0.0/tools/FFMPEG_LICENSE.txt", b"GPLv3\n")
+        build_windows.validate_windows_release_zip(crlf_zip)
+
 
 if __name__ == "__main__":
     unittest.main()

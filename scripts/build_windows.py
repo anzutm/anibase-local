@@ -52,7 +52,7 @@ FFMPEG_WIN_SHA256 = os.environ.get("ANIBASE_FFMPEG_WIN_SHA256", "").strip().lowe
 PROJECT_ROOT = base_build.PROJECT_ROOT
 CACHE_DIR = PROJECT_ROOT / ".cache" / "win_portable_build"
 RELEASES_DIR = base_build.RELEASES_DIR
-APP_VERSION_ASSIGNMENT = re.compile(r'^APP_VERSION\s*=\s*"([^"\r\n]+)"[ \t]*$', re.MULTILINE)
+APP_VERSION_ASSIGNMENT = re.compile(r'^APP_VERSION\s*=\s*"([^"\r\n]+)"[ \t]*\r?$', re.MULTILINE)
 
 
 def verify_file_sha256(file_path: Path, expected_sha256: str, label: str = "") -> str:
@@ -806,7 +806,7 @@ def build_windows_portable(version: str, refresh_wheels: bool = False) -> Path:
         )
         if replacements != 1:
             raise RuntimeError("Expected exactly one APP_VERSION assignment in anibase/constants.py.")
-        constants_path.write_text(constants, encoding="utf-8")
+        constants_path.write_text(constants, encoding="utf-8", newline="\n")
 
         # 2. Unpack Windows Embeddable Python safely (anti Zip-Slip & symlink)
         py_dir = stage_dir / "python"
