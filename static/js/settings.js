@@ -1342,7 +1342,176 @@ document.addEventListener('DOMContentLoaded', () => {
 
         schedulePathValidation(150);
 
-        // Auto-Import Mappings
+        // Auto-Import Mappings + Searchable Anime Folder Combobox
+        const autoImportAnimeFolders = (() => {
+            const el = document.getElementById('autoImportAnimeFoldersData');
+            if (!el) return [];
+            try {
+                const parsed = JSON.parse(el.textContent || '[]');
+                return Array.isArray(parsed)
+                    ? parsed.filter((name) => typeof name === 'string' && name.trim()).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+                    : [];
+            } catch (_) {
+                return [];
+            }
+        })();
+
+        let comboMenu = null;
+        let comboActiveInput = null;
+        let comboMatches = [];
+        let comboActiveIndex = -1;
+
+        function ensureComboMenu() {
+            if (comboMenu) return comboMenu;
+            comboMenu = document.createElement('div');
+            comboMenu.id = 'aiFolderComboMenu';
+            comboMenu.className = 'ai-folder-combo-menu';
+            comboMenu.setAttribute('role', 'listbox');
+            comboMenu.hidden = true;
+            document.body.appendChild(comboMenu);
+
+            comboMenu.addEventListener('mousedown', (event) => {
+                // Prevent input blur before option selection
+                event.preventDefault();
+            });
+            comboMenu.addEventListener('click', (event) => {
+                const opt = event.target.closest('.ai-folder-combo-option[data-folder-name]');
+                if (!opt || !comboActiveInput) return;
+                selectComboValue(opt.dataset.folderName || '');
+            });
+            return comboMenu;
+        }
+
+        function positionComboMenu() {
+            if (!comboMenu || !comboActiveInput || comboMenu.hidden) return;
+            const rect = comboActiveInput.getBoundingClientRect();
+            const spaceBelow = window.innerHeight - rect.bottom - 12;
+            const spaceAbove = rect.top - 12;
+            const menuMaxH = Math.min(260, Math.max(140, spaceBelow >= 180 ? spaceBelow : spaceAbove));
+            comboMenu.style.width = `${Math.round(rect.width)}px`;
+            comboMenu.style.left = `${Math.round(rect.left)}px`;
+            comboMenu.style.maxHeight = `${Math.round(menuMaxH)}px`;
+            if (spaceBelow >= 180 || spaceBelow >= spaceAbove) {
+                comboMenu.style.top = `${Math.round(rect.bottom + 6)}px`;
+                comboMenu.style.bottom = 'auto';
+            } else {
+                comboMenu.style.top = 'auto';
+                comboMenu.style.bottom = `${Math.round(window.innerHeight - rect.top + 6)}px`;
+            }
+        }
+
+        function closeComboMenu() {
+            if (comboActiveInput) {
+                comboActiveInput.setAttribute('aria-expanded', 'false');
+                comboActiveInput.closest('.ai-folder-combo')?.classList.remove('is-open');
+            }
+            if (comboMenu) {
+                comboMenu.hidden = true;
+                comboMenu.innerHTML = '';
+            }
+            comboActiveInput = null;
+            comboMatches = [];
+            comboActiveIndex = -1;
+        }
+
+        function selectComboValue(value) {
+            if (!comboActiveInput) return;
+            const input = comboActiveInput;
+            input.value = value;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            closeComboMenu();
+        }
+
+        function renderComboOptions(query) {
+            const menu = ensureComboMenu();
+            const q = String(query || '').trim().toLowerCase();
+            if (!q) {
+                comboMatches = autoImportAnimeFolders.slice();
+            } else {
+                const starts = [];
+                const contains = [];
+                for (const name of autoImportAnimeFolders) {
+                    const lower = name.toLowerCase();
+                    if (lower.startsWith(q)) starts.push(name);
+                    else if (lower.includes(q)) contains.push(name);
+                }
+                comboMatches = starts.concat(contains);
+            }
+
+            const currentVal = comboActiveInput ? comboActiveInput.value.trim() : '';
+            comboActiveIndex = comboMatches.length ? 0 : -1;
+            menu.innerHTML = '';
+
+            if (!autoImportAnimeFolders.length) {
+                const empty = document.createElement('div');
+                empty.className = 'ai-folder-combo-empty';
+                empty.textContent = 'No anime folders detected in library yet.';
+                menu.appendChild(empty);
+                return;
+            }
+
+            if (!comboMatches.length) {
+                const empty = document.createElement('div');
+                empty.className = 'ai-folder-combo-empty';
+                empty.textContent = 'No matching library folder — keep typing to use a custom name.';
+                menu.appendChild(empty);
+                return;
+            }
+
+            const frag = document.createDocumentFragment();
+            comboMatches.forEach((name, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'ai-folder-combo-option' + (idx === comboActiveIndex ? ' is-active' : '') + (name === currentVal ? ' is-selected' : '');
+                btn.setAttribute('role', 'option');
+                btn.setAttribute('aria-selected', name === currentVal ? 'true' : 'false');
+                btn.dataset.folderName = name;
+
+                const label = document.createElement('span');
+                label.className = 'ai-folder-combo-label';
+                label.textContent = name;
+                label.title = name;
+                btn.appendChild(label);
+
+                if (name === currentVal) {
+                    const check = document.createElement('span');
+                    check.className = 'ai-folder-combo-check';
+                    check.setAttribute('aria-hidden', 'true');
+                    check.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                    btn.appendChild(check);
+                }
+                frag.appendChild(btn);
+            });
+            menu.appendChild(frag);
+        }
+
+        function updateComboHighlight(nextIndex) {
+            if (!comboMenu || !comboMatches.length) return;
+            comboActiveIndex = ((nextIndex % comboMatches.length) + comboMatches.length) % comboMatches.length;
+            const opts = comboMenu.querySelectorAll('.ai-folder-combo-option');
+            opts.forEach((opt, i) => {
+                const active = i === comboActiveIndex;
+                opt.classList.toggle('is-active', active);
+                if (active) opt.scrollIntoView({ block: 'nearest' });
+            });
+        }
+
+        function openComboMenu(input, { showAll = false } = {}) {
+            if (!input) return;
+            if (comboActiveInput && comboActiveInput !== input) {
+                comboActiveInput.setAttribute('aria-expanded', 'false');
+                comboActiveInput.closest('.ai-folder-combo')?.classList.remove('is-open');
+            }
+            comboActiveInput = input;
+            input.setAttribute('aria-expanded', 'true');
+            input.closest('.ai-folder-combo')?.classList.add('is-open');
+            const menu = ensureComboMenu();
+            renderComboOptions(showAll ? '' : input.value);
+            menu.hidden = false;
+            positionComboMenu();
+        }
+
         function updateAutoImportMappingRemoveButtons() {
             if (!autoImportMappingList) return;
             const rows = autoImportMappingList.querySelectorAll('.auto-import-mapping-row');
@@ -1360,12 +1529,13 @@ document.addEventListener('DOMContentLoaded', () => {
             row.className = 'auto-import-mapping-row';
             row.innerHTML = `
                 <div class="settings-field">
-                    <label class="settings-label">Name in downloaded file</label>
-                    <input class="settings-input" type="text" name="auto_import_mapping_source" autocomplete="off" placeholder="Example: Hokori">
+                    <input class="settings-input" type="text" name="auto_import_mapping_source" autocomplete="off" aria-label="Name in downloaded file" placeholder="Example: Hokori">
                 </div>
-                <div class="settings-field">
-                    <label class="settings-label">Anime folder name</label>
-                    <input class="settings-input" type="text" name="auto_import_mapping_target" autocomplete="off" placeholder="Example: Heroine Seijo Iie, All Works Maid desu (Ko)!">
+                <div class="settings-field ai-folder-combo">
+                    <input class="settings-input ai-folder-combo-input" type="text" name="auto_import_mapping_target" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-label="Anime folder name" placeholder="Choose or search anime folder...">
+                    <button type="button" class="ai-folder-combo-toggle" tabindex="-1" aria-label="Toggle anime folder list">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
                 </div>
                 <button class="settings-remove-path-btn auto-import-remove-mapping" type="button">
                     <svg class="settings-remove-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="m19 6-1 14H6L5 6"></path><path d="M10 11v6m4-6v6"></path></svg>
@@ -1374,6 +1544,7 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
             autoImportMappingList.appendChild(row);
             updateAutoImportMappingRemoveButtons();
+            row.querySelector('input[name="auto_import_mapping_source"]')?.focus();
         }
 
         if (addAutoImportMapping) {
@@ -1382,8 +1553,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (autoImportMappingList) {
             autoImportMappingList.addEventListener('click', (event) => {
+                const toggleBtn = event.target.closest('.ai-folder-combo-toggle');
+                if (toggleBtn) {
+                    const input = toggleBtn.closest('.ai-folder-combo')?.querySelector('.ai-folder-combo-input');
+                    if (input) {
+                        if (comboActiveInput === input && comboMenu && !comboMenu.hidden) {
+                            closeComboMenu();
+                        } else {
+                            input.focus();
+                            openComboMenu(input, { showAll: true });
+                        }
+                    }
+                    return;
+                }
+
                 const removeButton = event.target.closest('.auto-import-remove-mapping');
                 if (!removeButton) return;
+
+                if (comboActiveInput && removeButton.closest('.auto-import-mapping-row')?.contains(comboActiveInput)) {
+                    closeComboMenu();
+                }
 
                 const rows = autoImportMappingList.querySelectorAll('.auto-import-mapping-row');
                 if (rows.length <= 1) {
@@ -1396,6 +1585,60 @@ document.addEventListener('DOMContentLoaded', () => {
                 removeButton.closest('.auto-import-mapping-row')?.remove();
                 updateAutoImportMappingRemoveButtons();
             });
+
+            autoImportMappingList.addEventListener('focusin', (event) => {
+                const input = event.target.closest('.ai-folder-combo-input');
+                if (input) openComboMenu(input, { showAll: !input.value.trim() });
+            });
+
+            autoImportMappingList.addEventListener('input', (event) => {
+                const input = event.target.closest('.ai-folder-combo-input');
+                if (input) openComboMenu(input, { showAll: false });
+            });
+
+            autoImportMappingList.addEventListener('keydown', (event) => {
+                const input = event.target.closest('.ai-folder-combo-input');
+                if (!input) return;
+                if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    if (!comboMenu || comboMenu.hidden || comboActiveInput !== input) {
+                        openComboMenu(input, { showAll: false });
+                    } else {
+                        updateComboHighlight(comboActiveIndex + 1);
+                    }
+                } else if (event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    if (!comboMenu || comboMenu.hidden || comboActiveInput !== input) {
+                        openComboMenu(input, { showAll: false });
+                    } else {
+                        updateComboHighlight(comboActiveIndex - 1);
+                    }
+                } else if (event.key === 'Enter') {
+                    if (comboMenu && !comboMenu.hidden && comboActiveInput === input && comboActiveIndex >= 0 && comboMatches[comboActiveIndex]) {
+                        event.preventDefault();
+                        selectComboValue(comboMatches[comboActiveIndex]);
+                    }
+                } else if (event.key === 'Escape') {
+                    if (comboMenu && !comboMenu.hidden) {
+                        event.preventDefault();
+                        closeComboMenu();
+                    }
+                } else if (event.key === 'Tab') {
+                    closeComboMenu();
+                }
+            });
+
+            document.addEventListener('mousedown', (event) => {
+                if (!comboActiveInput || !comboMenu || comboMenu.hidden) return;
+                if (comboMenu.contains(event.target) || comboActiveInput.closest('.ai-folder-combo')?.contains(event.target)) {
+                    return;
+                }
+                closeComboMenu();
+            });
+
+            window.addEventListener('resize', positionComboMenu);
+            window.addEventListener('scroll', positionComboMenu, true);
+
             updateAutoImportMappingRemoveButtons();
         }
 
