@@ -88,11 +88,13 @@ class TestWindowsBuildM7(unittest.TestCase):
         (sp / "clr_loader" / "ffi" / "dlls" / "amd64").mkdir(parents=True)
         (sp / "clr_loader" / "ffi" / "dlls" / "x86").mkdir(parents=True)
 
-        # Must be KEPT
+        # Must be KEPT (pywebview edgechromium.py checks all 3 WebView2 runtime arches at import time)
         keep_files = [
             sp / "PySide6" / "opengl32sw.dll",
             sp / "PySide6" / "Qt6Core.dll",
             sp / "webview" / "lib" / "runtimes" / "win-x64" / "native" / "WebView2Loader.dll",
+            sp / "webview" / "lib" / "runtimes" / "win-arm64" / "native" / "WebView2Loader.dll",
+            sp / "webview" / "lib" / "runtimes" / "win-x86" / "native" / "WebView2Loader.dll",
             sp / "clr_loader" / "ffi" / "dlls" / "amd64" / "ClrLoader.dll",
         ]
         # Must be PRUNED
@@ -103,8 +105,6 @@ class TestWindowsBuildM7(unittest.TestCase):
             sp / "PySide6" / "metatypes" / "qt6quick_metatypes.json",
             sp / "PySide6" / "QtCore.pyi",
             sp / "shiboken6" / "Shiboken.pyi",
-            sp / "webview" / "lib" / "runtimes" / "win-arm64" / "native" / "WebView2Loader.dll",
-            sp / "webview" / "lib" / "runtimes" / "win-x86" / "native" / "WebView2Loader.dll",
             sp / "clr_loader" / "ffi" / "dlls" / "x86" / "ClrLoader.dll",
             sp / "clr_loader" / "ffi" / "dlls" / "amd64" / "ClrLoader.pdb",
         ]

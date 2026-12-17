@@ -338,10 +338,10 @@ def prune_windows_pyside6(site_packages: Path) -> None:
         for pyi in shiboken.rglob("*.pyi"):
             pyi.unlink(missing_ok=True)
 
-    # Remove non-x64 native binaries and debug PDB symbols from Windows x64 site-packages
+    # Remove non-x64 native binaries and debug PDB symbols from Windows x64 site-packages.
+    # Keep webview/lib/runtimes/{win-arm64,win-x86} because pywebview edgechromium.py
+    # calls interop_dll_path() for all three architectures unconditionally at import time.
     for non_x64_rel in (
-        Path("webview") / "lib" / "runtimes" / "win-arm64",
-        Path("webview") / "lib" / "runtimes" / "win-x86",
         Path("clr_loader") / "ffi" / "dlls" / "x86",
     ):
         target = site_packages / non_x64_rel
