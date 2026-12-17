@@ -41,7 +41,7 @@
              alt=""
              loading="lazy"
              decoding="async"
-             onerror="this.onerror=null;this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false;">
+             data-img-fallback="hide-show-next">
         <div class="sy-role-fallback" aria-hidden="true" hidden>{{ char_initial }}</div>
         {% else %}
         <div class="sy-role-fallback" aria-hidden="true">{{ char_initial }}</div>
@@ -134,7 +134,7 @@
                     <img src="{{ seiyuu_data.image }}"
                          alt="Portrait of {{ seiyuu_data.name_full }}"
                          decoding="async"
-                         onerror="this.onerror=null;this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false;">
+                         data-img-fallback="hide-show-next">
                     <div class="sy-portrait-fallback" aria-hidden="true" hidden>{{ actor_initial }}</div>
                     {% else %}
                     <div class="sy-portrait-fallback" aria-hidden="true">{{ actor_initial }}</div>

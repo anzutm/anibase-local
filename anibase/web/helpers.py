@@ -1258,7 +1258,7 @@ def apply_security_headers(response):
     response.headers.setdefault(
         "Content-Security-Policy",
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; "
+        "script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'; "
         "style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data: blob: https: http:; "
         "media-src 'self' blob: data:; "

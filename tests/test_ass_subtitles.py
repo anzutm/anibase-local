@@ -240,6 +240,66 @@ class AssSubtitleTests(unittest.TestCase):
             _scanner.cleanup_orphan_subtitle_fonts()
             self.assertFalse(pooled_files[0].exists())
 
+    def test_enforce_subtitle_cache_quota_evicts_oldest_and_prunes_orphan_fonts(self):
+        import anibase.subtitles as _subtitles
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pool = root / '_fonts'
+            pool.mkdir()
+            shared_font = pool / ('a' * 64 + '.ttf')
+            orphan_font = pool / ('b' * 64 + '.ttf')
+            shared_font.write_bytes(b'x' * 100)
+            orphan_font.write_bytes(b'y' * 200)
+
+            old_ep = root / 'ep_old'
+            old_ep.mkdir()
+            (old_ep / 'sub.ass').write_bytes(b'1' * 400)
+            (old_ep / 'manifest.json').write_text(
+                json.dumps({'font_map': {'f1.ttf': shared_font.name, 'f2.ttf': orphan_font.name}}),
+                encoding='utf-8',
+            )
+
+            new_ep = root / 'ep_new'
+            new_ep.mkdir()
+            (new_ep / 'sub.ass').write_bytes(b'2' * 400)
+            (new_ep / 'manifest.json').write_text(
+                json.dumps({'font_map': {'f1.ttf': shared_font.name}}),
+                encoding='utf-8',
+            )
+
+            # Make old_ep explicitly older than new_ep
+            os.utime(old_ep / 'sub.ass', (1000, 1000))
+            os.utime(old_ep / 'manifest.json', (1000, 1000))
+            os.utime(old_ep, (1000, 1000))
+            os.utime(new_ep / 'sub.ass', (2000, 2000))
+            os.utime(new_ep / 'manifest.json', (2000, 2000))
+            os.utime(new_ep, (2000, 2000))
+
+            # Total size is ~1100+ bytes; cap at 800 bytes and protect new_ep
+            res = _subtitles.enforce_subtitle_cache_quota(
+                cache_root=str(root),
+                max_bytes=800,
+                protect_paths=[str(new_ep)],
+            )
+            self.assertEqual(res['evicted_entries'], 1)
+            self.assertEqual(res['orphan_fonts_removed'], 1)
+            self.assertFalse(old_ep.exists())
+            self.assertTrue(new_ep.exists())
+            self.assertTrue(shared_font.exists())
+            self.assertFalse(orphan_font.exists())
+
+    def test_enforce_subtitle_cache_quota_noop_when_under_budget(self):
+        import anibase.subtitles as _subtitles
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            vtt = root / 'ep1.vtt'
+            vtt.write_bytes(b'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHi\n')
+            res = _subtitles.enforce_subtitle_cache_quota(cache_root=str(root), max_bytes=1024 * 1024)
+            self.assertEqual(res['evicted_entries'], 0)
+            self.assertTrue(vtt.exists())
+
 
 if __name__ == '__main__':
     unittest.main()

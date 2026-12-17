@@ -267,7 +267,7 @@
                             alt="{{ anime.name }}"
                             loading="lazy"
                             decoding="async"
-                            onerror="this.classList.add('is-broken');this.src='/static/img/arcana.jpg';this.onerror=null;"
+                            data-img-fallback="arcana"
                         >
                     </div>
                     <div class="st-card-info">
@@ -308,7 +308,7 @@
                         alt="{{ anime.name }}"
                         loading="lazy"
                         decoding="async"
-                        onerror="this.classList.add('is-broken');this.src='/static/img/arcana.jpg';this.onerror=null;"
+                        data-img-fallback="arcana"
                     >
                 </div>
 

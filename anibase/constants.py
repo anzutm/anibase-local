@@ -94,6 +94,7 @@ METADATA_CACHE = os.path.join(CACHE_DIR, "metadata")
 CHARACTER_CACHE = os.path.join(CACHE_DIR, "characters")
 EPISODE_CACHE = os.path.join(CACHE_DIR, "episodes")
 SUBTITLE_CACHE = os.path.join(CACHE_DIR, "subtitles")
+SUBTITLE_CACHE_MAX_BYTES = max(64, int(os.environ.get("ANIBASE_SUBTITLE_CACHE_MAX_MB", "512") or "512")) * 1024 * 1024
 SEIYUU_CACHE = os.path.join(CACHE_DIR, "seiyuu")
 IMAGE_PROXY_CACHE = os.path.join(CACHE_DIR, "image_proxy")
 ANISKIP_CACHE = os.path.join(CACHE_DIR, "aniskip")

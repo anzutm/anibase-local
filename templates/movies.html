@@ -329,7 +329,7 @@
                             decoding="async"
                             width="960"
                             height="360"
-                            onerror="if(!this.dataset.fbTried&&this.dataset.fallbackSrc){this.dataset.fbTried='1';this.src=this.dataset.fallbackSrc;}else{this.onerror=null;const f=this.closest('.movie-still-frame');if(f){f.classList.remove('is-loading');f.classList.add('is-broken');}}"
+                            data-img-fallback="movie-still"
                         >
                         <span class="movie-wide-badge movies-tabular" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
                         {% if movie.score %}

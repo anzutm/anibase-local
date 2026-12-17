@@ -491,8 +491,8 @@ def _get_chromium_app_profile_dir():
     profile_dir = os.path.join(base_dir, "chromium-app")
     try:
         os.makedirs(profile_dir, exist_ok=True)
-    except OSError:
-        pass
+    except OSError as err:
+        fallback_log(f"Could not create Chromium app profile dir {profile_dir}: {err}")
     return profile_dir
 
 
@@ -507,8 +507,8 @@ def _get_chromium_app_window_size():
                 h = int(saved.get("height", win_h))
                 win_w = max(960, min(3840, w))
                 win_h = max(600, min(2160, h))
-    except Exception:
-        pass
+    except Exception as err:
+        fallback_log(f"Could not read saved Chromium app window size: {err}")
     return win_w, win_h
 
 

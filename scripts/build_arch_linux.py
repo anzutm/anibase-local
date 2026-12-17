@@ -59,7 +59,7 @@ REQUIRED_ASSETS = (
     'static/js/movies.js', 'static/js/movie-detail.js', 'static/js/schedule.js', 'static/js/settings.js',
     'static/js/seiyuu.js', 'static/js/studio.js', 'static/js/studio-canvas.js',
     'static/js/page-transitions.js', 'static/js/topbar-notifications.js', 'static/js/metadata-match.js',
-    'static/css/anime-redesign.css', 'static/js/anime-hero-motion.js', 'static/css/player-redesign.css', 'static/css/settings.css',
+    'static/css/anime-redesign.css', 'static/js/anime-detail.js', 'static/js/anime-hero-motion.js', 'static/css/player-redesign.css', 'static/css/settings.css',
     'static/css/movies-redesign.css', 'static/css/movie-detail.css', 'static/css/schedule-redesign.css',
     'static/css/external-anime.css', 'static/js/external-anime.js', 'static/css/mal-profile.css', 'static/js/mal-profile.js',
     'static/js/discord-presence.js', 'static/js/episode-thumbnails.js',

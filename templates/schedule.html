@@ -315,12 +315,12 @@
             {% if schedule_error %}
             <div class="sch-empty-state">
                 <p>{{ schedule_error }}</p>
-                <button type="button" class="sch-ghost-btn" onclick="window.location.reload()">Retry</button>
+                <button type="button" class="sch-ghost-btn" data-reload-page>Retry</button>
             </div>
             {% elif not schedule %}
             <div class="sch-empty-state" id="scheduleEmptyState">
                 <p>No schedule data available.</p>
-                <button type="button" class="sch-ghost-btn" onclick="window.location.reload()">Retry</button>
+                <button type="button" class="sch-ghost-btn" data-reload-page>Retry</button>
             </div>
             {% endif %}
 

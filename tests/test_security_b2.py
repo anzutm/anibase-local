@@ -112,9 +112,13 @@ class BatchB2SecurityTests(unittest.TestCase):
         body_lan = res_lan.get_data(as_text=True)
         self.assertNotIn(self.host_token, body_lan)
         self.assertIn(lan_token, body_lan)
-        # AUD-22: HTML pages carry Cache-Control: no-store and form-action 'self'
+        # AUD-22 / M14 G-01: HTML pages carry Cache-Control: no-store, form-action 'self', and no script-src unsafe-inline
         self.assertEqual(res_lan.headers.get("Cache-Control"), "no-store")
-        self.assertIn("form-action 'self'", res_lan.headers.get("Content-Security-Policy", ""))
+        csp = res_lan.headers.get("Content-Security-Policy", "")
+        self.assertIn("form-action 'self'", csp)
+        self.assertIn("script-src 'self' 'wasm-unsafe-eval' 'inline-speculation-rules'", csp)
+        script_src_part = csp.split("script-src", 1)[1].split(";", 1)[0]
+        self.assertNotIn("unsafe-inline", script_src_part)
 
         # Localhost GET /about receives host token
         res_local = self.client.get("/about", environ_base={"REMOTE_ADDR": "127.0.0.1"})

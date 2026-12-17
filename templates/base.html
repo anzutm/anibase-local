@@ -89,7 +89,7 @@
                 {% endif %}
             </nav>
             <span class="home-micro-sep" aria-hidden="true"></span>
-            <button type="button" class="home-micro-btn" onclick="window.AniBaseSpotlight && window.AniBaseSpotlight.open()" aria-label="Search library" title="Search (Ctrl+K)">
+            <button type="button" class="home-micro-btn" data-open-spotlight aria-label="Search library" title="Search (Ctrl+K)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
                 <span>Search</span>
                 <kbd>Ctrl K</kbd>
@@ -124,15 +124,12 @@
         {% block content %}{% endblock %}
     </main>
 
-    <script>
-        window.ANIBASE_ACTION_TOKEN = "{{ action_token }}";
-    </script>
+    <script src="{{ url_for('static', filename='js/desktop-shell.js', v='3') }}"></script>
     <script src="{{ url_for('static', filename='js/topbar-notifications.js', v='9') }}"></script>
     {% include "_spotlight.html" %}
     <script src="{{ url_for('static', filename='js/spotlight.js', v='8') }}"></script>
     {% include "_global_mini_player.html" %}
     <script src="{{ url_for('static', filename='js/global-mini-player.js', v='5') }}"></script>
-    <script src="{{ url_for('static', filename='js/desktop-shell.js', v='2') }}"></script>
     <script type="speculationrules">
     {
       "prefetch": [

@@ -29,7 +29,7 @@ Actionable, phased execution plan addressing all 13 verified findings (`G-01`–
 
 ---
 
-## Phase 2 — Storage Quotas, Inline JS Extraction & Observability (`PENDING`)
+## Phase 2 — Storage Quotas, Inline JS Extraction & Observability (`COMPLETED`)
 
 **Goal:** Cap subtitle cache growth automatically, remove executable inline `<script>` / `on*=` handlers to enable stricter CSP, and improve desktop shell debug observability.
 

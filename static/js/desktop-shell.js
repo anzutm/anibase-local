@@ -11,6 +11,57 @@
         document.documentElement.classList.add('is-webkitgtk-shell');
     }
 
+    // Hydrate CSRF action token from <meta name="action-token"> without inline <script>
+    if (!window.ANIBASE_ACTION_TOKEN) {
+        const metaToken = document.querySelector('meta[name="action-token"]');
+        if (metaToken && metaToken.content) {
+            window.ANIBASE_ACTION_TOKEN = metaToken.content;
+        }
+    }
+
+    // Shared delegated image fallback handler (replaces inline onerror="..." attributes)
+    document.addEventListener('error', function (e) {
+        const img = e.target;
+        if (!(img instanceof HTMLImageElement)) return;
+        const mode = img.dataset.imgFallback;
+        if (!mode) return;
+        if (mode === 'arcana') {
+            if (img.dataset.fbDone === '1') return;
+            img.dataset.fbDone = '1';
+            img.classList.add('is-broken');
+            img.src = '/static/img/arcana.jpg';
+        } else if (mode === 'hide-show-next') {
+            img.hidden = true;
+            if (img.nextElementSibling) img.nextElementSibling.hidden = false;
+        } else if (mode === 'movie-still') {
+            if (!img.dataset.fbTried && img.dataset.fallbackSrc) {
+                img.dataset.fbTried = '1';
+                img.src = img.dataset.fallbackSrc;
+            } else {
+                const frame = img.closest('.movie-still-frame');
+                if (frame) {
+                    frame.classList.remove('is-loading');
+                    frame.classList.add('is-broken');
+                }
+            }
+        }
+    }, true);
+
+    // Shared delegated click helpers for Spotlight and page reload buttons
+    document.addEventListener('click', function (e) {
+        const target = e.target instanceof Element ? e.target : null;
+        if (!target) return;
+        if (target.closest('[data-open-spotlight]')) {
+            if (window.AniBaseSpotlight && typeof window.AniBaseSpotlight.open === 'function') {
+                window.AniBaseSpotlight.open();
+            }
+            return;
+        }
+        if (target.closest('[data-reload-page]')) {
+            window.location.reload();
+        }
+    });
+
     function api() {
         return window.pywebview && window.pywebview.api ? window.pywebview.api : null;
     }

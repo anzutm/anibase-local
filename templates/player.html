@@ -87,7 +87,7 @@
 
             <button
                 type="button"
-                onclick="playInVLC()"
+                data-action="play-vlc"
                 class="player-header-pill vlc-quick-btn{% if not vlc_available %} is-warning{% endif %}"
                 title="{{ 'Open in External Media Player (Ready)' if vlc_available else 'External Media Player not configured' }}"
             >
@@ -562,7 +562,9 @@
 <script src="{{ url_for('static', filename='js/plyr.js', v='1') }}"></script>
 
 <!-- Metadata container for synchronizing data to JavaScript without triggering linter warnings -->
-<div id="player-data-container" style="display: none;"
+<div id="player-data-container" hidden
+    data-plyr-icon-url="{{ url_for('static', filename='img/plyr.svg') }}"
+    data-action-token="{{ action_token | e }}"
     data-anime-name="{{ anime_name }}"
     data-episode-path="{{ episode }}"
     data-current-ep="{{ current_episode }}"
@@ -589,51 +591,12 @@
     data-shortcuts='{{ player_shortcuts | tojson | e }}'>
 </div>
 
-<script>
-    (function() {
-        const config = document.getElementById('player-data-container').dataset;
-        window.ANIME_NAME = config.animeName;
-        window.IS_MOVIE = config.isMovie === '1';
-        window.DISPLAY_TITLE = config.displayTitle || config.animeName;
-        window.EPISODE_PATH = config.episodePath;
-        window.CURRENT_EP_NUM = config.currentEp;
-        window.CURRENT_EP_LABEL = config.currentEpLabel || config.currentEp;
-        window.CURRENT_EP_DISPLAY_NAME = config.currentEpDisplayName || (window.IS_MOVIE ? window.DISPLAY_TITLE : `Episode ${window.CURRENT_EP_LABEL}`);
-        window.CURRENT_POSITION = config.currentPosition;
-        window.TOTAL_EPISODES = config.totalEp;
-        window.NEXT_EP_PATH = (config.nextEp && config.nextEp !== 'None') ? config.nextEp : null;
-        window.RESUME_TIME = parseFloat(config.resumeTime || 0);
-        window.INITIAL_SEEK_TIME = (config.initialSeek !== undefined && config.initialSeek !== '') ? parseFloat(config.initialSeek) : null;
-        window.VLC_AVAILABLE = config.vlcAvailable === '1';
-        window.PLAYER_AUTO_NEXT = config.autoNext === '1';
-        window.PLAYER_DEFAULT_AUDIO = config.defaultAudio || 'jpn';
-        window.PLAYER_DEFAULT_SUB = config.defaultSub || 'ind';
-        window.PLYR_ICON_URL = "{{ url_for('static', filename='img/plyr.svg') }}";
-        window.ANIBASE_ACTION_TOKEN = "{{ action_token }}";
-        window.PLAYER_URL_TEMPLATE = config.playerUrlTemplate;
-        window.STREAM_URL_TEMPLATE = config.streamUrlTemplate;
-        window.SUBTITLE_URL_TEMPLATE = config.subtitleUrlTemplate;
-        window.SUBTITLES_LIST_URL_TEMPLATE = config.subtitlesListUrlTemplate;
-        window.SKIP_TIMES_URL_TEMPLATE = config.skipTimesUrlTemplate;
-        window.PREVIEW_URL_TEMPLATE = config.previewUrlTemplate;
-        window.PLAY_URL_TEMPLATE = config.playUrlTemplate;
-        window.PLAYER_SHORTCUTS = JSON.parse(config.shortcuts || '{}');
-    })();
-</script>
-
-<script>
-    document.querySelectorAll('.player-episode-resume-progress[data-progress]').forEach((bar) => {
-        const value = Math.max(0, Math.min(100, Number(bar.dataset.progress) || 0));
-        const fill = bar.querySelector('span');
-        if (fill) fill.style.width = `${value}%`;
-    });
-</script>
 <script src="{{ url_for('static', filename='js/subtitles.js', v='2') }}"></script>
 <script src="{{ url_for('static', filename='js/discord-presence.js', v='1') }}"></script>
-<script src="{{ url_for('static', filename='js/player.js', v='player-ui-51') }}"></script>
+<script src="{{ url_for('static', filename='js/player.js', v='player-ui-52') }}"></script>
 <script src="{{ url_for('static', filename='js/episode-thumbnails.js', v='2') }}"></script>
 
-<script src="{{ url_for('static', filename='js/desktop-shell.js', v='2') }}"></script>
+<script src="{{ url_for('static', filename='js/desktop-shell.js', v='3') }}"></script>
 <span id="v2RenderReady" hidden></span>
 </body>
 

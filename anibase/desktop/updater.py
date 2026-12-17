@@ -1183,13 +1183,13 @@ def _trigger_graceful_exit_for_update() -> None:
     try:
         from anibase.utils import request_shutdown
         request_shutdown()
-    except Exception:
-        pass
+    except Exception as err:
+        app_log(f"Updater request_shutdown failed: {err}", "DEBUG")
     try:
         from anibase.desktop.shell import close_desktop_window_permanent
         close_desktop_window_permanent()
-    except Exception:
-        pass
+    except Exception as err:
+        app_log(f"Updater close_desktop_window_permanent failed: {err}", "DEBUG")
     time.sleep(0.5)
 
     # On Windows, os.kill(pid, SIGTERM) calls hard TerminateProcess bypassing WAL checkpoint & graceful cleanup.
@@ -1210,8 +1210,8 @@ def _trigger_graceful_exit_for_update() -> None:
         try:
             from anibase.watcher import join_background_workers
             join_background_workers(timeout=3)
-        except Exception:
-            pass
+        except Exception as err:
+            app_log(f"Updater join_background_workers failed: {err}", "DEBUG")
     os._exit(0)
 
 

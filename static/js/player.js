@@ -1,3 +1,54 @@
+// Hydrate player configuration from #player-data-container without inline <script>
+(function hydratePlayerConfig() {
+    const container = document.getElementById('player-data-container');
+    if (container) {
+        const config = container.dataset;
+        window.ANIME_NAME = config.animeName;
+        window.IS_MOVIE = config.isMovie === '1';
+        window.DISPLAY_TITLE = config.displayTitle || config.animeName;
+        window.EPISODE_PATH = config.episodePath;
+        window.CURRENT_EP_NUM = config.currentEp;
+        window.CURRENT_EP_LABEL = config.currentEpLabel || config.currentEp;
+        window.CURRENT_EP_DISPLAY_NAME = config.currentEpDisplayName || (window.IS_MOVIE ? window.DISPLAY_TITLE : `Episode ${window.CURRENT_EP_LABEL}`);
+        window.CURRENT_POSITION = config.currentPosition;
+        window.TOTAL_EPISODES = config.totalEp;
+        window.NEXT_EP_PATH = (config.nextEp && config.nextEp !== 'None') ? config.nextEp : null;
+        window.RESUME_TIME = parseFloat(config.resumeTime || 0);
+        window.INITIAL_SEEK_TIME = (config.initialSeek !== undefined && config.initialSeek !== '') ? parseFloat(config.initialSeek) : null;
+        window.VLC_AVAILABLE = config.vlcAvailable === '1';
+        window.PLAYER_AUTO_NEXT = config.autoNext === '1';
+        window.PLAYER_DEFAULT_AUDIO = config.defaultAudio || 'jpn';
+        window.PLAYER_DEFAULT_SUB = config.defaultSub || 'ind';
+        window.PLYR_ICON_URL = config.plyrIconUrl || '/static/img/plyr.svg';
+        window.ANIBASE_ACTION_TOKEN = config.actionToken || window.ANIBASE_ACTION_TOKEN || '';
+        window.PLAYER_URL_TEMPLATE = config.playerUrlTemplate;
+        window.STREAM_URL_TEMPLATE = config.streamUrlTemplate;
+        window.SUBTITLE_URL_TEMPLATE = config.subtitleUrlTemplate;
+        window.SUBTITLES_LIST_URL_TEMPLATE = config.subtitlesListUrlTemplate;
+        window.SKIP_TIMES_URL_TEMPLATE = config.skipTimesUrlTemplate;
+        window.PREVIEW_URL_TEMPLATE = config.previewUrlTemplate;
+        window.PLAY_URL_TEMPLATE = config.playUrlTemplate;
+        try {
+            window.PLAYER_SHORTCUTS = JSON.parse(config.shortcuts || '{}');
+        } catch (_) {
+            window.PLAYER_SHORTCUTS = {};
+        }
+    }
+
+    document.querySelectorAll('.player-episode-resume-progress[data-progress]').forEach((bar) => {
+        const value = Math.max(0, Math.min(100, Number(bar.dataset.progress) || 0));
+        const fill = bar.querySelector('span');
+        if (fill) fill.style.width = `${value}%`;
+    });
+
+    const vlcTrigger = document.querySelector('[data-action="play-vlc"]');
+    if (vlcTrigger) {
+        vlcTrigger.addEventListener('click', () => {
+            if (typeof playInVLC === 'function') playInVLC();
+        });
+    }
+})();
+
 const videoElement = document.getElementById('player');
 const sourceElement = videoElement.querySelector('source');
 let subtitleTrack = videoElement.querySelector('track');

@@ -651,8 +651,8 @@ def get_desktop_storage_path() -> str:
 
     try:
         os.makedirs(storage_dir, exist_ok=True)
-    except OSError:
-        pass
+    except OSError as err:
+        app_log(f"Could not create webview storage dir {storage_dir}: {err}", "DEBUG")
     return storage_dir
 
 
@@ -781,8 +781,8 @@ def load_saved_window_state():
             _window_state["x"] = x
             _window_state["y"] = y
             _window_state["maximized"] = bool(saved.get("maximized", False))
-    except Exception:
-        pass
+    except Exception as err:
+        app_log(f"Could not load saved desktop window state: {err}", "DEBUG")
 
 
 def save_current_window_state():
@@ -823,8 +823,8 @@ def save_current_window_state():
             "maximized": bool(_window_state.get("maximized")),
         }
         save_settings(settings)
-    except Exception:
-        pass
+    except Exception as err:
+        app_log(f"Could not persist desktop window state: {err}", "DEBUG")
 
 
 def on_window_closing():

@@ -5,6 +5,7 @@ pembersihan watermark fansub, dan deteksi track subtitle."""
 import os
 import re
 import json
+import shutil
 import hashlib
 import subprocess
 import anibase.constants as _constants
@@ -589,6 +590,13 @@ def get_ass_subtitle_assets(video_path, cache_root, track_id=None):
         with open(temp_manifest, 'w', encoding='utf-8') as handle:
             json.dump(manifest, handle)
         os.replace(temp_manifest, manifest_path)
+        try:
+            enforce_subtitle_cache_quota(
+                cache_root=os.path.dirname(os.path.abspath(pool_dir)),
+                protect_paths=[folder, cache_root],
+            )
+        except Exception as quota_err:
+            debug_log(f"Subtitle cache quota check skipped: {quota_err}")
         return folder, manifest
     finally:
         remove_file_quietly(temp_manifest)
@@ -753,6 +761,13 @@ def generate_subtitle_vtt_result(video_path, vtt_path, track_id=None):
                     except OSError:
                         remove_file_quietly(temp_meta)
                 clear_ffmpeg_failure_cache(failure_key)
+                try:
+                    enforce_subtitle_cache_quota(
+                        cache_root=os.path.dirname(os.path.abspath(vtt_path)),
+                        protect_paths=[vtt_path],
+                    )
+                except Exception as quota_err:
+                    debug_log(f"Subtitle cache quota check skipped: {quota_err}")
                 return make_media_generation_result(
                     True,
                     vtt_path,
@@ -798,3 +813,154 @@ def generate_subtitle_vtt_result(video_path, vtt_path, track_id=None):
 
 def generate_subtitle_vtt(video_path, vtt_path, track_id=None):
     return generate_subtitle_vtt_result(video_path, vtt_path, track_id=track_id).get("ok", False)
+
+
+def _entry_disk_usage_and_mtime(path):
+    """Return (total_bytes, latest_mtime) for a file or directory tree."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return 0, 0.0
+    if not os.path.isdir(path):
+        return st.st_size, st.st_mtime
+    total = 0
+    latest = st.st_mtime
+    for root, _dirs, files in os.walk(path):
+        for fname in files:
+            fpath = os.path.join(root, fname)
+            try:
+                fst = os.stat(fpath)
+                total += fst.st_size
+                if fst.st_mtime > latest:
+                    latest = fst.st_mtime
+            except OSError:
+                continue
+    return total, latest
+
+
+def _prune_orphan_fonts_in_root(cache_root):
+    """Delete unreferenced font files in <cache_root>/_fonts and return (removed_count, freed_bytes)."""
+    pool_dir = os.path.join(cache_root, "_fonts")
+    if not os.path.isdir(pool_dir):
+        return 0, 0
+
+    referenced = set()
+    for root, dirs, files in os.walk(cache_root):
+        if os.path.abspath(root) == os.path.abspath(pool_dir):
+            dirs[:] = []
+            continue
+        if "manifest.json" not in files:
+            continue
+        mpath = os.path.join(root, "manifest.json")
+        try:
+            with open(mpath, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+            font_map = data.get("font_map") or {}
+            if isinstance(font_map, dict):
+                for pooled_name in font_map.values():
+                    if isinstance(pooled_name, str) and pooled_name:
+                        referenced.add(os.path.basename(pooled_name))
+        except (OSError, ValueError, TypeError):
+            continue
+
+    removed = 0
+    freed = 0
+    try:
+        names = os.listdir(pool_dir)
+    except OSError:
+        return 0, 0
+    for name in names:
+        if name in referenced:
+            continue
+        fpath = os.path.join(pool_dir, name)
+        if not os.path.isfile(fpath):
+            continue
+        try:
+            size = os.path.getsize(fpath)
+            os.remove(fpath)
+            removed += 1
+            freed += size
+        except OSError:
+            continue
+    return removed, freed
+
+
+def enforce_subtitle_cache_quota(cache_root=None, max_bytes=None, protect_paths=None):
+    """Evict least-recently-used subtitle cache entries when total size exceeds max_bytes."""
+    root = os.path.abspath(cache_root or _constants.SUBTITLE_CACHE)
+    budget = _constants.SUBTITLE_CACHE_MAX_BYTES if max_bytes is None else int(max_bytes)
+    if budget <= 0 or not os.path.isdir(root):
+        return {"evicted_entries": 0, "freed_bytes": 0, "remaining_bytes": 0, "orphan_fonts_removed": 0}
+
+    protected = set()
+    for p in (protect_paths or ()):
+        if p:
+            protected.add(os.path.realpath(p))
+
+    pool_dir = os.path.join(root, "_fonts")
+    pool_bytes, _ = _entry_disk_usage_and_mtime(pool_dir) if os.path.isdir(pool_dir) else (0, 0.0)
+
+    candidates = []
+    entries_bytes = 0
+    try:
+        names = os.listdir(root)
+    except OSError:
+        return {"evicted_entries": 0, "freed_bytes": 0, "remaining_bytes": pool_bytes, "orphan_fonts_removed": 0}
+
+    for name in names:
+        if name == "_fonts":
+            continue
+        epath = os.path.join(root, name)
+        size, mtime = _entry_disk_usage_and_mtime(epath)
+        entries_bytes += size
+        real = os.path.realpath(epath)
+        is_protected = any(
+            real == p or p.startswith(real + os.sep) or real.startswith(p + os.sep)
+            for p in protected
+        )
+        if not is_protected:
+            candidates.append((mtime, size, epath))
+
+    total_bytes = pool_bytes + entries_bytes
+    if total_bytes <= budget:
+        return {
+            "evicted_entries": 0,
+            "freed_bytes": 0,
+            "remaining_bytes": total_bytes,
+            "orphan_fonts_removed": 0,
+        }
+
+    candidates.sort(key=lambda item: item[0])
+    evicted_entries = 0
+    freed_bytes = 0
+    for _mtime, size, epath in candidates:
+        if total_bytes <= budget:
+            break
+        try:
+            if os.path.isdir(epath):
+                shutil.rmtree(epath, ignore_errors=False)
+            else:
+                os.remove(epath)
+            evicted_entries += 1
+            freed_bytes += size
+            total_bytes = max(0, total_bytes - size)
+        except OSError:
+            continue
+
+    orphan_removed = 0
+    if evicted_entries > 0:
+        orphan_removed, orphan_freed = _prune_orphan_fonts_in_root(root)
+        freed_bytes += orphan_freed
+        total_bytes = max(0, total_bytes - orphan_freed)
+        app_log(
+            f"Subtitle cache LRU quota pruned {evicted_entries} entries and {orphan_removed} orphan fonts "
+            f"(freed {freed_bytes / (1024 * 1024):.1f} MB).",
+            "INFO",
+        )
+
+    return {
+        "evicted_entries": evicted_entries,
+        "freed_bytes": freed_bytes,
+        "remaining_bytes": total_bytes,
+        "orphan_fonts_removed": orphan_removed,
+    }
