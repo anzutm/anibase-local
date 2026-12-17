@@ -30,6 +30,8 @@
             img.dataset.fbDone = '1';
             img.classList.add('is-broken');
             img.src = '/static/img/arcana.jpg';
+        } else if (mode === 'mark-broken') {
+            img.classList.add('is-broken');
         } else if (mode === 'hide-show-next') {
             img.hidden = true;
             if (img.nextElementSibling) img.nextElementSibling.hidden = false;

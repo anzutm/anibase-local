@@ -387,7 +387,7 @@
         }
 
         div.innerHTML = `
-            <img class="spotlight-item-poster" src="${escapeHtml(item.poster)}" alt="" loading="lazy" onerror="this.onerror=null;this.classList.add('is-broken');">
+            <img class="spotlight-item-poster" src="${escapeHtml(item.poster)}" alt="" loading="lazy" data-img-fallback="mark-broken">
             <div class="spotlight-item-body">
                 <div class="spotlight-item-title-row">
                     <span class="spotlight-item-title">${escapeHtml(item.title)}</span>
@@ -424,7 +424,7 @@
         }
 
         div.innerHTML = `
-            <img class="spotlight-item-poster" src="${escapeHtml(item.poster)}" alt="" loading="lazy" onerror="this.onerror=null;this.classList.add('is-broken');">
+            <img class="spotlight-item-poster" src="${escapeHtml(item.poster)}" alt="" loading="lazy" data-img-fallback="mark-broken">
             <div class="spotlight-item-body">
                 <div class="spotlight-item-title-row">
                     <span class="spotlight-item-title">${escapeHtml(item.title)}</span>
