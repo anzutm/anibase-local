@@ -85,6 +85,9 @@ REQUIRED_ASSETS = (
     'static/vendor/subtitles-octopus/LICENSE',
     'static/vendor/subtitles-octopus/COPYRIGHT',
     'static/vendor/subtitles-octopus/INTER-OFL.txt',
+    'static/vendor/licenses/GPL-2.0.txt', 'static/vendor/licenses/GPL-3.0.txt',
+    'static/vendor/licenses/LGPL-2.1.txt', 'static/vendor/licenses/LGPL-3.0.txt',
+    'static/vendor/licenses/WebView2-LICENSE.txt', 'static/vendor/licenses/WebView2-NOTICE.txt',
 )
 
 
@@ -685,6 +688,7 @@ def extract_linux_ffmpeg_tarball(archive_path, tools_dir):
     tools_dir.mkdir(parents=True, exist_ok=True)
     extracted = set()
     license_written = False
+    build_info = tools_dir / "FFMPEG_BUILD_INFO.txt"
 
     with tarfile.open(archive_path, "r:*") as tf:
         for member in tf.getmembers():
@@ -713,6 +717,11 @@ def extract_linux_ffmpeg_tarball(archive_path, tools_dir):
                     with src, (tools_dir / "FFMPEG_LICENSE.txt").open("wb") as dst:
                         shutil.copyfileobj(src, dst)
                     license_written = True
+            elif base_low in ("readme.txt", "readme.md", "readme") and not build_info.exists():
+                src = tf.extractfile(member)
+                if src is not None:
+                    with src, build_info.open("wb") as dst:
+                        shutil.copyfileobj(src, dst)
 
     missing = {"ffmpeg", "ffprobe"} - extracted
     if missing:
@@ -722,6 +731,36 @@ def extract_linux_ffmpeg_tarball(archive_path, tools_dir):
             tools_dir / "FFMPEG_LICENSE.txt",
             "FFmpeg licensing information: https://ffmpeg.org/legal.html\n",
         )
+
+
+def write_system_ffmpeg_build_info(ffmpeg, tools_dir):
+    """Record the actual system FFmpeg build and identify its reported license."""
+    try:
+        result = subprocess.run(
+            [str(ffmpeg), "-L"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, encoding="utf-8", errors="replace", timeout=10, check=True,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"[WARN] Could not read the system FFmpeg build information: {error}", file=sys.stderr)
+        return None
+
+    if not result.stdout.strip():
+        return None
+    write_text(tools_dir / "FFMPEG_BUILD_INFO.txt", result.stdout)
+    notice = re.search(
+        r"under the terms of the GNU (Lesser )?General Public License"
+        r"[^.]*?version (2\.1|2|3)\b",
+        result.stdout, re.IGNORECASE | re.DOTALL,
+    )
+    if not notice:
+        return None
+
+    family = "LGPL" if notice.group(1) else "GPL"
+    version = notice.group(2)
+    if version.isdigit():
+        version += ".0"
+    license_path = PROJECT_ROOT / "static" / "vendor" / "licenses" / f"{family}-{version}.txt"
+    return license_path if license_path.is_file() else None
 
 
 def bundle_media_tools(release_dir, use_system_ffmpeg=False):
@@ -784,7 +823,8 @@ def bundle_media_tools(release_dir, use_system_ffmpeg=False):
         ffmpeg.parent.parent / "COPYING.GPLv3",
         Path("/usr/share/doc/ffmpeg/copyright"),
     )
-    license_path = next((path for path in license_candidates if path.is_file()), None)
+    reported_license = write_system_ffmpeg_build_info(ffmpeg_target, tools_dir) if os.name != "nt" else None
+    license_path = reported_license or next((path for path in license_candidates if path.is_file()), None)
     if license_path:
         shutil.copy2(license_path, tools_dir / "FFMPEG_LICENSE.txt")
     else:

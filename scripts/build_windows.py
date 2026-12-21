@@ -356,6 +356,7 @@ def extract_windows_ffmpeg(ffmpeg_zip: Path, tools_dir: Path) -> None:
     tools_dir.mkdir(parents=True, exist_ok=True)
     found = set()
     license_written = False
+    build_info = tools_dir / "FFMPEG_BUILD_INFO.txt"
     with zipfile.ZipFile(ffmpeg_zip, "r") as zf:
         for member in zf.infolist():
             if member.is_dir():
@@ -374,6 +375,9 @@ def extract_windows_ffmpeg(ffmpeg_zip: Path, tools_dir: Path) -> None:
                 with zf.open(member) as src, dest_lic.open("wb") as dst:
                     shutil.copyfileobj(src, dst)
                 license_written = True
+            elif name in ("readme.txt", "readme.md", "readme") and not build_info.exists():
+                with zf.open(member) as src, build_info.open("wb") as dst:
+                    shutil.copyfileobj(src, dst)
     missing = {"ffmpeg.exe", "ffprobe.exe"} - found
     if missing:
         raise RuntimeError(f"Failed to extract from FFmpeg archive: {', '.join(sorted(missing))}")
