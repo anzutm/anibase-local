@@ -2678,7 +2678,9 @@ class MediaDependencyDiagnosticsTests(unittest.TestCase):
         ffprobe = self.make_file("bin/ffprobe.exe")
         self.set_tool_probe({"ffmpeg": ffmpeg, "ffprobe": ffprobe})
 
-        response = self.local_request("GET", "/settings")
+        # Release notes can mention media tools independently of the status UI.
+        with patch("anibase.desktop.updater.get_cached_update_status", return_value={}):
+            response = self.local_request("GET", "/settings")
         body = response.get_data(as_text=True)
 
         self.assertEqual(response.status_code, 200)
