@@ -186,6 +186,16 @@ Choose one of `--exe-only`, `--source-only`, or `--package-existing`. Without a 
 
 ---
 
+## Support my work
+
+I'm from Indonesia, where the government sucks, the cost of living keeps rising, and developers still need to eat.
+
+Your donation helps me pay the bills, stay caffeinated, and keep building open-source projects like AniBase.
+
+[Support me on Ko-fi](https://ko-fi.com/anzu483169)
+
+---
+
 <div align="center">
 
 AniBase is [MIT licensed](LICENSE). Bundled software retains its own licenses.<br>
