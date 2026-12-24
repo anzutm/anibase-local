@@ -188,9 +188,11 @@ Choose one of `--exe-only`, `--source-only`, or `--package-existing`. Without a 
 
 ## Support my work
 
-I'm from Indonesia, where the government sucks, the cost of living keeps rising, and developers still need to eat.
+I'm an independent developer from Indonesia, where the government sucks, the cost of living keeps rising, and developers still need to eat.
 
-Your donation helps me pay the bills, stay caffeinated, and keep building open-source projects like AniBase.
+If you enjoy AniBase, consider supporting my work. Your donation keeps me fed, caffeinated, and motivated to build more cool open-source projects.
+
+Every coffee counts.
 
 [Support me on Ko-fi](https://ko-fi.com/anzu483169)
 
